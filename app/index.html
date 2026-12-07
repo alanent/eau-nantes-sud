@@ -221,7 +221,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=18";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=19";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -282,6 +282,19 @@ function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c -
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
 const qSevre = t => { if (P.svJ) return parJour(P.svJ, t); const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
 function pluie(t) { const j = Math.min(Math.floor(t / 24), profil.length - 1), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
+// L'Erdre : un plan d'eau tenu par l'écluse Saint-Félix. Son niveau se calcule par un bilan (ce qui entre moins ce que l'écluse évacue).
+//  - ce qui entre : le débit mesuré à Nort-sur-Erdre (date réelle) ou 12 % de celui de la Sèvre (scénarios), multiplié par 2,1 pour le bassin entier ;
+//  - l'écluse évacue vers la Loire tant que la Loire est plus basse (150 m³/s pour 1 m de différence, en racine de la différence), juste assez pour revenir au niveau normal ;
+//  - Loire plus haute que l'Erdre : rien ne sort, l'Erdre monte ; Loire au-dessus de 6 m : elle passe par-dessus les portes.
+// Capacité de l'écluse, surface (1,5 fois celle de la carte, élargie quand l'eau monte) et seuil de 6 m sont des hypothèses, sans mesure de niveau pour les caler.
+let nErd = 0, ERS = null, ERK = "";
+const qErdre = t => 2.1 * (P.erJ ? parJour(P.erJ, t) : 0.12 * qSevre(t));
+function erdre(t) { const E0 = M.erdre_z || 0; if (!E0) return 0; const key = [P.id, P.nom, P.pic, P.amort, P.sur, P.sev, P.mer, DUR, nErd].join();
+ if (key !== ERK) { ERK = key; const A0 = Math.max(nErd * M.dx * M.dx, 1e6) * 1.5; let E = E0; ERS = [E0];
+  for (let k = 0; k < DUR * 4; k++) { const tt = k / 4, qi = qErdre(tt), head = E - niveau(tt), A = A0 * (1 + Math.max(E - E0, 0));
+   const qo = head > 0 ? Math.min(150 * Math.sqrt(head), Math.max(qi + (E - E0) * A / 21600, 0), head * A / 900 + qi) : 0;
+   E = clip(E + (qi - qo) * 900 / A, E0, E0 + 3); ERS.push(E); } }
+ const x = clip(t * 4, 0, ERS.length - 1), i = Math.min(Math.floor(x), ERS.length - 2), e = ERS[i] + (ERS[i + 1] - ERS[i]) * (x - i), n = niveau(t); return n > 6 ? Math.max(e, n) : e; }
 const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
 // ------------------------------------------------------------------ historique des mesures (historique.json : une valeur par jour depuis 1975)
 let HI = null, hSel = -1, hY = 0;
@@ -320,13 +333,13 @@ function histo(i) { if (!HI) return; i = clip(i, 6, HI.n - 6); hSel = i; const [
  const HJ = w.map(k => HI.h[k] != null ? HI.h[k] : hq(HI.q[k] != null ? HI.q[k] : Math.max(qm, 300))), hmax = Math.max(...HJ);   // plus haut niveau de chaque jour à Nantes, mesuré ou estimé
  let av = 0; for (let k = wa - 15; k < wa; k++) av += (k >= 0 && HI.r[k]) || 0;
  P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0, i0: wa,
-  svJ: w.map(k => clip(HI.s[k] != null ? HI.s[k] : Math.max(sv, 5), 3, 3000)), obs: {h: w.map(k => HI.h[k]), v: w.map(k => HI.v[k])}}; profil = pl.map(v => tot ? v / tot : 1 / w.length);
+  svJ: w.map(k => clip(HI.s[k] != null ? HI.s[k] : Math.max(sv, 5), 3, 3000)), obs: {h: w.map(k => HI.h[k]), v: w.map(k => HI.v[k])}}; P.erJ = w.map((k, j) => HI.e[k] != null ? HI.e[k] : 0.12 * P.svJ[j]); profil = pl.map(v => tot ? v / tot : 1 / w.length);
  let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; P.crJ = HJ.map(h => Math.max(P.pic - (hmax - h), 0.3)); let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
  const sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v), est = '<em>estimé</em>', e = (HI.ev || []).find(e => Math.abs(hIdx(e.d) - i) <= 2);
  $("hInfo").innerHTML = `<table><caption>${e ? e.t + " · " : ""}du ${hFmt(hDay(wa))} au ${hFmt(hDay(wb), 1)} · ${w.length} jours</caption>
  <tr><td>Loire</td><td>${qm > 0 ? "<b>" + fmt(qm, 0) + " m³/s</b> à Montjean<br>" : ""}<b>${fmt(hmax, 2)} m</b> au plus haut à Nantes${hEst ? est : ""}</td></tr>
  <tr><td>Sèvre</td><td><b>${fmt(Math.max(sv, 0), 0)} m³/s</b>${sEst ? est : ""}${vv > -1e8 ? "<br>" + fmt(vv, 2) + " m à Vertou" : ""}</td></tr>
- <tr><td>Erdre</td><td>${ev > -1e8 ? fmt(ev, 1) + " m³/s à Nort-sur-Erdre" : "pas de mesure"}</td></tr>
+ <tr><td>Erdre</td><td>${ev > -1e8 ? "<b>" + fmt(ev, 1) + " m³/s</b> à Nort-sur-Erdre" : "pas de mesure, débit" + est}</td></tr>
  <tr><td>Pluie</td><td><b>${fmt(tot, 0)} mm</b> en ${w.length} jours, dont ${fmt(Math.max(...pl), 0)} mm le jour le plus arrosé<br>${fmt(av, 0)} mm les 15 jours d'avant : sols ${av > 30 ? "déjà gorgés d'eau" : "secs au départ"}</td></tr></table>
  <p>Plus hautes valeurs de la période${w.length > 5 ? ", allongée parce que l'épisode dure" : ""}. Appuie sur Lancer pour voir où irait cette eau aujourd'hui.</p>`;
  $("hDate").value = hDay(i).toISOString().slice(0, 10); for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", Math.abs(hIdx(bt.dataset.d) - i) <= 2);
@@ -426,7 +439,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   v = max(v, 0.);
   float z = texelFetch(Z, p, 0).r;
   if ((mk & 1) != 0) { float x = X0 + (float(p.x) + .5) * dx; v = max(eta + slope * (x - xA) / 1000. - z, 0.); }
-  if ((mk & 8) != 0) v = max(max(eE, eta) - z, 0.);
+  if ((mk & 8) != 0) v = max(eE - z, 0.);
   if ((mk & 2) != 0) v += qs * dt;
   if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 11) == 0) v = 0.;
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
@@ -494,7 +507,7 @@ async function boot() {
   for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const q = z[(vr + dr) * w + vc + dc]; if (q < best) { best = q; M.vertou = [vr + dr, vc + dc]; } } }
  attr = new Uint8Array(NW * NH * 4); zLoireMin = 99;
  for (let i = 0; i < NW * NH; i++) { attr[4 * i] = imp[i]; attr[4 * i + 1] = bat[i]; attr[4 * i + 2] = mk[i]; if (mk[i] & 1) { z[i] = Math.max(z[i], 0); zLoireMin = Math.min(zLoireMin, z[i]); } }
- nSev = Math.max(1, mk.reduce((n, m) => n + ((m & 2) ? 1 : 0), 0));
+ nSev = Math.max(1, mk.reduce((n, m) => n + ((m & 2) ? 1 : 0), 0)); nErd = mk.reduce((n, m) => n + ((m & 8) ? 1 : 0), 0);
  $("lmsg").textContent = "Chargement de la photo aérienne en relief…";
  const [TNX, TNY] = M.tiles || [2, 2]; const ims = await Promise.all(Array.from({length: TNX * TNY}, (_, k) => img(`fond_${Math.floor(k / TNX)}${k % TNX}.jpg`)));
  $("bar").firstChild.style.width = "100%";
@@ -530,7 +543,7 @@ function step(dt) {
  const u = pM.u; gl.useProgram(pM.p); bindT(u.S, 0, S[si]); bindT(u.Q, 1, Q[1 - si]); bindT(u.Z, 2, Zt); bindT(u.A, 3, At);
  const eta = niveau(t), dr = 10e-3 / 3600 * clip(1 - (eta - 3.5) / 2, 0, 1);
  gl.uniform2i(u.N, NW, NH); gl.uniform1f(u.dt, dt); gl.uniform1f(u.dx, M.dx); gl.uniform1f(u.rain, pluie(t) / 3.6e6); gl.uniform1f(u.eta, eta); gl.uniform1f(u.slope, pente(t));
- gl.uniform1f(u.xA, M.anne_x); gl.uniform1f(u.eE, M.erdre_z || 0); gl.uniform1f(u.X0, M.bbox[0]); gl.uniform1f(u.qs, qSevre(t) / (nSev * M.dx * M.dx)); gl.uniform1f(u.drain, dr);
+ gl.uniform1f(u.xA, M.anne_x); gl.uniform1f(u.eE, erdre(t)); gl.uniform1f(u.X0, M.bbox[0]); gl.uniform1f(u.qs, qSevre(t) / (nSev * M.dx * M.dx)); gl.uniform1f(u.drain, dr);
  gl.uniform1f(u.fmax0, 12e-3 / 3600); gl.uniform1f(u.fmin, 1e-3 / 3600); gl.uniform1f(u.fcap, 0.06);
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  si = 1 - si; t += dt / 3600;
@@ -544,7 +557,7 @@ function stats(force) {
  hiStat = hm; const [vr, vc] = M.vertou, k = vr * NW + vc;
  const lv = z[k] + b[4 * k]; if (t > 0) vertouSerie.push([t, lv]);
  const km2 = a * M.dx * M.dx / 1e6; $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
- $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2); $("fE").textContent = fmt(Math.max(niveau(t), M.erdre_z || 0), 2);
+ $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2); $("fE").textContent = fmt(erdre(t), 2);
 }
 const px1 = new Float32Array(4); // ------------------------------------------------------------------ film de la simulation
 // Pendant le calcul, on garde une image de la carte à intervalle régulier (240 images, soit une par demi-heure pour 5 jours).
@@ -825,7 +838,7 @@ function to3S(x, y) { const [cx, cy] = CX(), lx = x - cx, ly = y - cy; const j =
  if (o[3] <= 0) return null; return [(o[0] / o[3] * .5 + .5) * innerWidth, (1 - (o[1] / o[3] * .5 + .5)) * innerHeight]; }
 $("b3d").onclick = () => { if (M && Zt) set3d(!D3.on); };
 $("lyB").onchange = () => { if (D3.on && $("lyB").checked) loadBati(); };
-if (location.hash === "#debug") window.__dbg = {REC, recFrame, playFilm, step: (n, dt = 2) => { for (let i = 0; i < n; i++) step(dt); stats(true); draw(); return t; }, D3, B3, draw, get hi() { return hiStat; }, get st() { return {gl, SF, si, z, attr, NW, NH}; }};
+if (location.hash === "#debug") window.__dbg = {erdre, niveau, qErdre, dur: () => DUR, REC, recFrame, playFilm, step: (n, dt = 2) => { for (let i = 0; i < n; i++) step(dt); stats(true); draw(); return t; }, D3, B3, draw, get hi() { return hiStat; }, get st() { return {gl, SF, si, z, attr, NW, NH}; }};
 $("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; }; $("exa").oninput();
 const LB = $("labels");
 function labels() {
@@ -847,7 +860,7 @@ function chart() {
  const lt = LT(), cT = lt ? "#10202e" : "#e8f1f5", cS = lt ? "#0b63c4" : "#00ffd6", cP = lt ? "#2f7fe0" : "#6fb6ff", cG = lt ? "16,32,46" : "232,241,245";
  // bande du haut : la pluie, en millimètres par heure ; bande du bas : les niveaux de l'eau
  const p0 = 24, p1 = 66, pm = Math.max(Math.ceil(Math.max(...pl) / 5) * 5, 5), PY = v => p1 - v / pm * (p1 - p0);
- const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), er = M.erdre_z ? lo.map(v => Math.max(v, M.erdre_z)) : [], ob = P.obs ? [...P.obs.h, ...P.obs.v].filter(v => v != null) : [], y0 = Math.floor(Math.min(...lo, ...vs, ...ob, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, ...er, ...ob, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
+ const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), er = M.erdre_z ? ts.map(erdre) : [], ob = P.obs ? [...P.obs.h, ...P.obs.v].filter(v => v != null) : [], y0 = Math.floor(Math.min(...lo, ...vs, ...ob, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, ...er, ...ob, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
  const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || `rgba(${cG},.72)`}" font-size="${o.s || 11.5}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}">${t}</text>`;
  let g = "";
  const dat = P.i0 != null && HI, pas = Math.ceil(ND * (dat ? 50 : 44) / (W - l - r));   // dates réelles : on écrit le jour du calendrier
@@ -880,7 +893,7 @@ function frame(now) {
 }
 // ------------------------------------------------------------------ commandes
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
-for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; if (c.k === "pic") delete P.crJ; if (c.k === "sev") delete P.svJ; delete P.obs; showValues(); chart(); };
+for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; if (c.k === "pic") delete P.crJ; if (c.k === "sev") { delete P.svJ; delete P.erJ; } delete P.obs; showValues(); chart(); };
 $("adr").oninput = () => { clearTimeout(adrT); adrT = setTimeout(() => adrFind(false), 280); }; $("adr").onkeydown = e => { if (e.key === "Enter") { clearTimeout(adrT); adrFind(true); } if (e.key === "Escape") $("adrL").hidden = true; e.stopPropagation(); }; $("adr").addEventListener("search", () => { if (!$("adr").value) { PIN = null; $("adrL").hidden = true; } });
 for (const b of document.querySelectorAll("#calc button")) { const on = (b.dataset.c === "fin") === !RAPIDE; b.setAttribute("aria-pressed", on); b.onclick = () => { if (on) return; try { localStorage.setItem("calcul", b.dataset.c); } catch (x) {} location.reload(); }; }
 $("calcT").textContent = RAPIDE ? "Cases de 60 m : les grandes zones inondées sont justes, les rues étroites et les petits fossés sont lissés." : "Cases de 30 m : plus fidèle rue par rue, environ 8 fois plus lent.";

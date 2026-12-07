@@ -54,7 +54,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <ul>
 <li><b>La Loire</b> : son niveau est imposé sur tout son cours dans la métropole (marée + crue), avec une légère pente vers l'amont.</li>
 <li><b>La Sèvre Nantaise et la Maine</b> : leur débit entre au bord sud-est de la carte et s'écoule jusqu'à la Loire. La crue met donc plusieurs heures à atteindre Vertou.</li>
-<li><b>L'Erdre</b> : c'est un plan d'eau tenu par l'écluse Saint-Félix. Son niveau reste à 4,5 m (lu sur le LiDAR) et suit celui de la Loire quand la Loire monte plus haut. Le débit qui arrive de l'amont n'est pas simulé.</li>
+<li><b>L'Erdre</b> : c'est un plan d'eau tenu par l'écluse Saint-Félix. Son niveau normal est 4,5 m (lu sur le LiDAR). Il est calculé par un bilan : ce qui arrive de l'amont (débit mesuré à Nort-sur-Erdre, multiplié par 2,1 pour le bassin entier ; 12 % du débit de la Sèvre dans les scénarios) moins ce que l'écluse évacue vers la Loire. L'écluse n'évacue que si la Loire est plus basse ; au-dessus de 6 m, la Loire passe par-dessus les portes. La capacité de l'écluse et ce seuil sont des hypothèses : il n'existe pas de mesure publique du niveau de l'Erdre à Nantes pour les vérifier.</li>
 <li><b>Les autres cours d'eau</b> (Cens, Gesvres, Chézine, Ognon, Acheneau…) ne reçoivent que la pluie tombée sur la carte.</li>
 </ul>
 <p>Les marais (aval de la Loire, Goulaine, Grand-Lieu, Mazerolles) se remplissent librement : les digues, vannes et clapets qui les protègent ne sont pas représentés.</p>

@@ -169,3 +169,12 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Calcul rapide / précis** : deux boutons visibles à la place de la case à cocher, avec une phrase sur ce que chaque calcul simplifie.
 - **3D** : les cours d'eau et le drainage OSM sont maintenant dessinés (projetés sur le relief, non masqués par les bâtiments) ; les 6 dalles du fond sont utilisées.
 - **Correctifs du même jour** : la photo d'hiver de l'IGN est sombre par nature (luminosité moyenne 33 %), elle est éclaircie dans le shader (`clair()`, gamma 0,72) en 2D et en 3D ; les fichiers de données portent un numéro de version (`VER`) parce que le navigateur les garde une heure et affichait encore l'ancien fond ; l'occupation des sols s'affiche aussi en 3D.
+
+
+## v18 — L'Erdre calculée par un bilan
+
+- **Avant** : niveau fixe à 4,48 m, ou celui de la Loire dès qu'elle passait au-dessus (l'Erdre oscillait donc avec les grandes marées, ce qui est faux : l'écluse Saint-Félix l'en protège).
+- **Maintenant** (`erdre(t)`) : bilan d'un plan d'eau. Entrée = débit à Nort-sur-Erdre × 2,1 (date réelle) ou 12 % du débit de la Sèvre × 2,1 (scénarios ; 12 % est le rapport médian mesuré quand la Sèvre dépasse 100 m³/s). Sortie par l'écluse seulement si la Loire est plus basse : au plus 150 × √(différence de niveau) m³/s, juste assez pour revenir à 4,48 m. Surface : 1,5 × celle de la carte (5,0 km²), élargie quand l'eau monte. Loire au-dessus de 6 m : elle passe par-dessus.
+- **Résultat** : sur les 13 événements réels, l'Erdre ne monte que de 0 à 9 cm (4,57 m en janvier 1995 et décembre 1982) ; elle suit la Loire dans la crue de 1910 et la mousson.
+- **Non calé** : Hub'Eau n'a aucune station de hauteur sur l'Erdre à Nantes. Capacité de l'écluse, facteur 2,1 et seuil de 6 m sont des hypothèses.
+- **Occupation du sol** cochée par défaut, opacité 20 %.
