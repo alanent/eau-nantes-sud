@@ -40,10 +40,16 @@ h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color
 .seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
 .ctl label b{text-align:right}
-.pace{font-size:12.5px;color:var(--dim);margin:6px 0 0;min-height:18px}
+.run #reset{flex:0 0 52px;font-size:20px}.run .go{font-size:17px;font-weight:700}
+.res{margin:12px 0 6px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.big{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.big b{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--core)}
+.big span{font-size:14.5px;line-height:1.25}.big i{display:block;font-style:normal;font-size:12.5px;color:var(--dim)}.big.alert b{color:var(--amb)}
+.lvl{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}.lvl b{color:var(--txt);font-variant-numeric:tabular-nums}.lvl span{white-space:nowrap}
+.ctl label b{display:flex;gap:6px;align-items:baseline;color:var(--core)}.ctl label b small{font-weight:400;font-size:12.5px;color:var(--dim)}
 .ctl{margin:10px 0}
 .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--dim)}
 .ctl label b{color:var(--txt);font-weight:500;white-space:nowrap}
+.ctl label{color:var(--txt);font-size:14px;align-items:baseline}.ctl label b{color:var(--core);font-weight:700}
 input[type=range]{width:100%;accent-color:var(--w);height:28px;margin:2px 0 0}
 .chk{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--dim);min-height:36px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--w)}
@@ -117,26 +123,22 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
  <h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1>
- <p class="sub">Que se passe-t-il à Nantes Sud quand la Loire, la mer, la Sèvre et la pluie s'en mêlent ? Choisis une situation, lance, et regarde l'eau avancer pendant 5 jours.</p>
- <h2 class="st"><b>1</b>Choisis une situation</h2>
+ <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau pendant 5 jours.</p>
+ <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
  <div class="presets" id="presets"></div>
- <h2 class="st"><b>2</b>Lance les 5 jours</h2>
- <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset">↺ Remettre à zéro</button></div>
- <div class="clock" id="clock">Jour 1 · 00 h<span>avant l'épisode</span></div>
+ <h2 class="st"><b>2</b>Regarde l'eau monter</h2>
+ <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro">↺</button></div>
+ <div class="clock" id="clock">Jour 1 sur 5 · 00 h<span>avant l'épisode</span></div>
  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
- <div class="seg" id="spd" role="group" aria-label="Défilement du temps"><span>Défilement</span><button data-s="0" aria-pressed="false">Lent</button><button data-s="1" aria-pressed="true">Normal</button><button data-s="2" aria-pressed="false">Maximum</button></div>
- <p class="pace" id="pace">Le calcul se fait sur ta carte graphique : le rythme réel s'affiche ici dès le lancement.</p>
- <div class="figs">
-  <div class="fig1"><b id="fA">0,0 km²</b><span>de terres sous l'eau</span></div>
-  <div class="fig1 alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés (plus de 20 cm d'eau)</span></div>
-  <div class="fig1"><b id="fL">–</b><span>niveau de la Loire à Nantes (m NGF)</span></div>
-  <div class="fig1"><b id="fV">–</b><span>niveau de la Sèvre à Vertou (m NGF)</span></div>
+ <div class="res">
+  <div class="big"><b id="fA">0,0 km²</b><span>sous l'eau<i id="fT"></i></span></div>
+  <div class="big alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés<i>plus de 20 cm d'eau</i></span></div>
+  <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m <span>(altitude de l'eau)</span></p>
  </div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
- <h2 class="st"><b>3</b>Change les causes</h2>
- <p class="sub" style="margin:0 0 4px">Chaque curseur est une cause d'inondation. L'effet se voit tout de suite, même en cours de route.</p>
+ <h2 class="st"><b>3</b>Et si… ? Change les causes</h2>
  <div id="ctls"></div>
- <label class="chk"><input type="checkbox" id="sat"> Sols déjà gorgés d'eau (il a plu les semaines d'avant)</label>
+ <label class="chk"><input type="checkbox" id="sat"> Sols déjà gorgés d'eau avant l'épisode</label>
  <p class="note">Un outil pour comprendre, pas un PPRI. <a href="methode.html">Méthode, sources et limites →</a></p>
 </aside>
 <aside id="carte" aria-label="Affichage de la carte">
@@ -182,19 +184,19 @@ const PRESETS = [
  {id:"orage", nom:"Orage d'été", d:"95 mm en un jour, sols secs", pic:0.9, amort:0.6, sur:0, sev:30, pluie:[0,0,95,0,0]},
 ];
 const CTL = [
- {k:"pic", t:"Crue de la Loire", min:0.9, max:7.5, st:0.1, f:v => fmt(v, 1) + " m · " + (v < 1.5 ? "niveau courant" : v < 3 ? "petite crue" : v < 5 ? "forte crue" : v < 6.2 ? "très forte crue" : "type 1910")},
- {k:"amort", t:"Marée", min:0, max:1.2, st:0.05, f:v => v >= 0.95 ? "grande marée" : v >= 0.6 ? "marée moyenne" : v > 0.05 ? "petite marée" : "aucune"},
- {k:"sur", t:"Tempête en mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "aucune" : "+" + fmt(v, 2) + " m · " + (v < 0.4 ? "coup de vent" : v < 0.9 ? "tempête" : "forte tempête")},
- {k:"mer", t:"Niveau de la mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "celui d'aujourd'hui" : "+" + fmt(v, 2) + " m" + (v >= 0.95 && v <= 1.05 ? " · vers 2100 ?" : "")},
- {k:"sev", t:"Crue de la Sèvre Nantaise", min:20, max:700, st:10, f:v => fmt(v, 0) + " m³/s · " + (v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : "crue majeure")},
- {k:"tot", t:"Pluie en 5 jours", min:0, max:300, st:5, f:v => v <= 0 ? "aucune" : fmt(v, 0) + " mm · " + (v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " sem. de pluie" : "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie")},
+ {k:"pic", t:"La Loire", min:0.9, max:7.5, st:0.1, f:v => [v < 1.5 ? "niveau courant" : v < 3 ? "petite crue" : v < 5 ? "forte crue" : v < 6.2 ? "très forte crue" : "crue type 1910", fmt(v, 1) + " m"]},
+ {k:"amort", t:"La marée", min:0, max:1.2, st:0.05, f:v => [v >= 0.95 ? "grande marée" : v >= 0.6 ? "marée moyenne" : v > 0.05 ? "petite marée" : "pas de marée", ""]},
+ {k:"sur", t:"Une tempête en mer", min:0, max:1.5, st:0.05, f:v => [v <= 0 ? "non" : v < 0.4 ? "coup de vent" : v < 0.9 ? "tempête" : "forte tempête", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
+ {k:"mer", t:"Le niveau de la mer", min:0, max:1.5, st:0.05, f:v => [v <= 0 ? "aujourd'hui" : v >= 0.95 && v <= 1.05 ? "vers 2100 ?" : "plus haut", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
+ {k:"sev", t:"La Sèvre Nantaise", min:20, max:700, st:10, f:v => [v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : "crue majeure", fmt(v, 0) + " m³/s"]},
+ {k:"tot", t:"La pluie, en 5 jours", min:0, max:300, st:5, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie", fmt(v, 0) + " mm"]},
 ];
 let P = {...PRESETS[1], mer: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
 let profil = PRESETS[1].pluie.map(x => x / P.tot);
 $("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false"><b>${p.nom}</b><small>${p.d}</small></button>`).join("");
 $("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`).join("");
 function showCtl() {
- for (const c of CTL) { $("c_" + c.k).value = P[c.k]; $("v_" + c.k).textContent = c.f ? c.f(P[c.k]) : fmt(+P[c.k], c.d) + c.u; }
+ for (const c of CTL) { $("c_" + c.k).value = P[c.k]; const [w, n] = c.f(+P[c.k]), e = $("v_" + c.k); e.textContent = w; if (n) { const sm = document.createElement("small"); sm.textContent = n; e.append(sm); } }
  for (const b of document.querySelectorAll("#presets button")) b.setAttribute("aria-pressed", b.dataset.id === P.id);
  $("sat").checked = !!P.sat;
 }
@@ -390,7 +392,7 @@ function step(dt) {
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  si = 1 - si; t += dt / 3600;
 }
-const SPEEDS = [1, 4, 60]; let spdI = 1, pace = 0, paceT = 0, paceS = 0; // heures simulées par seconde demandées (60 = sans limite) ; rythme mesuré
+
 function stats(force) {
  const now = performance.now(); if (!force && now - lastStat < 2500) return; lastStat = now;
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); const b = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
@@ -398,24 +400,21 @@ function stats(force) {
  for (let i = 0; i < NW * NH; i++) { const h = b[4 * i + mx]; if (b[4 * i] > hm) hm = b[4 * i]; const m = attr[4 * i + 2]; if (m & 5) continue; if (h > 0.05) a++; if (h > 0.2 && attr[4 * i + 1] > 64) bt += attr[4 * i + 1] / 255; }
  hiStat = hm; const [vr, vc] = M.vertou, k = vr * NW + vc;
  const lv = z[k] + b[4 * k]; if (t > 0) vertouSerie.push([t, lv]);
- $("fA").textContent = fmt(a * M.dx * M.dx / 1e6) + " km²"; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
+ const km2 = a * M.dx * M.dx / 1e6; $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
  $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2);
 }
 const px1 = new Float32Array(4); let budget = 120;   // pas de calcul par image, ajusté pour garder la carte fluide
 function stepFrame(dtReal) {
- if (!running) { paceT = 0; return; }
- const now = performance.now(), raw = paceT ? (now - paceT) / 1000 : dtReal; paceT = now; const t0 = t;
- const target = Math.min(SPEEDS[spdI] * Math.min(raw, 0.1), spdI === 2 ? 1 : 0.25);
+ if (!running) return;
+ const now = performance.now();
  const hcap = Math.max(niveau(t) + 0.6 - zLoireMin, hiStat, 2) + 0.5;
  const dt = Math.min(0.7 * M.dx / Math.sqrt(9.81 * hcap), 5);
- let n = Math.min(Math.ceil(target * 3600 / dt), Math.round(budget));
+ const n = Math.min(Math.ceil(1800 / dt), Math.round(budget));       // au plus une demi-heure simulée par image
  for (let i = 0; i < n && t < DUR; i++) step(dt);
- // nombre de pas par image : on mesure le temps de calcul réel (lecture d'un pixel = attente de la carte graphique)
- // et on lui donne 4, 9 ou 75 ms de calcul par image (Lent, Normal, Maximum) : le réglage a ainsi un effet sur toutes les machines
- gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1); const ms = performance.now() - now, goal = [4, 9, 75][spdI];
- if (n >= Math.round(budget) || ms > goal) budget = clip(budget * clip(goal / Math.max(ms, 1), 0.6, 1.3), 10, 4000);
- if (raw > 0) pace = pace ? pace * 0.92 + (t - t0) / raw * 0.08 : (t - t0) / raw;
- if (now - paceS > 700) { paceS = now; const j = 24 / Math.max(pace, 0.01), tot = j * 5; $("pace").textContent = "En ce moment : 1 jour simulé en " + (j < 90 ? fmt(j, 0) + " s" : fmt(j / 60, 1) + " min") + ", soit les 5 jours en " + (tot < 90 ? fmt(tot, 0) + " s" : "≈ " + fmt(tot / 60, 0) + " min") + "."; }
+ // pas de réglage de vitesse : on avance aussi vite que la carte graphique le permet en gardant la carte fluide.
+ // On mesure le temps de calcul réel (lire un pixel force l'attente) et on vise 40 ms par image.
+ gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1); const ms = performance.now() - now;
+ budget = clip(budget * clip(40 / Math.max(ms, 1), 0.6, 1.3), 10, 4000);
  if (t >= DUR) { running = false; $("play").textContent = "▶ Rejouer"; }
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
@@ -609,9 +608,9 @@ function labels() {
  if (!labels.el) { labels.el = M.labels.map(l => { const d = document.createElement("div"); d.className = "lb " + l.k; d.textContent = l.n; LB.append(d); return d; }); }
  M.labels.forEach((l, i) => { const pr = D3.on ? to3S(l.x, l.y) : toS(l.x, l.y); const d0 = labels.el[i]; if (!pr || pr[0] < -50 || pr[0] > innerWidth + 50 || pr[1] < -20 || pr[1] > innerHeight + 20) { d0.style.display = "none"; return; } const [x, y] = pr; const d = labels.el[i]; const show = l.k !== "lieu" || (D3.on ? D3.d < 9000 : V.s > 0.12); d.style.display = show ? "" : "none"; d.style.left = x + "px"; d.style.top = y + "px"; });
 }
-function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = `Jour ${j} · ${String(h).padStart(2, "0")} h`;
+function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = `Jour ${j} sur 5 · ${String(h).padStart(2, "0")} h`;
  $("prog").style.width = clip(t / DUR * 100, 0, 100) + "%";
- c.lastChild.textContent = t <= 0 ? "avant l'épisode" : t >= DUR ? "fin des 5 jours" : `pluie ${fmt(pluie(t), 1)} mm/h`; }
+ c.lastChild.textContent = t <= 0 ? "avant l'épisode" : t >= DUR ? "fin des 5 jours" : (p => p < 0.05 ? "pas de pluie" : p < 1 ? "pluie faible" : p < 4 ? "il pleut" : "forte pluie")(pluie(t)); }
 // ------------------------------------------------------------------ frise des forçages
 function chart() {
  const s = $("chart"), W = s.clientWidth, H = s.clientHeight; if (!W || !M) return;
@@ -643,7 +642,7 @@ function frame(now) {
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
 for (const c of CTL) $("c_" + c.k).oninput = e => { P[c.k] = +e.target.value; P.id = "libre"; showCtl(); chart(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
-document.querySelectorAll("#spd button").forEach(b => b.onclick = () => { spdI = +b.dataset.s; pace = 0; document.querySelectorAll("#spd button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
+
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
 const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme", t); } catch (e) {} if (M) chart(); };
