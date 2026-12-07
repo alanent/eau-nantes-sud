@@ -89,6 +89,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #panel,#carte,#strip,.po,#zoom button{box-shadow:0 2px 12px rgba(16,32,46,.14)}
 #strip{position:fixed;left:438px;right:14px;bottom:14px;height:190px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
+@media(min-width:761px){#strip{display:none}body.sim #strip,body.hi #strip{display:block}}
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
 #srch{position:fixed;left:452px;top:14px;width:300px;z-index:6}body.noL #srch{left:150px}
@@ -362,7 +363,8 @@ function histo(i) { if (!HI) return; i = clip(i, 6, HI.n - 6); hSel = i; const [
  <p>Plus hautes valeurs de la période${w.length > 5 ? ", allongée parce que l'épisode dure" : ""}. Appuie sur Lancer pour voir où irait cette eau aujourd'hui.</p>`;
  $("hDate").value = hDay(i).toISOString().slice(0, 10); for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", Math.abs(hIdx(bt.dataset.d) - i) <= 2);
  showCtl(); reset(); hY = hDay(i).getUTCFullYear(); $("hYear").value = hY; yearChart(); histChart(); $("hDay").innerHTML = hLine(i); }
-function setMode(m) { for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.m === m); $("mSc").hidden = m !== "sc"; $("mHi").hidden = m !== "hi"; if (m === "hi") { yearChart(); histChart(); } }
+function setMode(m) { for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.m === m); $("mSc").hidden = m !== "sc"; $("mHi").hidden = m !== "hi"; if (m === "hi") { yearChart(); histChart(); } bande(m === "hi"); }
+function bande(hi) { const bc = document.body.classList, av = bc.contains("sim") || bc.contains("hi"); if (hi !== undefined) bc.toggle("hi", hi); if (av !== (bc.contains("sim") || bc.contains("hi"))) chart(); }   // la bande de graphiques (pluie, niveaux) n'apparaît qu'avec une date réelle ou une simulation
 fetch("historique.json" + VER).then(r => r.json()).then(d => { HI = d; $("mode").hidden = false; const y0 = +d.d0.slice(0, 4), y1 = hDay(d.n - 1).getUTCFullYear();
  $("hEv").innerHTML = (d.ev || []).map(e => `<button data-d="${e.d}" aria-pressed="false"><i aria-hidden="true">${e.k}</i><b>${e.t}</b><small>${e.s}</small></button>`).join("");
  for (const b of document.querySelectorAll("#hEv button")) b.onclick = () => histo(hIdx(b.dataset.d));
@@ -634,7 +636,7 @@ function stepFrame(dtReal) {
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
 let V = {cx: 0, cy: 0, s: 1};
-function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 70 : 218, T = mob ? (bc.contains("sim") ? 182 : 60) : 10;
+function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 70 : (bc.contains('sim') || bc.contains('hi') ? 218 : 14), T = mob ? (bc.contains("sim") ? 182 : 60) : 10;
  const W = innerWidth - L - R - 10, H = innerHeight - B - T; V.s = mob ? Math.max(W / (x1 - x0), H / (y1 - y0)) : Math.min(W / (x1 - x0), H / (y1 - y0)); clampV();   // téléphone : la carte remplit l'écran, centrée sur Nantes
  V.cx = mob ? clip(354500, x0 + innerWidth / 2 / V.s, x1 - innerWidth / 2 / V.s) : (x0 + x1) / 2 - ((L - R) / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
 function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
@@ -917,7 +919,7 @@ for (const b of document.querySelectorAll("#calc button")) { const on = (b.datas
 $("calcT").textContent = RAPIDE ? "Cases de 60 m : les grandes zones inondées sont justes, les rues étroites et les petits fossés sont lissés." : "Cases de 30 m : plus fidèle rue par rue, environ 8 fois plus lent.";
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
-$("play").onclick = () => { if (t >= DUR) reset(); document.body.classList.add("sim"); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
+$("play").onclick = () => { if (t >= DUR) reset(); document.body.classList.add("sim"); chart(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
 $("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
 $("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
