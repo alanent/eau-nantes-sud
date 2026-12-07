@@ -204,7 +204,8 @@ Blender est lancé en arrière-plan (`-b --factory-startup`), sans jamais touche
 Résultats affichés à la fin des films (hauteur d'eau supérieure à 5 cm hors lit normal ; bâti avec plus de 20 cm d'eau) :
 - s5 : 29,7 km², dont 208 ha bâtis.
 - s6 : 53,9 km², dont 451 ha bâtis. Loire 9,0 m NGF à Nantes, Sèvre 2 497 m³/s (9,0 m NGF à Vertou). Calcul : 4 h 27.
-- s7 : à compléter à la fin du calcul.
+- s7 : 54,5 km², dont 469 ha bâtis. Loire 9,5 m NGF à Nantes (+0,5 m par rapport à s6), Sèvre 9,4 m NGF à Vertou. Calcul : 3 h 59.
+- La mer montée de 1 m ajoute donc 0,6 km² inondé et 18 ha bâtis au pic de la mousson : en grosse crue, c'est la Loire qui domine, et la moitié seulement de la hausse arrive à Nantes.
 
 ---
 
