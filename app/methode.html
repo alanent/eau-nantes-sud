@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nantes Sud-Loire · Méthode, sources et limites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#070d18;--line:rgba(209,255,245,.14);--txt:#e8f1f5;--dim:rgba(232,241,245,.72);--w:#00ffd6;--core:#d1fff5;--amb:#ff9e40}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;color:var(--txt);font:17px/1.6 Jost,"Avenir Next",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 22px 80px}
+a{color:var(--core)}
+a:focus-visible{outline:2px solid var(--core);outline-offset:3px}
+.back{display:inline-block;margin-bottom:28px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:15px}
+h1{font-size:38px;line-height:1.05;margin:0 0 10px;letter-spacing:.02em}
+h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:8px}
+.lead{color:var(--dim);margin:0 0 8px}
+h2{font-size:13px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--w);margin:40px 0 8px;padding-top:18px;border-top:1px solid var(--line)}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:4px 0}
+.warn{border-left:3px solid var(--amb);padding:10px 14px;background:rgba(255,158,64,.08);border-radius:0 8px 8px 0}
+table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--dim);font-size:14px}
+td:last-child,th:last-child{text-align:right}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;outline:1px solid rgba(255,255,255,.35)}
+kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:rgba(255,255,255,.05)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Retour à la carte</a>
+<h1><small>NANTES SUD-LOIRE</small>Méthode, sources et limites</h1>
+<p class="lead">Ce que calcule l'application « Quand l'eau monte », d'où viennent les données, et ce qu'il ne faut pas lui faire dire.</p>
+
+<p class="warn">C'est un outil pour comprendre, pas un PPRI. Il n'y a ni bathymétrie, ni digues, ni réseau pluvial détaillés.</p>
+
+<h2>La simulation d'inondation</h2>
+<p>Le modèle est un modèle 2D « inertiel local » (le schéma de LISFLOOD-FP). Il tourne sur le LiDAR HD de l'IGN à 20 m et il est calculé dans ton navigateur.</p>
+<p>Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues, à hauteur égale à Vertou.</p>
+
+<h2>Marée et niveau de la mer</h2>
+<p>La marée reprend les niveaux observés à Nantes, au pont Anne de Bretagne (Vigicrues / Hub'Eau).</p>
+<p>Pour la hausse du niveau de la mer, un modèle 1D de l'estuaire, calé sur les marées mesurées, dit quelle part arrive à Nantes : presque toute par faible débit, environ la moitié en grosse crue.</p>
+
+<h2>Axes de ruissellement</h2>
+<p>Ce sont les creux du relief LiDAR à 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé. Les plus petits apparaissent en zoomant, et le trait s'épaissit quand la surface drainée augmente. Ce ne sont pas des ruisseaux permanents.</p>
+<p>En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler. Les bassins très construits ressortent.</p>
+<table>
+<tr><th>Surface</th><th>Part de la pluie qui ruisselle</th></tr>
+<tr><td>Toits</td><td>95 %</td></tr>
+<tr><td>Routes et parkings</td><td>90 %</td></tr>
+<tr><td>Sol nu</td><td>30 %</td></tr>
+<tr><td>Cultures</td><td>25 %</td></tr>
+<tr><td>Herbe</td><td>15 %</td></tr>
+<tr><td>Arbres</td><td>10 %</td></tr>
+</table>
+
+<h2>Occupation du sol</h2>
+<p>Elle vient de CoSIA (IGN), classée depuis la photo aérienne. La carte l'affiche en quatre teintes de clarté bien distincte :</p>
+<ul style="list-style:none;padding-left:0">
+<li><i class="sw" style="background:#000"></i>maisons et bâtiments</li>
+<li><i class="sw" style="background:#5E6169"></i>sol imperméable (routes, parkings)</li>
+<li><i class="sw" style="background:#A1E08F"></i>sol perméable</li>
+<li><i class="sw" style="background:#2980F2"></i>eau</li>
+</ul>
+<p>Le détail du sol perméable (arbres, herbe, cultures, sol nu) se lit en cliquant sur la carte.</p>
+<p>Dans la simulation, l'occupation du sol sert à fixer la part de sol imperméable (bâti, routes, parkings) et le frein du bâti. Les types de végétation n'y sont pas encore distingués.</p>
+
+<h2>Sources</h2>
+<ul>
+<li>Relief : LiDAR HD, IGN.</li>
+<li>Occupation du sol : CoSIA, IGN.</li>
+<li>Bâtiments de la vue 3D (emprises et hauteurs) et cours d'eau : BD TOPO, IGN.</li>
+<li>Marée et niveaux : Vigicrues / Hub'Eau.</li>
+</ul>
+<p>Le code et la démarche complète sont sur <a href="https://github.com/alanent/eau-nantes-sud">GitHub</a>.</p>
+
+<h2>Utiliser la carte</h2>
+<ul>
+<li>Clique sur la carte pour lire la hauteur d'eau.</li>
+<li>Au clavier : les flèches pour se déplacer, <kbd>+</kbd> et <kbd>−</kbd> pour zoomer, <kbd>0</kbd> pour la vue d'ensemble.</li>
+</ul>
+</main>
+</body>
+</html>
