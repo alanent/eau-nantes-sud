@@ -1,0 +1,87 @@
+# Journal des versions (v1 à v7)
+
+Détail technique de chaque étape : scripts, commandes et résultats chiffrés. Les chemins `out/…` désignent les rendus, disponibles sur le Drive indiqué dans le [README](../README.md).
+
+## v1 – OCS 2022 et carte hydrographique
+- **OCS 2022 de Nantes Métropole** (`scripts/ocs_params.py`) : pour chacun des 32 postes, part imperméabilisée, rugosité de Manning et infiltration. Valeurs tirées de la littérature, non calibrées.
+  Le solveur accepte maintenant une rugosité qui varie dans l'espace.
+  Résultat de la pluie de projet (`python scripts/pluie.py 5 --ocs`) : 4,75 km² avec plus de 10 cm d'eau, contre 4,96 km² avec l'estimation par l'ortho.
+- **Zone étendue** de 16 × 14 km (`data/ext`, `scripts/download_ext.py`) : MNT LiDAR, BD TOPO, ortho 1 m, BD TOPAGE (Sandre) et noms OpenStreetMap.
+- **Analyse hydrographique** (`scripts/hydrographie.py`) :
+  - noms des cours d'eau croisés entre BD TOPO, TOPAGE et OSM (58 cours d'eau nommés, dont le ruisseau du Jaunais et la Jaunaie) ;
+  - talwegs calculés par D8 sur le MNT conditionné ;
+  - bassins des ruisseaux, et cours d'eau récepteur de chacun ;
+  - grands bassins de référence issus des bassins versants topographiques du Sandre.
+- **Carte** `out/carte_hydrographie_reze.png` (8000 × 9600 px) et `.pdf` (`scripts/carte_hydro.py`), cadrée sur Rezé, sans limites administratives.
+- À vérifier sur le terrain ou avec le service assainissement :
+  - le récepteur de la Boire de Malet ;
+  - le petit bassin du ruisseau du Jaunais ;
+  - le centre de Rezé, qui n'appartient à aucun bassin nommé : il est drainé directement vers la Loire, probablement par le réseau pluvial.
+
+## v2 – Affiches « Les chemins de l'eau »
+- `scripts/affiche_relief.py blordiere | reze | sud_loire` : affiches en relief.
+  - **Fond** : photo aérienne IGN assombrie, combinée à l'ombrage du MNS LiDAR (bâti et arbres, avec ombres portées) et à celui du MNT (coteaux et vallons).
+  - **Eau libre à sa vraie largeur** : segmentation CoSIA 2024-2026 de l'IGN, qui classe les pixels de la photo aérienne par intelligence artificielle (`scripts/download_cosia.py`).
+  - **Écoulements LiDAR** en turquoise, de plus en plus épais et lumineux vers l'aval. Les cours d'eau identifiés dans la BD TOPO et OSM suivent la même ligne, juste plus lumineuse.
+- `scripts/download_mns.py <zone>` : MNS LiDAR HD. `scripts/talwegs_fins.py reze` : écoulements au pas de 2 m sur Rezé.
+- `scripts/vue_3d.py` : vue inclinée de Nantes Sud-Loire, rendue par Blender en arrière-plan (relief exagéré ×7).
+- `scripts/affiche_hydro.py` : version précédente, à plat, avec un code couleur permanent / temporaire.
+
+## v3 – Modèle d'inondation 2D de Nantes Sud-Loire (scénarios s1 à s7)
+Méthode détaillée, paramètres, calage et limites : **[docs/MODELE_INONDATION.md](MODELE_INONDATION.md)**.
+
+- `scripts/inondation_prep.py` : grille du modèle (`data/crues/grille.npz`, 10 m, LiDAR HD + CoSIA).
+- `scripts/inondation.py <scénario> --dx20` : modèle inertiel local 2D à 20 m. La Loire est imposée (marée mesurée + crue + surcote), la Sèvre est injectée en débit, la pluie tombe partout avec infiltration et réseau pluvial.
+- `scripts/inondation_rendu.py <sc> carte` : carte des hauteurs maximales. `scripts/inondation_film.py <sc>` : film 1920×1080 sur toute la vue Sud-Loire.
+- `scripts/download_estuaire.py` + `scripts/estuaire_1d.py calage|table|figure` : modèle 1D de l'estuaire, de Saint-Nazaire à Ancenis, calé sur la marée mesurée à Nantes et à Mauves. Il dit quelle part d'une mer à +1 m arrive à Nantes selon le débit de la Loire (`data/estuaire/transfert_mer.json`, `out/estuaire_mer_plus_1m.png`).
+
+| Scénario | Description | Film |
+|---|---|---|
+| s1 | grande marée + tempête, 5 j | – |
+| s2 | pluies de plusieurs jours + grande marée, 5 j | – |
+| s3 | crue type 1910 + pluies + vives-eaux, 5 j | `out/film_scenario_maximal.mp4` |
+| s4 | crue 1910 + mer +1 m (constante) + tempête, 5 j | `out/film_scenario_catastrophe.mp4` |
+| s5 | 40 jours d'hiver extrême : 535 mm, Loire à 7,2 m au jour 31 | `out/film_40_jours_de_pluie.mp4` |
+| s6 | 40 jours de mousson record (Cherrapunji / Mawsynram 2022) : 5 405 mm, jour record à 1 000 mm | `out/film_mousson_record.mp4` |
+| s7 | s6 + mer +1 m (2100), transmise à Nantes par le modèle 1D | `out/film_2100_mer_plus_1m_mousson.mp4` |
+
+## v4 – Application web (`app/index.html`)
+- Carte WebGL2 des scénarios. Le temps se règle au curseur, et un clic donne la hauteur d'eau.
+- Couches vectorielles :
+  - axes de ruissellement LiDAR 2 m à partir de 0,1 ha drainé ;
+  - variante « bâtiments = obstacles de 4 m » ;
+  - cours d'eau BD TOPO permanents, intermittents et busés.
+- Vue 3D en orbite, avec exagération du relief réglable.
+- Données : `app/reseau.json`, `app/reseau_bati.json` (`scripts/app_reseau.py`), talwegs `data/app_fin/` (`scripts/talwegs_fins.py`, variables `SEUIL_HA` et `BATI`).
+- Elle s'ouvre directement dans un navigateur (`app/index.html`, servie par un petit serveur local : `python -m http.server` dans `app/`).
+
+## v6 – Affiche « La circulation de l'eau »
+- `scripts/affiche_circulation.py [dpi]` : affiche 50 × 70 cm en une seule encre (bleu outremer sur papier crème), cadrée sur Nantes Sud-Loire (10,9 × 13,5 km, 1 : 24 800).
+- Les chemins de ruissellement LiDAR 2 m (dès 1 000 m² drainés) sont tracés en capillaires très fins et pâles. Le trait s'épaissit et fonce avec la surface drainée, jusqu'aux cours d'eau BD TOPO, puis à la Sèvre et à la Loire en aplat.
+- Sorties : `out/affiche_circulation_eau.png` (300 dpi), `.pdf`, `_apercu.jpg`. Avec l'argument `sombre` : même affiche en bleu glacier sur fond nuit (`out/affiche_circulation_eau_sombre.*`).
+- Version « grand périmètre » : `SEUIL_HA=0.1 python scripts/talwegs_grand.py`, puis `python scripts/affiche_circulation.py 300 grand`.
+  - Elle couvre toute la zone étudiée (26 × 21,2 km, de la Loire au lac de Grand-Lieu), en 70 × 50 cm à l'italienne, au 1 : 48 200.
+  - Les chemins de la pluie y sont calculés au pas de 4 m. À 2 m, le calcul ne tient pas en mémoire sur cette étendue.
+  - Sorties : `out/affiche_circulation_eau_grand.*`.
+- Version en relief (vue inclinée) :
+  ```bash
+  TEXTURE=1 .venv/bin/python scripts/affiche_circulation.py 450 grand
+  /Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/vue_3d_circulation.py
+  .venv/bin/python scripts/affiche_circulation_3d.py
+  ```
+  - La carte est drapée sur le relief LiDAR à 10 m, hauteurs ×9, plans d'eau aplanis. Elle est posée comme un bloc à tranche bleue, vue depuis le sud à 47° au-dessus de l'horizon.
+  - Sorties : `out/affiche_circulation_eau_3d.*` (70 × 50 cm, 300 dpi).
+- Version en relief plein cadre : ajouter `-- plein` à la commande Blender, puis `python scripts/affiche_circulation_3d.py plein`.
+  - La carte remplit toute l'affiche. La vue est plus plongeante (58°). Le titre et le texte sont dans un panneau crème légèrement transparent.
+  - Dans la texture 3D (`TEXTURE=1`), les noms des cours d'eau sont grossis de 55 %, et tous les ruisseaux nommés de plus de 2 km sont étiquetés.
+  - Cadrage réglable par les variables `CAM_E` (angle), `CAM_R` (recul) et `CAM_T` (visée).
+  - Sorties : `out/affiche_circulation_eau_3d_plein.*`.
+
+## v7 – Affiche du quartier de la Blordière (2D et 3D, mode clair)
+Même langage que « La circulation de l'eau » (papier crème, bleu outremer), à l'échelle du quartier : 2,4 × 3 km, 1 : 5 500, 50 × 70 cm.
+- `scripts/download_blordiere.py` : relief LiDAR HD au pas de 1 m (`data/blordiere/mnt_1m.npy`) et rues BD TOPO.
+- `scripts/talwegs_blordiere.py` : chemins de la pluie dès 100 m² drainés (D8 à 1 m, cours d'eau creusés de 2 m, bâtiments = obstacles de 4 m) → `data/blordiere/talwegs_1m_100m2.geojson`.
+- `scripts/affiche_circulation_blordiere.py [dpi]` : affiche 2D → `out/affiche_blordiere_eau.png / .pdf / _apercu.jpg`.
+  Avec `TEXTURE=1` et 600 dpi : carte seule (`out/_texture_blordiere.png`), relief et hauteurs de bâtiments (`data/blordiere/relief_3d.npy`), noms de lieux (`data/blordiere/etiquettes_3d.json`).
+- `scripts/vue_3d_blordiere.py` (Blender sans interface, `-- apercu` pour un essai) : vue plongeante à 60°, relief ×3, bâtiments levés ×1,8 → `out/_3d_blordiere.png`.
+- `scripts/affiche_blordiere_3d.py [apercu]` : noms de lieux posés à plat et encart titre en bas à gauche → `out/affiche_blordiere_eau_3d.png / .pdf / _apercu.jpg`.
