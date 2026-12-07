@@ -85,3 +85,16 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
   Avec `TEXTURE=1` et 600 dpi : carte seule (`out/_texture_blordiere.png`), relief et hauteurs de bâtiments (`data/blordiere/relief_3d.npy`), noms de lieux (`data/blordiere/etiquettes_3d.json`).
 - `scripts/vue_3d_blordiere.py` (Blender sans interface, `-- apercu` pour un essai) : vue plongeante à 60°, relief ×3, bâtiments levés ×1,8 → `out/_3d_blordiere.png`.
 - `scripts/affiche_blordiere_3d.py [apercu]` : noms de lieux posés à plat et encart titre en bas à gauche → `out/affiche_blordiere_eau_3d.png / .pdf / _apercu.jpg`.
+
+## v8 – Occupation du sol et ruissellement pondéré (application)
+- `scripts/download_cosia_classes.py` : occupation du sol CoSIA de l'IGN au pas de 2 m sur 16 × 14 km, réduite à quatre classes (perméable, imperméable hors bâti, bâti, eau) → `data/cosia/ext_classes_2m.npy`.
+- `scripts/talwegs_fins.py` : en plus de la surface drainée (`km2`), chaque chemin porte la surface pondérée par le coefficient de ruissellement (`eff`) : 0,15 pour un sol perméable, 0,90 pour une route ou un parking, 0,95 pour un toit. Ces coefficients sont des valeurs usuelles de la littérature, non calées.
+  Sur la zone, la surface pondérée vaut en médiane 26 % de la surface drainée, de 14 % (bassins presque entièrement perméables) à 70 % (bassins très construits).
+- `scripts/app_reseau.py` : exporte ces valeurs (`e` dans `app/reseau.json`) et la couche `app/sol.png` (4 classes, pas de 4 m).
+- Application (`app/index.html`) :
+  - couche « occupation du sol » avec réglage d'opacité ;
+  - épaisseur des chemins au choix : surface drainée ou ruissellement réel ;
+  - part de sol imperméable dans l'infobulle ;
+  - zoom jusqu'à 8 pixels par mètre, zoom animé, menu « Aller à », clavier (flèches, +, −, 0), échelle graphique, adresse partageable (`#@x,y,zoom`).
+- `firebase.json` : hébergement Firebase du dossier `app/` (`firebase deploy --only hosting`).
+

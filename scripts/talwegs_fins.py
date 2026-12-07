@@ -1,4 +1,6 @@
-"""Axes d'écoulement fins (LiDAR HD 2 m) sur le cadrage de l'affiche Blordière, seuil 0,5 ha drainé."""
+"""Axes d'écoulement fins (LiDAR HD 2 m), seuil 0,5 ha drainé par défaut (SEUIL_HA), bâtiments en obstacles avec BATI=1.
+Chaque ligne porte km2 (surface drainée) et, si l'occupation du sol CoSIA est là, eff (surface pondérée par le
+coefficient de ruissellement : 0,15 perméable, 0,90 imperméable, 0,95 bâti)."""
 import json, sys
 import numpy as np, rasterio
 if not hasattr(np, "in1d"): np.in1d = np.isin
@@ -35,11 +37,21 @@ g = Grid.from_raster(f"{DIR}/mnt_burn_2m.tif")
 dem = g.resolve_flats(g.fill_depressions(g.fill_pits(g.read_raster(f"{DIR}/mnt_burn_2m.tif"))))
 fd = g.flowdir(dem); acc = g.accumulation(fd)
 A = np.asarray(acc) * 4 / 1e6
+# Ruissellement pondéré par l'occupation du sol (CoSIA, scripts/download_cosia_classes.py) : chaque cellule compte pour son
+# coefficient de ruissellement au lieu de 1. « eff » = surface qui ruisselle réellement vers ce point (km²).
+COEF = np.array([0.15, 0.90, 0.95, 1.00], "f4")               # perméable, imperméable hors bâti, bâti (toits), eau
+AE = None
+if os.path.exists("data/cosia/ext_classes_2m.npy"):
+    cl = np.load("data/cosia/ext_classes_2m.npy", mmap_mode="r")[r0:r0 + mnt.shape[0], c0:c0 + mnt.shape[1]]
+    if r0 >= 0 and c0 >= 0 and cl.shape == mnt.shape:
+        from pysheds.sview import Raster
+        AE = np.asarray(g.accumulation(fd, weights=Raster(COEF[np.asarray(cl)].astype("f8"), viewfinder=fd.viewfinder))) * 4 / 1e6
 SEUIL = float(os.environ.get("SEUIL_HA", 0.5))
 net = g.extract_river_network(fd, acc > SEUIL * 1e4 / 4)       # seuil en ha drainés
 for f in net["features"]:
     xe, ye = f["geometry"]["coordinates"][-1]
     r = min(int((y1 - ye) / 2), A.shape[0] - 1); c = min(int((xe - x0) / 2), A.shape[1] - 1)
     f["properties"] = {"km2": float(A[r, c])}
+    if AE is not None: f["properties"]["eff"] = float(AE[r, c])
 json.dump(net, open(f"{DIR}/talwegs_2m" + ("" if SEUIL == 0.5 else f"_{SEUIL:g}ha") + ("_bati" if os.environ.get("BATI") else "") + ".geojson", "w"))
 print("axes fins :", len(net["features"]))

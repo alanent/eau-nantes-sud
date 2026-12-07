@@ -63,7 +63,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
 #load p{color:var(--dim);margin:6px 0}
 #bar{width:240px;height:3px;background:var(--line);margin:12px auto}#bar i{display:block;height:100%;width:0;background:var(--w)}
 #tog{display:none}
+.lay h2{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--w);margin:0 0 4px}
+.sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
+.solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
+#go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);padding:0 8px;margin:6px 0 2px}
+#scale{position:fixed;right:70px;top:22px;z-index:4;font-size:12px;color:var(--txt);text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:none;text-align:center}
+#scale i{display:block;height:5px;border:1.5px solid #fff;border-top:0;margin-top:2px;box-shadow:0 2px 3px rgba(0,0,0,.6)}
 @media(max-width:760px){
+ #scale{top:122px;right:60px}
  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56vh;border-radius:16px 16px 0 0;padding:12px 14px}
  #panel{display:flex;flex-direction:column}#panel>*{order:3;flex:none}#tog{order:0}#panel h1{order:1}#panel .run{order:2;margin:8px 0}
  #panel.closed{max-height:150px;overflow:hidden}
@@ -81,6 +88,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
 <canvas id="net" aria-hidden="true"></canvas>
 <div id="labels"></div>
 <div id="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue d'ensemble" style="font-size:15px">⌂</button><button id="b3d" aria-pressed="false" aria-label="Vue 3D" style="font-size:14px;font-weight:600">3D</button></div>
+<div id="scale"><span id="scl"></span><i id="scb"></i></div>
 <div id="hint3d">Glisser : tourner · Maj + glisser ou clic droit : déplacer · Molette : avancer</div>
 <aside id="panel">
  <button id="tog" aria-expanded="true">▾ commandes</button>
@@ -100,13 +108,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
  </div>
  <label class="chk"><input type="checkbox" id="mx"> Afficher le maximum atteint depuis le début</label>
  <div class="lay">
+  <h2>Aller à</h2>
+  <select id="go" aria-label="Aller à un lieu"><option value="">Choisir un lieu…</option></select>
+ </div>
+ <div class="lay">
+  <h2>Couches</h2>
   <label class="chk"><input type="checkbox" id="lyT" checked> <i style="border-top:3px solid #00ffd6"></i>Axes de ruissellement (talwegs LiDAR)</label>
   <div class="tv"><label><input type="radio" name="tv" value="nu" checked> sol nu</label><label><input type="radio" name="tv" value="bati"> bâtiments = obstacles</label></div>
+  <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
   <label class="chk"><input type="checkbox" id="lyS" checked> <i style="border-top:2px dashed #8fd0ff"></i>Cours d'eau temporaires · <i style="border-top:2px solid #3d9bff;width:14px"></i>permanents · <i style="border-top:2px dotted #b8c2c8;width:14px"></i>busés</label>
+  <label class="chk"><input type="checkbox" id="lyO"> Occupation du sol : ce qui absorbe la pluie ou non</label>
+  <div class="solleg"><i class="sw" style="background:#ff7383"></i>bâti<i class="sw" style="background:#c7ccdb"></i>routes, parkings<i class="sw" style="background:#3fbf66"></i>sol perméable</div>
+  <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="70"></div>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
  <div class="leg">Hauteur d'eau <i style="background:#6effe8"></i>10 cm <i style="background:#1fd9b8"></i>50 cm <i style="background:#0b9a85"></i>1 m <i style="background:#06574e"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
- <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau.</p>
+ <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler (toits 95 %, routes et parkings 90 %, sols perméables 15 %) : les bassins très construits ressortent. Occupation du sol : CoSIA IGN, classée depuis la photo aérienne. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau. Clavier : flèches pour se déplacer, + et − pour zoomer, 0 pour la vue d'ensemble.</p>
 </aside>
 <div id="strip"><svg id="chart" role="img" aria-label="Niveau de la Loire, de la Sèvre et pluie sur 5 jours"></svg></div>
 <div id="tip"></div>
@@ -218,6 +235,12 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
 const BASE = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); o = vec4(texture(T, uv).rgb, 1.); }`;
+const SOL = `#version 300 es
+precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
+void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
+ int k = int(texture(T, uv).r * 255. / 80. + .5);
+ vec4 c = k == 2 ? vec4(1., .45, .51, .82) : k == 1 ? vec4(.78, .8, .86, .66) : k == 3 ? vec4(0.) : vec4(.25, .75, .4, .30);
+ o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
 precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; in vec2 w; out vec4 o;
 uniform ivec2 N;
@@ -252,7 +275,7 @@ function sh(t, s) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.comp
 function prog(v, f) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return {p, u}; }
 function tex(w, h, ifmt, fmt, type, data, filt) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); const f = filt || gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f === gl.LINEAR_MIPMAP_LINEAR ? gl.LINEAR : f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
 function fbo(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
-let pF, pM, pB, pW, quad, Zt, At, S = [], Q = [], SF = [], QF = [], si = 0, tiles = [], NW, NH, z, attr, zLoireMin = 0, init, nSev = 1;
+let pS, solT = null, solLoad = false, pF, pM, pB, pW, quad, Zt, At, S = [], Q = [], SF = [], QF = [], si = 0, tiles = [], NW, NH, z, attr, zLoireMin = 0, init, nSev = 1;
 // ------------------------------------------------------------------ chargement
 const img = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
 async function boot() {
@@ -268,7 +291,7 @@ async function boot() {
  $("lmsg").textContent = "Chargement de la photo aérienne en relief…";
  const ims = await Promise.all(["00", "01", "10", "11"].map(k => img(`fond_${k}.jpg`)));
  $("bar").firstChild.style.width = "100%";
- pF = prog(VSQ, FLUX); pM = prog(VSQ, MASS); pB = prog(VS, BASE); pW = prog(VS, WAT);
+ pF = prog(VSQ, FLUX); pM = prog(VSQ, MASS); pB = prog(VS, BASE); pW = prog(VS, WAT); pS = prog(VS, SOL);
  quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
  Zt = tex(NW, NH, gl.R32F, gl.RED, gl.FLOAT, z); At = tex(NW, NH, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, attr);
@@ -277,7 +300,10 @@ async function boot() {
  ims.forEach((im, k) => { const ty = k >> 1, tx = k & 1; const t = tex(im.width, im.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
   const W2 = (vx1 - vx0) / 2, H2 = (vy1 - vy0) / 2; tiles.push({t, r: [vx0 + tx * W2, vy1 - (ty + 1) * H2, vx0 + (tx + 1) * W2, vy1 - ty * H2]}); });
  init = new Float32Array(NW * NH * 4);
- $("load").remove(); $("play").disabled = false; if (innerWidth < 760) $("tog").onclick(); showCtl(); reset(); home(); requestAnimationFrame(frame);
+ $("load").remove(); $("play").disabled = false; if (innerWidth < 760) $("tog").onclick(); showCtl(); reset(); home();
+ M.labels.forEach((l, i) => { if (l.k !== "eau") { const o = document.createElement("option"); o.value = i; o.textContent = l.n; $("go").append(o); } });
+ const hm = /^#@(\d+),(\d+),([\d.]+)$/.exec(location.hash); if (hm) { V.cx = +hm[1]; V.cy = +hm[2]; V.s = +hm[3]; clampV(); }
+ requestAnimationFrame(frame);
 }
 // ------------------------------------------------------------------ simulation
 let t = 0, running = false, hiStat = 0, vertouSerie = [], lastStat = 0;
@@ -328,7 +354,7 @@ let V = {cx: 0, cy: 0, s: 1};
 function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const L = mob ? 0 : 368, B = mob ? 160 : 150, T = mob ? 110 : 10;
  const W = innerWidth - L - 10, H = innerHeight - B - T; V.s = Math.min(W / (x1 - x0), H / (y1 - y0)) * (mob ? 1.6 : 1); clampV();
  V.cx = (x0 + x1) / 2 - (L / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
-function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 2.5); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
+function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
 const toW = (sx, sy) => [V.cx + (sx - innerWidth / 2) / V.s, V.cy - (sy - innerHeight / 2) / V.s];
 const toS = (x, y) => [innerWidth / 2 + (x - V.cx) * V.s, innerHeight / 2 - (y - V.cy) * V.s];
 function zoomAt(f, sx, sy) { const [wx, wy] = toW(sx, sy); V.s *= f; clampV(); const [nx, ny] = toW(sx, sy); V.cx += wx - nx; V.cy += wy - ny; clampV(); }
@@ -346,15 +372,31 @@ const up = e => { ptr.delete(e.pointerId); cv.classList.remove("drag"); if (ptr.
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("contextmenu", e => { if (D3.on) e.preventDefault(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); if (D3.on) { D3.d = clip(D3.d * Math.exp(e.deltaY * 0.0015), 300, 40000); return; } zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
-cv.addEventListener("dblclick", e => { if (!D3.on) zoomAt(2, e.clientX, e.clientY); });
-$("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 40000) : zoomAt(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 40000) : zoomAt(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
+cv.addEventListener("dblclick", e => { if (!D3.on) zoomSoft(2, e.clientX, e.clientY); });
+// zoom et déplacement animés
+let anim = 0;
+function zoomSoft(f, sx, sy) { cancelAnimationFrame(anim); const s0 = V.s, s1 = clip(s0 * f, 1e-4, 8), t0 = performance.now(); let prev = s0;
+ const tick = now => { const u = Math.min((now - t0) / 220, 1), e = 1 - (1 - u) ** 3, s = s0 * (s1 / s0) ** e; zoomAt(s / prev, sx, sy); prev = V.s; if (u < 1) anim = requestAnimationFrame(tick); }; anim = requestAnimationFrame(tick); }
+function flyTo(x, y, s) { cancelAnimationFrame(anim); if (D3.on) set3d(false); const a = {...V}, t0 = performance.now(), off = innerWidth < 760 ? 0 : 184;
+ const tick = now => { const u = Math.min((now - t0) / 700, 1), e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; V.s = a.s * (s / a.s) ** e; V.cx = a.cx + (x - off / s - a.cx) * e; V.cy = a.cy + (y - a.cy) * e; if (u < 1) anim = requestAnimationFrame(tick); else clampV(); }; anim = requestAnimationFrame(tick); }
+$("go").onchange = e => { const l = M.labels[+e.target.value]; if (e.target.value !== "" && l) flyTo(l.x, l.y, 0.42); e.target.value = ""; };
+addEventListener("keydown", e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || D3.on || !M) return; const d = 90 / V.s;
+ const k = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d]}[e.key];
+ if (k) { V.cx += k[0]; V.cy += k[1]; clampV(); e.preventDefault(); }
+ else if (e.key === "+" || e.key === "=") zoomSoft(1.6, innerWidth / 2, innerHeight / 2); else if (e.key === "-") zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); else if (e.key === "0") home(); });
+// échelle graphique et adresse partageable (#@x,y,zoom)
+let hashT = 0, hashV = "";
+function hud() { const sc = $("scale"); sc.style.display = D3.on ? "none" : ""; if (D3.on) return;
+ const m = 110 / V.s, p = 10 ** Math.floor(Math.log10(m)), n = [5, 2, 1].find(q => q * p <= m) * p; $("scb").style.width = n * V.s + "px"; $("scl").textContent = n >= 1000 ? fmt(n / 1000, 0) + " km" : fmt(n, 0) + " m";
+ const h = `#@${Math.round(V.cx)},${Math.round(V.cy)},${V.s.toFixed(3)}`; if (h !== hashV && performance.now() - hashT > 600) { hashV = h; hashT = performance.now(); if (location.hash !== "#debug") history.replaceState(null, "", h); } }
+$("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 40000) : zoomSoft(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 40000) : zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
 function probe(sx, sy) {
  const [x, y] = toW(sx, sy); const j = Math.floor((x - M.bbox[0]) / M.dx), i = Math.floor((M.bbox[3] - y) / M.dx); const tip = $("tip");
  if (j < 0 || i < 0 || j >= NW || i >= NH) { tip.style.display = "none"; return; }
  const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b);
  const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 4 ? "plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "quartier bâti" : "terrain";
  tip.innerHTML = ""; const add = (l, v) => { const d = document.createElement("div"); d.textContent = l; if (v !== undefined) { const bb = document.createElement("b"); bb.textContent = " " + v; d.append(bb); } tip.append(d); };
- add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF"); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm"); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm");
+ add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF"); if (!(m & 5)) add("Sol imperméable :", fmt(attr[4 * k] / 255 * 100, 0) + " %"); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm"); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm");
  tip.style.left = Math.min(sx + 14, innerWidth - 250) + "px"; tip.style.top = Math.max(sy - 20, 10) + "px"; tip.style.display = "block";
  clearTimeout(probe.t); probe.t = setTimeout(() => tip.style.display = "none", 5000);
 }
@@ -368,6 +410,7 @@ function draw() {
  gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v);
  for (const tl of tiles) { gl.uniform4fv(pB.u.R, tl.r); bindT(pB.u.T, 0, tl.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+ if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform4fv(pW.u.R, M.view);
  gl.uniform4f(pW.u.G, M.bbox[0], M.bbox[1], M.dx, M.bbox[3]); gl.uniform2i(pW.u.N, NW, NH); gl.uniform1i(pW.u.mx, $("mx").checked ? 1 : 0);
  bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
@@ -377,15 +420,19 @@ function draw() {
 let NET = null; const NC = $("net"), nx = NC.getContext("2d"); let netKey = "";
 let RAW = null, RAWB = null, TB = null, bLoad = false; fetch("reseau.json").then(r => r.json()).then(d => { RAW = d; }).catch(() => {});
 const tvBati = () => document.querySelector('input[name="tv"]:checked').value === "bati";
+const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
+document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
+$("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
+$("lyO").onchange = () => { if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = () => { netKey = "";
  if (tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } });
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
  const bb = p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return [x0, y0, x1, y1]; };
- return d.t.map(a => { const p = dec(a); return {k: a[0], p, b: bb(p)}; }).sort((a, b) => a.k - b.k); };
+ return d.t.map((a, i) => { const p = dec(a); return {k: a[0], e: d.e ? d.e[i] : a[0], p, b: bb(p)}; }).sort((a, b) => a.k - b.k); };
 function decodeNet() { const d = RAW;
  const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
  const bb = p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return [x0, y0, x1, y1]; };
- NET = {t: d.t.map(a => { const p = dec(a); return {k: a[0], p, b: bb(p)}; }), s: d.s.map(a => { const p = dec(a); return {c: a[0], p, b: bb(p)}; })};
+ NET = {t: d.t.map((a, i) => { const p = dec(a); return {k: a[0], e: d.e ? d.e[i] : a[0], p, b: bb(p)}; }), s: d.s.map(a => { const p = dec(a); return {c: a[0], p, b: bb(p)}; })};
  NET.t.sort((a, b) => a.k - b.k); netKey = "";
 }
 function drawNet() {
@@ -393,7 +440,7 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const T = $("lyT").checked && !!TL, Sv = $("lyS").checked, key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond].join();
  if (key === netKey) return; netKey = key;
  if (D3.on) { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, NC.width, NC.height); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
@@ -404,8 +451,8 @@ function drawNet() {
   nx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) nx.lineTo(p[i], p[i + 1]); };
  nx.lineCap = nx.lineJoin = "round";
  if (T) { const thr = V.s < 0.07 ? 0.1 : V.s < 0.15 ? 0.02 : V.s < 0.35 ? 0.004 : 0;
-  for (let b = 0; b < 11; b++) { const lo = 0.001 * 3 ** b, hi = b === 10 ? 1e9 : lo * 3; if (hi < thr) continue;
-   const g = Math.min(b / 10, 1); nx.beginPath(); for (const l of TL) if (l.k >= Math.max(lo, thr) && l.k < hi) path(l);
+  for (let b = 0; b < 11; b++) { const lo = 0.001 * 3 ** b, hi = b === 10 ? 1e9 : lo * 3; if (!pond && hi < thr) continue;
+   const g = Math.min(b / 10, 1), lo0 = b === 0 ? -1 : lo; nx.beginPath(); for (const l of TL) { if (l.k < thr) continue; const val = pond ? l.e / 0.3 : l.k; if (val >= lo0 && val < hi) path(l); }
    nx.strokeStyle = `rgba(0,0,0,${0.35 + 0.2 * g})`; nx.lineWidth = (0.25 + 0.38 * b + (V.s < 0.15 ? 0.7 : 1.0)) * zf; nx.stroke();
    nx.strokeStyle = `rgba(${Math.round(60 + 150 * g)},255,${Math.round(214 + 31 * g)},${0.55 + 0.4 * g})`; nx.lineWidth = (0.25 + 0.38 * b) * zf; nx.stroke(); } }
  if (Sv) for (const [c, col, dash, w] of [[2, "#b8c2c8", [1.5, 3], 1.4], [1, "#8fd0ff", [6, 4], 1.8], [0, "#3d9bff", [], 2.2]]) {
@@ -480,7 +527,7 @@ new ResizeObserver(chart).observe($("chart"));
 let last = performance.now(), lastChart = 0;
 function frame(now) {
  const dr = Math.min((now - last) / 1000, 0.1); last = now;
- stepFrame(dr); if (running) stats(); draw(); clock();
+ stepFrame(dr); if (running) stats(); draw(); clock(); hud();
  if (now - lastChart > 500) { chart(); lastChart = now; }
  requestAnimationFrame(frame);
 }

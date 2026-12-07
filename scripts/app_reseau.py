@@ -24,10 +24,11 @@ def enc(g, tol):
             px0, py0 = qx, qy
         if len(a) >= 4: out.append(a)
     return out
-T = []
+T = []; E = []                                   # E : surface pondérée par l'occupation du sol (km²), même ordre que T
 for f in json.load(open("data/app_fin/talwegs_2m_0.1ha" + ("_bati" if BAT else "") + ".geojson"))["features"]:
     if loire(shape(f["geometry"])): continue
-    for a in enc(shape(f["geometry"]), 2.5): T.append([round(f["properties"]["km2"], 3)] + a)
+    for a in enc(shape(f["geometry"]), 2.5):
+        T.append([round(f["properties"]["km2"], 3)] + a); E.append(round(f["properties"].get("eff", f["properties"]["km2"]), 4))
 S = []
 for f in json.load(open("data/ext/troncons_hydro.geojson"))["features"]:
     p = f["properties"]; n = p["nature"]
@@ -35,5 +36,15 @@ for f in json.load(open("data/ext/troncons_hydro.geojson"))["features"]:
     c = 2 if n == "Conduit buse" else 1 if p["persistance"] == "Intermittent" else 0
     for a in enc(shape(f["geometry"]), 2): S.append([c] + a)
 out = "app/reseau_bati.json" if BAT else "app/reseau.json"
-json.dump({"q": Q, "t": T} if BAT else {"q": Q, "t": T, "s": S}, open(out, "w"), separators=(",", ":"))
+json.dump({"q": Q, "t": T, "e": E} if BAT else {"q": Q, "t": T, "e": E, "s": S}, open(out, "w"), separators=(",", ":"))
+if not BAT and os.path.exists("data/cosia/ext_classes_2m.npy"):      # couche « occupation du sol » : 4 classes au pas de 4 m sur la vue
+    EX = json.load(open("data/ext/meta.json"))["bbox_l93"]; vx0, vy0, vx1, vy1 = M["view"]
+    cl = np.load("data/cosia/ext_classes_2m.npy", mmap_mode="r")
+    cl = np.asarray(cl[int((EX[3] - vy1) / 2):int((EX[3] - vy0) / 2), int((vx0 - EX[0]) / 2):int((vx1 - EX[0]) / 2)])
+    h, w = cl.shape[0] // 2, cl.shape[1] // 2; b4 = cl[:h * 2, :w * 2].reshape(h, 2, w, 2).transpose(0, 2, 1, 3).reshape(h, w, 4)
+    maj = np.zeros((h, w), "u1"); best = np.zeros((h, w), "u1")
+    for k in (0, 1, 2, 3):                       # classe majoritaire du bloc 2 × 2
+        n = (b4 == k).sum(-1).astype("u1"); maj[n > best] = k; best = np.maximum(best, n)
+    Image.fromarray(maj * 80, "L").save("app/sol.png", optimize=True)
+    print("sol.png", maj.shape, os.path.getsize("app/sol.png") // 1024, "Ko")
 import os; print(len(T), len(S), os.path.getsize(out) // 1024, "Ko")

@@ -33,6 +33,7 @@ Le travail avance en quatre étages. Chacun s'appuie sur le précédent et peut 
 - **Donnée** : le modèle numérique de terrain LiDAR HD de l'IGN, du pas de 4 m (26 × 21 km, de la Loire au lac de Grand-Lieu) au pas de 1 m (un quartier).
 - **Méthode** : direction d'écoulement D8 (`pysheds`) après comblement des cuvettes. Les cours d'eau de la BD TOPO sont creusés de 2 m dans le relief pour que l'eau les rejoigne. À l'échelle du quartier, les bâtiments sont des obstacles de 4 m.
 - **Résultat** : pour chaque point, la surface de terrain dont la pluie passe par là. Un chemin est tracé dès 1 000 m² drainés (100 m² à l'échelle du quartier), et son trait s'épaissit avec cette surface.
+- **Ruissellement réel** : la surface peut être pondérée par l'occupation du sol (CoSIA de l'IGN) : un toit compte pour 95 %, une route pour 90 %, un jardin pour 15 %. Le trait dit alors combien d'eau passe vraiment, et les bassins très construits ressortent.
 - **Contrôle** : les talwegs calculés sont confrontés aux cours d'eau nommés de la BD TOPO, de la BD TOPAGE et d'OpenStreetMap (58 cours d'eau nommés recoupés).
 
 ### 2. Le modèle d'inondation 2D
@@ -49,7 +50,7 @@ Le travail avance en quatre étages. Chacun s'appuie sur le précédent et peut 
 ### 4. Les rendus
 - **Affiches** : `matplotlib`, une seule encre (bleu outremer sur papier crème), 300 dpi. Les versions en relief sont rendues par Blender sans interface.
 - **Films** : 1920 × 1080, 24 images par seconde, montés par `ffmpeg`.
-- **Application web** : carte WebGL2 des scénarios, avec curseur de temps, hauteur d'eau au clic et vue 3D.
+- **Application web** : carte WebGL2 où la crue se calcule dans le navigateur, avec hauteur d'eau au clic, vue 3D, couche d'occupation du sol (bâti, routes, sols perméables) et chemins de la pluie pondérés par ce que chaque sol laisse ruisseler.
 
 La méthode complète du modèle d'inondation (équations, paramètres, calage, table de transfert de la mer, limites) est dans **[docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md)**.
 
@@ -117,6 +118,13 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 | Limites et centres des communes | geo.api.gouv.fr | Licence Ouverte |
 
 Les données ne sont pas dans le dépôt (plusieurs gigaoctets) : les scripts `scripts/download*.py` les retéléchargent.
+
+## Licence
+
+Tout le monde a le droit de reproduire, modifier et réutiliser ce travail, y compris à des fins commerciales.
+- **Code** : licence MIT (fichier [LICENSE](LICENSE)).
+- **Textes, affiches, images et films** : Creative Commons Attribution 4.0 (CC BY 4.0). Il suffit de citer la source.
+- **Données d'origine** : elles restent sous la licence de leur producteur (tableau ci-dessus). Les rendus doivent mentionner l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap.
 
 ## Refaire les calculs
 
