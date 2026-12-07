@@ -1,6 +1,6 @@
 """Axes d'écoulement fins (LiDAR HD 2 m), seuil 0,5 ha drainé par défaut (SEUIL_HA), bâtiments en obstacles avec BATI=1.
 Chaque ligne porte km2 (surface drainée) et, si l'occupation du sol CoSIA est là, eff (surface pondérée par le
-coefficient de ruissellement : 0,15 perméable, 0,90 imperméable, 0,95 bâti)."""
+coefficient de ruissellement : 0,10 arbres, 0,15 herbe, 0,25 cultures, 0,30 sol nu, 0,90 imperméable, 0,95 bâti)."""
 import json, sys
 import numpy as np, rasterio
 if not hasattr(np, "in1d"): np.in1d = np.isin
@@ -39,7 +39,7 @@ fd = g.flowdir(dem); acc = g.accumulation(fd)
 A = np.asarray(acc) * 4 / 1e6
 # Ruissellement pondéré par l'occupation du sol (CoSIA, scripts/download_cosia_classes.py) : chaque cellule compte pour son
 # coefficient de ruissellement au lieu de 1. « eff » = surface qui ruisselle réellement vers ce point (km²).
-COEF = np.array([0.15, 0.90, 0.95, 1.00], "f4")               # perméable, imperméable hors bâti, bâti (toits), eau
+COEF = np.array([0.30, 0.90, 0.95, 1.00, 0.10, 0.15, 0.25], "f4")   # sol nu, imperméable, bâti, eau, arbres, herbe, cultures
 AE = None
 if os.path.exists("data/cosia/ext_classes_2m.npy"):
     cl = np.load("data/cosia/ext_classes_2m.npy", mmap_mode="r")[r0:r0 + mnt.shape[0], c0:c0 + mnt.shape[1]]

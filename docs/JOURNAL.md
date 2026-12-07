@@ -86,15 +86,18 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - `scripts/vue_3d_blordiere.py` (Blender sans interface, `-- apercu` pour un essai) : vue plongeante à 60°, relief ×3, bâtiments levés ×1,8 → `out/_3d_blordiere.png`.
 - `scripts/affiche_blordiere_3d.py [apercu]` : noms de lieux posés à plat et encart titre en bas à gauche → `out/affiche_blordiere_eau_3d.png / .pdf / _apercu.jpg`.
 
-## v8 – Occupation du sol et ruissellement pondéré (application)
-- `scripts/download_cosia_classes.py` : occupation du sol CoSIA de l'IGN au pas de 2 m sur 16 × 14 km, réduite à quatre classes (perméable, imperméable hors bâti, bâti, eau) → `data/cosia/ext_classes_2m.npy`.
-- `scripts/talwegs_fins.py` : en plus de la surface drainée (`km2`), chaque chemin porte la surface pondérée par le coefficient de ruissellement (`eff`) : 0,15 pour un sol perméable, 0,90 pour une route ou un parking, 0,95 pour un toit. Ces coefficients sont des valeurs usuelles de la littérature, non calées.
-  Sur la zone, la surface pondérée vaut en médiane 26 % de la surface drainée, de 14 % (bassins presque entièrement perméables) à 70 % (bassins très construits).
-- `scripts/app_reseau.py` : exporte ces valeurs (`e` dans `app/reseau.json`) et la couche `app/sol.png` (4 classes, pas de 4 m).
+## v8 – Occupation du sol, ruissellement pondéré, bâtiments 3D et niveau de la mer (application)
+- `scripts/download_cosia_classes.py` : occupation du sol CoSIA de l'IGN au pas de 2 m sur 16 × 14 km, regroupée en sept classes (sol nu, imperméable hors bâti, bâti, eau, arbres, herbe, cultures) → `data/cosia/ext_classes_2m.npy`. Les classes sont reconnues par la couleur de la légende dans les tuiles WMS.
+- `scripts/talwegs_fins.py` : en plus de la surface drainée (`km2`), chaque chemin porte la surface pondérée par le coefficient de ruissellement (`eff`) : arbres 0,10, herbe 0,15, cultures 0,25, sol nu 0,30, routes et parkings 0,90, toits 0,95. Ce sont des valeurs usuelles de la littérature, non calées.
+  Sur la zone, la surface pondérée vaut en médiane 30 % de la surface drainée, de 12 % (bassins boisés ou en herbe) à 72 % (bassins très construits).
+- `scripts/app_reseau.py` : exporte ces valeurs (`e` dans `app/reseau.json`) et la couche `app/sol.png` (7 classes, pas de 4 m).
+- `scripts/app_batiments.py` : emprises et hauteurs des 90 679 bâtiments BD TOPO de la vue, en binaire compact (`app/bati.bin`, 2,4 Mo).
 - Application (`app/index.html`) :
   - couche « occupation du sol » avec réglage d'opacité ;
-  - épaisseur des chemins au choix : surface drainée ou ruissellement réel ;
+  - épaisseur des chemins au choix : surface drainée ou ruissellement réel ; les chemins sont masqués à l'ouverture ;
+  - bâtiments en volume dans la vue 3D (murs et toits construits dans le navigateur à partir des emprises) ;
+  - curseur « hausse du niveau de la mer » (0 à +1,5 m) : la part qui arrive à Nantes vient de la table du modèle 1D de l'estuaire, calculée pour +1 m et appliquée au prorata ;
   - part de sol imperméable dans l'infobulle ;
   - zoom jusqu'à 8 pixels par mètre, zoom animé, menu « Aller à », clavier (flèches, +, −, 0), échelle graphique, adresse partageable (`#@x,y,zoom`).
-- `firebase.json` : hébergement Firebase du dossier `app/` (`firebase deploy --only hosting`).
-
+- Dans la simulation de l'application, l'occupation du sol fixe la part imperméable (bâti, routes, parkings) et le frein du bâti. Les types de végétation n'y sont pas distingués : toute surface perméable infiltre de la même façon.
+- `firebase.json` : hébergement Firebase du dossier `app/` (`firebase deploy --only hosting`), en ligne sur https://rezeau.web.app.

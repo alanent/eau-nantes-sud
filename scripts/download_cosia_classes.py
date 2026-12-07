@@ -2,8 +2,9 @@
 
     python scripts/download_cosia_classes.py      -> data/cosia/ext_classes_2m.npy (uint8, emprise data/ext, 16 × 14 km)
 
-Classes : 0 = perméable (pelouse, arbres, cultures, sol nu…), 1 = imperméable hors bâti (voirie, parkings),
-2 = bâti, 3 = eau. Elles sont reconnues par la couleur de la légende CoSIA dans les tuiles WMS.
+Classes regroupées : 0 = sol nu ou autre sol perméable, 1 = imperméable hors bâti (routes, parkings), 2 = bâti,
+3 = eau, 4 = arbres, 5 = herbe et broussailles, 6 = cultures. Elles sont reconnues par la couleur de la légende
+CoSIA dans les tuiles WMS.
 Sert à pondérer le ruissellement (scripts/talwegs_fins.py) et à la couche « occupation du sol » de l'application.
 """
 import io, sys, json, time, numpy as np
@@ -12,19 +13,26 @@ sys.argv = sys.argv[:1]
 sys.path.insert(0, "scripts")
 import download as d
 
-COUL = {2: (206, 112, 121), 1: (166, 170, 183), 3: (51, 117, 161)}      # bâti, zone imperméable, surface d'eau
+# couleur de la légende CoSIA -> classe regroupée (couleurs relevées sur les tuiles ; les autres teintes vont en 0)
+COUL = [((206, 112, 121), 2),                                             # bâtiment
+        ((166, 170, 183), 1),                                             # zone imperméable (routes, parkings)
+        ((51, 117, 161), 3),                                              # surface d'eau
+        ((76, 145, 41), 4), ((18, 100, 33), 4),                           # feuillus, conifères
+        ((140, 215, 106), 5), ((181, 195, 53), 5),                        # pelouse, broussaille
+        ((222, 207, 85), 6), ((208, 163, 73), 6),                         # culture, terre labourée
+        ((152, 119, 82), 0)]                                              # zone perméable, sol nu
 def classes(b, n):
     a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB")).astype("i2"); c = np.zeros(a.shape[:2], "u1")
-    for k, rgb in COUL.items(): c[np.abs(a - np.array(rgb)).sum(-1) < 14] = k
+    for rgb, k in COUL: c[np.abs(a - np.array(rgb)).sum(-1) < 14] = k
     return c
 _wms = d.wms
 def wms_retry(*a):
-    for k in range(5):
+    for k in range(8):
         try: return _wms(*a)
-        except Exception as e: print("  nouvel essai", k + 1, type(e).__name__, flush=True); time.sleep(5)
+        except Exception as e: print("  nouvel essai", k + 1, type(e).__name__, flush=True); time.sleep(25)
     raise RuntimeError("WMS indisponible")
 d.wms = wms_retry
 d.X0, d.Y0, d.X1, d.Y1 = json.load(open("data/ext/meta.json"))["bbox_l93"]
 m = d.tiled("IGNF_COSIA_2024-2026", "image/png", 2.0, 1000, classes)
 np.save("data/cosia/ext_classes_2m.npy", m)
-print(m.shape, "perméable %.1f %% · imperméable %.1f %% · bâti %.1f %% · eau %.1f %%" % tuple(100 * (m == k).mean() for k in range(4)))
+print(m.shape, "sol nu/autre %.1f %% · imperméable %.1f %% · bâti %.1f %% · eau %.1f %% · arbres %.1f %% · herbe %.1f %% · cultures %.1f %%" % tuple(100 * (m == k).mean() for k in range(7)))

@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/
 .lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:rgba(255,255,255,.78);text-shadow:0 0 4px #000,0 0 10px #000}
 .lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;color:rgba(255,255,255,.62)}
 .lb.eau{color:var(--core);font-style:italic;letter-spacing:.2em}
-#panel{position:fixed;left:14px;top:14px;bottom:14px;width:340px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
+#panel{position:fixed;left:14px;top:14px;bottom:14px;width:410px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
 h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
 h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:6px}
 .sub{color:var(--dim);font-size:13.5px;margin:8px 0 14px}
@@ -51,13 +51,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
 .leg i{display:inline-block;width:26px;height:10px;border-radius:2px}
 .note{font-size:12px;color:var(--dim);margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .note a{color:var(--core)}
-#strip{position:fixed;left:368px;right:14px;bottom:14px;height:122px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
+#strip{position:fixed;left:438px;right:14px;bottom:14px;height:122px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
 #tip{position:fixed;z-index:6;pointer-events:none;background:rgba(7,13,24,.94);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
 #zoom{position:fixed;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
 #b3d[aria-pressed="true"]{background:var(--w)!important;color:#04231e!important}
-#hint3d{position:fixed;left:calc(50% + 180px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
+#hint3d{position:fixed;left:calc(50% + 215px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--ink);text-align:center}
 #load p{color:var(--dim);margin:6px 0}
@@ -113,17 +113,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
  </div>
  <div class="lay">
   <h2>Couches</h2>
-  <label class="chk"><input type="checkbox" id="lyT" checked> <i style="border-top:3px solid #00ffd6"></i>Axes de ruissellement (talwegs LiDAR)</label>
+  <label class="chk"><input type="checkbox" id="lyT"> <i style="border-top:3px solid #00ffd6"></i>Axes de ruissellement (talwegs LiDAR)</label>
   <div class="tv"><label><input type="radio" name="tv" value="nu" checked> sol nu</label><label><input type="radio" name="tv" value="bati"> bâtiments = obstacles</label></div>
   <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
   <label class="chk"><input type="checkbox" id="lyS" checked> <i style="border-top:2px dashed #8fd0ff"></i>Cours d'eau temporaires · <i style="border-top:2px solid #3d9bff;width:14px"></i>permanents · <i style="border-top:2px dotted #b8c2c8;width:14px"></i>busés</label>
+  <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
   <label class="chk"><input type="checkbox" id="lyO"> Occupation du sol : ce qui absorbe la pluie ou non</label>
-  <div class="solleg"><i class="sw" style="background:#ff7383"></i>bâti<i class="sw" style="background:#c7ccdb"></i>routes, parkings<i class="sw" style="background:#3fbf66"></i>sol perméable</div>
+  <div class="solleg"><i class="sw" style="background:#ff7383"></i>bâti<i class="sw" style="background:#c7ccdb"></i>routes, parkings<i class="sw" style="background:#218c38"></i>arbres<br><i class="sw" style="background:#8cd96b"></i>herbe<i class="sw" style="background:#edd154"></i>cultures<i class="sw" style="background:#b88f61"></i>sol nu</div>
   <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="70"></div>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
  <div class="leg">Hauteur d'eau <i style="background:#6effe8"></i>10 cm <i style="background:#1fd9b8"></i>50 cm <i style="background:#0b9a85"></i>1 m <i style="background:#06574e"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
- <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler (toits 95 %, routes et parkings 90 %, sols perméables 15 %) : les bassins très construits ressortent. Occupation du sol : CoSIA IGN, classée depuis la photo aérienne. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau. Clavier : flèches pour se déplacer, + et − pour zoomer, 0 pour la vue d'ensemble.</p>
+ <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Hausse du niveau de la mer : un modèle 1D de l'estuaire, calé sur les marées mesurées, dit quelle part arrive à Nantes (presque toute par faible débit, environ la moitié en grosse crue). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler (toits 95 %, routes et parkings 90 %, sol nu 30 %, cultures 25 %, herbe 15 %, arbres 10 %) : les bassins très construits ressortent. Occupation du sol : CoSIA IGN, classée depuis la photo aérienne. Dans la simulation, elle sert à fixer la part de sol imperméable (bâti, routes, parkings) et le frein du bâti ; les types de végétation n'y sont pas encore distingués. Bâtiments de la vue 3D : emprises et hauteurs de la BD TOPO IGN. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau. Clavier : flèches pour se déplacer, + et − pour zoomer, 0 pour la vue d'ensemble.</p>
 </aside>
 <div id="strip"><svg id="chart" role="img" aria-label="Niveau de la Loire, de la Sèvre et pluie sur 5 jours"></svg></div>
 <div id="tip"></div>
@@ -143,10 +144,11 @@ const CTL = [
  {k:"pic", t:"Crue de la Loire : pointe à Nantes", min:0.9, max:7.5, st:0.1, u:" m NGF", d:1},
  {k:"amort", t:"Force de la marée", min:0, max:1.2, st:0.05, f:v => v >= 0.95 ? "vives-eaux" : v >= 0.6 ? "moyenne" : v > 0.05 ? "faible" : "aucune"},
  {k:"sur", t:"Surcote de tempête", min:0, max:1.5, st:0.05, u:" m", d:2},
+ {k:"mer", t:"Hausse du niveau de la mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "aujourd'hui" : "+" + fmt(v, 2) + " m" + (v >= 0.95 && v <= 1.05 ? " (2100 ?)" : "")},
  {k:"sev", t:"Sèvre Nantaise : débit de pointe", min:20, max:700, st:10, u:" m³/s", d:0},
  {k:"tot", t:"Pluie sur 5 jours", min:0, max:300, st:5, u:" mm", d:0},
 ];
-let P = {...PRESETS[1], tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
+let P = {...PRESETS[1], mer: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
 let profil = PRESETS[1].pluie.map(x => x / P.tot);
 $("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false">${p.nom}</button>`).join("");
 $("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`).join("");
@@ -155,7 +157,7 @@ function showCtl() {
  for (const b of document.querySelectorAll("#presets button")) b.setAttribute("aria-pressed", b.dataset.id === P.id);
  $("sat").checked = !!P.sat;
 }
-function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
+function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
 const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max((t - (t0 - up)) / up, 0), 1)) : 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(1 - (t - t0) / dn, 0), 1));
@@ -163,7 +165,13 @@ const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 function maree(t) { const T = M.tide, x = (t - 72.25 - T.t0) / T.dt, i = Math.floor(x); if (i < 0) return T.v[0]; if (i >= T.v.length - 1) return T.v[T.v.length - 1]; return T.v[i] + (T.v[i + 1] - T.v[i]) * (x - i); }
 function loireMoy() { return Math.min(P.pic, 0.9 + 0.35 * Math.max(P.pic - 0.9, 0)); }
 function crue(t) { const m = loireMoy(); return m + (P.pic - m) * bosse(t, 72, 48, 60); }
-function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)); return c + a * (maree(t) - M.tide.mean) + P.sur * bosse(t, 72, 18, 18); }
+// Mer plus haute : part de la hausse qui arrive à Nantes, d'après le modèle 1D de l'estuaire (scripts/estuaire_1d.py).
+// Elle dépend de la force de la crue (niveau moyen de la Loire) et de la phase de la marée ; table calculée pour +1 m, appliquée au prorata.
+const MER = {ix: [0.888, 1.206, 1.698, 2.239, 3.089, 3.919, 4.957, 5.917], dm: [1.013, 0.906, 0.761, 0.633, 0.494, 0.393, 0.299, 0.236],
+ dp: [0.950, 0.903, 0.775, 0.799, 0.779, 0.785, 0.613, 0.489], db: [0.933, 0.630, 0.389, 0.285, 0.221, 0.181, 0.141, 0.120], mp: 2.753, mb: -2.802};
+const itp = (x, X, Y) => { if (x <= X[0]) return Y[0]; for (let i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + (Y[i] - Y[i - 1]) * (x - X[i - 1]) / (X[i] - X[i - 1]); return Y[Y.length - 1]; };
+function reportMer(c, m) { if (!P.mer) return 0; const dm = itp(c, MER.ix, MER.dm), f = clip(m / (m >= 0 ? MER.mp : MER.mb), 0, 1); return P.mer * (dm + (itp(c, MER.ix, m >= 0 ? MER.dp : MER.db) - dm) * f); }
+function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)), m = maree(t) - M.tide.mean; return c + a * m + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
 const qSevre = t => { const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
 function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083; }
@@ -200,6 +208,14 @@ void main(){ float m = smoothstep(.04, .09, hh); if (max(m, pm) < .5) discard;
  float dep = clamp(hh / 2., 0., 1.); vec3 col = W * (.55 + .45 * (1. - dep)) * (1. - dep * .55) + C * .25 * (1. - dep);
  if (pm > .5) col = W * .42; if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
  o = vec4(col * (.75 + .3 * sh), .9); }`;
+const B3V = `#version 300 es
+precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec3 wp; out float top;
+void main(){ float zz = p.w < 0. ? (p.z - 4.) * ex : p.z * ex + p.w * hk; wp = vec3(p.xy, zz); top = p.w < 0. ? 0. : 1.; gl_Position = M4 * vec4(wp, 1.); }`;
+const B3F = `#version 300 es
+precision highp float; in vec3 wp; in float top; out vec4 o;
+void main(){ vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (n.z < 0.) n = -n;
+ float sh = .34 + .78 * max(dot(n, normalize(vec3(-.5, .6, .62))), 0.);
+ o = vec4(vec3(.66, .70, .76) * sh * (.72 + .28 * top), 1.); }`;
 const VSQ = `#version 300 es
 in vec2 p; void main(){ gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const FLUX = `#version 300 es
@@ -238,8 +254,8 @@ void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
- int k = int(texture(T, uv).r * 255. / 80. + .5);
- vec4 c = k == 2 ? vec4(1., .45, .51, .82) : k == 1 ? vec4(.78, .8, .86, .66) : k == 3 ? vec4(0.) : vec4(.25, .75, .4, .30);
+ int k = int(texture(T, uv).r * 255. / 36. + .5);
+ vec4 c = k == 2 ? vec4(1., .45, .51, .85) : k == 1 ? vec4(.78, .8, .86, .72) : k == 3 ? vec4(.2, .55, .9, .35) : k == 4 ? vec4(.13, .55, .22, .62) : k == 5 ? vec4(.55, .85, .42, .55) : k == 6 ? vec4(.93, .82, .33, .6) : vec4(.72, .56, .38, .6);
  o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
 precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; in vec2 w; out vec4 o;
@@ -351,7 +367,7 @@ function stepFrame(dtReal) {
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
 let V = {cx: 0, cy: 0, s: 1};
-function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const L = mob ? 0 : 368, B = mob ? 160 : 150, T = mob ? 110 : 10;
+function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const L = mob ? 0 : 438, B = mob ? 160 : 150, T = mob ? 110 : 10;
  const W = innerWidth - L - 10, H = innerHeight - B - T; V.s = Math.min(W / (x1 - x0), H / (y1 - y0)) * (mob ? 1.6 : 1); clampV();
  V.cx = (x0 + x1) / 2 - (L / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
 function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
@@ -377,7 +393,7 @@ cv.addEventListener("dblclick", e => { if (!D3.on) zoomSoft(2, e.clientX, e.clie
 let anim = 0;
 function zoomSoft(f, sx, sy) { cancelAnimationFrame(anim); const s0 = V.s, s1 = clip(s0 * f, 1e-4, 8), t0 = performance.now(); let prev = s0;
  const tick = now => { const u = Math.min((now - t0) / 220, 1), e = 1 - (1 - u) ** 3, s = s0 * (s1 / s0) ** e; zoomAt(s / prev, sx, sy); prev = V.s; if (u < 1) anim = requestAnimationFrame(tick); }; anim = requestAnimationFrame(tick); }
-function flyTo(x, y, s) { cancelAnimationFrame(anim); if (D3.on) set3d(false); const a = {...V}, t0 = performance.now(), off = innerWidth < 760 ? 0 : 184;
+function flyTo(x, y, s) { cancelAnimationFrame(anim); if (D3.on) set3d(false); const a = {...V}, t0 = performance.now(), off = innerWidth < 760 ? 0 : 219;
  const tick = now => { const u = Math.min((now - t0) / 700, 1), e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; V.s = a.s * (s / a.s) ** e; V.cx = a.cx + (x - off / s - a.cx) * e; V.cy = a.cy + (y - a.cy) * e; if (u < 1) anim = requestAnimationFrame(tick); else clampV(); }; anim = requestAnimationFrame(tick); }
 $("go").onchange = e => { const l = M.labels[+e.target.value]; if (e.target.value !== "" && l) flyTo(l.x, l.y, 0.42); e.target.value = ""; };
 addEventListener("keydown", e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || D3.on || !M) return; const d = 90 / V.s;
@@ -472,12 +488,42 @@ function set3d(on) {
  D3.on = on; $("b3d").setAttribute("aria-pressed", on); $("hint3d").style.display = on ? "block" : "none"; $("exw").style.display = on ? "" : "none"; netKey = "";
  if (!on) return;
  if (!D3.p) { D3.p = prog(T3V, T3F); D3.pw = prog(T3V, W3F); }
+ if ($("lyB").checked) loadBati();
  const st = innerWidth < 760 ? 2 : 1;
  if (!D3.ib || D3.st !== st) { D3.st = st; const nx = Math.floor((NW - 1) / st) + 1, ny = Math.floor((NH - 1) / st) + 1, ix = new Uint32Array((nx - 1) * (ny - 1) * 6); let k = 0;
   for (let i = 0; i < ny - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, d = c + 1; ix[k++] = a; ix[k++] = c; ix[k++] = b; ix[k++] = b; ix[k++] = c; ix[k++] = d; }
   D3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); D3.n = k; }
  const [cx, cy] = CX(); D3.tx = V.cx - cx; D3.ty = V.cy - cy; D3.d = clip(innerWidth / V.s * 0.9, 800, 30000); D3.yaw = 0; D3.pitch = .6;
 }
+// bâtiments BD TOPO extrudés (bati.bin) : murs + toit, géométrie construite ici à partir des emprises
+const B3 = {p: null, vb: null, ib: null, n: 0, load: false};
+function earcut(P) { const n = P.length / 2, V = []; let a = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += P[2 * i] * P[2 * j + 1] - P[2 * j] * P[2 * i + 1]; }
+ for (let i = 0; i < n; i++) V.push(a > 0 ? i : n - 1 - i); const T = []; let g = 0;
+ const cr = (i, j, k) => (P[2 * j] - P[2 * i]) * (P[2 * k + 1] - P[2 * i + 1]) - (P[2 * j + 1] - P[2 * i + 1]) * (P[2 * k] - P[2 * i]);
+ while (V.length > 3 && g++ < 400) { let cut = false;
+  for (let i = 0; i < V.length; i++) { const A = V[(i + V.length - 1) % V.length], B = V[i], C = V[(i + 1) % V.length]; if (cr(A, B, C) <= 0) continue; let ok = true;
+   for (const q of V) { if (q === A || q === B || q === C) continue; if (cr(A, B, q) >= 0 && cr(B, C, q) >= 0 && cr(C, A, q) >= 0) { ok = false; break; } }
+   if (ok) { T.push(A, B, C); V.splice(i, 1); cut = true; break; } }
+  if (!cut) break; }
+ for (let i = 1; i + 1 < V.length; i++) T.push(V[0], V[i], V[i + 1]); return T; }
+async function loadBati() { if (B3.load) return; B3.load = true;
+ try { const dv = new DataView(await (await fetch("bati.bin")).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CX(), [vx0, vy0] = M.view;
+  let o = 4, nv = 0, ni = 0; for (let b = 0; b < nb; b++) { const n = dv.getUint8(o); nv += 2 * n; ni += 6 * n + 3 * (n - 2); o += 2 + 4 * n; }
+  const vb = new Float32Array(nv * 4), ib = new Uint32Array(ni); let v = 0, k = 0; o = 4;
+  for (let b = 0; b < nb; b++) { const n = dv.getUint8(o), h = dv.getUint8(o + 1) / 2, P = new Float32Array(2 * n); let sx = 0, sy = 0, zmin = 1e9; o += 2;
+   for (let i = 0; i < n; i++) { const x = vx0 + dv.getUint16(o, true) / 2, y = vy0 + dv.getUint16(o + 2, true) / 2; o += 4; P[2 * i] = x - cx; P[2 * i + 1] = y - cy;
+    const j = clip(Math.floor((x - M.bbox[0]) / M.dx), 0, NW - 1), r = clip(Math.floor((M.bbox[3] - y) / M.dx), 0, NH - 1); zmin = Math.min(zmin, z[r * NW + j]); }
+   const v0 = v; for (let i = 0; i < n; i++) { vb.set([P[2 * i], P[2 * i + 1], zmin, -1, P[2 * i], P[2 * i + 1], zmin, h], v * 4); v += 2; }
+   for (let i = 0; i < n; i++) { const a = v0 + 2 * i, c = v0 + 2 * ((i + 1) % n); ib[k++] = a; ib[k++] = c; ib[k++] = a + 1; ib[k++] = a + 1; ib[k++] = c; ib[k++] = c + 1; }
+   for (const t of earcut(P)) ib[k++] = v0 + 2 * t + 1; }
+  B3.p = prog(B3V, B3F); B3.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  B3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib.subarray(0, k), gl.STATIC_DRAW); B3.n = k;
+ } catch (e) { B3.load = false; } }
+function drawBati(ex) { if (!B3.n || !$("lyB").checked) return; const u = B3.p.u; gl.useProgram(B3.p.p);
+ gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.ex, ex); gl.uniform1f(u.hk, Math.max(1, ex * 0.45));
+ gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib);
+ gl.drawElements(gl.TRIANGLES, B3.n, gl.UNSIGNED_INT, 0);
+ gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.disableVertexAttribArray(0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D3.ib); }
 function draw3d(W, H) {
  const ex = +$("exa").value, e = [D3.tx - D3.d * Math.sin(D3.yaw) * Math.cos(D3.pitch), D3.ty - D3.d * Math.cos(D3.yaw) * Math.cos(D3.pitch), D3.d * Math.sin(D3.pitch) + 40 * ex];
  D3.M = m4mul(persp(0.75, W / H, Math.max(D3.d / 200, 5), D3.d * 8 + 40000), look(e, [D3.tx, D3.ty, 15 * ex]));
@@ -488,7 +534,7 @@ function draw3d(W, H) {
   bindT(u.Z, 0, Zt); bindT(u.S, 1, S[si]); bindT(u.A, 2, At);
   if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); }
   else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
-  gl.drawElements(gl.TRIANGLES, D3.n, gl.UNSIGNED_INT, 0); }
+  gl.drawElements(gl.TRIANGLES, D3.n, gl.UNSIGNED_INT, 0); if (mode === 0) drawBati(ex); }
  gl.disable(gl.BLEND); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST); gl.enableVertexAttribArray(0);
 }
 function to3S(x, y) { const [cx, cy] = CX(), lx = x - cx, ly = y - cy; const j = clip(Math.floor((x - M.bbox[0]) / M.dx), 0, NW - 1), i = clip(Math.floor((M.bbox[3] - y) / M.dx), 0, NH - 1);
@@ -496,6 +542,7 @@ function to3S(x, y) { const [cx, cy] = CX(), lx = x - cx, ly = y - cy; const j =
  for (let r = 0; r < 4; r++) o[r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3];
  if (o[3] <= 0) return null; return [(o[0] / o[3] * .5 + .5) * innerWidth, (1 - (o[1] / o[3] * .5 + .5)) * innerHeight]; }
 $("b3d").onclick = () => { if (M && Zt) set3d(!D3.on); };
+$("lyB").onchange = () => { if (D3.on && $("lyB").checked) loadBati(); };
 if (location.hash === "#debug") window.__dbg = {step: n => { for (let i = 0; i < n; i++) step(2); stats(true); draw(); return t; }, D3, draw};
 $("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; }; $("exa").oninput();
 const LB = $("labels");
