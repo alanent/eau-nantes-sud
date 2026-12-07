@@ -152,3 +152,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Calcul rapide par défaut** : cases regroupées 2 × 2 dans le navigateur (60 m), pas de temps plafonné à 8 s. Mesuré : 58 h simulées en 20 s, contre environ 8 fois plus en 30 m. Au fil de l'eau, la case garde la moyenne entre l'altitude moyenne et la plus basse, sinon les petits cours d'eau se bouchent. Case « Calcul fin » pour revenir à 30 m (choix mémorisé, la page se recharge).
 - **Limite constatée** : en calcul rapide, la crue de la Sèvre n'atteint Vertou que vers la 65e heure (le débit entre au bord de la carte et doit d'abord remplir la vallée). Sur février 2026, Vertou monte à 4,87 m à 88 h pour 5,34 m mesurés.
 
+
+## v16 — Dates réelles : les courbes suivent les mesures, l'Erdre apparaît
+
+- **Lit des rivières continu** : toutes les cases touchées par une surface d'eau courante BD TOPO prennent l'altitude la plus basse (celle de l'eau), dans la grille de 30 m comme dans le regroupement à 60 m. Avant, la Sèvre était coupée par ses berges et sa crue mettait plus de deux jours à atteindre Vertou.
+- **Dates réelles** : la crue de la Loire et le débit de la Sèvre suivent maintenant les valeurs mesurées jour par jour (une valeur à midi, interpolée), au lieu d'une bosse théorique centrée sur le jour 3. Les plus hauts niveaux mesurés du jour (Loire à Nantes, Sèvre à Vertou) sont dessinés en losanges sur le graphique.
+- **Graphique** : troisième courbe, l'Erdre à Nantes (pointillés) ; mention « calculée » retirée de la légende.

@@ -40,7 +40,7 @@ if "grille" in what:
     acc = np.load(f"{D}/acc_4m.npy", mmap_mode="r"); lit = np.zeros((H, W), bool)
     for i in range(0, acc.shape[0], 1000):
         r, c = np.nonzero(np.asarray(acc[i:i + 1000]) > 0.05); lit[((r + i) * 4 + 2) // 30, (c * 4 + 2) // 30] = True
-    z = np.where(lit, 0.5 * z + 0.5 * zmin, z); z = np.nan_to_num(z, nan=float(np.nanmedian(z))).astype("f4"); del zmin
+    z = np.where(lit, 0.5 * z + 0.5 * zmin, z); z = np.nan_to_num(z, nan=float(np.nanmedian(z))).astype("f4"); zmin_ = np.maximum(np.nan_to_num(zmin, nan=0.0), -3.0); del zmin
     # fosses et artefacts du LiDAR sous l'eau (jusqu'à −76 m) : relevés à −3 m. Une fosse profonde reliée à la Loire
     # imposerait un pas de temps minuscule à toute la simulation sans rien changer à l'emprise inondée.
     z = np.maximum(z, -3.0)
@@ -53,6 +53,9 @@ if "grille" in what:
     def lit_de(*mots):
         ax = unary_union([shape(f["geometry"]) for f in T if any(nom(f, m) for m in mots)])
         return unary_union([SG[i] for i in set(tree.query(ax, predicate="intersects").tolist()) & set(COURS)]).intersection(DOM)
+    # rivières (Sèvre, Maine, Erdre, Cens…) : toutes les cases touchées par leur surface prennent l'altitude la plus basse,
+    # celle de l'eau. Sinon une rivière de 30 m de large est coupée par ses berges et la crue met des jours à passer.
+    cours = raster(unary_union([SG[i] for i in COURS]).intersection(DOM), True); z = np.where(cours, np.minimum(z, zmin_), z)
     gL = lit_de("la Loire"); loire = raster(gL)
     loire = ndimage.binary_erosion(loire, iterations=1) | ndimage.binary_opening(loire, iterations=2)
     ge = unary_union([lit_de("Erdre")] + [g for g, f in zip(SG, S) if nom(f, "Erdre")]).intersection(DOM).difference(gL)
@@ -60,7 +63,7 @@ if "grille" in what:
     cl = np.load(f"{D}/cosia_4m.npy")
     def part(m): return m.repeat(2, 0).repeat(2, 1).reshape(H, k, W, k).mean((1, 3), dtype="f4")
     bati = part(cl == 2); imp = np.clip(bati + part(cl == 1), 0, 1); eau = part(cl == 3) > 0.5; del cl
-    perm = (raster(unary_union([g for g, f in zip(SG, S) if f["properties"].get("persistance") != "Intermittent"])) | eau) & ~loire & ~erdre
+    perm = (raster(unary_union([g for g, f in zip(SG, S) if f["properties"].get("persistance") != "Intermittent"])) | eau | cours) & ~loire & ~erdre
     # entrées d'eau : la Sèvre Nantaise (et la Maine si elle la rejoint dans l'emprise) là où elle coupe le bord du domaine
     bord = DOM.exterior.buffer(3 * DX)
     sev = unary_union([shape(f["geometry"]) for f in T if nom(f, "Sèvre Nantaise") or nom(f, "la Maine")]).intersection(bord)

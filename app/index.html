@@ -165,7 +165,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <div class="res">
   <div class="big"><b id="fA">0,0 km²</b><span>sous l'eau<i id="fT"></i></span></div>
   <div class="big alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés<i>plus de 20 cm d'eau</i></span></div>
-  <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m <span>(altitude de l'eau)</span></p>
+  <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m · Erdre <b id="fE">–</b> m <span>(altitude de l'eau)</span></p>
  </div>
  <div class="vid" id="vid" hidden><button id="vplay">▶ Revoir le film</button><button id="vdl">⬇ Télécharger la vidéo</button></div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
@@ -258,7 +258,9 @@ const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.mi
 const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 function maree(t) { const T = M.tide, x = (t - 72.25 - T.t0) / T.dt, i = Math.floor(x); if (i < 0) return T.v[0]; if (i >= T.v.length - 1) return T.v[T.v.length - 1]; return T.v[i] + (T.v[i + 1] - T.v[i]) * (x - i); }
 function loireMoy() { return Math.min(P.pic, 0.9 + 0.35 * Math.max(P.pic - 0.9, 0)); }
-function crue(t) { const m = loireMoy(); return m + (P.pic - m) * bosse(t, 72, 48, 60); }
+// date réelle : la crue et le débit de la Sèvre suivent les valeurs mesurées jour par jour (une valeur à midi de chaque jour)
+const parJour = (a, t) => { const x = clip(t / 24 - 0.5, 0, 4), i = Math.min(Math.floor(x), 3); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+function crue(t) { if (P.crJ) return parJour(P.crJ, t); const m = loireMoy(); return m + (P.pic - m) * bosse(t, 72, 48, 60); }
 // Mer plus haute : part de la hausse qui arrive à Nantes, d'après le modèle 1D de l'estuaire (scripts/estuaire_1d.py).
 // Elle dépend de la force de la crue (niveau moyen de la Loire) et de la phase de la marée ; table calculée pour +1 m, appliquée au prorata.
 const MER = {ix: [0.888, 1.206, 1.698, 2.239, 3.089, 3.919, 4.957, 5.917], dm: [1.013, 0.906, 0.761, 0.633, 0.494, 0.393, 0.299, 0.236],
@@ -267,7 +269,7 @@ const itp = (x, X, Y) => { if (x <= X[0]) return Y[0]; for (let i = 1; i < X.len
 function reportMer(c, m) { if (!P.mer) return 0; const dm = itp(c, MER.ix, MER.dm), f = clip(m / (m >= 0 ? MER.mp : MER.mb), 0, 1); return P.mer * (dm + (itp(c, MER.ix, m >= 0 ? MER.dp : MER.db) - dm) * f); }
 function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)), m = maree(t) - M.tide.mean; return c + a * m + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
-const qSevre = t => { const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
+const qSevre = t => { if (P.svJ) return parJour(P.svJ, t); const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
 function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
 const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
 // ------------------------------------------------------------------ historique des mesures (historique.json : une valeur par jour depuis 1975)
@@ -298,10 +300,12 @@ function yearChart() { if (!HI || !hY) return; const k = hCtx($("hYr")); if (!k)
 function setYear(y) { hY = clip(y, +HI.d0.slice(0, 4), hDay(HI.n - 1).getUTCFullYear()); $("hYear").value = hY; yearChart(); histChart(); }
 const hLine = i => `<b>${hFmt(hDay(i), 1)}</b> · pluie ${HI.r[i] == null ? "–" : fmt(HI.r[i], 1) + " mm"} · Loire ${HI.q[i] == null ? "–" : fmt(HI.q[i], 0) + " m³/s"}${HI.h[i] == null ? "" : ", " + fmt(HI.h[i], 2) + " m à Nantes"} · Sèvre ${HI.s[i] == null ? "–" : fmt(HI.s[i], 0) + " m³/s"}`;
 function histo(i) { if (!HI) return; i = clip(i, 2, HI.n - 3); hSel = i; const w = [i - 2, i - 1, i, i + 1, i + 2], mx = a => Math.max(...w.map(k => a[k] == null ? -1e9 : a[k]));
- const pl = w.map(k => HI.r[k] || 0), tot = pl.reduce((a, b) => a + b, 0), qm = mx(HI.q), hm = mx(HI.h), sv = mx(HI.s), hEst = hm < -1e8, hmax = hEst ? HI.hq[0] * (qm / 1000) ** 2 + HI.hq[1] * qm / 1000 + HI.hq[2] : hm;
+ const pl = w.map(k => HI.r[k] || 0), tot = pl.reduce((a, b) => a + b, 0), qm = mx(HI.q), hm = mx(HI.h), sv = mx(HI.s), hEst = hm < -1e8, hq = q => HI.hq[0] * (q / 1000) ** 2 + HI.hq[1] * q / 1000 + HI.hq[2];
+ const HJ = w.map(k => HI.h[k] != null ? HI.h[k] : hq(HI.q[k] != null ? HI.q[k] : Math.max(qm, 300))), hmax = Math.max(...HJ);   // plus haut niveau de chaque jour à Nantes, mesuré ou estimé
  let av = 0; for (let k = i - 17; k < i - 2; k++) av += (k >= 0 && HI.r[k]) || 0;
- P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0}; profil = pl.map(v => tot ? v / tot : 0.2);
- let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
+ P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0,
+  svJ: w.map(k => clip(HI.s[k] != null ? HI.s[k] : Math.max(sv, 5), 3, 3000)), obs: {h: w.map(k => HI.h[k]), v: w.map(k => HI.v[k])}}; profil = pl.map(v => tot ? v / tot : 0.2);
+ let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; P.crJ = HJ.map(h => Math.max(P.pic - (hmax - h), 0.3)); let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
  const sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v), est = '<em>estimé</em>', e = (HI.ev || []).find(e => Math.abs(hIdx(e.d) - i) <= 2);
  $("hInfo").innerHTML = `<table><caption>${e ? e.t + " · " : ""}du ${hFmt(hDay(i - 2))} au ${hFmt(hDay(i + 2), 1)}</caption>
  <tr><td>Loire</td><td>${qm > 0 ? "<b>" + fmt(qm, 0) + " m³/s</b> à Montjean<br>" : ""}<b>${fmt(hmax, 2)} m</b> au plus haut à Nantes${hEst ? est : ""}</td></tr>
@@ -463,7 +467,7 @@ async function boot() {
   const w = NW >> 1, h = NH >> 1, z2 = new Float32Array(w * h);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const k = [2 * r * NW + 2 * c, 2 * r * NW + 2 * c + 1, (2 * r + 1) * NW + 2 * c, (2 * r + 1) * NW + 2 * c + 1], o = r * w + c;
    let zs = 0, zm = 1e9, im = 0, bt = 0, n1 = 0, n4 = 0, n8 = 0, m2 = 0; for (const i of k) { zs += z[i]; zm = Math.min(zm, z[i]); im += imp[i]; bt += bat[i]; n1 += mk[i] & 1; n4 += (mk[i] >> 2) & 1; n8 += (mk[i] >> 3) & 1; m2 |= mk[i] & 2; }
-   const eau = n1 + n4 + n8 > 0; z2[o] = eau ? 0.5 * (zs / 4 + zm) : zs / 4;      // au fil de l'eau on garde le fond du lit, sinon les petits cours d'eau se bouchent
+   const eau = n1 + n4 + n8 > 0; z2[o] = eau ? zm : zs / 4;      // au fil de l'eau on garde le fond du lit, sinon les petits cours d'eau se bouchent
    imp[o] = im / 4; bat[o] = bt / 4; mk[o] = (n1 >= 2 ? 1 : 0) | m2 | (n4 >= 2 ? 4 : 0) | (n8 >= 2 ? 8 : 0); }
   z = z2; NW = w; NH = h; M.dx *= 2; let [vr, vc] = [M.vertou[0] >> 1, M.vertou[1] >> 1], best = 1e9;      // station de Vertou : la case la plus basse autour, donc le lit
   for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const q = z[(vr + dr) * w + vc + dc]; if (q < best) { best = q; M.vertou = [vr + dr, vc + dc]; } } }
@@ -519,7 +523,7 @@ function stats(force) {
  hiStat = hm; const [vr, vc] = M.vertou, k = vr * NW + vc;
  const lv = z[k] + b[4 * k]; if (t > 0) vertouSerie.push([t, lv]);
  const km2 = a * M.dx * M.dx / 1e6; $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
- $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2);
+ $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2); $("fE").textContent = fmt(Math.max(niveau(t), M.erdre_z || 0), 2);
 }
 const px1 = new Float32Array(4); // ------------------------------------------------------------------ film de la simulation
 // Pendant le calcul, on garde une image de la carte toutes les demi-heures simulées (240 images pour 5 jours).
@@ -789,7 +793,7 @@ function chart() {
  const lt = LT(), cT = lt ? "#10202e" : "#e8f1f5", cS = lt ? "#0b63c4" : "#00ffd6", cP = lt ? "#2f7fe0" : "#6fb6ff", cG = lt ? "16,32,46" : "232,241,245";
  // bande du haut : la pluie, en millimètres par heure ; bande du bas : les niveaux de l'eau
  const p0 = 24, p1 = 66, pm = Math.max(Math.ceil(Math.max(...pl) / 5) * 5, 5), PY = v => p1 - v / pm * (p1 - p0);
- const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), y0 = Math.floor(Math.min(...lo, ...vs, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
+ const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), er = M.erdre_z ? lo.map(v => Math.max(v, M.erdre_z)) : [], ob = P.obs ? [...P.obs.h, ...P.obs.v].filter(v => v != null) : [], y0 = Math.floor(Math.min(...lo, ...vs, ...ob, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, ...er, ...ob, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
  const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || `rgba(${cG},.72)`}" font-size="${o.s || 11.5}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}">${t}</text>`;
  let g = "";
  for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${p0}" y2="${n1}" stroke="rgba(${cG},.13)"/>` + (d < 5 ? tx(X(d * 24 + 12), H - 6, "jour " + (d + 1), {a: "middle", s: 12}) : "");
@@ -799,11 +803,14 @@ function chart() {
  g += ts.map((x, i) => pl[i] > 0.02 ? `<rect x="${X(x)}" y="${PY(pl[i])}" width="${bw}" height="${Math.max(p1 - PY(pl[i]), 0.6)}" fill="${cP}" opacity="${x <= t ? 1 : 0.55}"/>` : "").join("");
  const lx = nar ? l + 62 : l + 262;
  g += tx(l, 88, nar ? "NIVEAU" : "NIVEAU DE L'EAU", {c: cT, w: 700, s: 12}) + (nar ? "" : tx(l + 112, 88, "en mètres (altitude NGF)"));
- g += `<line x1="${lx}" x2="${lx + 24}" y1="84" y2="84" stroke="${cT}" stroke-width="2"/>` + tx(lx + 30, 88, nar ? "Loire" : "Loire à Nantes", {c: cT});
- g += `<line x1="${lx + (nar ? 70 : 126)}" x2="${lx + (nar ? 94 : 150)}" y1="84" y2="84" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3"/>` + tx(lx + (nar ? 100 : 156), 88, nar ? "Sèvre" : "Sèvre à Vertou (calculée)", {c: cS});
+ const leg = [["Loire", "Loire à Nantes", cT, 'stroke-width="2"'], ["Sèvre", "Sèvre à Vertou", cS, 'stroke-width="2.6" stroke-dasharray="6 3"']]; if (er.length) leg.push(["Erdre", "Erdre à Nantes", cT, 'stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round"']);
+ let px = lx; for (const [a, b, c, st] of leg) { g += `<line x1="${px}" x2="${px + 24}" y1="84" y2="84" stroke="${c}" ${st}/>` + tx(px + 29, 88, nar ? a : b, {c}); px += nar ? 68 : 132; }
+ if (P.obs && !nar) g += `<rect x="${px + 2}" y="80" width="7" height="7" fill="none" stroke="${cT}" stroke-width="1.6" transform="rotate(45 ${px + 5.5} 83.5)"/>` + tx(px + 16, 88, "plus haut mesuré du jour");
  for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += tx(l - 6, Y(v) + 4, v, {a: "end"}) + `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(${cG},.08)"/>`;
  g += `<polyline fill="none" stroke="${cT}" stroke-width="1.8" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
+ if (er.length) g += `<polyline fill="none" stroke="${cT}" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round" points="${ts.map((x, i) => X(x) + "," + Y(er[i])).join(" ")}"/>`;
  if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
+ if (P.obs) for (let j = 0; j < 5; j++) for (const [v, c] of [[P.obs.h[j], cT], [P.obs.v[j], cS]]) if (v != null) { const cx = X(j * 24 + 12), cy = Y(v); g += `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${lt ? "#fff" : "#07101c"}" stroke="${c}" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/>`; }
  g += `<line x1="${X(t)}" x2="${X(t)}" y1="${p0 - 4}" y2="${n1}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
  s.innerHTML = g;
 }
@@ -818,7 +825,7 @@ function frame(now) {
 }
 // ------------------------------------------------------------------ commandes
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
-for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; showValues(); chart(); };
+for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; if (c.k === "pic") delete P.crJ; if (c.k === "sev") delete P.svJ; delete P.obs; showValues(); chart(); };
 $("fin").checked = !RAPIDE; $("fin").onchange = e => { try { localStorage.setItem("calcul", e.target.checked ? "fin" : "rapide"); } catch (x) {} location.reload(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
