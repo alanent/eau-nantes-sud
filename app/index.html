@@ -42,6 +42,12 @@ h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color
 .seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
 .ctl label b{text-align:right}
+.vid{display:flex;gap:6px;margin:8px 0 2px}.vid[hidden]{display:none}
+.vid button,.pbar button{flex:1;font:inherit;font-size:14px;font-weight:500;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--w);background:var(--sel);color:var(--core);cursor:pointer}
+#player{position:fixed;inset:0;z-index:8;background:rgba(7,13,24,.78);display:grid;place-items:center;padding:16px}#player[hidden]{display:none}
+.pbox{width:min(1280px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+#pcv{display:block;width:100%;height:auto;border-radius:8px;background:#070d18}
+.pbar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.pbar button{flex:0 0 auto}.pbar span{flex:1;font-size:13.5px;color:var(--dim)}
 .run #reset{flex:0 0 52px;font-size:20px}.run .go{font-size:17px;font-weight:700}
 .res{margin:12px 0 6px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
 .big{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.big b{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--core)}
@@ -138,6 +144,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
   <div class="big alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés<i>plus de 20 cm d'eau</i></span></div>
   <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m <span>(altitude de l'eau)</span></p>
  </div>
+ <div class="vid" id="vid" hidden><button id="vplay">▶ Revoir le film</button><button id="vdl">⬇ Télécharger la vidéo</button></div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
  <h2 class="st"><b>3</b>Ou règle toi-même</h2>
  <p class="sub" style="margin:0 0 4px">Pars d'une situation et pousse les curseurs : l'effet se voit tout de suite.</p>
@@ -174,6 +181,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
 <div id="strip"><svg id="chart" role="img" aria-label="Niveau de la Loire, de la Sèvre et pluie sur 5 jours"></svg></div>
 <div id="tip"></div>
+<div id="player" hidden role="dialog" aria-label="Film de la simulation"><div class="pbox"><canvas id="pcv" width="1280" height="720"></canvas>
+ <div class="pbar"><button id="pre">▶ Rejouer</button><button id="pdl">⬇ Télécharger la vidéo</button><span id="pmsg" aria-live="polite"></span><button id="pclose">✕ Fermer</button></div></div></div>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -391,7 +400,7 @@ function reset() {
  const F0 = P.sat ? 0.045 : 0;
  for (let i = 0; i < NW * NH; i++) { const m = attr[4 * i + 2]; init[4 * i] = (m & 4) && !(m & 1) ? 0.4 : 0; init[4 * i + 1] = F0; init[4 * i + 2] = 0; init[4 * i + 3] = 0; }
  for (let k = 0; k < 2; k++) { gl.bindTexture(gl.TEXTURE_2D, S[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NW, NH, 0, gl.RGBA, gl.FLOAT, init); gl.bindTexture(gl.TEXTURE_2D, Q[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, NW, NH, 0, gl.RG, gl.FLOAT, null); }
- t = 0; running = false; hiStat = 0; vertouSerie = []; $("play").textContent = "▶ Lancer"; stats(true); chart();
+ t = 0; running = false; hiStat = 0; vertouSerie = []; REC.fr = []; REC.n = 0; REC.next = 0; REC.done = false; $("vid").hidden = true; $("play").textContent = "▶ Lancer"; stats(true); chart();
 }
 function bindT(u, unit, tx) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(u, unit); }
 function step(dt) {
@@ -417,7 +426,48 @@ function stats(force) {
  const km2 = a * M.dx * M.dx / 1e6; $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
  $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2);
 }
-const px1 = new Float32Array(4); let budget = 120;   // pas de calcul par image, ajusté pour garder la carte fluide
+const px1 = new Float32Array(4); // ------------------------------------------------------------------ film de la simulation
+// Pendant le calcul, on garde une image de la carte toutes les demi-heures simulées (240 images pour 5 jours).
+// À la fin, on peut les revoir en accéléré, et les encoder en vidéo (MediaRecorder) pour les télécharger.
+const REC = {fr: [], n: 0, next: 0, done: false, busy: false, stop: false, cv: document.createElement("canvas")}; REC.cv.width = 1280; REC.cv.height = 720;
+const rx = REC.cv.getContext("2d"), FPSV = 16;
+function recFrame(force) {
+ if (!force) { if (REC.done || !(running || t >= DUR) || (t < REC.next && t < DUR)) return; }
+ REC.next = Math.floor(t * 2) / 2 + 0.5; const fin = t >= DUR; if (fin) REC.done = true;
+ // cadrage : la partie de la carte visible entre les panneaux et au-dessus de la frise, centrée dans l'image 16:9
+ const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob ? 0 : 150;
+ const rw = innerWidth - L - R, rh = innerHeight - B, k = Math.min(1280 / rw, 720 / rh), dw = innerWidth * k, dh = innerHeight * k, ox = 640 - (L + rw / 2) * k, oy = 360 - (rh / 2) * k;
+ rx.fillStyle = LT() ? "#e9edf0" : "#070d18"; rx.fillRect(0, 0, 1280, 720); rx.drawImage(cv, ox, oy, dw, dh); if (!D3.on && NC.width) rx.drawImage(NC, ox, oy, dw, dh);
+ rx.textAlign = "center"; rx.textBaseline = "middle"; rx.lineJoin = "round";
+ if (labels.el) labels.el.forEach((d, i) => { if (d.style.display === "none") return; const l = M.labels[i], lieu = l.k === "lieu", x = ox + parseFloat(d.style.left) * k, y = oy + parseFloat(d.style.top) * k, tx = lieu ? l.n : l.n.toUpperCase();
+  rx.font = `${lieu ? 400 : 500} ${lieu ? 13 : 14}px Jost, sans-serif`; rx.lineWidth = 4; rx.strokeStyle = "rgba(0,0,0,.75)"; rx.strokeText(tx, x, y); rx.fillStyle = "rgba(255,255,255,.95)"; rx.fillText(tx, x, y); });
+ const nom = (PRESETS.find(p => p.id === P.id) || {nom: "Réglage personnalisé"}).nom, bx = 24, by = 720 - 24 - 168;
+ rx.fillStyle = "rgba(7,13,24,.84)"; rx.beginPath(); rx.roundRect(bx, by, 470, 168, 14); rx.fill();
+ rx.textAlign = "left"; rx.textBaseline = "alphabetic";
+ rx.fillStyle = "#00ffd6"; rx.font = "500 14px Jost, sans-serif"; rx.fillText("NANTES SUD-LOIRE · " + nom.toUpperCase(), bx + 20, by + 30);
+ rx.fillStyle = "#fff"; rx.font = "700 30px Jost, sans-serif"; rx.fillText($("clock").firstChild.textContent, bx + 20, by + 68);
+ rx.fillStyle = "#d1fff5"; rx.font = "700 30px Jost, sans-serif"; rx.fillText($("fA").textContent, bx + 20, by + 112); const w1 = rx.measureText($("fA").textContent).width;
+ rx.fillStyle = "rgba(232,241,245,.85)"; rx.font = "400 17px Jost, sans-serif"; rx.fillText("sous l'eau", bx + 30 + w1, by + 112);
+ rx.fillStyle = "#ff9e40"; rx.font = "700 22px Jost, sans-serif"; rx.fillText($("fB").textContent, bx + 20, by + 146); const w2 = rx.measureText($("fB").textContent).width;
+ rx.fillStyle = "rgba(232,241,245,.85)"; rx.font = "400 17px Jost, sans-serif"; rx.fillText("de quartiers bâtis touchés", bx + 30 + w2, by + 146);
+ rx.textAlign = "right"; rx.font = "500 15px Jost, sans-serif"; rx.lineWidth = 4; rx.strokeStyle = "rgba(0,0,0,.7)"; rx.strokeText("rezeau.web.app", 1256, 700); rx.fillStyle = "#fff"; rx.fillText("rezeau.web.app", 1256, 700);
+ const i = REC.n++; REC.cv.toBlob(b => { REC.fr[i] = b; if (fin) $("vid").hidden = false; }, "image/jpeg", 0.86);
+}
+async function playFilm(record) {
+ const fr = REC.fr.filter(Boolean); if (REC.busy || !fr.length) return; REC.busy = true; REC.stop = false;
+ const pc = $("pcv"), px2 = pc.getContext("2d"), msg = $("pmsg"); $("player").hidden = false; msg.textContent = ""; let mr = null; const chunks = [];
+ if (record) { const type = window.MediaRecorder && ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find(m => MediaRecorder.isTypeSupported(m));
+  if (!type) msg.textContent = "Ce navigateur ne sait pas enregistrer de vidéo : le film est seulement rejoué.";
+  else { mr = new MediaRecorder(pc.captureStream(30), {mimeType: type, videoBitsPerSecond: 8e6}); mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; mr.start(); } }
+ const wait = ms => new Promise(r => setTimeout(r, ms)), t0 = performance.now();
+ for (let i = 0; i < fr.length && !REC.stop; i++) { const bm = await createImageBitmap(fr[i]); px2.drawImage(bm, 0, 0); bm.close();
+  if (mr) msg.textContent = "Préparation de la vidéo… " + Math.round((i + 1) / fr.length * 100) + " %"; await wait(Math.max(0, t0 + (i + 1) * 1000 / FPSV - performance.now())); }
+ if (mr) { for (let k = 0; k < 12 && !REC.stop; k++) { px2.fillStyle = "rgba(0,0,0,.004)"; px2.fillRect(0, 0, 1, 1); await wait(120); }      // tient la dernière image 1,5 s
+  await new Promise(r => { mr.onstop = r; mr.stop(); });
+  if (!REC.stop) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, {type: mr.mimeType})); a.download = "quand-l-eau-monte-" + (P.id || "simulation") + (mr.mimeType.includes("mp4") ? ".mp4" : ".webm"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); msg.textContent = "Vidéo téléchargée (" + fmt(fr.length / FPSV, 0) + " s)."; } }
+ REC.busy = false;
+}
+let budget = 120;   // pas de calcul par image, ajusté pour garder la carte fluide
 function stepFrame(dtReal) {
  if (!running) return;
  const now = performance.now();
@@ -615,7 +665,7 @@ function to3S(x, y) { const [cx, cy] = CX(), lx = x - cx, ly = y - cy; const j =
  if (o[3] <= 0) return null; return [(o[0] / o[3] * .5 + .5) * innerWidth, (1 - (o[1] / o[3] * .5 + .5)) * innerHeight]; }
 $("b3d").onclick = () => { if (M && Zt) set3d(!D3.on); };
 $("lyB").onchange = () => { if (D3.on && $("lyB").checked) loadBati(); };
-if (location.hash === "#debug") window.__dbg = {step: n => { for (let i = 0; i < n; i++) step(2); stats(true); draw(); return t; }, D3, draw};
+if (location.hash === "#debug") window.__dbg = {REC, recFrame, playFilm, step: n => { for (let i = 0; i < n; i++) step(2); stats(true); draw(); return t; }, D3, draw};
 $("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; }; $("exa").oninput();
 const LB = $("labels");
 function labels() {
@@ -648,7 +698,7 @@ new ResizeObserver(chart).observe($("chart"));
 let last = performance.now(), lastChart = 0;
 function frame(now) {
  const dr = Math.min((now - last) / 1000, 0.1); last = now;
- stepFrame(dr); if (running) stats(); draw(); clock(); hud();
+ const wasRun = running; stepFrame(dr); if (running || wasRun) stats(wasRun && !running); draw(); clock(); hud(); recFrame();
  if (now - lastChart > 500) { chart(); lastChart = now; }
  requestAnimationFrame(frame);
 }
@@ -659,6 +709,9 @@ $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
+$("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
+$("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("player").hidden) $("pclose").onclick(); });
 const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
 document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
 try { if (localStorage.getItem("theme2") === "dark") setTh("dark"); } catch (e) {}

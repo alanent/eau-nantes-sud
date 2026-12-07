@@ -114,3 +114,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Les situations forment une échelle de quatre niveaux : hiver classique, hiver très pluvieux, crue de 1910, mousson record (2 500 mm en 5 jours, jour record de Mawsynram à 1 000 mm, grandes marées et tempête ; les autres jours, la Loire à 5 m et la Sèvre à 2 500 m³/s sont des hypothèses).
 - Réglage personnalisé étendu : mer jusqu'à +2 m (extrapolation au-delà de +1 m), Loire jusqu'à 10 m, Sèvre jusqu'à 3 000 m³/s, pluie jusqu'à 2 500 mm. Les curseurs de la Sèvre et de la pluie ont une échelle quadratique pour rester fins sur les valeurs courantes.
 - Interface claire par défaut, panneau « Affichage de la carte » replié par défaut ; la carte garde toujours son fond d'origine.
+
+## v11 : film de la simulation
+
+- Pendant le calcul, l'application garde une image de la carte toutes les demi-heures simulées (240 images pour 5 jours), avec un cartouche (situation, jour et heure, surface sous l'eau, bâti touché).
+- À la fin, deux boutons : « Revoir le film » (15 s en accéléré, sans recalcul) et « Télécharger la vidéo » (encodage dans le navigateur avec MediaRecorder, en MP4 si le navigateur le permet, sinon WebM).
+- Le film reprend la vue affichée pendant le calcul : 2D ou 3D, zoom et déplacements compris.
