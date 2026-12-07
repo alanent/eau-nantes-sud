@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#070d18;--line:rgba(209,255,245,.14);--txt:#e8f1f5;--dim:rgba(232,241,245,.72);--w:#00ffd6;--core:#d1fff5;--amb:#ff9e40}
+:root{color-scheme:light;--ink:#f4f6f8;--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.72);--w:#0b63c4;--core:#0a4a94;--amb:#b85300}
 *{box-sizing:border-box}
 html{background:var(--ink)}
 body{margin:0;color:var(--txt);font:17px/1.6 Jost,"Avenir Next",system-ui,sans-serif}
@@ -22,13 +22,13 @@ h2{font-size:13px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;c
 p{margin:0 0 12px}
 ul{margin:0 0 12px;padding-left:20px}
 li{margin:4px 0}
-.warn{border-left:3px solid var(--amb);padding:10px 14px;background:rgba(255,158,64,.08);border-radius:0 8px 8px 0}
+.warn{border-left:3px solid var(--amb);padding:10px 14px;background:rgba(184,83,0,.08);border-radius:0 8px 8px 0}
 table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--dim);font-size:14px}
 td:last-child,th:last-child{text-align:right}
-.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;outline:1px solid rgba(255,255,255,.35)}
-kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:rgba(255,255,255,.05)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;outline:1px solid rgba(16,32,46,.3)}
+kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:rgba(16,32,46,.05)}
 </style>
 </head>
 <body>
@@ -61,12 +61,12 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 </table>
 
 <h2>Occupation du sol</h2>
-<p>Elle vient de CoSIA (IGN), classée depuis la photo aérienne. La carte l'affiche en quatre teintes de clarté bien distincte :</p>
+<p>Elle vient de CoSIA (IGN), classée depuis la photo aérienne. La carte l'affiche en quatre teintes de clarté bien distincte, et les maisons sont redessinées en noir d'après leurs emprises exactes (BD TOPO) :</p>
 <ul style="list-style:none;padding-left:0">
-<li><i class="sw" style="background:#000"></i>maisons et bâtiments</li>
-<li><i class="sw" style="background:#5E6169"></i>sol imperméable (routes, parkings)</li>
-<li><i class="sw" style="background:#A1E08F"></i>sol perméable</li>
-<li><i class="sw" style="background:#2980F2"></i>eau</li>
+<li><i class="sw" style="background:#111"></i>maisons et bâtiments</li>
+<li><i class="sw" style="background:#6E737D"></i>sol imperméable (routes, parkings)</li>
+<li><i class="sw" style="background:#A8E094"></i>sol perméable</li>
+<li><i class="sw" style="background:#2B78DB"></i>eau</li>
 </ul>
 <p>Le détail du sol perméable (arbres, herbe, cultures, sol nu) se lit en cliquant sur la carte.</p>
 <p>Dans la simulation, l'occupation du sol sert à fixer la part de sol imperméable (bâti, routes, parkings) et le frein du bâti. Les types de végétation n'y sont pas encore distingués.</p>

@@ -101,3 +101,10 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
   - zoom jusqu'à 8 pixels par mètre, zoom animé, menu « Aller à », clavier (flèches, +, −, 0), échelle graphique, adresse partageable (`#@x,y,zoom`).
 - Dans la simulation de l'application, l'occupation du sol fixe la part imperméable (bâti, routes, parkings) et le frein du bâti. Les types de végétation n'y sont pas distingués : toute surface perméable infiltre de la même façon.
 - `firebase.json` : hébergement Firebase du dossier `app/` (`firebase deploy --only hosting`), en ligne sur https://rezeau.web.app.
+
+## v9 : interface claire et occupation du sol reclassée
+
+- Application en thème clair : fond de carte éclairci, panneaux blancs, eau simulée en bleus (du clair au marine selon la hauteur), bâti touché en orange.
+- Panneau de simulation refait en trois étapes : choisir une situation, lancer les 5 jours, changer les causes. Chaque curseur affiche une lecture en clair (« forte crue », « ≈ 2 mois de pluie »). La « vitesse » devient la durée du défilement des 5 jours.
+- Occupation du sol : la tuile CoSIA est rééchantillonnée par le serveur, donc les pixels de bord mélangent deux teintes. Le classement par couleur avec seuil laissait 19 % des pixels (et 23 % des bâtiments) sans classe. Classement refait à la teinte de légende la plus proche : 2,7 % de « sol nu ou autre ». La couche de l'application est régénérée ; les poids de ruissellement des talwegs (`eff`) n'ont pas été recalculés avec ce nouveau classement.
+- Les bâtiments sont dessinés en noir d'après les emprises de la BD TOPO, nettes à tous les zooms.

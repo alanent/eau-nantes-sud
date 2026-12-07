@@ -21,10 +21,12 @@ COUL = [((206, 112, 121), 2),                                             # bât
         ((140, 215, 106), 5), ((181, 195, 53), 5),                        # pelouse, broussaille
         ((222, 207, 85), 6), ((208, 163, 73), 6),                         # culture, terre labourée
         ((152, 119, 82), 0)]                                              # zone perméable, sol nu
+_RGB = np.array([c for c, _ in COUL], "i2"); _K = np.array([k for _, k in COUL], "u1")
 def classes(b, n):
-    a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB")).astype("i2"); c = np.zeros(a.shape[:2], "u1")
-    for rgb, k in COUL: c[np.abs(a - np.array(rgb)).sum(-1) < 14] = k
-    return c
+    # la tuile est rééchantillonnée par le serveur : les pixels de bord mélangent deux teintes. On prend donc la teinte
+    # de légende la plus proche, sans seuil (avec un seuil, un quart des pixels et des maisons restaient non classés).
+    a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB")).astype("i2")
+    return _K[np.abs(a[:, :, None, :] - _RGB).sum(-1).argmin(-1)]
 _wms = d.wms
 def wms_retry(*a):
     for k in range(8):

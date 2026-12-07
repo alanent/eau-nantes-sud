@@ -10,9 +10,9 @@
 /* VOICE: outil de scénario, sobre et précis, comme une salle de veille de nuit
    IDEA: l'affiche « Les chemins de l'eau » devenue vivante : la carte de nuit où l'eau s'allume
    PICTURE: la carte plein écran, l'eau en éclair turquoise, le bâti touché en ambre
-   COLOUR and TYPE: encre #070d18, turquoise #00ffd6, cœur #d1fff5, ambre #ff9e40 ; Jost (proche d'Avenir)
+   COLOUR and TYPE: carte claire, panneaux blancs, bleu #0b63c4 pour l'eau et l'action, orange pour le bâti touché ; Jost
    LAYOUT: carte pleine page, panneau de commandes à gauche, frise des forçages en bas ; sur mobile, panneau en tiroir */
-:root{color-scheme:dark;--ink:#070d18;--panel:rgba(7,13,24,.86);--line:rgba(209,255,245,.14);--txt:#e8f1f5;--dim:rgba(232,241,245,.62);--w:#00ffd6;--core:#d1fff5;--amb:#ff9e40}
+:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/1.45 Jost,"Avenir Next",system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
@@ -20,16 +20,24 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .lay{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.lay .chk{margin:4px 0}.tv{display:flex;gap:14px;margin:2px 0 6px 30px;font-size:13px;color:var(--dim)}.tv input{accent-color:var(--w);margin:0 4px 0 0;vertical-align:-2px}.lay i{display:inline-block;width:22px;height:0;vertical-align:middle;margin:0 6px 0 2px}
-.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:rgba(255,255,255,.78);text-shadow:0 0 4px #000,0 0 10px #000}
-.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;color:rgba(255,255,255,.62)}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;color:#10202e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
+.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:500;color:#22323f}
 .lb.eau{color:var(--core);font-style:italic;letter-spacing:.2em}
 #panel{position:fixed;left:14px;top:14px;bottom:14px;width:410px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
 h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
 h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:6px}
 .sub{color:var(--dim);font-size:13.5px;margin:8px 0 14px}
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.presets button{font:inherit;font-size:13.5px;line-height:1.2;text-align:left;padding:9px 10px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--txt);cursor:pointer}
-.presets button[aria-pressed=true]{border-color:var(--w);background:rgba(0,255,214,.12);color:var(--core)}
+.presets button{font:inherit;font-size:13.5px;line-height:1.2;text-align:left;padding:9px 10px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:rgba(16,32,46,.03);color:var(--txt);cursor:pointer}
+.presets button[aria-pressed=true]{border-color:var(--w);background:rgba(11,99,196,.10);color:var(--core);box-shadow:inset 0 0 0 1px var(--w)}
+.st{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.st b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--w);color:#fff;font-size:13px}
+.presets button b{display:block;font-weight:700}.presets button small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+.prog{height:6px;border-radius:3px;background:rgba(16,32,46,.12);margin:8px 0 10px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--w)}
+.seg{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--dim);flex-wrap:wrap}.seg span{margin-right:2px}
+.seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:rgba(16,32,46,.03);color:var(--txt);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:#fff;font-weight:500}
+.ctl label b{text-align:right}
 .ctl{margin:10px 0}
 .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--dim)}
 .ctl label b{color:var(--txt);font-weight:500;white-space:nowrap}
@@ -37,9 +45,9 @@ input[type=range]{width:100%;accent-color:var(--w);height:28px;margin:2px 0 0}
 .chk{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--dim);min-height:36px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--w)}
 .run{display:flex;gap:6px;margin:12px 0 10px}
-.run button{flex:1;font:inherit;font-weight:500;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);cursor:pointer}
-.run button.go{background:var(--w);color:#032;border-color:var(--w)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-offset:2px}
+.run button{flex:1;font:inherit;font-weight:500;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(16,32,46,.04);color:var(--txt);cursor:pointer}
+.run button.go{background:var(--w);color:#fff;border-color:var(--w)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--core);outline-offset:2px}
 .clock{font-size:26px;font-weight:700;color:var(--core);line-height:1.1}
 .clock span{font-size:14px;font-weight:400;color:var(--dim);margin-left:6px}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
@@ -55,18 +63,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
 #carte h3{font-size:17px;font-weight:700;margin:0 0 10px;letter-spacing:.02em}
 #carte .tv{flex-wrap:wrap;gap:2px 14px}
 #panel #carte{position:static;width:auto;max-height:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;background:none;backdrop-filter:none;overflow:visible;margin-top:10px}
-.pt{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);font:inherit;font-size:17px;line-height:1;cursor:pointer;z-index:1}
+.pt{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(16,32,46,.04);color:var(--txt);font:inherit;font-size:17px;line-height:1;cursor:pointer;z-index:1}
 .po{display:none;position:fixed;top:14px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);color:var(--txt);font:inherit;font-size:14px;cursor:pointer;z-index:5}
 #oL{left:14px}#oR{right:14px}
 body.noL #panel,body.noR #carte{display:none}body.noL #oL,body.noR #oR{display:block}
 body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 #panel{position:fixed}
+#panel,#carte,#strip,.po,#zoom button{box-shadow:0 2px 12px rgba(16,32,46,.14)}
 #strip{position:fixed;left:438px;right:14px;bottom:14px;height:122px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
-#tip{position:fixed;z-index:6;pointer-events:none;background:rgba(7,13,24,.94);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
+#tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:rgba(255,255,255,.97);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
 #zoom{position:fixed;right:348px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
-#b3d[aria-pressed="true"]{background:var(--w)!important;color:#04231e!important}
+#b3d[aria-pressed="true"]{background:var(--w)!important;color:#fff!important}
 #hint3d{position:fixed;left:calc(50% + 52px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--ink);text-align:center}
@@ -76,9 +85,9 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 .lay h2{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--w);margin:0 0 4px}
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
-#go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);padding:0 8px;margin:6px 0 2px}
-#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;color:var(--txt);text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:none;text-align:center}
-#scale i{display:block;height:5px;border:1.5px solid #fff;border-top:0;margin-top:2px;box-shadow:0 2px 3px rgba(0,0,0,.6)}
+#go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--txt);padding:0 8px;margin:6px 0 2px}
+#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);text-shadow:0 0 3px #fff,0 0 6px #fff;pointer-events:none;text-align:center}
+#scale i{display:block;height:5px;border:1.5px solid #10202e;border-top:0;margin-top:2px}
 @media(max-width:760px){
  .pt,.po{display:none!important}
  #scale{top:122px;right:60px}
@@ -105,20 +114,25 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
  <h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1>
- <p class="sub">Choisis un scénario ou règle la marée, la crue et la pluie, puis lance : l'eau se propage sur le relief LiDAR, heure par heure, sur 5 jours.</p>
+ <p class="sub">Que se passe-t-il à Nantes Sud quand la Loire, la mer, la Sèvre et la pluie s'en mêlent ? Choisis une situation, lance, et regarde l'eau avancer pendant 5 jours.</p>
+ <h2 class="st"><b>1</b>Choisis une situation</h2>
  <div class="presets" id="presets"></div>
- <div id="ctls"></div>
- <label class="chk"><input type="checkbox" id="sat"> Sols déjà gorgés d'eau (pluies des semaines passées)</label>
- <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset">↺ Recommencer</button></div>
- <div class="ctl"><label>Vitesse <b id="spdv"></b></label><input type="range" id="spd" min="0" max="4" step="1" value="2"></div>
+ <h2 class="st"><b>2</b>Lance les 5 jours</h2>
+ <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset">↺ Remettre à zéro</button></div>
  <div class="clock" id="clock">Jour 1 · 00 h<span>avant l'épisode</span></div>
+ <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+ <div class="seg" id="spd" role="group" aria-label="Durée du défilement des 5 jours"><span>Les 5 jours défilent en environ</span><button data-s="1" aria-pressed="false">2 min</button><button data-s="2" aria-pressed="true">40 s</button><button data-s="4" aria-pressed="false">10 s</button></div>
  <div class="figs">
-  <div class="fig1"><b id="fA">0,0 km²</b><span>terres sous l'eau</span></div>
-  <div class="fig1 alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés (&gt; 20 cm)</span></div>
-  <div class="fig1"><b id="fL">–</b><span>Loire à Nantes (m NGF)</span></div>
-  <div class="fig1"><b id="fV">–</b><span>Sèvre à Vertou (m NGF)</span></div>
+  <div class="fig1"><b id="fA">0,0 km²</b><span>de terres sous l'eau</span></div>
+  <div class="fig1 alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés (plus de 20 cm d'eau)</span></div>
+  <div class="fig1"><b id="fL">–</b><span>niveau de la Loire à Nantes (m NGF)</span></div>
+  <div class="fig1"><b id="fV">–</b><span>niveau de la Sèvre à Vertou (m NGF)</span></div>
  </div>
- <label class="chk"><input type="checkbox" id="mx"> Afficher le maximum atteint depuis le début</label>
+ <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
+ <h2 class="st"><b>3</b>Change les causes</h2>
+ <p class="sub" style="margin:0 0 4px">Chaque curseur est une cause d'inondation. L'effet se voit tout de suite, même en cours de route.</p>
+ <div id="ctls"></div>
+ <label class="chk"><input type="checkbox" id="sat"> Sols déjà gorgés d'eau (il a plu les semaines d'avant)</label>
  <p class="note">Un outil pour comprendre, pas un PPRI. <a href="methode.html">Méthode, sources et limites →</a></p>
 </aside>
 <aside id="carte" aria-label="Affichage de la carte">
@@ -131,19 +145,19 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <div class="lay">
   <h2>Occupation du sol</h2>
   <label class="chk"><input type="checkbox" id="lyO" checked> Afficher ce qui absorbe la pluie ou non</label>
-  <div class="solleg"><i class="sw" style="background:#000;outline:1px solid #8a94a3"></i>maisons, bâtiments<i class="sw" style="background:#5E6169"></i>sol imperméable<br><i class="sw" style="background:#A1E08F"></i>sol perméable<i class="sw" style="background:#2980F2"></i>eau</div>
+  <div class="solleg"><i class="sw" style="background:#111"></i>maisons, bâtiments<i class="sw" style="background:#6E737D"></i>routes, parkings<br><i class="sw" style="background:#A8E094;outline:1px solid rgba(16,32,46,.3)"></i>sol perméable<i class="sw" style="background:#2B78DB"></i>eau</div>
   <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="85"></div>
  </div>
  <div class="lay">
   <h2>Eau et bâtiments</h2>
-  <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid #00ffd6"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
+  <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid #7a1fb8"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
   <div class="tv"><label><input type="radio" name="tv" value="nu" checked> sol nu</label><label><input type="radio" name="tv" value="bati"> bâtiments = obstacles</label></div>
   <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
-  <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed #8fd0ff"></i>Cours d'eau temporaires<br><i style="border-top:2px solid #3d9bff;width:14px"></i>permanents · <i style="border-top:2px dotted #b8c2c8;width:14px"></i>busés</span></label>
+  <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed #0b63c4"></i>Cours d'eau temporaires<br><i style="border-top:2px solid #0a4a94;width:14px"></i>permanents · <i style="border-top:2px dotted #4a5560;width:14px"></i>busés</span></label>
   <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
- <div class="leg">Hauteur d'eau <i style="background:#6effe8"></i>10 cm <i style="background:#1fd9b8"></i>50 cm <i style="background:#0b9a85"></i>1 m <i style="background:#06574e"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
+ <div class="leg">Hauteur d'eau <i style="background:#57acef"></i>10 cm <i style="background:#3d7dc6"></i>50 cm <i style="background:#2659a3"></i>1 m <i style="background:#082173"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
@@ -156,22 +170,22 @@ const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, m
 const DUR = 120;
 // ------------------------------------------------------------------ scénarios
 const PRESETS = [
- {id:"maree", nom:"Grande marée et tempête", pic:0.9, amort:1.0, sur:0.8, sev:80, pluie:[5,35,25,5,0]},
- {id:"pluies", nom:"Pluies de plusieurs jours et grande marée", pic:3.2, amort:0.7, sur:0.3, sev:320, pluie:[25,30,60,25,10], sat:true},
- {id:"1910", nom:"Crue type 1910, pluies et vives-eaux", pic:6.4, amort:0.35, sur:0.4, sev:480, pluie:[30,40,70,30,10], sat:true},
- {id:"orage", nom:"Orage d'été sur sols secs", pic:0.9, amort:0.6, sur:0, sev:30, pluie:[0,0,95,0,0]},
+ {id:"maree", nom:"Grande marée et tempête", d:"La mer pousse dans l'estuaire", pic:0.9, amort:1.0, sur:0.8, sev:80, pluie:[5,35,25,5,0]},
+ {id:"pluies", nom:"Longues pluies et grande marée", d:"Sols gorgés, rivières hautes", pic:3.2, amort:0.7, sur:0.3, sev:320, pluie:[25,30,60,25,10], sat:true},
+ {id:"1910", nom:"Crue de la Loire type 1910", d:"La crue de référence, avec pluies", pic:6.4, amort:0.35, sur:0.4, sev:480, pluie:[30,40,70,30,10], sat:true},
+ {id:"orage", nom:"Orage d'été", d:"95 mm en un jour, sols secs", pic:0.9, amort:0.6, sur:0, sev:30, pluie:[0,0,95,0,0]},
 ];
 const CTL = [
- {k:"pic", t:"Crue de la Loire : pointe à Nantes", min:0.9, max:7.5, st:0.1, u:" m NGF", d:1},
- {k:"amort", t:"Force de la marée", min:0, max:1.2, st:0.05, f:v => v >= 0.95 ? "vives-eaux" : v >= 0.6 ? "moyenne" : v > 0.05 ? "faible" : "aucune"},
- {k:"sur", t:"Surcote de tempête", min:0, max:1.5, st:0.05, u:" m", d:2},
- {k:"mer", t:"Hausse du niveau de la mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "aujourd'hui" : "+" + fmt(v, 2) + " m" + (v >= 0.95 && v <= 1.05 ? " (2100 ?)" : "")},
- {k:"sev", t:"Sèvre Nantaise : débit de pointe", min:20, max:700, st:10, u:" m³/s", d:0},
- {k:"tot", t:"Pluie sur 5 jours", min:0, max:300, st:5, u:" mm", d:0},
+ {k:"pic", t:"Crue de la Loire", min:0.9, max:7.5, st:0.1, f:v => fmt(v, 1) + " m · " + (v < 1.5 ? "niveau courant" : v < 3 ? "petite crue" : v < 5 ? "forte crue" : v < 6.2 ? "très forte crue" : "type 1910")},
+ {k:"amort", t:"Marée", min:0, max:1.2, st:0.05, f:v => v >= 0.95 ? "grande marée" : v >= 0.6 ? "marée moyenne" : v > 0.05 ? "petite marée" : "aucune"},
+ {k:"sur", t:"Tempête en mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "aucune" : "+" + fmt(v, 2) + " m · " + (v < 0.4 ? "coup de vent" : v < 0.9 ? "tempête" : "forte tempête")},
+ {k:"mer", t:"Niveau de la mer", min:0, max:1.5, st:0.05, f:v => v <= 0 ? "celui d'aujourd'hui" : "+" + fmt(v, 2) + " m" + (v >= 0.95 && v <= 1.05 ? " · vers 2100 ?" : "")},
+ {k:"sev", t:"Crue de la Sèvre Nantaise", min:20, max:700, st:10, f:v => fmt(v, 0) + " m³/s · " + (v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : "crue majeure")},
+ {k:"tot", t:"Pluie en 5 jours", min:0, max:300, st:5, f:v => v <= 0 ? "aucune" : fmt(v, 0) + " mm · " + (v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " sem. de pluie" : "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie")},
 ];
 let P = {...PRESETS[1], mer: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
 let profil = PRESETS[1].pluie.map(x => x / P.tot);
-$("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false">${p.nom}</button>`).join("");
+$("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false"><b>${p.nom}</b><small>${p.d}</small></button>`).join("");
 $("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`).join("");
 function showCtl() {
  for (const c of CTL) { $("c_" + c.k).value = P[c.k]; $("v_" + c.k).textContent = c.f ? c.f(P[c.k]) : fmt(+P[c.k], c.d) + c.u; }
@@ -219,15 +233,15 @@ const T3F = `#version 300 es
 precision highp float; uniform sampler2D T0, T1, T2, T3; uniform vec4 R0, R1, R2, R3; uniform vec2 C; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 vec3 tl(sampler2D t, vec4 r, vec2 g){ return texture(t, vec2((g.x - r.x) / (r.z - r.x), (r.w - g.y) / (r.w - r.y))).rgb; }
 bool inr(vec4 r, vec2 g){ return g.x >= r.x && g.x <= r.z && g.y >= r.y && g.y <= r.w; }
-void main(){ vec2 g = w + C; vec3 c = vec3(.03, .05, .09);
+void main(){ vec2 g = w + C; vec3 c = vec3(.10, .12, .14);
  if (inr(R0, g)) c = tl(T0, R0, g); else if (inr(R1, g)) c = tl(T1, R1, g); else if (inr(R2, g)) c = tl(T2, R2, g); else if (inr(R3, g)) c = tl(T3, R3, g);
- o = vec4(c * sh * 1.45, 1.); }`;
+ float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, .55); c = .42 + .58 * pow(c, vec3(.5)); o = vec4(c * (.55 + .5 * sh), 1.); }`;
 const W3F = `#version 300 es
 precision highp float; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 void main(){ float m = smoothstep(.04, .09, hh); if (max(m, pm) < .5) discard;
- vec3 W = vec3(0., 1., .84), C = vec3(.82, 1., .96), AM = vec3(1., .62, .25);
- float dep = clamp(hh / 2., 0., 1.); vec3 col = W * (.55 + .45 * (1. - dep)) * (1. - dep * .55) + C * .25 * (1. - dep);
- if (pm > .5) col = W * .42; if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
+ vec3 AM = vec3(1., .50, .05);
+ float dep = clamp(hh / 2., 0., 1.); vec3 col = mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep));
+ if (pm > .5) col = vec3(.17, .47, .86); if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
  o = vec4(col * (.75 + .3 * sh), .9); }`;
 const B3V = `#version 300 es
 precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec3 wp; out float top;
@@ -237,6 +251,11 @@ precision highp float; in vec3 wp; in float top; out vec4 o;
 void main(){ vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (n.z < 0.) n = -n;
  float sh = .34 + .78 * max(dot(n, normalize(vec3(-.5, .6, .62))), 0.);
  o = vec4(vec3(.66, .70, .76) * sh * (.72 + .28 * top), 1.); }`;
+const B2V = `#version 300 es
+in vec4 p; uniform vec4 V; uniform vec2 C;
+void main(){ gl_Position = vec4((p.x + C.x - V.x) * V.z, (p.y + C.y - V.y) * V.w, 0., 1.); }`;
+const B2F = `#version 300 es
+precision highp float; uniform float al; out vec4 o; void main(){ o = vec4(.05, .05, .06, al); }`;
 const VSQ = `#version 300 es
 in vec2 p; void main(){ gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const FLUX = `#version 300 es
@@ -271,12 +290,12 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
 const BASE = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; in vec2 w; out vec4 o;
-void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); o = vec4(texture(T, uv).rgb, 1.); }`;
+void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = texture(T, uv).rgb; float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, .55); o = vec4(.42 + .58 * pow(c, vec3(.5)), 1.); }`;
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
  int k = int(texture(T, uv).r * 255. / 36. + .5);
- vec4 c = k == 2 ? vec4(0., 0., 0., .95) : k == 1 ? vec4(.37, .38, .41, .92) : k == 3 ? vec4(.16, .50, .95, .8) : vec4(.63, .88, .56, .8);
+ vec4 c = k == 2 ? vec4(.07, .07, .08, .95) : k == 1 ? vec4(.43, .45, .49, .95) : k == 3 ? vec4(.17, .47, .86, .9) : vec4(.66, .88, .58, .9);
  o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
 precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; in vec2 w; out vec4 o;
@@ -292,18 +311,18 @@ float bil(vec2 c, int k){ vec2 f = floor(c), t = c - f; ivec2 i = ivec2(f);
   return mix(mix(a, b, t.x), mix(d, e, t.x), t.y); }
 void main(){
   vec2 c = vec2((w.x - G.x) / G.z - .5, (G.w - w.y) / G.z - .5);
-  vec3 W = vec3(0., 1., .84), C = vec3(.82, 1., .96), AM = vec3(1., .62, .25);
+  vec3 W = vec3(.05, .40, .95), C = vec3(1.), AM = vec3(1., .50, .05);
   float pe = smoothstep(.35, .65, bil(c, 1));
   float h = bil(c, 0);
   float m = smoothstep(.04, .09, h);
   float halo = 0.; for (int k = 0; k < 8; k++) { float an = float(k) * .785398; halo += smoothstep(.04, .09, bil(c + 2.2 * vec2(cos(an), sin(an)), 0)); } halo /= 8.;
   float dep = clamp(h / 2., 0., 1.);
-  vec3 col = W * (.55 + .45 * (1. - dep)) * (1. - dep * .35) + C * .25 * (1. - dep);
+  vec3 col = mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep));
   float edge = m * (1. - smoothstep(.09, .35, h)) * .8;
   col = mix(col, C, edge);
   float hit = (bAt(ivec2(floor(c + .5))) > .25 && h > .2) ? 1. : 0.;
   col = mix(col, AM, hit * .8);
-  vec3 pc = W * .5;
+  vec3 pc = vec3(.17, .47, .86);
   float aw = max(m * .9, pe * .92);
   vec3 cc = pe > m ? pc : col;
   float g = halo * (1. - m) * (1. - pe) * .55;
@@ -365,7 +384,7 @@ function step(dt) {
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  si = 1 - si; t += dt / 3600;
 }
-const SPEEDS = [0.5, 1, 3, 6, 12]; // heures simulées par seconde
+const SPEEDS = [0.5, 1, 3, 6, 12]; let spdI = 2; // heures simulées par seconde
 function stats(force) {
  const now = performance.now(); if (!force && now - lastStat < 2500) return; lastStat = now;
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); const b = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
@@ -380,7 +399,7 @@ let budget = 120;   // pas de calcul par image, ajusté pour garder la carte flu
 function stepFrame(dtReal) {
  if (!running) return;
  budget = dtReal > 0.05 ? Math.max(10, budget * 0.8) : dtReal < 0.03 ? Math.min(800, budget * 1.12) : budget;
- const target = Math.min(SPEEDS[$("spd").value] * dtReal, 0.25);
+ const target = Math.min(SPEEDS[spdI] * dtReal, 0.25);
  const hcap = Math.max(niveau(t) + 0.6 - zLoireMin, hiStat, 2) + 0.5;
  const dt = Math.min(0.7 * M.dx / Math.sqrt(9.81 * hcap), 5);
  let n = Math.min(Math.ceil(target * 3600 / dt), Math.round(budget));
@@ -445,13 +464,13 @@ function probe(sx, sy) {
 function draw() {
  const dpr = Math.min(devicePixelRatio || 1, 2); const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
- gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(7 / 255, 13 / 255, 24 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(233 / 255, 237 / 255, 240 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
  if (D3.on) { draw3d(W, H); drawNet(); labels(); return; }
  const v = [V.cx, V.cy, 2 * V.s / innerWidth, 2 * V.s / innerHeight];
  gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v);
  for (const tl of tiles) { gl.uniform4fv(pB.u.R, tl.r); bindT(pB.u.T, 0, tl.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
- if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+ if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawBati2(v, Math.min(1, +$("oal").value / 100 + .1)); }
  gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform4fv(pW.u.R, M.view);
  gl.uniform4f(pW.u.G, M.bbox[0], M.bbox[1], M.dx, M.bbox[3]); gl.uniform2i(pW.u.N, NW, NH); gl.uniform1i(pW.u.mx, $("mx").checked ? 1 : 0);
  bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
@@ -464,7 +483,7 @@ const tvBati = () => document.querySelector('input[name="tv"]:checked').value ==
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
-$("lyO").onchange = () => { if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; solCx = c.getContext("2d", {willReadFrequently: true}); solCx.drawImage(im, 0, 0); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
+$("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; solCx = c.getContext("2d", {willReadFrequently: true}); solCx.drawImage(im, 0, 0); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = () => { netKey = "";
  if (tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } });
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
@@ -494,11 +513,11 @@ function drawNet() {
  if (T) { const thr = V.s < 0.07 ? 0.1 : V.s < 0.15 ? 0.02 : V.s < 0.35 ? 0.004 : 0;
   for (let b = 0; b < 11; b++) { const lo = 0.001 * 3 ** b, hi = b === 10 ? 1e9 : lo * 3; if (!pond && hi < thr) continue;
    const g = Math.min(b / 10, 1), lo0 = b === 0 ? -1 : lo; nx.beginPath(); for (const l of TL) { if (l.k < thr) continue; const val = pond ? l.e / 0.3 : l.k; if (val >= lo0 && val < hi) path(l); }
-   nx.strokeStyle = `rgba(0,0,0,${0.35 + 0.2 * g})`; nx.lineWidth = (0.25 + 0.38 * b + (V.s < 0.15 ? 0.7 : 1.0)) * zf; nx.stroke();
-   nx.strokeStyle = `rgba(${Math.round(60 + 150 * g)},255,${Math.round(214 + 31 * g)},${0.55 + 0.4 * g})`; nx.lineWidth = (0.25 + 0.38 * b) * zf; nx.stroke(); } }
- if (Sv) for (const [c, col, dash, w] of [[2, "#b8c2c8", [1.5, 3], 1.4], [1, "#8fd0ff", [6, 4], 1.8], [0, "#3d9bff", [], 2.2]]) {
+   nx.strokeStyle = `rgba(255,255,255,${0.7 + 0.2 * g})`; nx.lineWidth = (0.25 + 0.38 * b + (V.s < 0.15 ? 0.7 : 1.0)) * zf; nx.stroke();
+   nx.strokeStyle = `rgba(${Math.round(150 - 70 * g)},${Math.round(40 - 30 * g)},${Math.round(200 - 40 * g)},${0.7 + 0.3 * g})`; nx.lineWidth = (0.25 + 0.38 * b) * zf; nx.stroke(); } }
+ if (Sv) for (const [c, col, dash, w] of [[2, "#4a5560", [1.5, 3], 1.4], [1, "#0b63c4", [6, 4], 1.8], [0, "#0a4a94", [], 2.2]]) {
   nx.beginPath(); for (const l of NET.s) if (l.c === c) path(l);
-  nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(0,0,0,.55)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke();
+  nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(255,255,255,.85)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke();
   nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
 }
 // ------------------------------------------------------------------ vue 3D
@@ -541,9 +560,12 @@ async function loadBati() { if (B3.load) return; B3.load = true;
    const v0 = v; for (let i = 0; i < n; i++) { vb.set([P[2 * i], P[2 * i + 1], zmin, -1, P[2 * i], P[2 * i + 1], zmin, h], v * 4); v += 2; }
    for (let i = 0; i < n; i++) { const a = v0 + 2 * i, c = v0 + 2 * ((i + 1) % n); ib[k++] = a; ib[k++] = c; ib[k++] = a + 1; ib[k++] = a + 1; ib[k++] = c; ib[k++] = c + 1; }
    for (const t of earcut(P)) ib[k++] = v0 + 2 * t + 1; }
-  B3.p = prog(B3V, B3F); B3.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  B3.p = prog(B3V, B3F); B3.p2 = prog(B2V, B2F); B3.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   B3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib.subarray(0, k), gl.STATIC_DRAW); B3.n = k;
  } catch (e) { B3.load = false; } }
+function drawBati2(v, al) { if (!B3.n) return; const u = B3.p2.u; gl.useProgram(B3.p2.p); gl.uniform4fv(u.V, v); gl.uniform2fv(u.C, CX()); gl.uniform1f(u.al, al);
+ gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib);
+ gl.drawElements(gl.TRIANGLES, B3.n, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
 function drawBati(ex) { if (!B3.n || !$("lyB").checked) return; const u = B3.p.u; gl.useProgram(B3.p.p);
  gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.ex, ex); gl.uniform1f(u.hk, Math.max(1, ex * 0.45));
  gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib);
@@ -576,6 +598,7 @@ function labels() {
  M.labels.forEach((l, i) => { const pr = D3.on ? to3S(l.x, l.y) : toS(l.x, l.y); const d0 = labels.el[i]; if (!pr || pr[0] < -50 || pr[0] > innerWidth + 50 || pr[1] < -20 || pr[1] > innerHeight + 20) { d0.style.display = "none"; return; } const [x, y] = pr; const d = labels.el[i]; const show = l.k !== "lieu" || (D3.on ? D3.d < 9000 : V.s > 0.12); d.style.display = show ? "" : "none"; d.style.left = x + "px"; d.style.top = y + "px"; });
 }
 function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = `Jour ${j} · ${String(h).padStart(2, "0")} h`;
+ $("prog").style.width = clip(t / DUR * 100, 0, 100) + "%";
  c.lastChild.textContent = t <= 0 ? "avant l'épisode" : t >= DUR ? "fin des 5 jours" : `pluie ${fmt(pluie(t), 1)} mm/h`; }
 // ------------------------------------------------------------------ frise des forçages
 function chart() {
@@ -585,13 +608,13 @@ function chart() {
  const vs = vertouSerie.map(p => p[1]); const y0 = Math.floor(Math.min(...lo, ...vs, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, 4) + 0.5);
  const Y = v => tp + (1 - (v - y0) / (y1 - y0)) * (H - tp - bt); const pm = Math.max(...pl, 4);
  let g = "";
- for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${tp}" y2="${H - bt}" stroke="rgba(255,255,255,.08)"/>` + (d < 5 ? `<text x="${X(d * 24 + 12)}" y="${H - 5}" fill="rgba(232,241,245,.55)" font-size="12" text-anchor="middle">jour ${d + 1}</text>` : "");
- for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += `<text x="${l - 6}" y="${Y(v) + 4}" fill="rgba(232,241,245,.45)" font-size="11" text-anchor="end">${v}</text>`;
- g += ts.map((x, i) => i % 2 ? "" : `<rect x="${X(x)}" y="${tp}" width="${Math.max(X(1) - X(0) - 0.5, 0.5)}" height="${pl[i] / pm * (H - tp - bt) * 0.45}" fill="rgba(150,170,220,.35)"/>`).join("");
- g += `<polyline fill="none" stroke="#d1fff5" stroke-width="1.6" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
- if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="#00ffd6" stroke-width="2" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
- g += `<text x="${l + 4}" y="12" fill="#d1fff5" font-size="12">Loire à Nantes (m NGF)</text><text x="${l + 150}" y="12" fill="#00ffd6" font-size="12">Sèvre à Vertou, simulée</text><text x="${l + 300}" y="12" fill="rgba(150,170,220,.9)" font-size="12">pluie (${fmt(P.tot, 0)} mm)</text>`;
- g += `<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H - bt}" stroke="#fff" stroke-width="1.2"/>`;
+ for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${tp}" y2="${H - bt}" stroke="rgba(16,32,46,.12)"/>` + (d < 5 ? `<text x="${X(d * 24 + 12)}" y="${H - 5}" fill="rgba(16,32,46,.7)" font-size="12" text-anchor="middle">jour ${d + 1}</text>` : "");
+ for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += `<text x="${l - 6}" y="${Y(v) + 4}" fill="rgba(16,32,46,.6)" font-size="11" text-anchor="end">${v}</text>`;
+ g += ts.map((x, i) => i % 2 ? "" : `<rect x="${X(x)}" y="${tp}" width="${Math.max(X(1) - X(0) - 0.5, 0.5)}" height="${pl[i] / pm * (H - tp - bt) * 0.45}" fill="rgba(90,110,140,.35)"/>`).join("");
+ g += `<polyline fill="none" stroke="#10202e" stroke-width="1.6" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
+ if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="#0b63c4" stroke-width="2.4" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
+ g += `<text x="${l + 4}" y="12" fill="#10202e" font-size="12">— Loire à Nantes (m NGF)</text><text x="${l + 165}" y="12" fill="#0b63c4" font-size="12">- - Sèvre à Vertou, simulée</text><text x="${l + 330}" y="12" fill="rgba(60,80,110,.95)" font-size="12">pluie (${fmt(P.tot, 0)} mm)</text>`;
+ g += `<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H - bt}" stroke="#b85300" stroke-width="2"/>`;
  s.innerHTML = g;
 }
 new ResizeObserver(chart).observe($("chart"));
@@ -607,7 +630,7 @@ function frame(now) {
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
 for (const c of CTL) $("c_" + c.k).oninput = e => { P[c.k] = +e.target.value; P.id = "libre"; showCtl(); chart(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
-$("spd").oninput = () => { $("spdv").textContent = ["½ h", "1 h", "3 h", "6 h", "12 h"][$("spd").value] + " par seconde"; }; $("spd").oninput();
+document.querySelectorAll("#spd button").forEach(b => b.onclick = () => { spdI = +b.dataset.s; document.querySelectorAll("#spd button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
 $("mx").onchange = () => stats(true);
