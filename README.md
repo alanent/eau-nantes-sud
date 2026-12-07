@@ -2,6 +2,10 @@
 
 **▶ Application en ligne : https://rezeau.web.app** (la crue se calcule dans votre navigateur, sans installation)
 
+[![L'application en vue 3D : un scénario extrême, avec 59,5 km² sous l'eau au premier jour](docs/img/app_mousson_3d.jpg)](https://rezeau.web.app)
+
+*L'application en vue 3D, sur un réglage volontairement extrême : mousson record, Loire poussée à 10 m et forte tempête.*
+
 Où va l'eau quand il pleut sur Rezé, Bouguenais, Vertou ou Saint-Sébastien ? Jusqu'où montent la Loire et la Sèvre Nantaise si tout arrive en même temps, et que change une mer plus haute d'un mètre en 2100 ?
 
 Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle 1D de l'estuaire, films, application web et affiches.
