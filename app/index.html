@@ -118,13 +118,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--core);outline-o
   <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
   <label class="chk"><input type="checkbox" id="lyS" checked> <i style="border-top:2px dashed #8fd0ff"></i>Cours d'eau temporaires · <i style="border-top:2px solid #3d9bff;width:14px"></i>permanents · <i style="border-top:2px dotted #b8c2c8;width:14px"></i>busés</label>
   <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
-  <label class="chk"><input type="checkbox" id="lyO"> Occupation du sol : ce qui absorbe la pluie ou non</label>
-  <div class="solleg"><i class="sw" style="background:#ff7383"></i>bâti<i class="sw" style="background:#c7ccdb"></i>routes, parkings<i class="sw" style="background:#218c38"></i>arbres<br><i class="sw" style="background:#8cd96b"></i>herbe<i class="sw" style="background:#edd154"></i>cultures<i class="sw" style="background:#b88f61"></i>sol nu</div>
-  <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="70"></div>
+  <label class="chk"><input type="checkbox" id="lyO" checked> Occupation du sol : ce qui absorbe la pluie ou non</label>
+  <div class="solleg"><i class="sw" style="background:#CC79A7"></i>bâti<i class="sw" style="background:#EDEDED"></i>routes, parkings<i class="sw" style="background:#00664D"></i>arbres<br><i class="sw" style="background:#F0E442"></i>herbe<i class="sw" style="background:#E69F00"></i>cultures<i class="sw" style="background:#D55E00"></i>sol nu<i class="sw" style="background:#0072B2"></i>eau</div>
+  <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="60"></div>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
  <div class="leg">Hauteur d'eau <i style="background:#6effe8"></i>10 cm <i style="background:#1fd9b8"></i>50 cm <i style="background:#0b9a85"></i>1 m <i style="background:#06574e"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
- <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Hausse du niveau de la mer : un modèle 1D de l'estuaire, calé sur les marées mesurées, dit quelle part arrive à Nantes (presque toute par faible débit, environ la moitié en grosse crue). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler (toits 95 %, routes et parkings 90 %, sol nu 30 %, cultures 25 %, herbe 15 %, arbres 10 %) : les bassins très construits ressortent. Occupation du sol : CoSIA IGN, classée depuis la photo aérienne. Dans la simulation, elle sert à fixer la part de sol imperméable (bâti, routes, parkings) et le frein du bâti ; les types de végétation n'y sont pas encore distingués. Bâtiments de la vue 3D : emprises et hauteurs de la BD TOPO IGN. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau. Clavier : flèches pour se déplacer, + et − pour zoomer, 0 pour la vue d'ensemble.</p>
+ <p class="note">Modèle 2D « inertiel local » (le schéma de LISFLOOD-FP) sur le LiDAR HD de l'IGN à 20 m, calculé dans ton navigateur. Marée : niveaux observés à Nantes, pont Anne de Bretagne (Vigicrues / Hub'Eau). Hausse du niveau de la mer : un modèle 1D de l'estuaire, calé sur les marées mesurées, dit quelle part arrive à Nantes (presque toute par faible débit, environ la moitié en grosse crue). Sol : CoSIA IGN. Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues à hauteur égale à Vertou. Pas de bathymétrie, de digues ni de réseau pluvial détaillés : un outil pour comprendre, pas un PPRI. Axes de ruissellement : creux du relief LiDAR 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé (les plus petits apparaissent en zoomant), plus épais quand la surface drainée augmente ; ce ne sont pas des ruisseaux permanents. En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler (toits 95 %, routes et parkings 90 %, sol nu 30 %, cultures 25 %, herbe 15 %, arbres 10 %) : les bassins très construits ressortent. Occupation du sol : CoSIA IGN, classée depuis la photo aérienne ; palette Okabe-Ito, lisible par tous, et la classe se lit aussi au clic. Dans la simulation, elle sert à fixer la part de sol imperméable (bâti, routes, parkings) et le frein du bâti ; les types de végétation n'y sont pas encore distingués. Bâtiments de la vue 3D : emprises et hauteurs de la BD TOPO IGN. Cours d’eau : BD TOPO IGN. Clique sur la carte pour lire la hauteur d’eau. Clavier : flèches pour se déplacer, + et − pour zoomer, 0 pour la vue d'ensemble.</p>
 </aside>
 <div id="strip"><svg id="chart" role="img" aria-label="Niveau de la Loire, de la Sèvre et pluie sur 5 jours"></svg></div>
 <div id="tip"></div>
@@ -255,7 +255,7 @@ const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
  int k = int(texture(T, uv).r * 255. / 36. + .5);
- vec4 c = k == 2 ? vec4(1., .45, .51, .85) : k == 1 ? vec4(.78, .8, .86, .72) : k == 3 ? vec4(.2, .55, .9, .35) : k == 4 ? vec4(.13, .55, .22, .62) : k == 5 ? vec4(.55, .85, .42, .55) : k == 6 ? vec4(.93, .82, .33, .6) : vec4(.72, .56, .38, .6);
+ vec4 c = k == 2 ? vec4(.80, .47, .65, .9) : k == 1 ? vec4(.93, .93, .93, .8) : k == 3 ? vec4(0., .45, .70, .55) : k == 4 ? vec4(0., .40, .30, .8) : k == 5 ? vec4(.94, .89, .26, .7) : k == 6 ? vec4(.90, .62, 0., .75) : vec4(.84, .37, 0., .75);
  o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
 precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; in vec2 w; out vec4 o;
@@ -291,7 +291,7 @@ function sh(t, s) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.comp
 function prog(v, f) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return {p, u}; }
 function tex(w, h, ifmt, fmt, type, data, filt) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); const f = filt || gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f === gl.LINEAR_MIPMAP_LINEAR ? gl.LINEAR : f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
 function fbo(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
-let pS, solT = null, solLoad = false, pF, pM, pB, pW, quad, Zt, At, S = [], Q = [], SF = [], QF = [], si = 0, tiles = [], NW, NH, z, attr, zLoireMin = 0, init, nSev = 1;
+let pS, solT = null, solCx = null, solLoad = false, pF, pM, pB, pW, quad, Zt, At, S = [], Q = [], SF = [], QF = [], si = 0, tiles = [], NW, NH, z, attr, zLoireMin = 0, init, nSev = 1;
 // ------------------------------------------------------------------ chargement
 const img = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
 async function boot() {
@@ -317,6 +317,7 @@ async function boot() {
   const W2 = (vx1 - vx0) / 2, H2 = (vy1 - vy0) / 2; tiles.push({t, r: [vx0 + tx * W2, vy1 - (ty + 1) * H2, vx0 + (tx + 1) * W2, vy1 - ty * H2]}); });
  init = new Float32Array(NW * NH * 4);
  $("load").remove(); $("play").disabled = false; if (innerWidth < 760) $("tog").onclick(); showCtl(); reset(); home();
+ $("lyO").onchange();
  M.labels.forEach((l, i) => { if (l.k !== "eau") { const o = document.createElement("option"); o.value = i; o.textContent = l.n; $("go").append(o); } });
  const hm = /^#@(\d+),(\d+),([\d.]+)$/.exec(location.hash); if (hm) { V.cx = +hm[1]; V.cy = +hm[2]; V.s = +hm[3]; clampV(); }
  requestAnimationFrame(frame);
@@ -412,7 +413,9 @@ function probe(sx, sy) {
  const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b);
  const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 4 ? "plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "quartier bâti" : "terrain";
  tip.innerHTML = ""; const add = (l, v) => { const d = document.createElement("div"); d.textContent = l; if (v !== undefined) { const bb = document.createElement("b"); bb.textContent = " " + v; d.append(bb); } tip.append(d); };
- add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF"); if (!(m & 5)) add("Sol imperméable :", fmt(attr[4 * k] / 255 * 100, 0) + " %"); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm"); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm");
+ add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF");
+ if (solCx) { const [vx0, , vx1, vy1] = M.view, cw = solCx.canvas.width, px = Math.floor((x - vx0) / (vx1 - vx0) * cw), py = Math.floor((vy1 - y) / (vx1 - vx0) * cw);
+  if (px >= 0 && py >= 0 && px < cw && py < solCx.canvas.height) add("Occupation :", ["sol nu", "route, parking", "bâti", "eau", "arbres", "herbe", "cultures"][Math.round(solCx.getImageData(px, py, 1, 1).data[0] / 36)] || "–"); } if (!(m & 5)) add("Sol imperméable :", fmt(attr[4 * k] / 255 * 100, 0) + " %"); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm"); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm");
  tip.style.left = Math.min(sx + 14, innerWidth - 250) + "px"; tip.style.top = Math.max(sy - 20, 10) + "px"; tip.style.display = "block";
  clearTimeout(probe.t); probe.t = setTimeout(() => tip.style.display = "none", 5000);
 }
@@ -439,7 +442,7 @@ const tvBati = () => document.querySelector('input[name="tv"]:checked').value ==
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
-$("lyO").onchange = () => { if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
+$("lyO").onchange = () => { if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; solCx = c.getContext("2d", {willReadFrequently: true}); solCx.drawImage(im, 0, 0); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = () => { netKey = "";
  if (tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } });
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
