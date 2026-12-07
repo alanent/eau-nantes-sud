@@ -192,3 +192,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 
 - **Axes de ruissellement** cochés par défaut.
 - **Téléphone** (moins de 760 px) : la carte remplit l'écran, centrée sur Nantes. Le panneau est replié en une barre (Lancer, remise à zéro, Réglages) ; la frise pluie/niveaux n'apparaît qu'une fois la simulation lancée ; la recherche d'adresse est en haut.
+
+## v21 — Affiches claires de Nantes Métropole
+
+- **`scripts/affiche_nm.py`** : affiches « Les chemins de l'eau » en style clair, zones `nm` (métropole, 75 × 50 cm), `loire`, `sevre` (70 × 50 cm) et `erdre` (50 × 70 cm), à 300 dpi. Fond : relief LiDAR ombré sur papier, bâti gris ; eau en bleu (trait plein = permanent, tirets = temporaire, trait fin = axe de ruissellement).
+- **Variantes de fond** (`FOND=ortho` ou `FOND=mixte`) : orthophoto IGN à 2 m téléchargée par le WMS de la Géoplateforme, seule (traits clairs cernés de sombre, cartouche sombre) ou projetée sur le relief papier.
+- **Vue en relief** : `TEXTURE=1` produit la carte nue et un relief nettoyé (`out/_mnt_nm_<zone>.npy` : pics parasites du LiDAR de plus de 12 m retirés, ponts et piles effacés sur l'eau), puis `vue_3d.py -- nm_<zone>` (option `clair` : fond papier vu par la caméra, lumière ambiante faible) et `affiche_nm.py <zone> 3d` pour l'habillage. Relief exagéré 14 fois pour la métropole, 8 fois pour les zooms.

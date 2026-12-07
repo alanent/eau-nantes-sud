@@ -19,8 +19,13 @@ ZONES = {   # emprise (= texture), source MNT 2 m, pas du maillage (m), exagéra
     "reze":      dict(bbox=(351600, 6679900, 358600, 6689700), mnt="data/ext", cell=6, exag=5.0, px=(5906, 8268), elev=46, dist=0.8),
     "sud_loire": dict(bbox=(346000, 6678400, 362000, 6689600), mnt="data/ext", cell=10, exag=9.0, px=(11811, 8268), elev=40, dist=1.0),
     "grand":     dict(bbox=(341000, 6675100, 367000, 6693300), mnt="data/grand", cell=12, exag=10.0, px=(11811, 8268), elev=40, dist=1.0),
+    # affiches claires de Nantes Métropole (texture de scripts/affiche_nm.py)
+    "nm_nm":    dict(bbox=(328000, 6676200, 371200, 6705000), mnt="data/nm", cell=16, exag=14.0, px=(8858, 5906), elev=40, dist=1.0, clair=True),
+    "nm_loire": dict(bbox=(348000, 6684000, 362000, 6694000), mnt="data/nm", cell=6, exag=8.0, px=(8268, 5906), elev=40, dist=1.0, clair=True),
+    "nm_sevre": dict(bbox=(355500, 6677500, 369500, 6687500), mnt="data/nm", cell=6, exag=8.0, px=(8268, 5906), elev=40, dist=1.0, clair=True),
+    "nm_erdre": dict(bbox=(353000, 6691000, 363000, 6705000), mnt="data/nm", cell=6, exag=8.0, px=(5906, 8268), elev=46, dist=0.8, clair=True),
 }
-Z = ZONES[ZN]
+Z = ZONES[ZN.replace("_ortho", "").replace("_mixte", "")]      # variantes de fond de affiche_nm.py : même cadrage, autre texture
 X0, Y0, X1, Y1 = Z["bbox"]
 CELL, EXAG = Z["cell"], Z["exag"]
 U = (X1 - X0) / 1600.0                       # le bloc fait toujours 1600 unités de large
@@ -32,9 +37,12 @@ k = int(CELL // 2) * (2 if PREVIEW else 1)
 r0, c0 = int((EX[3] - Y1) / 2), int((X0 - EX[0]) / 2)
 H, W = int((Y1 - Y0) / 2) // k, int((X1 - X0) / 2) // k
 z = np.asarray(m2[r0:r0 + H * k, c0:c0 + W * k], dtype="f4").reshape(H, k, W, k).mean((1, 3))
+step_m = 2 * k
+if os.path.exists(f"{ROOT}/out/_mnt_{ZN}.npy"):      # relief nettoyé par affiche_nm.py (ponts et pics retirés), au pas de la texture
+    a = np.load(f"{ROOT}/out/_mnt_{ZN}.npy"); p = (X1 - X0) / a.shape[1]; k = max(1, int(round(CELL / p))) * (2 if PREVIEW else 1)
+    H, W = a.shape[0] // k, a.shape[1] // k; z = a[:H * k, :W * k].reshape(H, k, W, k).mean((1, 3)); step_m = p * k
 z = np.clip(z, -3, None)
 cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
-step_m = 2 * k
 xs = (X0 + (np.arange(W) + 0.5) * step_m - cx) / U
 ys = (Y1 - (np.arange(H) + 0.5) * step_m - cy) / U
 gx, gy = np.meshgrid(xs, ys)
@@ -76,22 +84,27 @@ out = N.new("ShaderNodeOutputMaterial")
 tex = N.new("ShaderNodeTexImage"); tex.image = bpy.data.images.load(f"{ROOT}/out/_texture_{ZN}.png"); tex.interpolation = "Cubic"
 tex.extension = "EXTEND"
 bsdf = N.new("ShaderNodeBsdfDiffuse")
-emi = N.new("ShaderNodeEmission"); emi.inputs["Strength"].default_value = 0.7
+emi = N.new("ShaderNodeEmission"); emi.inputs["Strength"].default_value = float(os.environ.get("EMI", 0.30)) if Z.get("clair") else 0.7
 add = N.new("ShaderNodeAddShader")
 nt.links.new(tex.outputs["Color"], bsdf.inputs["Color"]); nt.links.new(tex.outputs["Color"], emi.inputs["Color"])
 nt.links.new(bsdf.outputs[0], add.inputs[0]); nt.links.new(emi.outputs[0], add.inputs[1]); nt.links.new(add.outputs[0], out.inputs["Surface"])
 ob.data.materials.append(mat)
 rim = bpy.data.materials.new("Tranche"); rim.use_nodes = True
 rb = next(n for n in rim.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-rb.inputs["Base Color"].default_value = (0.012, 0.022, 0.045, 1); rb.inputs["Roughness"].default_value = 0.6
+rb.inputs["Base Color"].default_value = (0.80, 0.77, 0.70, 1) if Z.get("clair") else (0.012, 0.022, 0.045, 1); rb.inputs["Roughness"].default_value = 0.6
 ob.data.materials.append(rim)
 
-sun = bpy.data.lights.new("Soleil", "SUN"); sun.energy = 3.0; sun.angle = math.radians(3)
+sun = bpy.data.lights.new("Soleil", "SUN"); sun.energy = float(os.environ.get("SUN", 2.5)) if Z.get("clair") else 3.0; sun.angle = math.radians(3)
 so = bpy.data.objects.new("Soleil", sun); sc.collection.objects.link(so)
 so.rotation_euler = (math.radians(62), 0, math.radians(-115))
 sc.world = bpy.data.worlds.new("Nuit"); sc.world.use_nodes = True
 bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
 bg.inputs["Color"].default_value = (0.0024, 0.0045, 0.009, 1)
+if Z.get("clair"):   # fond papier (#f5f2ea) vu par la caméra, mais lumière ambiante faible pour ne pas brûler la carte claire
+    wn = sc.world.node_tree; bg.inputs["Color"].default_value = (1, 1, 1, 1); bg.inputs["Strength"].default_value = float(os.environ.get("AMB", 0.25))
+    b2 = wn.nodes.new("ShaderNodeBackground"); b2.inputs["Color"].default_value = (0.913, 0.887, 0.823, 1)
+    lp = wn.nodes.new("ShaderNodeLightPath"); mx = wn.nodes.new("ShaderNodeMixShader"); wo = next(n for n in wn.nodes if n.type == "OUTPUT_WORLD")
+    wn.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0]); wn.links.new(bg.outputs[0], mx.inputs[1]); wn.links.new(b2.outputs[0], mx.inputs[2]); wn.links.new(mx.outputs[0], wo.inputs["Surface"])
 
 # caméra depuis le sud : recul proportionnel à la taille du bloc
 depth = 1600.0 * (Y1 - Y0) / (X1 - X0)
