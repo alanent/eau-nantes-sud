@@ -158,3 +158,13 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Lit des rivières continu** : toutes les cases touchées par une surface d'eau courante BD TOPO prennent l'altitude la plus basse (celle de l'eau), dans la grille de 30 m comme dans le regroupement à 60 m. Avant, la Sèvre était coupée par ses berges et sa crue mettait plus de deux jours à atteindre Vertou.
 - **Dates réelles** : la crue de la Loire et le débit de la Sèvre suivent maintenant les valeurs mesurées jour par jour (une valeur à midi, interpolée), au lieu d'une bosse théorique centrée sur le jour 3. Les plus hauts niveaux mesurés du jour (Loire à Nantes, Sèvre à Vertou) sont dessinés en losanges sur le graphique.
 - **Graphique** : troisième courbe, l'Erdre à Nantes (pointillés) ; mention « calculée » retirée de la légende.
+
+
+## v17 — Fond en couleurs naturelles, recherche d'adresse, épisodes entiers
+
+- **Fond de carte** : orthophoto IGN en couleurs naturelles (6 dalles, 4 m/px) au lieu de la version assombrie ; au zoom, une image détaillée de la zone visible est demandée au WMS de la Géoplateforme (`data.geopf.fr/wms-r`, 2 048 px au plus).
+- **Recherche d'adresse** : géocodage IGN (`data.geopf.fr/geocodage/search`), liste de propositions, déplacement de la carte et repère.
+- **Eau permanente** (Loire, Erdre, plans d'eau) du même bleu que les cours d'eau.
+- **Dates réelles sur toute la durée de l'épisode** : la période part des 5 jours autour de la date et s'allonge tant que la Loire reste au-dessus de 70 % de sa pointe (si elle dépasse 2 000 m³/s), la Sèvre au-dessus de 30 % de la sienne (si elle dépasse 80 m³/s) ou qu'il tombe plus de 15 mm dans la journée ; 12 jours au plus (`fenetre()`). Février 2026 : du 14 au 25. La frise affiche les dates ; le film garde 240 images quelle que soit la durée ; au-delà de la table de marée, le dernier jour lunaire se répète.
+- **Calcul rapide / précis** : deux boutons visibles à la place de la case à cocher, avec une phrase sur ce que chaque calcul simplifie.
+- **3D** : les cours d'eau et le drainage OSM sont maintenant dessinés (projetés sur le relief, non masqués par les bâtiments) ; les 6 dalles du fond sont utilisées.

@@ -8,7 +8,7 @@ Entrées : data/nm (download_metropole.py), data/nm/acc_4m.npy et talwegs_4m[_ba
           app/grille_b.png   R = part bâtie × 255 ; G = masque : 1 Loire (niveau imposé), 2 entrée de la Sèvre,
                              4 eau permanente, 8 Erdre (plan d'eau tenu par l'écluse Saint-Félix)
           app/meta.json      emprise, pas (30 m), stations, marée (reprise telle quelle), étiquettes, dalles du fond
-  fond    app/fond_<ligne><colonne>.jpg   photo aérienne assombrie et bleutée × ombrage du relief, 4 m par pixel
+  fond    app/fond_<ligne><colonne>.jpg   photo aérienne en couleurs naturelles, 4 m par pixel
   sol     app/sol.png        occupation du sol CoSIA en 7 classes (valeur = classe × 36), 6 m par pixel
   bati    app/bati.bin       emprises et hauteurs BD TOPO (voir app_batiments.py), coordonnées au pas de 1 m
   reseau  app/reseau.json, app/reseau_bati.json   axes de ruissellement et cours d'eau (voir app_reseau.py), pas de 4 m
@@ -101,23 +101,11 @@ if "grille" in what:
 M = json.load(open("app/meta.json"))
 
 if "fond" in what:
+    # photo aérienne en couleurs naturelles, 4 m par pixel (l'application charge la haute définition à la demande quand on zoome)
     o = np.asarray(Image.open(f"{D}/ortho_4m.jpg")); hh, ww = o.shape[:2]
-    g = o.astype("f4") @ np.array([.299, .587, .114], "f4"); del o
-    m2 = np.load(f"{D}/mnt_2m.npy", mmap_mode="r"); m4 = np.empty((hh, ww), "f4")
-    for i in range(0, hh, 600):
-        b = np.array(m2[2 * i:2 * (i + 600)], "f4"); b[b < -100] = np.nan
-        with np.errstate(all="ignore"): m4[i:i + 600] = np.nanmean(b.reshape(-1, 2, ww, 2), (1, 3))
-    m4 = np.nan_to_num(m4, nan=0.0); gy, gx = np.gradient(m4 * 4.0, 4.0); del m4
-    az, alt = np.radians(315), np.radians(40); sl = np.arctan(np.hypot(gx, gy)); asp = np.arctan2(-gx, gy); del gx, gy
-    hs = np.clip(np.sin(alt) * np.cos(sl) + np.cos(alt) * np.sin(sl) * np.cos(az - np.pi / 2 - asp + np.pi / 2), 0, 1); del sl, asp
-    g *= 0.62 + 0.6 * hs; del hs                                    # ombrage : 1 à plat (sin 40° ≈ 0,64)
-    # même teinte que les dalles d'origine (ajustée dessus) : gris × (0,50 ; 0,52 ; 0,60) − 20
     nx, ny = M["tiles"]; tw, th = ww // nx, hh // ny
     for ty in range(ny):
-        for tx in range(nx):
-            s = g[ty * th:(ty + 1) * th, tx * tw:(tx + 1) * tw]
-            rgb = np.clip(np.dstack([s * 0.50, s * 0.52, s * 0.60]) - 20, 0, 255).astype("u1")
-            Image.fromarray(rgb).save(f"app/fond_{ty}{tx}.jpg", quality=86, optimize=True)
+        for tx in range(nx): Image.fromarray(o[ty * th:(ty + 1) * th, tx * tw:(tx + 1) * tw]).save(f"app/fond_{ty}{tx}.jpg", quality=88, optimize=True)
     print("fond", nx, "×", ny, "dalles de", tw, "×", th, "·", sum(os.path.getsize(f"app/fond_{j}{i}.jpg") for j in range(ny) for i in range(nx)) // 1024, "Ko", flush=True)
 
 if "sol" in what:

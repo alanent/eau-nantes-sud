@@ -43,9 +43,12 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <p>Le modèle est un modèle 2D « inertiel local » (le schéma de LISFLOOD-FP). Il couvre les 24 communes de Nantes Métropole (43 × 29 km) sur le LiDAR HD de l'IGN, ramené à des cases de 30 m, et il est calculé dans ton navigateur.</p>
 <p>La première version, limitée à Nantes Sud-Loire (cases de 20 m), recouvrait à 88–90 % les zones inondées potentielles officielles de Vigicrues sur la Sèvre, à hauteur égale à Vertou. Cette comparaison n'a pas été refaite sur la métropole entière.</p>
 
+<h2>Fond de carte et recherche d'adresse</h2>
+<p>Le fond est la photographie aérienne de l'IGN en couleurs naturelles (4 m par pixel). Quand tu zooms, l'application demande à l'IGN la photo détaillée de la zone affichée. Le champ « Chercher une adresse » interroge le service de géocodage de l'IGN (Géoplateforme) : le texte tapé est envoyé à ce service, rien n'est conservé par l'application. En 3D, les cours d'eau et le drainage sont posés sur le relief.</p>
 <h2>Calcul rapide ou calcul fin</h2>
 <p>Simuler 5 jours demande environ 170 000 pas de calcul sur 1,4 million de cases de 30 m : plusieurs minutes. Par défaut, l'application regroupe donc les cases 2 par 2 (60 m). Il y a 4 fois moins de cases et chaque pas avance 2 fois plus loin dans le temps : une simulation prend moins d'une minute.</p>
-<p>Le calcul rapide suffit pour les crues de la Loire et les grandes zones inondées. Il gomme les petits cours d'eau et les rues étroites. La case « Calcul fin » (sous le bouton Lancer) revient aux cases de 30 m.</p>
+<p>Le calcul rapide suffit pour les crues de la Loire et les grandes zones inondées. Il gomme les petits cours d'eau et les rues étroites. Les deux boutons « Calcul rapide » et « Calcul précis », sous le bouton Lancer, permettent de passer de l'un à l'autre (cases de 60 m ou de 30 m).</p>
+<p>Ce que le calcul rapide simplifie : chaque case de 60 m n'a qu'une altitude, donc un fossé, une ruelle ou un muret plus étroits disparaissent ; les rivières gardent leur fond le plus bas pour ne pas se boucher, ce qui les élargit un peu. Les équations, la pluie, les sols et les niveaux imposés sont les mêmes dans les deux calculs.</p>
 
 <h2>Loire, Sèvre, Erdre</h2>
 <ul>
@@ -58,7 +61,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 
 <h2>Rejouer une date réelle, depuis 1975</h2>
 <p>L'onglet « Dates réelles » propose des événements marquants (les plus fortes crues de la Loire et de la Sèvre, les pluies record, la tempête Xynthia) et un graphique de chaque année, jour par jour : pluie en haut, Loire en aplat, Sèvre en tirets.</p>
-<p>Tu peux choisir une date ou un épisode marquant. L'application prend alors les mesures des 5 jours autour de cette date et les rejoue sur le relief et le bâti d'aujourd'hui : c'est « si cela revenait maintenant », pas une reconstitution de l'époque.</p>
+<p>Tu peux choisir une date ou un épisode marquant. L'application prend alors les mesures des 5 jours autour de cette date, et allonge la période tant que l'épisode dure (Loire au-dessus de 70 % de sa pointe, Sèvre au-dessus de 30 % de la sienne, ou plus de 15 mm de pluie dans la journée), jusqu'à 12 jours. Elle les rejoue sur le relief et le bâti d'aujourd'hui : c'est « si cela revenait maintenant », pas une reconstitution de l'époque.</p>
 <table>
 <tr><th>Mesure</th><th>Disponible depuis</th></tr>
 <tr><td>Pluie du jour à Nantes-Bouguenais</td><td>1975</td></tr>

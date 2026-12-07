@@ -91,6 +91,10 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
+#srch{position:fixed;left:452px;top:14px;width:300px;z-index:6}body.noL #srch{left:150px}
+#adr{width:100%;font:inherit;font-size:14px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:0 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}#adr:focus{outline:2px solid var(--w);outline-offset:1px}
+#adrL{list-style:none;margin:4px 0 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22)}#adrL button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;min-height:38px;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--txt);cursor:pointer}#adrL button:hover,#adrL button:focus{background:var(--sel)}#adrL .none{font-size:13px;color:var(--dim);padding:8px}
+#pin{position:fixed;z-index:3;pointer-events:none;width:0;height:0}#pin i{position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:3px solid #b85300;box-shadow:0 2px 8px rgba(0,0,0,.6)}#pin i:after{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#b85300}
 #zoom{position:fixed;right:348px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
 #b3d[aria-pressed="true"]{background:var(--w)!important;color:var(--onw)!important}
 #hint3d{position:fixed;left:calc(50% + 52px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
@@ -113,6 +117,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
 @media(max-width:760px){
+ #srch{left:8px;top:auto;bottom:168px;width:calc(100% - 16px)}body.noL #srch{left:8px}
  .pt,.po{display:none!important}
  #scale{top:186px;right:60px}
  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56vh;border-radius:16px 16px 0 0;padding:12px 14px}
@@ -131,6 +136,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <canvas id="map" aria-label="Carte de Nantes Métropole avec la simulation d'inondation"></canvas>
 <canvas id="net" aria-hidden="true"></canvas>
 <div id="labels"></div>
+<div id="pin" hidden aria-hidden="true"><i></i></div>
+<div id="srch"><input id="adr" type="search" placeholder="Chercher une adresse…" autocomplete="off" aria-label="Chercher une adresse dans la métropole"><ul id="adrL" hidden></ul></div>
 <div id="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue d'ensemble" style="font-size:15px">⌂</button><button id="b3d" aria-pressed="false" aria-label="Vue 3D" style="font-size:14px;font-weight:600">3D</button></div>
 <div id="scale"><span id="scl"></span><i id="scb"></i></div>
 <div id="hint3d">Glisser : tourner · Maj + glisser ou clic droit : déplacer · Molette : avancer</div>
@@ -138,7 +145,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
  <h1><small>NANTES MÉTROPOLE</small>Où va l'eau ?</h1>
- <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau pendant 5 jours.</p>
+ <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau, jour après jour.</p>
  <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
  <div class="mode" id="mode" role="group" aria-label="Type de situation" hidden><button data-m="sc" aria-pressed="true">Scénarios</button><button data-m="hi" aria-pressed="false">Dates réelles, depuis 1975</button></div>
  <div id="mSc">
@@ -169,7 +176,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  </div>
  <div class="vid" id="vid" hidden><button id="vplay">▶ Revoir le film</button><button id="vdl">⬇ Télécharger la vidéo</button></div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
- <label class="chk"><input type="checkbox" id="fin"> Calcul fin : cases de 30 m, environ 8 fois plus lent</label>
+ <div class="mode" id="calc" role="group" aria-label="Précision du calcul" style="margin-top:8px"><button data-c="rapide">Calcul rapide</button><button data-c="fin">Calcul précis</button></div>
+ <p class="sub" id="calcT" style="margin:-4px 0 8px;font-size:12.5px"></p>
  <h2 class="st"><b>3</b>Ou règle toi-même</h2>
  <p class="sub" style="margin:0 0 4px">Pars d'une situation et pousse les curseurs : l'effet se voit tout de suite.</p>
  <div id="ctls"></div>
@@ -205,7 +213,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
-<div id="strip"><svg id="chart" role="img" aria-label="En haut, la pluie heure par heure ; en bas, le niveau de la Loire et de la Sèvre, sur 5 jours"></svg></div>
+<div id="strip"><svg id="chart" role="img" aria-label="En haut, la pluie heure par heure ; en bas, le niveau de la Loire et de la Sèvre, jour par jour"></svg></div>
 <div id="tip"></div>
 <div id="player" hidden role="dialog" aria-label="Film de la simulation"><div class="pbox"><canvas id="pcv" width="1280" height="720"></canvas>
  <div class="pbar"><button id="pre">▶ Rejouer</button><button id="pdl">⬇ Télécharger la vidéo</button><span id="pmsg" aria-live="polite"></span><button id="pclose">✕ Fermer</button></div></div></div>
@@ -213,7 +221,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const DUR = 120;
+let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
+const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
 const LTM = () => false;                                          // la carte garde toujours son fond d'origine (sombre)
 // ------------------------------------------------------------------ scénarios
@@ -235,7 +244,7 @@ const CTL = [
  {k:"sur", t:"Une tempête en mer", min:0, max:1.5, st:0.05, f:v => [v <= 0 ? "non" : v < 0.4 ? "coup de vent" : v < 0.9 ? "tempête" : "forte tempête", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
  {k:"mer", t:"Le niveau de la mer", min:0, max:2, st:0.05, f:v => [v <= 0 ? "aujourd'hui" : v < 0.95 ? "plus haut" : v <= 1.05 ? "vers 2100 ?" : "au-delà de 2100", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
  {k:"sev", t:"La Sèvre Nantaise", min:20, max:3000, st:10, q:true, f:v => [v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : v < 1000 ? "crue majeure" : "hors norme", fmt(v, 0) + " m³/s"]},
- {k:"tot", t:"La pluie, en 5 jours", min:0, max:2500, st:5, q:true, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : v < 1200 ? "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie" : "≈ " + fmt(v / 820, 0) + " ans de pluie", fmt(v, 0) + " mm"]},
+ {k:"tot", t:"La pluie, en tout", min:0, max:2500, st:5, q:true, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : v < 1200 ? "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie" : "≈ " + fmt(v / 820, 0) + " ans de pluie", fmt(v, 0) + " mm"]},
  {k:"orage", t:"Un orage d'1 heure", min:0, max:150, st:5, f:v => [v <= 0 ? "non" : v < 15 ? "averse" : v < 30 ? "fort orage" : v < 60 ? "orage violent" : "orage exceptionnel", v <= 0 ? "" : fmt(v, 0) + " mm, jour 3"]},
 ];
 let P = {...PRESETS[1], mer: 0, orage: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
@@ -250,16 +259,17 @@ function showValues(place) {      // place = true : remet aussi les curseurs en 
 }
 const showCtl = () => showValues(true);
 
-function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").innerHTML = ""; for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", false); histChart(); yearChart(); } showCtl(); reset(); }
+function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); setDur(5); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").innerHTML = ""; for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", false); histChart(); yearChart(); } showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
 let RAPIDE = true; try { RAPIDE = localStorage.getItem("calcul") !== "fin"; } catch (e) {}
 const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max((t - (t0 - up)) / up, 0), 1)) : 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(1 - (t - t0) / dn, 0), 1));
 const clip = (x, a, b) => Math.min(Math.max(x, a), b);
-function maree(t) { const T = M.tide, x = (t - 72.25 - T.t0) / T.dt, i = Math.floor(x); if (i < 0) return T.v[0]; if (i >= T.v.length - 1) return T.v[T.v.length - 1]; return T.v[i] + (T.v[i + 1] - T.v[i]) * (x - i); }
+function maree(t) { const T = M.tide, per = 24.84 / T.dt; let x = (t - 72.25 - T.t0) / T.dt; if (x > T.v.length - 2) x -= Math.ceil((x - (T.v.length - 2)) / per) * per;   // au-delà de la table, le dernier jour lunaire se répète
+ const i = Math.floor(x); if (i < 0) return T.v[0]; if (i >= T.v.length - 1) return T.v[T.v.length - 1]; return T.v[i] + (T.v[i + 1] - T.v[i]) * (x - i); }
 function loireMoy() { return Math.min(P.pic, 0.9 + 0.35 * Math.max(P.pic - 0.9, 0)); }
 // date réelle : la crue et le débit de la Sèvre suivent les valeurs mesurées jour par jour (une valeur à midi de chaque jour)
-const parJour = (a, t) => { const x = clip(t / 24 - 0.5, 0, 4), i = Math.min(Math.floor(x), 3); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+const parJour = (a, t) => { const x = clip(t / 24 - 0.5, 0, a.length - 1), i = Math.min(Math.floor(x), a.length - 2); return a[i] + (a[i + 1] - a[i]) * (x - i); };
 function crue(t) { if (P.crJ) return parJour(P.crJ, t); const m = loireMoy(); return m + (P.pic - m) * bosse(t, 72, 48, 60); }
 // Mer plus haute : part de la hausse qui arrive à Nantes, d'après le modèle 1D de l'estuaire (scripts/estuaire_1d.py).
 // Elle dépend de la force de la crue (niveau moyen de la Loire) et de la phase de la marée ; table calculée pour +1 m, appliquée au prorata.
@@ -270,7 +280,7 @@ function reportMer(c, m) { if (!P.mer) return 0; const dm = itp(c, MER.ix, MER.d
 function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)), m = maree(t) - M.tide.mean; return c + a * m + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
 const qSevre = t => { if (P.svJ) return parJour(P.svJ, t); const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
-function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
+function pluie(t) { const j = Math.min(Math.floor(t / 24), profil.length - 1), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
 const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
 // ------------------------------------------------------------------ historique des mesures (historique.json : une valeur par jour depuis 1975)
 let HI = null, hSel = -1, hY = 0;
@@ -290,7 +300,7 @@ const yr = () => { const a = hIdx(hY + "-01-01"), b = Math.min(hIdx((hY + 1) + "
 function yearChart() { if (!HI || !hY) return; const k = hCtx($("hYr")); if (!k) return; const {x, W, H} = k, C = hCol(), [a, b, nd] = yr(), X = i => (i - a) / nd * W, bw = Math.max(W / nd, 1);
  let rm = 0, qm = 0, sm = 0; for (let i = a; i < b; i++) { rm = Math.max(rm, HI.r[i] || 0); qm = Math.max(qm, HI.q[i] || 0); sm = Math.max(sm, HI.s[i] || 0); }
  const RM = Math.max(rm, 20), QM = Math.max(qm, 1500), SM = Math.max(sm, 100), r0 = 14, r1 = 44, f0 = 58, f1 = H - 14;
- if (hSel >= a && hSel < b) { x.fillStyle = C.a; x.globalAlpha = .22; x.fillRect(X(hSel - 2), 0, bw * 5, f1); x.globalAlpha = 1; x.fillRect(X(hSel) + bw / 2 - 1, 0, 2, f1); }
+ if (hSel >= a && hSel < b) { x.fillStyle = C.a; x.globalAlpha = .22; x.fillRect(X(P.i0 != null ? P.i0 : hSel - 2), 0, bw * ND, f1); x.globalAlpha = 1; x.fillRect(X(hSel) + bw / 2 - 1, 0, 2, f1); }
  x.fillStyle = C.d; x.textAlign = "center"; "JFMAMJJASOND".split("").forEach((m, j) => { const i = hIdx(hY + "-" + String(j + 1).padStart(2, "0") + "-01"); x.globalAlpha = .3; x.fillRect(X(i), 0, 1, f1); x.globalAlpha = 1; x.fillText(m, X(i + 15), H - 3); });
  x.textAlign = "left"; x.fillText("pluie · max " + fmt(rm, 0) + " mm/jour", 4, 10); x.fillText("Loire · max " + fmt(qm, 0) + " m³/s     Sèvre · max " + fmt(sm, 0) + " m³/s", 4, f0 - 3);
  x.fillStyle = C.w; x.globalAlpha = .55; for (let i = a; i < b; i++) { const h = (HI.q[i] || 0) / QM * (f1 - f0); x.fillRect(X(i), f1 - h, bw + .5, h); } x.globalAlpha = 1;
@@ -299,20 +309,25 @@ function yearChart() { if (!HI || !hY) return; const k = hCtx($("hYr")); if (!k)
  x.strokeStyle = C.t; x.lineWidth = 1.6; x.setLineDash([5, 3]); x.beginPath(); let pen = false; for (let i = a; i < b; i++) { if (HI.s[i] == null) { pen = false; continue; } const px = X(i) + bw / 2, py = f1 - HI.s[i] / SM * (f1 - f0); pen ? x.lineTo(px, py) : x.moveTo(px, py); pen = true; } x.stroke(); x.setLineDash([]); }
 function setYear(y) { hY = clip(y, +HI.d0.slice(0, 4), hDay(HI.n - 1).getUTCFullYear()); $("hYear").value = hY; yearChart(); histChart(); }
 const hLine = i => `<b>${hFmt(hDay(i), 1)}</b> · pluie ${HI.r[i] == null ? "–" : fmt(HI.r[i], 1) + " mm"} · Loire ${HI.q[i] == null ? "–" : fmt(HI.q[i], 0) + " m³/s"}${HI.h[i] == null ? "" : ", " + fmt(HI.h[i], 2) + " m à Nantes"} · Sèvre ${HI.s[i] == null ? "–" : fmt(HI.s[i], 0) + " m³/s"}`;
-function histo(i) { if (!HI) return; i = clip(i, 2, HI.n - 3); hSel = i; const w = [i - 2, i - 1, i, i + 1, i + 2], mx = a => Math.max(...w.map(k => a[k] == null ? -1e9 : a[k]));
+// Période simulée autour d'une date : les 5 jours qui l'entourent, allongés tant que le phénomène dure
+// (Loire en crue au-dessus de 70 % de sa pointe, Sèvre au-dessus de 30 % de la sienne, ou plus de 15 mm de pluie dans la journée), 12 jours au plus.
+function fenetre(i) { const m5 = a => Math.max(...[-2, -1, 0, 1, 2].map(k => a[i + k] || 0)), qm = m5(HI.q), sm = m5(HI.s);
+ const act = k => (qm >= 2000 && (HI.q[k] || 0) >= 0.7 * qm) || (sm >= 80 && (HI.s[k] || 0) >= 0.3 * sm) || (HI.r[k] || 0) >= 15;
+ let a = i - 2, b = i + 2; while (a > i - 6 && a > 0 && act(a - 1)) a--; while (b < i + 5 && b < HI.n - 1 && act(b + 1)) b++; return [a, b]; }
+function histo(i) { if (!HI) return; i = clip(i, 6, HI.n - 6); hSel = i; const [wa, wb] = fenetre(i), w = Array.from({length: wb - wa + 1}, (_, k) => wa + k), mx = a => Math.max(...w.map(k => a[k] == null ? -1e9 : a[k])); setDur(w.length);
  const pl = w.map(k => HI.r[k] || 0), tot = pl.reduce((a, b) => a + b, 0), qm = mx(HI.q), hm = mx(HI.h), sv = mx(HI.s), hEst = hm < -1e8, hq = q => HI.hq[0] * (q / 1000) ** 2 + HI.hq[1] * q / 1000 + HI.hq[2];
  const HJ = w.map(k => HI.h[k] != null ? HI.h[k] : hq(HI.q[k] != null ? HI.q[k] : Math.max(qm, 300))), hmax = Math.max(...HJ);   // plus haut niveau de chaque jour à Nantes, mesuré ou estimé
- let av = 0; for (let k = i - 17; k < i - 2; k++) av += (k >= 0 && HI.r[k]) || 0;
- P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0,
-  svJ: w.map(k => clip(HI.s[k] != null ? HI.s[k] : Math.max(sv, 5), 3, 3000)), obs: {h: w.map(k => HI.h[k]), v: w.map(k => HI.v[k])}}; profil = pl.map(v => tot ? v / tot : 0.2);
+ let av = 0; for (let k = wa - 15; k < wa; k++) av += (k >= 0 && HI.r[k]) || 0;
+ P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0, i0: wa,
+  svJ: w.map(k => clip(HI.s[k] != null ? HI.s[k] : Math.max(sv, 5), 3, 3000)), obs: {h: w.map(k => HI.h[k]), v: w.map(k => HI.v[k])}}; profil = pl.map(v => tot ? v / tot : 1 / w.length);
  let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; P.crJ = HJ.map(h => Math.max(P.pic - (hmax - h), 0.3)); let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
  const sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v), est = '<em>estimé</em>', e = (HI.ev || []).find(e => Math.abs(hIdx(e.d) - i) <= 2);
- $("hInfo").innerHTML = `<table><caption>${e ? e.t + " · " : ""}du ${hFmt(hDay(i - 2))} au ${hFmt(hDay(i + 2), 1)}</caption>
+ $("hInfo").innerHTML = `<table><caption>${e ? e.t + " · " : ""}du ${hFmt(hDay(wa))} au ${hFmt(hDay(wb), 1)} · ${w.length} jours</caption>
  <tr><td>Loire</td><td>${qm > 0 ? "<b>" + fmt(qm, 0) + " m³/s</b> à Montjean<br>" : ""}<b>${fmt(hmax, 2)} m</b> au plus haut à Nantes${hEst ? est : ""}</td></tr>
  <tr><td>Sèvre</td><td><b>${fmt(Math.max(sv, 0), 0)} m³/s</b>${sEst ? est : ""}${vv > -1e8 ? "<br>" + fmt(vv, 2) + " m à Vertou" : ""}</td></tr>
  <tr><td>Erdre</td><td>${ev > -1e8 ? fmt(ev, 1) + " m³/s à Nort-sur-Erdre" : "pas de mesure"}</td></tr>
- <tr><td>Pluie</td><td><b>${fmt(tot, 0)} mm</b> en 5 jours (${pl.map(v => fmt(v, 0)).join(" · ")})<br>${fmt(av, 0)} mm les 15 jours d'avant : sols ${av > 30 ? "déjà gorgés d'eau" : "secs au départ"}</td></tr></table>
- <p>Plus hautes valeurs des 5 jours. Appuie sur Lancer pour voir où irait cette eau aujourd'hui.</p>`;
+ <tr><td>Pluie</td><td><b>${fmt(tot, 0)} mm</b> en ${w.length} jours, dont ${fmt(Math.max(...pl), 0)} mm le jour le plus arrosé<br>${fmt(av, 0)} mm les 15 jours d'avant : sols ${av > 30 ? "déjà gorgés d'eau" : "secs au départ"}</td></tr></table>
+ <p>Plus hautes valeurs de la période${w.length > 5 ? ", allongée parce que l'épisode dure" : ""}. Appuie sur Lancer pour voir où irait cette eau aujourd'hui.</p>`;
  $("hDate").value = hDay(i).toISOString().slice(0, 10); for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", Math.abs(hIdx(bt.dataset.d) - i) <= 2);
  showCtl(); reset(); hY = hDay(i).getUTCFullYear(); $("hYear").value = hY; yearChart(); histChart(); $("hDay").innerHTML = hLine(i); }
 function setMode(m) { for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.m === m); $("mSc").hidden = m !== "sc"; $("mHi").hidden = m !== "hi"; if (m === "hi") { yearChart(); histChart(); } }
@@ -347,18 +362,18 @@ void main(){ int nx = (N.x - 1) / st + 1; ivec2 q = ivec2(gl_VertexID % nx, gl_V
  float zz = mode == 1 ? (z0 + hh) * ex + .25 * ex : z0 * ex;
  w = xy; gl_Position = M4 * vec4(xy, zz, 1.); }`;
 const T3F = `#version 300 es
-precision highp float; uniform sampler2D T0, T1, T2, T3; uniform vec4 R0, R1, R2, R3; uniform vec2 C; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+precision highp float; uniform sampler2D T0, T1, T2, T3, T4, T5; uniform vec4 R0, R1, R2, R3, R4, R5; uniform vec2 C; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 vec3 tl(sampler2D t, vec4 r, vec2 g){ return texture(t, vec2((g.x - r.x) / (r.z - r.x), (r.w - g.y) / (r.w - r.y))).rgb; }
 bool inr(vec4 r, vec2 g){ return g.x >= r.x && g.x <= r.z && g.y >= r.y && g.y <= r.w; }
 void main(){ vec2 g = w + C; vec3 c = vec3(.03, .05, .09);
- if (inr(R0, g)) c = tl(T0, R0, g); else if (inr(R1, g)) c = tl(T1, R1, g); else if (inr(R2, g)) c = tl(T2, R2, g); else if (inr(R3, g)) c = tl(T3, R3, g);
- float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh * 1.45, cl, th), 1.); }`;
+ if (inr(R0, g)) c = tl(T0, R0, g); else if (inr(R1, g)) c = tl(T1, R1, g); else if (inr(R2, g)) c = tl(T2, R2, g); else if (inr(R3, g)) c = tl(T3, R3, g); else if (inr(R4, g)) c = tl(T4, R4, g); else if (inr(R5, g)) c = tl(T5, R5, g);
+ float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh * 1.08, cl, th), 1.); }`;
 const W3F = `#version 300 es
 precision highp float; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 void main(){ float m = smoothstep(.04, .09, hh); if (max(m, pm) < .5) discard;
  vec3 W = vec3(0., 1., .84), C = vec3(.82, 1., .96), AM = mix(vec3(1., .62, .25), vec3(1., .50, .05), th);
  float dep = clamp(hh / 2., 0., 1.); vec3 col = mix(W * (.55 + .45 * (1. - dep)) * (1. - dep * .55) + C * .25 * (1. - dep), mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep)), th);
- if (pm > .5) col = mix(W * .42, vec3(.17, .47, .86), th); if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
+ if (pm > .5) col = vec3(.24, .61, 1.) * .9; if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
  o = vec4(col * (.75 + .3 * sh), .9); }`;
 const B3V = `#version 300 es
 precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec3 wp; out float top;
@@ -444,7 +459,7 @@ void main(){
   col = mix(col, C, edge);
   float hit = (bAt(ivec2(floor(c + .5))) > .25 && h > .2) ? 1. : 0.;
   col = mix(col, AM, hit * .8);
-  vec3 pc = mix(W * .5, vec3(.17, .47, .86), th);
+  vec3 pc = vec3(.24, .61, 1.);   // eau permanente : le même bleu que les cours d'eau (--s0)
   float aw = max(m * .9, pe * .92);
   vec3 cc = pe > m ? pc : col;
   float g = halo * (1. - m) * (1. - pe) * .55;
@@ -526,17 +541,17 @@ function stats(force) {
  $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2); $("fE").textContent = fmt(Math.max(niveau(t), M.erdre_z || 0), 2);
 }
 const px1 = new Float32Array(4); // ------------------------------------------------------------------ film de la simulation
-// Pendant le calcul, on garde une image de la carte toutes les demi-heures simulées (240 images pour 5 jours).
+// Pendant le calcul, on garde une image de la carte à intervalle régulier (240 images, soit une par demi-heure pour 5 jours).
 // À la fin, on peut les revoir en accéléré, et les encoder en vidéo (MediaRecorder) pour les télécharger.
 const REC = {fr: [], n: 0, next: 0, done: false, busy: false, stop: false, cv: document.createElement("canvas")}; REC.cv.width = 1280; REC.cv.height = 720;
 const rx = REC.cv.getContext("2d"), FPSV = 16;
 function recFrame(force) {
  if (!force) { if (REC.done || !(running || t >= DUR) || (t < REC.next && t < DUR)) return; }
- REC.next = Math.floor(t * 2) / 2 + 0.5; const fin = t >= DUR; if (fin) REC.done = true;
+ { const rs = DUR / 240; REC.next = (Math.floor(t / rs + 1e-6) + 1) * rs; } const fin = t >= DUR; if (fin) REC.done = true;
  // cadrage : la partie de la carte visible entre les panneaux et au-dessus de la frise, centrée dans l'image 16:9
  const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob ? 0 : 218;
  const rw = innerWidth - L - R, rh = innerHeight - B, k = Math.min(1280 / rw, 720 / rh), dw = innerWidth * k, dh = innerHeight * k, ox = 640 - (L + rw / 2) * k, oy = 360 - (rh / 2) * k;
- rx.fillStyle = LT() ? "#e9edf0" : "#070d18"; rx.fillRect(0, 0, 1280, 720); rx.drawImage(cv, ox, oy, dw, dh); if (!D3.on && NC.width) rx.drawImage(NC, ox, oy, dw, dh);
+ rx.fillStyle = LT() ? "#e9edf0" : "#070d18"; rx.fillRect(0, 0, 1280, 720); rx.drawImage(cv, ox, oy, dw, dh); if (NC.width) rx.drawImage(NC, ox, oy, dw, dh);
  rx.textAlign = "center"; rx.textBaseline = "middle"; rx.lineJoin = "round";
  if (labels.el) labels.el.forEach((d, i) => { if (d.style.display === "none") return; const l = M.labels[i], lieu = l.k === "lieu", x = ox + parseFloat(d.style.left) * k, y = oy + parseFloat(d.style.top) * k, tx = lieu ? l.n : l.n.toUpperCase();
   rx.font = `${lieu ? 400 : 500} ${lieu ? 13 : 14}px Jost, sans-serif`; rx.lineWidth = 4; rx.strokeStyle = "rgba(0,0,0,.75)"; rx.strokeText(tx, x, y); rx.fillStyle = "rgba(255,255,255,.95)"; rx.fillText(tx, x, y); });
@@ -608,6 +623,26 @@ cv.addEventListener("dblclick", e => { if (!D3.on) zoomSoft(2, e.clientX, e.clie
 let anim = 0;
 function zoomSoft(f, sx, sy) { cancelAnimationFrame(anim); const s0 = V.s, s1 = clip(s0 * f, 1e-4, 8), t0 = performance.now(); let prev = s0;
  const tick = now => { const u = Math.min((now - t0) / 220, 1), e = 1 - (1 - u) ** 3, s = s0 * (s1 / s0) ** e; zoomAt(s / prev, sx, sy); prev = V.s; if (u < 1) anim = requestAnimationFrame(tick); }; anim = requestAnimationFrame(tick); }
+// Photo aérienne haute définition : le fond embarqué est à 4 m par pixel. Quand on zoome, on demande à l'IGN (service WMS,
+// en Lambert-93) une image de la zone affichée, à la résolution de l'écran, et on la pose par-dessus.
+const HD = {t: null, r: null, res: 9, key: "", since: 0, busy: false};
+function hdCheck() { if (!M || D3.on || HD.busy || V.s < 0.3) return; const dpr = Math.min(devicePixelRatio || 1, 2), hw = innerWidth / 2 / V.s, hh = innerHeight / 2 / V.s, res = Math.max(1 / (V.s * dpr), 0.2);
+ if (HD.r && HD.r[0] <= V.cx - hw && HD.r[2] >= V.cx + hw && HD.r[1] <= V.cy - hh && HD.r[3] >= V.cy + hh && HD.res <= res * 1.6) return;      // l'image en place couvre encore la vue
+ const key = [Math.round(V.cx), Math.round(V.cy), V.s.toFixed(3)].join(); if (key !== HD.key) { HD.key = key; HD.since = performance.now(); return; } if (performance.now() - HD.since < 450) return;   // on attend que la carte s'arrête
+ const B = M.bbox, x0 = Math.max(V.cx - hw * 1.3, B[0]), x1 = Math.min(V.cx + hw * 1.3, B[2]), y0 = Math.max(V.cy - hh * 1.3, B[1]), y1 = Math.min(V.cy + hh * 1.3, B[3]); if (x1 - x0 < 50 || y1 - y0 < 50) return;
+ const k = Math.max(1, (x1 - x0) / res / 2048, (y1 - y0) / res / 2048), r2 = res * k, w = Math.round((x1 - x0) / r2), h = Math.round((y1 - y0) / r2); HD.busy = true;
+ const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => { HD.busy = false; HD.since = performance.now() + 4000; };
+ im.onload = () => { if (HD.t) gl.deleteTexture(HD.t); HD.t = tex(w, h, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR); HD.r = [x0, y0, x1, y1]; HD.res = r2; HD.busy = false; };
+ im.src = `https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG:2154&BBOX=${Math.round(x0)},${Math.round(y0)},${Math.round(x1)},${Math.round(y1)}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg`; HD.r0 = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)]; }
+// Recherche par adresse (géocodage de l'IGN, Base adresse nationale) : les réponses donnent directement des coordonnées Lambert-93
+let PIN = null, adrT = 0, adrN = 0;
+function adrGo(f) { PIN = {x: f.properties.x, y: f.properties.y}; $("adr").value = f.properties.label; $("adrL").hidden = true; flyTo(PIN.x, PIN.y, 1.1); }
+function adrFind(go) { const q = $("adr").value.trim(), L = $("adrL"); if (q.length < 3) { L.hidden = true; return; } const n = ++adrN;
+ fetch("https://data.geopf.fr/geocodage/search?limit=8&autocomplete=1&lat=47.2184&lon=-1.5536&q=" + encodeURIComponent(q)).then(r => r.json()).then(d => { if (n !== adrN) return; const B = M.bbox;
+  const fs = (d.features || []).filter(f => f.properties.x >= B[0] && f.properties.x <= B[2] && f.properties.y >= B[1] && f.properties.y <= B[3]).slice(0, 6);
+  if (go && fs.length) return adrGo(fs[0]);
+  L.innerHTML = ""; if (!fs.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = "Aucune adresse trouvée dans la métropole"; L.append(li); }
+  for (const f of fs) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.textContent = f.properties.label; b.onclick = () => adrGo(f); li.append(b); L.append(li); } L.hidden = false; }).catch(() => {}); }
 function flyTo(x, y, s) { cancelAnimationFrame(anim); if (D3.on) set3d(false); const a = {...V}, t0 = performance.now(), off = innerWidth < 760 ? 0 : ((document.body.classList.contains('noL') ? 0 : 438) - (document.body.classList.contains('noR') ? 0 : 334)) / 2;
  const tick = now => { const u = Math.min((now - t0) / 700, 1), e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; V.s = a.s * (s / a.s) ** e; V.cx = a.cx + (x - off / s - a.cx) * e; V.cy = a.cy + (y - a.cy) * e; if (u < 1) anim = requestAnimationFrame(tick); else clampV(); }; anim = requestAnimationFrame(tick); }
 [["cL","noL",1],["oL","noL",0],["cR","noR",1],["oR","noR",0]].forEach(([id, c, on]) => $(id).onclick = () => { document.body.classList.toggle(c, !!on); dispatchEvent(new Event("resize")); });
@@ -619,7 +654,7 @@ addEventListener("keydown", e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.tar
 // échelle graphique et adresse partageable (#@x,y,zoom)
 let hashT = 0, hashV = "";
 function hud() { const sc = $("scale"); sc.style.display = D3.on ? "none" : ""; if (D3.on) return;
- const m = 110 / V.s, p = 10 ** Math.floor(Math.log10(m)), n = [5, 2, 1].find(q => q * p <= m) * p; $("scb").style.width = n * V.s + "px"; $("scl").textContent = n >= 1000 ? fmt(n / 1000, 0) + " km" : fmt(n, 0) + " m";
+ const m = 110 / V.s, p = 10 ** Math.floor(Math.log10(m)), n = ([5, 2, 1].find(q => q * p <= m) || 1) * p; $("scb").style.width = n * V.s + "px"; $("scl").textContent = n >= 1000 ? fmt(n / 1000, 0) + " km" : fmt(n, 0) + " m";
  const h = `#@${Math.round(V.cx)},${Math.round(V.cy)},${V.s.toFixed(3)}`; if (h !== hashV && performance.now() - hashT > 600) { hashV = h; hashT = performance.now(); if (location.hash !== "#debug") history.replaceState(null, "", h); } }
 $("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 70000) : zoomSoft(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 70000) : zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
 function probe(sx, sy) {
@@ -643,6 +678,7 @@ function draw() {
  const v = [V.cx, V.cy, 2 * V.s / innerWidth, 2 * V.s / innerHeight];
  gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v); gl.uniform1f(pB.u.th, LTM() ? 1 : 0);
  for (const tl of tiles) { gl.uniform4fv(pB.u.R, tl.r); bindT(pB.u.T, 0, tl.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+ hdCheck(); if (HD.t && V.s > 0.28) { gl.uniform4fv(pB.u.R, HD.r); bindT(pB.u.T, 0, HD.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
  if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawBati2(v, Math.min(1, +$("oal").value / 100 + .1)); }
  gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform1f(pW.u.th, LTM() ? 1 : 0); gl.uniform4fv(pW.u.R, M.view);
@@ -677,9 +713,9 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv, D3.on ? [D3.yaw, D3.pitch, D3.d, D3.tx, D3.ty, $("exa").value].join() : ""].join();
  if (key === netKey) return; netKey = key;
- if (D3.on) { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, NC.width, NC.height); return; }
+ if (D3.on) { if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; } nx.setTransform(dpr, 0, 0, dpr, 0, 0); nx.clearRect(0, 0, innerWidth, innerHeight); if (NET && D3.M) net3d(Sv, Dv); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
  nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, W, H); if (!NET) return;
  nx.setTransform(dpr * V.s, 0, 0, -dpr * V.s, dpr * (innerWidth / 2 - V.cx * V.s), dpr * (innerHeight / 2 + V.cy * V.s));
@@ -702,6 +738,17 @@ function drawNet() {
    nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(0,0,0,.6)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke(); nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
   const r = 4.5 * zf; for (const q of OSM.p) { if (q[0] < wx0 || q[0] > wx1 || q[1] < wy0 || q[1] > wy1) continue; nx.fillStyle = "#000"; nx.fillRect(q[0] - r * 1.35, q[1] - r * 1.35, r * 2.7, r * 2.7); nx.fillStyle = q[2] ? "#ff8fe0" : "#fff"; nx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); } }
 }
+// En 3D, cours d'eau et drainage sont posés sur le relief (projetés point par point, sans masquage par les bâtiments).
+function net3d(Sv, Dv) { const [cx, cy] = CX(), m = D3.M, ex = +$("exa").value, iw = innerWidth, ih = innerHeight, far = D3.d * 5, x0 = M.bbox[0], y1 = M.bbox[3], dx = M.dx;
+ const line = p => { let pen = false; for (let k = 0; k < p.length; k += 2) { const x = p[k], y = p[k + 1], j = clip(((x - x0) / dx) | 0, 0, NW - 1), i = clip(((y1 - y) / dx) | 0, 0, NH - 1), zz = (z[i * NW + j] + 2) * ex, lx = x - cx, ly = y - cy, w = m[3] * lx + m[7] * ly + m[11] * zz + m[15];
+   if (w <= 1 || w > far) { pen = false; continue; }
+   const sx = ((m[0] * lx + m[4] * ly + m[8] * zz + m[12]) / w * .5 + .5) * iw, sy = (1 - ((m[1] * lx + m[5] * ly + m[9] * zz + m[13]) / w * .5 + .5)) * ih;
+   if (sx < -300 || sx > iw + 300 || sy < -300 || sy > ih + 300) { pen = false; continue; }
+   pen ? nx.lineTo(sx, sy) : nx.moveTo(sx, sy); pen = true; } };
+ const trace = (ls, ok, col, dash, w) => { nx.beginPath(); for (const l of ls) if (ok(l)) line(l.p); nx.setLineDash(dash); nx.strokeStyle = "rgba(0,0,0,.55)"; nx.lineWidth = w + 1.6; nx.stroke(); nx.strokeStyle = col; nx.lineWidth = w; nx.stroke(); nx.setLineDash([]); };
+ nx.lineCap = nx.lineJoin = "round";
+ if (Sv) for (const [c, col, dash, w] of [[2, "#b8c2c8", [1.5, 3], 1.3], [1, "#8fd0ff", [6, 4], 1.5], [0, "#3d9bff", [], 2]]) trace(NET.s, l => l.c === c, col, dash, w);
+ if (Dv) for (const [cs, col, dash, w] of [[[0, 1], "#F0E442", [], 1.5], [[2, 3], "#ff8fe0", [5, 3], 1.8]]) trace(OSM.l, l => cs.includes(l.c), col, dash, w); }
 // ------------------------------------------------------------------ vue 3D
 const D3 = {on: false, yaw: 0, pitch: .55, d: 9000, tx: 0, ty: 0, ib: null, n: 0, st: 1, p: null, pw: null, M: null};
 function m4mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; }
@@ -776,27 +823,29 @@ if (location.hash === "#debug") window.__dbg = {REC, recFrame, playFilm, step: (
 $("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; }; $("exa").oninput();
 const LB = $("labels");
 function labels() {
+ { const p = $("pin"); if (!PIN) p.hidden = true; else { const pr = D3.on ? to3S(PIN.x, PIN.y) : toS(PIN.x, PIN.y); p.hidden = !pr; if (pr) { p.style.left = pr[0] + "px"; p.style.top = pr[1] + "px"; } } }
  if (!labels.el) { labels.el = M.labels.map(l => { const d = document.createElement("div"); d.className = "lb " + l.k; d.textContent = l.n; LB.append(d); return d; }); }
  M.labels.forEach((l, i) => { const pr = D3.on ? to3S(l.x, l.y) : toS(l.x, l.y); const d0 = labels.el[i]; if (!pr || pr[0] < -50 || pr[0] > innerWidth + 50 || pr[1] < -20 || pr[1] > innerHeight + 20) { d0.style.display = "none"; return; } const [x, y] = pr; const d = labels.el[i]; const show = l.k !== "lieu" || (D3.on ? D3.d < 9000 : V.s > 0.12); d.style.display = show ? "" : "none"; d.style.left = x + "px"; d.style.top = y + "px"; d._x = x; d._y = y; });
  if (!labels.ord) { const rk = l => l.n === "Nantes" ? 0 : l.k === "commune" ? 1 : l.k === "eau" ? 2 : 3; labels.ord = M.labels.map((l, i) => i).sort((a, b) => rk(M.labels[a]) - rk(M.labels[b])); }
  const kept = []; for (const i of labels.ord) { const d = labels.el[i]; if (d.style.display === "none") continue; if (!d._w) { d._w = d.offsetWidth; d._h = d.offsetHeight; }
   const b = [d._x - d._w / 2 - 3, d._y - d._h / 2 - 2, d._x + d._w / 2 + 3, d._y + d._h / 2 + 2]; if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) d.style.display = "none"; else kept.push(b); }
 }
-function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = `Jour ${j} sur 5 · ${String(h).padStart(2, "0")} h`;
+function clock() { const j = Math.min(Math.floor(t / 24) + 1, ND), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = (P.i0 != null && HI ? hFmt(hDay(P.i0 + j - 1)) + " · jour" : "Jour") + ` ${j} sur ${ND} · ${String(h).padStart(2, "0")} h`;
  $("prog").style.width = clip(t / DUR * 100, 0, 100) + "%";
- c.lastChild.textContent = t <= 0 ? "avant l'épisode" : t >= DUR ? "fin des 5 jours" : (p => p < 0.05 ? "pas de pluie" : p < 1 ? "pluie faible" : p < 4 ? "il pleut" : "forte pluie")(pluie(t)); }
+ c.lastChild.textContent = t <= 0 ? "avant l'épisode" : t >= DUR ? "fin des " + ND + " jours" : (p => p < 0.05 ? "pas de pluie" : p < 1 ? "pluie faible" : p < 4 ? "il pleut" : "forte pluie")(pluie(t)); }
 // ------------------------------------------------------------------ frise des forçages
 function chart() {
  const s = $("chart"), W = s.clientWidth, H = s.clientHeight; if (!W || !M) return;
  const l = 48, r = 14, X = x => l + x / DUR * (W - l - r), bw = Math.max(X(0.5) - X(0) - 0.6, 1);
- const ts = Array.from({length: 240}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
+ const ts = Array.from({length: DUR * 2}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
  const lt = LT(), cT = lt ? "#10202e" : "#e8f1f5", cS = lt ? "#0b63c4" : "#00ffd6", cP = lt ? "#2f7fe0" : "#6fb6ff", cG = lt ? "16,32,46" : "232,241,245";
  // bande du haut : la pluie, en millimètres par heure ; bande du bas : les niveaux de l'eau
  const p0 = 24, p1 = 66, pm = Math.max(Math.ceil(Math.max(...pl) / 5) * 5, 5), PY = v => p1 - v / pm * (p1 - p0);
  const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), er = M.erdre_z ? lo.map(v => Math.max(v, M.erdre_z)) : [], ob = P.obs ? [...P.obs.h, ...P.obs.v].filter(v => v != null) : [], y0 = Math.floor(Math.min(...lo, ...vs, ...ob, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, ...er, ...ob, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
  const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || `rgba(${cG},.72)`}" font-size="${o.s || 11.5}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}">${t}</text>`;
  let g = "";
- for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${p0}" y2="${n1}" stroke="rgba(${cG},.13)"/>` + (d < 5 ? tx(X(d * 24 + 12), H - 6, "jour " + (d + 1), {a: "middle", s: 12}) : "");
+ const dat = P.i0 != null && HI, pas = Math.ceil(ND * (dat ? 50 : 44) / (W - l - r));   // dates réelles : on écrit le jour du calendrier
+ for (let d = 0; d <= ND; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${p0}" y2="${n1}" stroke="rgba(${cG},.13)"/>` + (d < ND && d % pas === 0 ? tx(X(d * 24 + 12), H - 6, dat ? hFmt(hDay(P.i0 + d)) : "jour " + (d + 1), {a: "middle", s: 12}) : "");
  const nar = W < 700;
  g += tx(l, 14, "PLUIE", {c: cP, w: 700, s: 12}) + tx(l + 46, 14, (nar ? "mm par heure · " : "en millimètres par heure · ") + fmt(P.tot + (P.orage || 0), 0) + " mm en tout");
  g += `<line x1="${l}" x2="${W - r}" y1="${p1}" y2="${p1}" stroke="rgba(${cG},.35)"/>` + tx(l - 6, p1 + 3, "0", {a: "end"}) + tx(l - 6, p0 + 6, pm, {a: "end"});
@@ -810,7 +859,7 @@ function chart() {
  g += `<polyline fill="none" stroke="${cT}" stroke-width="1.8" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
  if (er.length) g += `<polyline fill="none" stroke="${cT}" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round" points="${ts.map((x, i) => X(x) + "," + Y(er[i])).join(" ")}"/>`;
  if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
- if (P.obs) for (let j = 0; j < 5; j++) for (const [v, c] of [[P.obs.h[j], cT], [P.obs.v[j], cS]]) if (v != null) { const cx = X(j * 24 + 12), cy = Y(v); g += `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${lt ? "#fff" : "#07101c"}" stroke="${c}" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/>`; }
+ if (P.obs) for (let j = 0; j < P.obs.h.length; j++) for (const [v, c] of [[P.obs.h[j], cT], [P.obs.v[j], cS]]) if (v != null) { const cx = X(j * 24 + 12), cy = Y(v); g += `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${lt ? "#fff" : "#07101c"}" stroke="${c}" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/>`; }
  g += `<line x1="${X(t)}" x2="${X(t)}" y1="${p0 - 4}" y2="${n1}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
  s.innerHTML = g;
 }
@@ -826,7 +875,9 @@ function frame(now) {
 // ------------------------------------------------------------------ commandes
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
 for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; if (c.k === "pic") delete P.crJ; if (c.k === "sev") delete P.svJ; delete P.obs; showValues(); chart(); };
-$("fin").checked = !RAPIDE; $("fin").onchange = e => { try { localStorage.setItem("calcul", e.target.checked ? "fin" : "rapide"); } catch (x) {} location.reload(); };
+$("adr").oninput = () => { clearTimeout(adrT); adrT = setTimeout(() => adrFind(false), 280); }; $("adr").onkeydown = e => { if (e.key === "Enter") { clearTimeout(adrT); adrFind(true); } if (e.key === "Escape") $("adrL").hidden = true; e.stopPropagation(); }; $("adr").addEventListener("search", () => { if (!$("adr").value) { PIN = null; $("adrL").hidden = true; } });
+for (const b of document.querySelectorAll("#calc button")) { const on = (b.dataset.c === "fin") === !RAPIDE; b.setAttribute("aria-pressed", on); b.onclick = () => { if (on) return; try { localStorage.setItem("calcul", b.dataset.c); } catch (x) {} location.reload(); }; }
+$("calcT").textContent = RAPIDE ? "Cases de 60 m : les grandes zones inondées sont justes, les rues étroites et les petits fossés sont lissés." : "Cases de 30 m : plus fidèle rue par rue, environ 8 fois plus lent.";
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
