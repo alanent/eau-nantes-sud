@@ -60,6 +60,180 @@ Le travail avance en quatre étages. Chacun s'appuie sur le précédent et peut 
 
 La méthode complète du modèle d'inondation (équations, paramètres, calage, table de transfert de la mer, limites) est dans **[docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md)**.
 
+## Les formules, et pourquoi celles-là
+
+Cette partie donne les formules réellement codées, avec la raison de chaque choix et ce qui relève de la mesure, de la littérature ou d'une hypothèse. Les valeurs sont celles des scripts (`scripts/talwegs_fins.py`, `scripts/inondation.py`, `scripts/estuaire_1d.py`) et de l'application (`app/index.html`).
+
+### 1. Trajectoires de ruissellement
+
+**Direction.** Chaque cellule du relief envoie son eau vers celui de ses 8 voisins qui offre la plus forte pente (méthode D8, O'Callaghan et Mark, 1984) :
+
+```math
+\mathrm{dir}(i) = \arg\max_{k \in V_8(i)} \frac{z_i - z_k}{d_{ik}}
+```
+
+avec $d_{ik}$ = le pas de la grille, ou ce pas × √2 en diagonale. Avant ce calcul, les cuvettes du relief sont comblées, sinon l'eau s'y arrêterait.
+
+**Surface drainée.** On cumule ensuite, de l'amont vers l'aval, la surface dont la pluie passe par chaque cellule :
+
+```math
+A_i = a + \sum_{j \rightarrow i} A_j
+```
+
+où $a$ est la surface d'une cellule (4 m² au pas de 2 m). Un chemin est tracé là où $A_i$ dépasse un seuil : 0,1 ha dans l'application, 100 m² à l'échelle du quartier.
+
+**Pourquoi D8.** C'est la méthode la plus simple qui donne des lignes d'écoulement nettes, et le LiDAR à 1 ou 2 m est assez fin pour que le relief guide réellement l'eau. Sa limite : l'eau ne se divise jamais, alors qu'elle s'étale sur un versant régulier.
+
+**Deux corrections du relief.** Les cours d'eau de la BD TOPO sont creusés de 2 m, pour que l'eau les rejoigne malgré les ponts et les buses que le LiDAR voit comme des barrages. En option, les bâtiments sont relevés de 4 m, pour que l'eau les contourne.
+
+### 2. Imperméabilité des sols
+
+**Dans les chemins de la pluie.** En mode « ruissellement réel », chaque cellule ne compte plus pour sa surface, mais pour la part de pluie qu'elle laisse ruisseler :
+
+```math
+A^{\mathrm{eff}}_i = c_i \, a + \sum_{j \rightarrow i} A^{\mathrm{eff}}_j
+```
+
+| Occupation du sol (CoSIA, IGN) | Coefficient $c$ |
+|---|---|
+| Eau | 1,00 |
+| Bâti | 0,95 |
+| Routes, parkings | 0,90 |
+| Sol nu | 0,30 |
+| Cultures | 0,25 |
+| Herbe, broussailles | 0,15 |
+| Arbres | 0,10 |
+
+Ce sont des coefficients de ruissellement forfaitaires, dans l'ordre de grandeur de ceux de la méthode rationnelle utilisée en assainissement pluvial. Ils ne sont pas calés sur des mesures locales : ils servent à comparer les bassins entre eux, pas à calculer un débit.
+
+**Dans le modèle d'inondation.** Chaque cellule de 20 m porte sa part imperméable $I$ (bâti, routes et parkings de CoSIA). La pluie qui tombe sur la part perméable s'infiltre tant que le sol a de la place :
+
+```math
+f = (1 - I)\,\Big[f_{\min} + (f_{\max} - f_{\min}) \, \max\!\big(0,\; 1 - F / F_{\mathrm{cap}}\big)\Big]
+```
+
+- $f_{\max}$ = 12 mm/h sur sol sec, $f_{\min}$ = 1 mm/h une fois le sol plein ;
+- $F$ = eau déjà infiltrée, $F_{\mathrm{cap}}$ = 60 mm de réserve ;
+- la case « sols gorgés » de l'application fait partir de $F$ = 45 mm.
+
+Sur la part imperméable, le réseau pluvial évacue un forfait, qui se coupe quand la Loire monte et noie les exutoires :
+
+```math
+d = 10\ \mathrm{mm/h} \times I \times \mathrm{clip}\!\left(1 - \frac{\eta_{\mathrm{Loire}} - 3{,}5}{2},\; 0,\; 1\right)
+```
+
+Il ne s'applique que sous 30 cm d'eau : au-delà, les avaloirs sont considérés comme saturés.
+
+**Pourquoi ce choix.** C'est un réservoir à deux vitesses, proche d'une loi de Horton simplifiée. Il reproduit l'essentiel (un sol sec absorbe, un sol plein ruisselle, la ville ruisselle tout de suite) sans exiger de carte des sols ni de plan du réseau, que nous n'avons pas. Les valeurs de 12 mm/h, 1 mm/h, 60 mm et 10 mm/h sont des ordres de grandeur, pas des mesures.
+
+### 3. Propagation de l'eau (modèle 2D)
+
+Le débit par mètre de largeur $q$ entre deux cellules voisines suit le schéma « inertiel local » de Bates et al. (2010), celui de LISFLOOD-FP :
+
+```math
+q^{t+\Delta t} = \frac{q^{t} - g\, h_f\, \Delta t\, \dfrac{\eta_2 - \eta_1}{\Delta x}}{1 + g\, \Delta t\, n^2\, \dfrac{|q^{t}|}{h_f^{7/3}}}
+```
+
+- $\eta = z + h$ : altitude de la surface de l'eau ;
+- $h_f = \max(\eta_1, \eta_2) - \max(z_1, z_2)$ : hauteur d'eau qui peut réellement passer d'une cellule à l'autre ;
+- $n$ : rugosité de Manning, $n = 0{,}035 + 0{,}10 \times$ part bâtie (de la prairie à la ville dense) ;
+- le débit est plafonné au régime critique, $|q| \le h_f \sqrt{g\, h_f}$.
+
+La hauteur d'eau est ensuite mise à jour par le bilan de masse, avec la pluie $P$, l'infiltration $f$ et le réseau pluvial $d$ :
+
+```math
+h^{t+\Delta t} = h^{t} + \Delta t \left( \frac{q_{x}^{\mathrm{entrant}} - q_{x}^{\mathrm{sortant}} + q_{y}^{\mathrm{entrant}} - q_{y}^{\mathrm{sortant}}}{\Delta x} + P - f - d \right)
+```
+
+Le pas de temps respecte la condition de stabilité :
+
+```math
+\Delta t = 0{,}7 \, \frac{\Delta x}{\sqrt{g \, h_{\max}}}
+```
+
+**Pourquoi ce schéma.** Une crue de plaine est lente : le terme d'advection des équations de Saint-Venant y pèse peu, et l'enlever divise le coût de calcul. Le frottement traité de façon implicite (le dénominateur) garde le calcul stable même en eau très peu profonde. C'est ce qui permet de faire tourner le même modèle en Python sur 40 jours et dans un navigateur sur 5 jours.
+
+### 4. Marée, tempête et crue de la Loire
+
+Le lit de la Loire n'est pas calculé : son niveau est imposé, comme la somme de quatre termes.
+
+```math
+\eta_{\mathrm{Loire}}(t) = C(t) + a(t)\,\big[M(t) - \overline{M}\big] + S \cdot B(t;\,72,\,18,\,18) + \Delta_{\mathrm{mer}}(t)
+```
+
+- **Marée $M(t)$** : c'est la marée **mesurée** à Nantes, au pont Anne de Bretagne (Hub'Eau), centrée sur sa moyenne. Elle n'est pas modélisée, donc elle contient déjà la déformation réelle de l'onde dans l'estuaire.
+- **Crue $C(t)$** : un niveau de base $C_0$ qui monte jusqu'à un pic $C_{\mathrm{pic}}$ puis redescend :
+
+```math
+C(t) = C_0 + (C_{\mathrm{pic}} - C_0)\, B(t;\,72,\,48,\,60)
+```
+
+- **Amortissement $a(t)$** : une Loire en crue écrase la marée. Le facteur baisse jusqu'à 40 % de sa valeur quand la crue passe de 2 à 6 m NGF :
+
+```math
+a(t) = a_0 \left[ 1 - 0{,}6 \; \mathrm{clip}\!\left( \frac{C(t) - 2}{4},\; 0,\; 1 \right) \right]
+```
+
+- **Tempête $S$** : la surcote, une bosse de 36 heures centrée sur le troisième jour.
+- **$B(t; t_0, m, d)$** est une bosse lisse en cosinus, qui vaut 1 à l'instant $t_0$, monte en $m$ heures et redescend en $d$ heures :
+
+```math
+B(t; t_0, m, d) = \tfrac{1}{2}\left[1 - \cos\!\big(\pi\, u\big)\right], \qquad u = \mathrm{clip}\!\left(\frac{t - (t_0 - m)}{m},\,0,\,1\right) \ \text{avant } t_0, \quad u = \mathrm{clip}\!\left(1 - \frac{t - t_0}{d},\,0,\,1\right) \ \text{après}
+```
+
+Le niveau est imposé avec une pente le long du fleuve, de 0,015 m/km en temps normal à 0,05 m/km en forte crue.
+
+**La Sèvre Nantaise** entre par l'amont avec un débit en bosse, du débit de base $Q_b$ au débit de pointe :
+
+```math
+Q(t) = Q_b + (Q_{\mathrm{pic}} - Q_b)\, B(t;\,70,\,40,\,50)
+```
+
+**La pluie** d'une journée est répartie sur un fond continu et deux averses, vers 7 h et 17 h, en conservant le cumul du jour :
+
+```math
+p(h) \;\propto\; 0{,}55 + 0{,}9\, e^{-\left(\frac{h-7}{2{,}5}\right)^2} + 1{,}3\, e^{-\left(\frac{h-17}{2}\right)^2}
+```
+
+**Pourquoi ce choix.** Additionner crue, marée et surcote est une simplification : dans la réalité ces trois ondes interagissent. Nous la corrigeons par le seul effet que nous savons important, l'amortissement de la marée par la crue. Le coefficient 0,6 et les durées des bosses sont des hypothèses de scénario, pas des valeurs calées.
+
+### 5. Une mer plus haute
+
+Ajouter 1 m partout serait faux : en crue, c'est le fleuve qui fixe le niveau à Nantes. Un modèle 1D de l'estuaire, de Saint-Nazaire à Ancenis, calcule donc la part de la hausse qui arrive à Nantes. Il résout les équations de Saint-Venant sans advection :
+
+```math
+\frac{\partial A}{\partial t} + \frac{\partial Q}{\partial x} = 0, \qquad \frac{\partial Q}{\partial t} + g\,A\,\frac{\partial \eta}{\partial x} + g\, n^2\, \frac{Q\,|Q|}{A\, R^{4/3}} = 0
+```
+
+avec $A$ la section mouillée, $Q$ le débit et $R$ le rayon hydraulique (pris égal à la profondeur, le lit étant large). La marée à Saint-Nazaire est reconstituée par sept ondes (M2, S2, N2, K2, K1, O1, M4). Le modèle est calé sur les hauteurs mesurées à Nantes et à Mauves (marnage de vives-eaux à Nantes : 5,36 m simulé pour 5,44 m mesuré).
+
+On n'en garde que la **différence** entre mer actuelle et mer +1 m, rangée dans une table selon le niveau de crue. Le modèle 2D la lit ainsi :
+
+```math
+\Delta_{\mathrm{mer}}(t) = \Delta \times \Big[ r_{\mathrm{moy}}(C) + \big(r_{\mathrm{PM/BM}}(C) - r_{\mathrm{moy}}(C)\big)\, \varphi(t) \Big]
+```
+
+- $\Delta$ : la hausse choisie à Saint-Nazaire ;
+- $r_{\mathrm{moy}}$, $r_{\mathrm{PM}}$, $r_{\mathrm{BM}}$ : parts de la hausse qui arrivent à Nantes en moyenne, à pleine mer et à basse mer, pour une crue de niveau $C$ ;
+- $\varphi(t)$ : position dans le cycle de marée, de 0 (mi-marée) à 1 (pleine mer ou basse mer).
+
+Exemple : pour 1 m à Saint-Nazaire, il arrive environ 0,9 m à Nantes par faible débit, et 0,5 m en moyenne quand la Loire roule 4 500 m³/s. La table est calculée pour +1 m ; les autres valeurs du curseur sont proportionnelles, ce qui devient une extrapolation au-delà de 1 m.
+
+### 6. Ce qui est mesuré, repris ou supposé
+
+| Élément | Statut |
+|---|---|
+| Relief (LiDAR HD), bâti, cours d'eau, occupation du sol | **Mesuré** (IGN) |
+| Marée à Nantes | **Mesurée** (Hub'Eau) |
+| Schéma inertiel local, D8, Manning | **Littérature** (Bates et al. 2010 ; de Almeida et al. 2012 ; O'Callaghan et Mark 1984) |
+| Part de la hausse de la mer qui arrive à Nantes | **Calculée** par le modèle 1D, calé sur Nantes et Mauves |
+| Emprise inondée sur la Sèvre | **Vérifiée** : 88 à 90 % de recouvrement avec les zones inondées potentielles de Vigicrues, à hauteur égale à Vertou |
+| Coefficients de ruissellement, infiltration, réseau pluvial | **Ordres de grandeur**, non calés |
+| Amortissement de la marée par la crue, forme des hydrogrammes | **Hypothèses** de scénario |
+| Pic de la Loire dans les scénarios de mousson | **Hypothèse** : seule une partie du bassin reçoit ces pluies |
+
+Le détail des paramètres, du calage et de la table de transfert est dans [docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md).
+
 ## Zoom sur la modélisation 3D avec Blender
 
 Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scène n'est modelée à la main. Chaque vue en relief se relance par une seule commande, sans interface (`Blender -b --factory-startup -P script.py`), ce qui la rend reproductible et laisse intacte toute session Blender ouverte.
