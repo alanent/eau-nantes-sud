@@ -221,6 +221,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const VER = "?v=18";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -331,7 +332,7 @@ function histo(i) { if (!HI) return; i = clip(i, 6, HI.n - 6); hSel = i; const [
  $("hDate").value = hDay(i).toISOString().slice(0, 10); for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", Math.abs(hIdx(bt.dataset.d) - i) <= 2);
  showCtl(); reset(); hY = hDay(i).getUTCFullYear(); $("hYear").value = hY; yearChart(); histChart(); $("hDay").innerHTML = hLine(i); }
 function setMode(m) { for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.m === m); $("mSc").hidden = m !== "sc"; $("mHi").hidden = m !== "hi"; if (m === "hi") { yearChart(); histChart(); } }
-fetch("historique.json").then(r => r.json()).then(d => { HI = d; $("mode").hidden = false; const y0 = +d.d0.slice(0, 4), y1 = hDay(d.n - 1).getUTCFullYear();
+fetch("historique.json" + VER).then(r => r.json()).then(d => { HI = d; $("mode").hidden = false; const y0 = +d.d0.slice(0, 4), y1 = hDay(d.n - 1).getUTCFullYear();
  $("hEv").innerHTML = (d.ev || []).map(e => `<button data-d="${e.d}" aria-pressed="false"><i aria-hidden="true">${e.k}</i><b>${e.t}</b><small>${e.s}</small></button>`).join("");
  for (const b of document.querySelectorAll("#hEv button")) b.onclick = () => histo(hIdx(b.dataset.d));
  for (let y = y1; y >= y0; y--) { const o = document.createElement("option"); o.value = y; o.textContent = y; $("hYear").append(o); }
@@ -362,12 +363,16 @@ void main(){ int nx = (N.x - 1) / st + 1; ivec2 q = ivec2(gl_VertexID % nx, gl_V
  float zz = mode == 1 ? (z0 + hh) * ex + .25 * ex : z0 * ex;
  w = xy; gl_Position = M4 * vec4(xy, zz, 1.); }`;
 const T3F = `#version 300 es
-precision highp float; uniform sampler2D T0, T1, T2, T3, T4, T5; uniform vec4 R0, R1, R2, R3, R4, R5; uniform vec2 C; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+precision highp float; uniform sampler2D T0, T1, T2, T3, T4, T5; uniform vec4 R0, R1, R2, R3, R4, R5; uniform vec2 C; uniform float th, sal; uniform sampler2D SO; uniform vec4 RS; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+vec3 clair(vec3 c){ c = pow(c, vec3(.72)) * 1.12; float g = dot(c, vec3(.3, .59, .11)); return clamp(mix(vec3(g), c, 1.15), 0., 1.); }   // la photo d'hiver de l'IGN est sombre : on l'éclaircit
 vec3 tl(sampler2D t, vec4 r, vec2 g){ return texture(t, vec2((g.x - r.x) / (r.z - r.x), (r.w - g.y) / (r.w - r.y))).rgb; }
 bool inr(vec4 r, vec2 g){ return g.x >= r.x && g.x <= r.z && g.y >= r.y && g.y <= r.w; }
 void main(){ vec2 g = w + C; vec3 c = vec3(.03, .05, .09);
  if (inr(R0, g)) c = tl(T0, R0, g); else if (inr(R1, g)) c = tl(T1, R1, g); else if (inr(R2, g)) c = tl(T2, R2, g); else if (inr(R3, g)) c = tl(T3, R3, g); else if (inr(R4, g)) c = tl(T4, R4, g); else if (inr(R5, g)) c = tl(T5, R5, g);
- float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh * 1.08, cl, th), 1.); }`;
+ c = clair(c);
+ if (sal > 0.) { vec2 uv = vec2((g.x - RS.x) / (RS.z - RS.x), (RS.w - g.y) / (RS.w - RS.y)); if (uv.x >= 0. && uv.y >= 0. && uv.x <= 1. && uv.y <= 1.) { int k = int(texture(SO, uv).r * 255. / 36. + .5);
+   vec3 sc = k == 2 ? vec3(.07, .07, .08) : k == 1 ? vec3(.43, .45, .49) : k == 3 ? vec3(.17, .47, .86) : vec3(.66, .88, .58); c = mix(c, sc, .92 * sal); } }   // occupation des sols, mêmes couleurs qu'en 2D
+ float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh, cl, th), 1.); }`;
 const W3F = `#version 300 es
 precision highp float; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 void main(){ float m = smoothstep(.04, .09, hh); if (max(m, pm) < .5) discard;
@@ -427,7 +432,8 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
 const BASE = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w; out vec4 o;
-void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = texture(T, uv).rgb; float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
+vec3 clair(vec3 c){ c = pow(c, vec3(.72)) * 1.12; float g = dot(c, vec3(.3, .59, .11)); return clamp(mix(vec3(g), c, 1.15), 0., 1.); }   // la photo d'hiver de l'IGN est sombre : on l'éclaircit
+void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = clair(texture(T, uv).rgb); float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
@@ -470,9 +476,9 @@ function tex(w, h, ifmt, fmt, type, data, filt) { const t = gl.createTexture(); 
 function fbo(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
 let pS, solT = null, solCx = null, solLoad = false, pF, pM, pB, pW, quad, Zt, At, S = [], Q = [], SF = [], QF = [], si = 0, tiles = [], NW, NH, z, attr, zLoireMin = 0, init, nSev = 1;
 // ------------------------------------------------------------------ chargement
-const img = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
+const img = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u + VER; });
 async function boot() {
- M = await (await fetch("meta.json")).json(); NW = M.W; NH = M.H;
+ M = await (await fetch("meta.json" + VER)).json(); NW = M.W; NH = M.H;
  const px = async u => { $("lmsg").textContent = "Chargement du relief LiDAR…"; const bl = await (await fetch(u)).blob(); const bm = await createImageBitmap(bl, {colorSpaceConversion: "none", premultiplyAlpha: "none"});
   const c = document.createElement("canvas"); c.width = NW; c.height = NH; const x = c.getContext("2d", {willReadFrequently: true, colorSpace: "srgb"}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, NW, NH).data; };
  const ga = await px("grille_a.png"); $("bar").firstChild.style.width = "45%"; const gb = await px("grille_b.png"); $("bar").firstChild.style.width = "60%";
@@ -688,16 +694,16 @@ function draw() {
 }
 // ------------------------------------------------------------------ talwegs et cours d'eau (vectoriel, canvas 2D)
 let NET = null; const NC = $("net"), nx = NC.getContext("2d"); let netKey = "";
-let OSM = null; fetch("osm.json").then(r => r.json()).then(d => { const mk = (a, o) => { const p = Float32Array.from(a.slice(o)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return {c: o ? a[0] : -1, p, b: [x0, y0, x1, y1]}; };
+let OSM = null; fetch("osm.json" + VER).then(r => r.json()).then(d => { const mk = (a, o) => { const p = Float32Array.from(a.slice(o)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return {c: o ? a[0] : -1, p, b: [x0, y0, x1, y1]}; };
  OSM = {l: d.l.map(a => mk(a, 1)), b: d.b.map(a => mk(a, 0)), p: d.p}; netKey = ""; }).catch(() => {});
-let RAW = null, RAWB = null, TB = null, bLoad = false; fetch("reseau.json").then(r => r.json()).then(d => { RAW = d; }).catch(() => {});
+let RAW = null, RAWB = null, TB = null, bLoad = false; fetch("reseau.json" + VER).then(r => r.json()).then(d => { RAW = d; }).catch(() => {});
 const tvBati = () => document.querySelector('input[name="tv"]:checked').value === "bati";
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
 $("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { const c = document.createElement("canvas"), k = Math.min(1, 4096 / im.width); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); solCx = c.getContext("2d", {willReadFrequently: true}); solCx.imageSmoothingEnabled = false; solCx.drawImage(im, 0, 0, c.width, c.height); const fit = im.width <= Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), innerWidth < 760 ? 4096 : 16384); solT = fit ? tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im) : tex(c.width, c.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 // la variante « l'eau contourne les bâtiments » (par défaut) n'est chargée que lorsque les axes sont affichés
-const needB = () => { netKey = ""; if ($("lyT").checked && tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } };
+const needB = () => { netKey = ""; if ($("lyT").checked && tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json" + VER).then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } };
 document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = needB); $("lyT").onchange = needB;
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
  const bb = p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return [x0, y0, x1, y1]; };
@@ -780,7 +786,7 @@ function earcut(P) { const n = P.length / 2, V = []; let a = 0; for (let i = 0; 
   if (!cut) break; }
  for (let i = 1; i + 1 < V.length; i++) T.push(V[0], V[i], V[i + 1]); return T; }
 async function loadBati() { if (B3.load) return; B3.load = true;
- try { const dv = new DataView(await (await fetch("bati.bin")).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CX(), [vx0, vy0] = M.view, BQ = M.bq || 0.5;
+ try { const dv = new DataView(await (await fetch("bati.bin" + VER)).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CX(), [vx0, vy0] = M.view, BQ = M.bq || 0.5;
   let o = 4, nv = 0, ni = 0; for (let b = 0; b < nb; b++) { const n = dv.getUint8(o); nv += 2 * n; ni += 6 * n + 3 * (n - 2); o += 2 + 4 * n; }
   const vb = new Float32Array(nv * 4), ib = new Uint32Array(ni); let v = 0, k = 0; o = 4;
   for (let b = 0; b < nb; b++) { const n = dv.getUint8(o), h = dv.getUint8(o + 1) / 2, P = new Float32Array(2 * n); let sx = 0, sy = 0, zmin = 1e9; o += 2;
@@ -808,7 +814,7 @@ function draw3d(W, H) {
  for (const [pp, mode] of [[D3.p, 0], [D3.pw, 1]]) { const u = pp.u; gl.useProgram(pp.p);
   gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.th, LTM() ? 1 : 0); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
   bindT(u.Z, 0, Zt); bindT(u.S, 1, S[si]); bindT(u.A, 2, At);
-  if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); }
+  if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); const so = $("lyO").checked && solT; gl.uniform1f(u.sal, so ? +$("oal").value / 100 : 0); gl.uniform4fv(u.RS, M.view); bindT(u.SO, 9, so ? solT : tiles[0].t); }
   else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
   gl.drawElements(gl.TRIANGLES, D3.n, gl.UNSIGNED_INT, 0); if (mode === 0) drawBati(ex); }
  gl.disable(gl.BLEND); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST); gl.enableVertexAttribArray(0);
