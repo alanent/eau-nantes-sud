@@ -65,7 +65,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 
 <h2>Axes de ruissellement</h2>
 <p>Ce sont les creux du relief LiDAR à 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé. Les plus petits apparaissent en zoomant, et le trait s'épaissit quand la surface drainée augmente. Ce ne sont pas des ruisseaux permanents.</p>
-<p>En mode « ruissellement réel », chaque mètre carré compte selon ce qu'il laisse ruisseler. Les bassins très construits ressortent.</p>
+<p>Par défaut, l'eau contourne les bâtiments (emprises de la BD TOPO, relevées de 4 m dans le relief) et l'épaisseur du trait suit le « ruissellement réel » : chaque mètre carré compte selon ce qu'il laisse ruisseler. Les bassins très construits ressortent. Les deux réglages peuvent être désactivés dans le panneau « Affichage de la carte ».</p>
 <table>
 <tr><th>Surface</th><th>Part de la pluie qui ruisselle</th></tr>
 <tr><td>Toits</td><td>95 %</td></tr>
@@ -75,6 +75,10 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <tr><td>Herbe</td><td>15 %</td></tr>
 <tr><td>Arbres</td><td>10 %</td></tr>
 </table>
+
+<h2>Fossés, buses et canalisations</h2>
+<p>Cette couche vient d'OpenStreetMap : fossés et drains, buses (passages enterrés), canalisations d'eau, bassins de rétention, stations d'épuration (carrés blancs) et postes de pompage (carrés roses). Sur l'emprise de la carte, cela représente 21 km de fossés, 4 km de buses et 13 km de canalisations.</p>
+<p>Ce relevé dépend des contributeurs : il est très incomplet. Le plan du réseau d'assainissement de Nantes Métropole (plus de 4 000 km de conduites) n'est pas publié en open data. La simulation ne fait pas couler l'eau dans ces conduites : le réseau pluvial y reste un forfait.</p>
 
 <h2>Occupation du sol</h2>
 <p>Elle vient de CoSIA (IGN), classée depuis la photo aérienne. La carte l'affiche en quatre teintes de clarté bien distincte, et les maisons sont redessinées en noir d'après leurs emprises exactes (BD TOPO) :</p>
@@ -93,6 +97,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <li>Occupation du sol : CoSIA, IGN.</li>
 <li>Bâtiments de la vue 3D (emprises et hauteurs) et cours d'eau : BD TOPO, IGN.</li>
 <li>Marée et niveaux : Vigicrues / Hub'Eau.</li>
+<li>Fossés, buses, canalisations, bassins et stations : © les contributeurs d'OpenStreetMap, licence ODbL.</li>
 </ul>
 <p>Le code et la démarche complète sont sur <a href="https://github.com/alanent/eau-nantes-sud">GitHub</a>.</p>
 

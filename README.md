@@ -294,6 +294,7 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 |---|---|---|
 | Relief (MNT, MNS LiDAR HD), photo aérienne, BD TOPO, CoSIA | IGN, Géoplateforme (WMS et WFS, sans clé) | Licence Ouverte Etalab 2.0 |
 | Hauteurs et débits (Nantes, Mauves, Montjean) | Hub'Eau, Vigicrues | Licence Ouverte Etalab 2.0 |
+| Fossés, drains, buses, canalisations, bassins, stations d'épuration | OpenStreetMap (`scripts/download_osm_drainage.py`) | ODbL, © les contributeurs d'OpenStreetMap |
 | Occupation du sol OCS 2022 | Nantes Métropole | Licence Ouverte |
 | Bassins versants | BD TOPAGE (Sandre) | Licence Ouverte |
 | Noms de cours d'eau complémentaires | © les contributeurs d'OpenStreetMap | ODbL |

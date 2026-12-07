@@ -120,3 +120,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Pendant le calcul, l'application garde une image de la carte toutes les demi-heures simulées (240 images pour 5 jours), avec un cartouche (situation, jour et heure, surface sous l'eau, bâti touché).
 - À la fin, deux boutons : « Revoir le film » (15 s en accéléré, sans recalcul) et « Télécharger la vidéo » (encodage dans le navigateur avec MediaRecorder, en MP4 si le navigateur le permet, sinon WebM).
 - Le film reprend la vue affichée pendant le calcul : 2D ou 3D, zoom et déplacements compris.
+
+## v12 : ruissellement avec sols et bâtiments par défaut, drainage OpenStreetMap
+
+- Axes de ruissellement : par défaut, l'eau contourne les bâtiments (BD TOPO relevée de 4 m) et l'épaisseur du trait suit le ruissellement pondéré par l'occupation du sol. Les deux réglages restent désactivables.
+- Nouvelle couche « fossés, drains, buses et canalisations » tirée d'OpenStreetMap (`scripts/download_osm_drainage.py`, `app/osm.json`) : 21 km de fossés, 1 km de drains, 4 km de buses, 13 km de canalisations, 11 bassins, stations d'épuration et postes de pompage. Relevé incomplet par nature.
+- Le plan du réseau d'assainissement de Nantes Métropole n'est pas en open data (aucun jeu de données sur data.nantesmetropole.fr au 7 décembre 2026). La simulation garde un réseau pluvial forfaitaire.

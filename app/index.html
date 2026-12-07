@@ -101,6 +101,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #tog{display:none}
 .lay h2{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--w);margin:0 0 4px}
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
+.src{margin:0 0 6px 30px;font-size:12px;color:var(--dim)}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
 #go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 8px;margin:6px 0 2px}
 #scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
@@ -169,9 +170,11 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <div class="lay">
   <h2>Eau et bâtiments</h2>
   <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid var(--tw)"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
-  <div class="tv"><label><input type="radio" name="tv" value="nu" checked> sol nu</label><label><input type="radio" name="tv" value="bati"> bâtiments = obstacles</label></div>
-  <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
+  <div class="tv"><label><input type="radio" name="tv" value="bati" checked> l'eau contourne les bâtiments</label><label><input type="radio" name="tv" value="nu"> sol nu seul</label></div>
+  <div class="tv"><label><input type="radio" name="tw" value="pond" checked> épaisseur selon le sol (ruissellement réel)</label><label><input type="radio" name="tw" value="surf"> surface drainée seule</label></div>
   <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed var(--s1)"></i>Cours d'eau temporaires<br><i style="border-top:2px solid var(--s0);width:14px"></i>permanents · <i style="border-top:2px dotted var(--s2);width:14px"></i>busés</span></label>
+  <label class="chk"><input type="checkbox" id="lyD" checked> <span><i style="border-top:2px solid #F0E442"></i>Fossés et drains<br><i style="border-top:2px dashed #ff8fe0"></i>buses et canalisations · <i class="sw" style="background:#fff;outline:1px solid #333;margin-left:2px!important"></i>stations</span></label>
+  <p class="src">Relevés par les contributeurs d'OpenStreetMap : incomplets. Le plan du réseau d'assainissement n'est pas publié.</p>
   <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
@@ -553,14 +556,17 @@ function draw() {
 }
 // ------------------------------------------------------------------ talwegs et cours d'eau (vectoriel, canvas 2D)
 let NET = null; const NC = $("net"), nx = NC.getContext("2d"); let netKey = "";
+let OSM = null; fetch("osm.json").then(r => r.json()).then(d => { const mk = (a, o) => { const p = Float32Array.from(a.slice(o)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return {c: o ? a[0] : -1, p, b: [x0, y0, x1, y1]}; };
+ OSM = {l: d.l.map(a => mk(a, 1)), b: d.b.map(a => mk(a, 0)), p: d.p}; netKey = ""; }).catch(() => {});
 let RAW = null, RAWB = null, TB = null, bLoad = false; fetch("reseau.json").then(r => r.json()).then(d => { RAW = d; }).catch(() => {});
 const tvBati = () => document.querySelector('input[name="tv"]:checked').value === "bati";
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
 $("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; solCx = c.getContext("2d", {willReadFrequently: true}); solCx.drawImage(im, 0, 0); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
-document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = () => { netKey = "";
- if (tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } });
+// la variante « l'eau contourne les bâtiments » (par défaut) n'est chargée que lorsque les axes sont affichés
+const needB = () => { netKey = ""; if ($("lyT").checked && tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } };
+document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = needB); $("lyT").onchange = needB;
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
  const bb = p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return [x0, y0, x1, y1]; };
  return d.t.map((a, i) => { const p = dec(a); return {k: a[0], e: d.e ? d.e[i] : a[0], p, b: bb(p)}; }).sort((a, b) => a.k - b.k); };
@@ -575,7 +581,7 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv].join();
  if (key === netKey) return; netKey = key;
  if (D3.on) { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, NC.width, NC.height); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
@@ -594,6 +600,11 @@ function drawNet() {
   nx.beginPath(); for (const l of NET.s) if (l.c === c) path(l);
   nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = lt ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.55)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke();
   nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
+ // drainage relevé dans OpenStreetMap : fossés et drains (jaune), buses et canalisations (rose, tirets), bassins, stations
+ if (Dv) { nx.beginPath(); for (const b of OSM.b) { const n0 = nx; path(b); n0.closePath(); } nx.fillStyle = "rgba(240,228,66,.18)"; nx.fill(); nx.strokeStyle = "#F0E442"; nx.lineWidth = 1.2 * zf; nx.stroke();
+  for (const [cs, col, dash, w] of [[[0, 1], "#F0E442", [], 1.7], [[2, 3], "#ff8fe0", [5, 3], 2]]) { nx.beginPath(); for (const l of OSM.l) if (cs.includes(l.c)) path(l);
+   nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(0,0,0,.6)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke(); nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
+  const r = 4.5 * zf; for (const q of OSM.p) { if (q[0] < wx0 || q[0] > wx1 || q[1] < wy0 || q[1] > wy1) continue; nx.fillStyle = "#000"; nx.fillRect(q[0] - r * 1.35, q[1] - r * 1.35, r * 2.7, r * 2.7); nx.fillStyle = q[2] ? "#ff8fe0" : "#fff"; nx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); } }
 }
 // ------------------------------------------------------------------ vue 3D
 const D3 = {on: false, yaw: 0, pitch: .55, d: 9000, tx: 0, ty: 0, ib: null, n: 0, st: 1, p: null, pw: null, M: null};
