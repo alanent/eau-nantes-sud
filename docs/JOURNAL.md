@@ -126,3 +126,8 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Axes de ruissellement : par défaut, l'eau contourne les bâtiments (BD TOPO relevée de 4 m) et l'épaisseur du trait suit le ruissellement pondéré par l'occupation du sol. Les deux réglages restent désactivables.
 - Nouvelle couche « fossés, drains, buses et canalisations » tirée d'OpenStreetMap (`scripts/download_osm_drainage.py`, `app/osm.json`) : 21 km de fossés, 1 km de drains, 4 km de buses, 13 km de canalisations, 11 bassins, stations d'épuration et postes de pompage. Relevé incomplet par nature.
 - Le plan du réseau d'assainissement de Nantes Métropole n'est pas en open data (aucun jeu de données sur data.nantesmetropole.fr au 7 décembre 2026). La simulation garde un réseau pluvial forfaitaire.
+
+## v13 : frise lisible et orage d'une heure
+
+- La frise du bas est séparée en deux bandes : la pluie en millimètres par heure (barres bleues, avec son échelle et le cumul), puis les niveaux de la Loire (trait plein) et de la Sèvre (tirets).
+- Nouveau curseur « Un orage d'1 heure » : de 0 à 150 mm en une heure, placé le jour 3 à 17 h, ajouté à la pluie des 5 jours.

@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .leg i{display:inline-block;width:26px;height:10px;border-radius:2px}
 .note{font-size:12px;color:var(--dim);margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .note a{color:var(--core)}
-#carte{position:fixed;right:14px;top:14px;width:320px;max-height:calc(100vh - 164px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;overflow-y:auto;z-index:5}
+#carte{position:fixed;right:14px;top:14px;width:320px;max-height:calc(100vh - 232px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;overflow-y:auto;z-index:5}
 #carte h3{font-size:17px;font-weight:700;margin:0 0 10px;letter-spacing:.02em}
 #carte .tv{flex-wrap:wrap;gap:2px 14px}
 #panel #carte{position:static;width:auto;max-height:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;background:none;backdrop-filter:none;overflow:visible;margin-top:10px}
@@ -87,7 +87,7 @@ body.noL #panel,body.noR #carte{display:none}body.noL #oL,body.noR #oR{display:b
 body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 #panel{position:fixed}
 #panel,#carte,#strip,.po,#zoom button{box-shadow:0 2px 12px rgba(16,32,46,.14)}
-#strip{position:fixed;left:438px;right:14px;bottom:14px;height:122px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
+#strip{position:fixed;left:438px;right:14px;bottom:14px;height:190px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
@@ -108,13 +108,13 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
 @media(max-width:760px){
  .pt,.po{display:none!important}
- #scale{top:122px;right:60px}
+ #scale{top:186px;right:60px}
  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56vh;border-radius:16px 16px 0 0;padding:12px 14px}
  #panel{display:flex;flex-direction:column}#panel>*{order:3;flex:none}#tog{order:0}#panel h1{order:1}#panel .run{order:2;margin:8px 0}
  #panel.closed{max-height:150px;overflow:hidden}
  #tog{display:block;width:100%;font:inherit;background:none;border:0;color:var(--dim);min-height:30px;cursor:pointer}
- #strip{left:8px;right:8px;top:8px;bottom:auto;height:96px}
- #zoom{top:112px;right:8px}
+ #strip{left:8px;right:8px;top:8px;bottom:auto;height:160px}
+ #zoom{top:176px;right:8px}
  h1{font-size:22px}.sub{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -182,7 +182,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
-<div id="strip"><svg id="chart" role="img" aria-label="Niveau de la Loire, de la Sèvre et pluie sur 5 jours"></svg></div>
+<div id="strip"><svg id="chart" role="img" aria-label="En haut, la pluie heure par heure ; en bas, le niveau de la Loire et de la Sèvre, sur 5 jours"></svg></div>
 <div id="tip"></div>
 <div id="player" hidden role="dialog" aria-label="Film de la simulation"><div class="pbox"><canvas id="pcv" width="1280" height="720"></canvas>
  <div class="pbar"><button id="pre">▶ Rejouer</button><button id="pdl">⬇ Télécharger la vidéo</button><span id="pmsg" aria-live="polite"></span><button id="pclose">✕ Fermer</button></div></div></div>
@@ -213,8 +213,9 @@ const CTL = [
  {k:"mer", t:"Le niveau de la mer", min:0, max:2, st:0.05, f:v => [v <= 0 ? "aujourd'hui" : v < 0.95 ? "plus haut" : v <= 1.05 ? "vers 2100 ?" : "au-delà de 2100", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
  {k:"sev", t:"La Sèvre Nantaise", min:20, max:3000, st:10, q:true, f:v => [v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : v < 1000 ? "crue majeure" : "hors norme", fmt(v, 0) + " m³/s"]},
  {k:"tot", t:"La pluie, en 5 jours", min:0, max:2500, st:5, q:true, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : v < 1200 ? "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie" : "≈ " + fmt(v / 820, 0) + " ans de pluie", fmt(v, 0) + " mm"]},
+ {k:"orage", t:"Un orage d'1 heure", min:0, max:150, st:5, f:v => [v <= 0 ? "non" : v < 15 ? "averse" : v < 30 ? "fort orage" : v < 60 ? "orage violent" : "orage exceptionnel", v <= 0 ? "" : fmt(v, 0) + " mm, jour 3"]},
 ];
-let P = {...PRESETS[1], mer: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
+let P = {...PRESETS[1], mer: 0, orage: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
 let profil = PRESETS[1].pluie.map(x => x / P.tot);
 $("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false"${p.cata ? ' class="cata"' : ""}><i aria-hidden="true">${"●".repeat(p.n)}${"○".repeat(4 - p.n)}</i><b>${p.nom}</b><small>${p.d}</small></button>`).join("");
 $("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.q ? 0 : c.min}" max="${c.q ? 1000 : c.max}" step="${c.q ? 1 : c.st}"></div>`).join("");
@@ -226,7 +227,7 @@ function showValues(place) {      // place = true : remet aussi les curseurs en 
 }
 const showCtl = () => showValues(true);
 
-function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
+function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
 const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max((t - (t0 - up)) / up, 0), 1)) : 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(1 - (t - t0) / dn, 0), 1));
@@ -243,7 +244,8 @@ function reportMer(c, m) { if (!P.mer) return 0; const dm = itp(c, MER.ix, MER.d
 function niveau(t) { const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)), m = maree(t) - M.tide.mean; return c + a * m + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
 const qSevre = t => { const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
-function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083; }
+function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
+const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
 // ------------------------------------------------------------------ WebGL
 const cv = $("map"); const gl = cv.getContext("webgl2", {antialias: false, premultipliedAlpha: false});
 const fail = m => { $("lmsg").textContent = m; $("bar").style.display = "none"; };
@@ -438,7 +440,7 @@ function recFrame(force) {
  if (!force) { if (REC.done || !(running || t >= DUR) || (t < REC.next && t < DUR)) return; }
  REC.next = Math.floor(t * 2) / 2 + 0.5; const fin = t >= DUR; if (fin) REC.done = true;
  // cadrage : la partie de la carte visible entre les panneaux et au-dessus de la frise, centrée dans l'image 16:9
- const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob ? 0 : 150;
+ const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob ? 0 : 218;
  const rw = innerWidth - L - R, rh = innerHeight - B, k = Math.min(1280 / rw, 720 / rh), dw = innerWidth * k, dh = innerHeight * k, ox = 640 - (L + rw / 2) * k, oy = 360 - (rh / 2) * k;
  rx.fillStyle = LT() ? "#e9edf0" : "#070d18"; rx.fillRect(0, 0, 1280, 720); rx.drawImage(cv, ox, oy, dw, dh); if (!D3.on && NC.width) rx.drawImage(NC, ox, oy, dw, dh);
  rx.textAlign = "center"; rx.textBaseline = "middle"; rx.lineJoin = "round";
@@ -486,7 +488,7 @@ function stepFrame(dtReal) {
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
 let V = {cx: 0, cy: 0, s: 1};
-function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 160 : 150, T = mob ? 110 : 10;
+function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 160 : 218, T = mob ? 174 : 10;
  const W = innerWidth - L - R - 10, H = innerHeight - B - T; V.s = Math.min(W / (x1 - x0), H / (y1 - y0)) * (mob ? 1.6 : 1); clampV();
  V.cx = (x0 + x1) / 2 - ((L - R) / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
 function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
@@ -689,19 +691,27 @@ function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor
 // ------------------------------------------------------------------ frise des forçages
 function chart() {
  const s = $("chart"), W = s.clientWidth, H = s.clientHeight; if (!W || !M) return;
- const l = 40, r = 10, tp = 16, bt = 20, X = x => l + x / DUR * (W - l - r);
- const ts = Array.from({length: 241}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
- const vs = vertouSerie.map(p => p[1]); const y0 = Math.floor(Math.min(...lo, ...vs, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, 4) + 0.5);
- const Y = v => tp + (1 - (v - y0) / (y1 - y0)) * (H - tp - bt); const pm = Math.max(...pl, 4);
- const lt = LT(), cT = lt ? "#10202e" : "#d1fff5", cS = lt ? "#0b63c4" : "#00ffd6", cG = lt ? "16,32,46" : "232,241,245";
+ const l = 48, r = 14, X = x => l + x / DUR * (W - l - r), bw = Math.max(X(0.5) - X(0) - 0.6, 1);
+ const ts = Array.from({length: 240}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
+ const lt = LT(), cT = lt ? "#10202e" : "#e8f1f5", cS = lt ? "#0b63c4" : "#00ffd6", cP = lt ? "#2f7fe0" : "#6fb6ff", cG = lt ? "16,32,46" : "232,241,245";
+ // bande du haut : la pluie, en millimètres par heure ; bande du bas : les niveaux de l'eau
+ const p0 = 24, p1 = 66, pm = Math.max(Math.ceil(Math.max(...pl) / 5) * 5, 5), PY = v => p1 - v / pm * (p1 - p0);
+ const n0 = 96, n1 = H - 22, vs = vertouSerie.map(p => p[1]), y0 = Math.floor(Math.min(...lo, ...vs, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
+ const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || `rgba(${cG},.72)`}" font-size="${o.s || 11.5}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}">${t}</text>`;
  let g = "";
- for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${tp}" y2="${H - bt}" stroke="rgba(${cG},.12)"/>` + (d < 5 ? `<text x="${X(d * 24 + 12)}" y="${H - 5}" fill="rgba(${cG},.7)" font-size="12" text-anchor="middle">jour ${d + 1}</text>` : "");
- for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += `<text x="${l - 6}" y="${Y(v) + 4}" fill="rgba(${cG},.6)" font-size="11" text-anchor="end">${v}</text>`;
- g += ts.map((x, i) => i % 2 ? "" : `<rect x="${X(x)}" y="${tp}" width="${Math.max(X(1) - X(0) - 0.5, 0.5)}" height="${pl[i] / pm * (H - tp - bt) * 0.45}" fill="rgba(${lt ? "90,110,140" : "150,170,220"},.35)"/>`).join("");
- g += `<polyline fill="none" stroke="${cT}" stroke-width="1.6" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
- if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.4" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
- g += `<text x="${l + 4}" y="12" fill="${cT}" font-size="12">— Loire à Nantes (m NGF)</text><text x="${l + 165}" y="12" fill="${cS}" font-size="12">- - Sèvre à Vertou, simulée</text><text x="${l + 330}" y="12" fill="rgba(${cG},.75)" font-size="12">pluie (${fmt(P.tot, 0)} mm)</text>`;
- g += `<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H - bt}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
+ for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${p0}" y2="${n1}" stroke="rgba(${cG},.13)"/>` + (d < 5 ? tx(X(d * 24 + 12), H - 6, "jour " + (d + 1), {a: "middle", s: 12}) : "");
+ const nar = W < 700;
+ g += tx(l, 14, "PLUIE", {c: cP, w: 700, s: 12}) + tx(l + 46, 14, (nar ? "mm par heure · " : "en millimètres par heure · ") + fmt(P.tot + (P.orage || 0), 0) + " mm en tout");
+ g += `<line x1="${l}" x2="${W - r}" y1="${p1}" y2="${p1}" stroke="rgba(${cG},.35)"/>` + tx(l - 6, p1 + 3, "0", {a: "end"}) + tx(l - 6, p0 + 6, pm, {a: "end"});
+ g += ts.map((x, i) => pl[i] > 0.02 ? `<rect x="${X(x)}" y="${PY(pl[i])}" width="${bw}" height="${Math.max(p1 - PY(pl[i]), 0.6)}" fill="${cP}" opacity="${x <= t ? 1 : 0.55}"/>` : "").join("");
+ const lx = nar ? l + 62 : l + 262;
+ g += tx(l, 88, nar ? "NIVEAU" : "NIVEAU DE L'EAU", {c: cT, w: 700, s: 12}) + (nar ? "" : tx(l + 112, 88, "en mètres (altitude NGF)"));
+ g += `<line x1="${lx}" x2="${lx + 24}" y1="84" y2="84" stroke="${cT}" stroke-width="2"/>` + tx(lx + 30, 88, nar ? "Loire" : "Loire à Nantes", {c: cT});
+ g += `<line x1="${lx + (nar ? 70 : 126)}" x2="${lx + (nar ? 94 : 150)}" y1="84" y2="84" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3"/>` + tx(lx + (nar ? 100 : 156), 88, nar ? "Sèvre" : "Sèvre à Vertou (calculée)", {c: cS});
+ for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += tx(l - 6, Y(v) + 4, v, {a: "end"}) + `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(${cG},.08)"/>`;
+ g += `<polyline fill="none" stroke="${cT}" stroke-width="1.8" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
+ if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
+ g += `<line x1="${X(t)}" x2="${X(t)}" y1="${p0 - 4}" y2="${n1}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
  s.innerHTML = g;
 }
 new ResizeObserver(chart).observe($("chart"));
