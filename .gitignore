@@ -1,0 +1,9 @@
+# données et rendus : trop lourds, retéléchargeables ou disponibles sur le Drive (voir README)
+data/
+out/
+*.blend
+*.blend1
+.venv/
+__pycache__/
+.DS_Store
+.claude/
