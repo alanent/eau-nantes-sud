@@ -131,3 +131,17 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 
 - La frise du bas est séparée en deux bandes : la pluie en millimètres par heure (barres bleues, avec son échelle et le cumul), puis les niveaux de la Loire (trait plein) et de la Sèvre (tirets).
 - Nouveau curseur « Un orage d'1 heure » : de 0 à 150 mm en une heure, placé le jour 3 à 17 h, ajouté à la pluie des 5 jours.
+
+## v14 — Nantes Métropole entière et historique depuis 1975
+
+- **Emprise** : les 24 communes (43,2 × 28,8 km), grille de simulation de 30 m (1 440 × 960 cases). Nouveaux scripts `download_metropole.py`, `nm_talwegs.py`, `nm_app.py` (le script qui avait produit la grille de la première version n'avait pas été conservé : celui-ci le remplace et documente les formats).
+- **Loire** : les surfaces d'eau BD TOPO ne portent pas le nom du cours d'eau ; on retient celles que traversent les tronçons nommés « Loire ». Niveau imposé sur tout le cours.
+- **Erdre** : nouveau masque (bit 8). Niveau tenu à 4,54 m NGF (médiane du LiDAR sur le plan d'eau), ou celui de la Loire s'il est plus haut. Le débit amont n'est pas simulé.
+- **Sèvre et Maine** : le débit entre là où elles coupent le bord du domaine ; la crue arrive à Vertou avec plusieurs heures de retard par rapport à la première version.
+- **Fosses** : le relief est relevé à −3 m au minimum. Des artefacts LiDAR sous l'eau (jusqu'à −76 m) reliés à la Loire imposaient un pas de temps minuscule.
+- **Damier numérique** : avec un pas de temps trop grand dans le chenal profond, le calcul divergeait puis des valeurs non définies envahissaient toute la grille (damier). Corrections : lissage du débit précédent avec ses voisins (de Almeida et al., 2012, θ = 0,8) et coefficient du pas de temps ramené de 0,7 à 0,65. La crue de 1910 est stable jusqu'au pic (≈ 225 km² inondés, 264 ha bâtis), la mousson record est stable sur les 24 premières heures testées ; les 5 jours complets n'ont pas été rejoués.
+- **Eau permanente** : 0,1 m au départ au lieu de 0,4 m (le LiDAR donne déjà la surface des lacs ; 0,4 m faisait déborder Grand-Lieu sur ses marais dès la première heure).
+- **Couches** : fond de carte en 6 dalles à 4 m par pixel (2 m auparavant), occupation du sol à 6 m, axes de ruissellement calculés à 4 m avec un seuil de 1 ha (2 m et 0,1 ha auparavant), 276 000 bâtiments (emprises de plus de 30 m², pas de 1 m), drainage OpenStreetMap recoupé au cadre (232 km de fossés, 428 km de drains).
+- **Étiquettes** : celles qui se chevauchent sont masquées (Nantes, puis communes, eaux, lieux).
+- **Historique** : 9 séries quotidiennes depuis 1975 (`download_historique.py`). Dans l'application, une date ou un épisode marquant règle la pluie des 5 jours, le débit de la Sèvre (Clisson + Maine) et la crue de la Loire pour que le plus haut niveau à Nantes soit celui mesuré (depuis 1999) ou estimé d'après Montjean (avant). Relief et bâti restent ceux d'aujourd'hui.
+- **Firestore** : règles et script d'envoi prêts (`firestore.rules`, `firestore_historique.py`), rien n'est encore créé dans le projet Firebase. L'application lit `historique.json`.

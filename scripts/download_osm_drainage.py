@@ -8,7 +8,8 @@ incomplète, et ne remplace pas le plan du réseau d'assainissement (non publié
 """
 import json, os, time, requests
 from pyproj import Transformer
-M = json.load(open("app/meta.json")); X0, Y0, X1, Y1 = M["view"]
+from shapely.geometry import LineString, box
+M = json.load(open("app/meta.json")); X0, Y0, X1, Y1 = M["view"]; CADRE = box(X0, Y0, X1, Y1)
 to84 = Transformer.from_crs(2154, 4326, always_xy=True); to93 = Transformer.from_crs(4326, 2154, always_xy=True)
 w, s = to84.transform(X0, Y0); e, n = to84.transform(X1, Y1); BB = f"{s:.5f},{w:.5f},{n:.5f},{e:.5f}"
 Q = f"""[out:json][timeout:180];
@@ -24,26 +25,35 @@ Q = f"""[out:json][timeout:180];
 );
 out tags geom;"""
 os.makedirs("data/osm", exist_ok=True)
-for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
-    try:
-        r = requests.post(url, data={"data": Q}, timeout=240, headers={"User-Agent": "etude-hydrologie-opendata"}); r.raise_for_status(); d = r.json(); break
-    except Exception as ex: print("essai suivant", type(ex).__name__, flush=True); time.sleep(10)
-json.dump(d, open("data/osm/drainage.json", "w"))
+import sys
+if "local" in sys.argv: d = json.load(open("data/osm/drainage.json"))          # retraiter sans retélécharger
+else:
+    for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
+        try:
+            r = requests.post(url, data={"data": Q}, timeout=240, headers={"User-Agent": "etude-hydrologie-opendata"}); r.raise_for_status(); d = r.json(); break
+        except Exception as ex: print("essai suivant", type(ex).__name__, flush=True); time.sleep(10)
+    json.dump(d, open("data/osm/drainage.json", "w"))
 # classes de lignes : 0 fossé, 1 drain, 2 buse (passage enterré), 3 canalisation ; surfaces : bassins ; points : stations
 L, B, P = [], [], []
 def xy(g): return [[round(v) for v in to93.transform(p["lon"], p["lat"])] for p in g]
 for el in d["elements"]:
     t = el.get("tags", {})
     if el["type"] == "node":
-        x, y = to93.transform(el["lon"], el["lat"]); P.append([round(x), round(y), 0 if t.get("man_made") == "wastewater_plant" else 1, t.get("name", "")]); continue
+        x, y = to93.transform(el["lon"], el["lat"])
+        if not (X0 <= x <= X1 and Y0 <= y <= Y1): continue
+        P.append([round(x), round(y), 0 if t.get("man_made") == "wastewater_plant" else 1, t.get("name", "")]); continue
     g = xy(el.get("geometry", []));
     if len(g) < 2: continue
+    if t.get("man_made") in ("wastewater_plant", "pumping_station") or t.get("landuse") == "basin":
+        if not (X0 <= g[0][0] <= X1 and Y0 <= g[0][1] <= Y1): continue
     if t.get("man_made") in ("wastewater_plant", "pumping_station"):
         P.append([round(sum(p[0] for p in g) / len(g)), round(sum(p[1] for p in g) / len(g)), 0 if t["man_made"] == "wastewater_plant" else 1, t.get("name", "")])
     elif t.get("landuse") == "basin": B.append([c for p in g for c in p])
     else:
         c = 3 if t.get("man_made") == "pipeline" else 2 if t.get("tunnel") == "culvert" else 1 if t.get("waterway") == "drain" else 0
-        L.append([c] + [c2 for p in g for c2 in p])
+        k = LineString(g).intersection(CADRE)                     # la requête Overpass est un rectangle en longitude-latitude : on recoupe au cadre
+        for l in ([k] if k.geom_type == "LineString" else getattr(k, "geoms", [])):
+            if l.geom_type == "LineString" and len(l.coords) > 1: L.append([c] + [round(v) for p in l.coords for v in p[:2]])
 json.dump({"l": L, "b": B, "p": P}, open("app/osm.json", "w"), separators=(",", ":"))
 km = [0, 0, 0, 0]
 for a in L:

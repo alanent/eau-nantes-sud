@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nantes Sud-Loire · Inondations</title>
+<title>Nantes Métropole · Inondations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/
 .lay{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.lay .chk{margin:4px 0}.tv{display:flex;gap:14px;margin:2px 0 6px 30px;font-size:13px;color:var(--dim)}.tv input{accent-color:var(--w);margin:0 4px 0 0;vertical-align:-2px}.lay i{display:inline-block;width:22px;height:0;vertical-align:middle;margin:0 6px 0 2px}
 .lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:500;color:rgba(255,255,255,.92);text-shadow:0 0 4px #000,0 0 4px #000,0 0 10px #000}
 .lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:400;color:rgba(255,255,255,.8)}
-.lb.eau{color:var(--core);font-style:italic;letter-spacing:.2em}
+.lb.eau{color:#9fd8ff;font-style:italic;letter-spacing:.2em}
 #panel{position:fixed;left:14px;top:14px;bottom:14px;width:410px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
 h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
 h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:6px}
@@ -103,6 +103,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
 .src{margin:0 0 6px 30px;font-size:12px;color:var(--dim)}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
+.hist{border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;margin:0 0 12px;background:var(--soft)}.hist b.t{display:block;font-size:13.5px}.hist .row{display:flex;gap:6px;margin-top:6px}.hist select,.hist input{flex:1;min-width:0;font:inherit;font-size:13px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 6px}.hist input{flex:0 0 138px}#hCv{display:block;width:100%;height:74px;margin-top:8px;cursor:crosshair;border-radius:6px}#hInfo{font-size:12.5px;color:var(--dim);margin:6px 0 0;line-height:1.35}#hInfo b{color:var(--txt)}
 #go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 8px;margin:6px 0 2px}
 #scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
@@ -121,8 +122,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 </style>
 </head>
 <body class="noR">
-<div id="load"><div><h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1><p id="lmsg">Chargement du relief LiDAR…</p><div id="bar"><i></i></div></div></div>
-<canvas id="map" aria-label="Carte de Nantes Sud-Loire avec la simulation d'inondation"></canvas>
+<div id="load"><div><h1><small>NANTES MÉTROPOLE</small>Quand l'eau monte</h1><p id="lmsg">Chargement du relief LiDAR…</p><div id="bar"><i></i></div></div></div>
+<canvas id="map" aria-label="Carte de Nantes Métropole avec la simulation d'inondation"></canvas>
 <canvas id="net" aria-hidden="true"></canvas>
 <div id="labels"></div>
 <div id="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue d'ensemble" style="font-size:15px">⌂</button><button id="b3d" aria-pressed="false" aria-label="Vue 3D" style="font-size:14px;font-weight:600">3D</button></div>
@@ -131,11 +132,17 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <aside id="panel">
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
- <h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1>
+ <h1><small>NANTES MÉTROPOLE</small>Quand l'eau monte</h1>
  <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau pendant 5 jours.</p>
  <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
  <p class="sub" style="margin:0 0 8px">Quatre situations, de la plus courante à la plus extrême.</p>
  <div class="presets" id="presets"></div>
+ <div class="hist" id="hist" hidden>
+  <b class="t">Ou une date réelle, depuis 1975</b>
+  <div class="row"><select id="hTop" aria-label="Épisodes marquants mesurés"><option value="">Épisodes marquants…</option></select><input type="date" id="hDate" aria-label="Date à rejouer"></div>
+  <canvas id="hCv" role="img" aria-label="Débit de la Loire à Montjean depuis 1975 ; clique pour choisir une date"></canvas>
+  <p id="hInfo">Débit de la Loire depuis 1975 : clique sur une crue pour la rejouer sur la carte d'aujourd'hui.</p>
+ </div>
  <h2 class="st"><b>2</b>Regarde l'eau monter</h2>
  <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro">↺</button></div>
  <div class="clock" id="clock">Jour 1 sur 5 · 00 h<span>avant l'épisode</span></div>
@@ -227,7 +234,7 @@ function showValues(place) {      // place = true : remet aussi les curseurs en 
 }
 const showCtl = () => showValues(true);
 
-function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
+function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").textContent = "Débit de la Loire depuis 1975 : clique sur une crue pour la rejouer sur la carte d'aujourd'hui."; histChart(); } showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
 const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max((t - (t0 - up)) / up, 0), 1)) : 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(1 - (t - t0) / dn, 0), 1));
@@ -246,6 +253,30 @@ const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
 const qSevre = t => { const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
 function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
 const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
+// ------------------------------------------------------------------ historique des mesures (historique.json : une valeur par jour depuis 1975)
+let HI = null, hSel = -1;
+const hDay = i => new Date(Date.parse(HI.d0) + i * 864e5), hIdx = d => Math.round((Date.parse(d) - Date.parse(HI.d0)) / 864e5);
+const hFmt = (d, y) => d.toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: y ? "numeric" : undefined, timeZone: "UTC"});
+function histChart() { if (!HI) return; const c = $("hCv"), r = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return; c.width = W * r; c.height = H * r; const x = c.getContext("2d"); x.scale(r, r);
+ const cs = getComputedStyle(document.body), cw = cs.getPropertyValue("--w").trim(), cd = cs.getPropertyValue("--dim").trim(), ca = cs.getPropertyValue("--amb").trim(), n = HI.n, QM = 6500, y0 = H - 13;
+ x.clearRect(0, 0, W, H); x.font = "10.5px Jost,system-ui,sans-serif"; x.fillStyle = cd; x.textAlign = "center";
+ for (let y = 1980; y <= 2030; y += 10) { const i = hIdx(y + "-01-01"); if (i > n) break; const px = i / n * W; x.globalAlpha = .35; x.fillRect(px, 0, 1, y0); x.globalAlpha = 1; x.fillText(y, clip(px, 14, W - 14), H - 2); }
+ x.fillStyle = cw; for (let px = 0; px < W; px++) { let m = 0; for (let i = Math.floor(px / W * n); i < Math.floor((px + 1) / W * n); i++) if (HI.q[i] > m) m = HI.q[i]; const h = m / QM * (y0 - 2); x.fillRect(px, y0 - h, 1, h); }
+ if (hSel >= 0) { const px = hSel / n * W; x.fillStyle = ca; x.fillRect(px - 1, 0, 2, y0); x.beginPath(); x.moveTo(px - 5, 0); x.lineTo(px + 5, 0); x.lineTo(px, 7); x.fill(); } }
+function histo(i) { if (!HI) return; i = clip(i, 2, HI.n - 3); hSel = i; const w = [i - 2, i - 1, i, i + 1, i + 2], mx = a => Math.max(...w.map(k => a[k] == null ? -1e9 : a[k]));
+ const pl = w.map(k => HI.r[k] || 0), tot = pl.reduce((a, b) => a + b, 0), qm = mx(HI.q), hm = mx(HI.h), sv = mx(HI.s), hEst = hm < -1e8, hmax = hEst ? HI.hq[0] * (qm / 1000) ** 2 + HI.hq[1] * qm / 1000 + HI.hq[2] : hm;
+ let av = 0; for (let k = i - 17; k < i - 2; k++) av += (k >= 0 && HI.r[k]) || 0;
+ P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0}; profil = pl.map(v => tot ? v / tot : 0.2);
+ let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
+ const f1 = v => fmt(v, 1), sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v);
+ $("hInfo").innerHTML = `<b>Du ${hFmt(hDay(i - 2))} au ${hFmt(hDay(i + 2), 1)}</b> · Loire : ${qm > 0 ? fmt(qm, 0) + " m³/s à Montjean, " : ""}<b>${fmt(hmax, 2)} m</b> à Nantes (${hEst ? "estimé d'après le débit" : "mesuré"}) · Sèvre : <b>${fmt(Math.max(sv, 0), 0)} m³/s</b>${sEst ? " (estimé)" : ""}${vv > -1e8 ? ", " + fmt(vv, 2) + " m à Vertou" : ""} · Erdre à Nort : ${ev > -1e8 ? f1(ev) + " m³/s" : "pas de mesure"} · pluie : <b>${fmt(tot, 0)} mm</b> en 5 jours. Relief et bâti d'aujourd'hui.`;
+ $("hDate").value = hDay(i).toISOString().slice(0, 10); showCtl(); reset(); histChart(); }
+fetch("historique.json").then(r => r.json()).then(d => { HI = d; $("hist").hidden = false; const sel = $("hTop");
+ for (const [g, l] of Object.entries(d.top)) { const og = document.createElement("optgroup"); og.label = g; for (const e of l) { const o = document.createElement("option"); o.value = e.d; o.textContent = hFmt(new Date(e.d), 1) + " · " + e.t.replace(".", ","); og.append(o); } sel.append(og); }
+ $("hDate").min = d.d0; $("hDate").max = hDay(d.n - 3).toISOString().slice(0, 10);
+ sel.onchange = () => { if (sel.value) histo(hIdx(sel.value)); sel.value = ""; }; $("hDate").onchange = e => { if (e.target.value) histo(hIdx(e.target.value)); };
+ $("hCv").onclick = e => { const b = $("hCv").getBoundingClientRect(), i0 = Math.floor((e.clientX - b.left - 3) / b.width * d.n), i1 = Math.ceil((e.clientX - b.left + 3) / b.width * d.n); let k = clip(i0, 0, d.n - 1); for (let i = k; i <= Math.min(i1, d.n - 1); i++) if ((d.q[i] || 0) > (d.q[k] || 0)) k = i; histo(k); };
+ histChart(); addEventListener("resize", histChart); }).catch(() => {});
 // ------------------------------------------------------------------ WebGL
 const cv = $("map"); const gl = cv.getContext("webgl2", {antialias: false, premultipliedAlpha: false});
 const fail = m => { $("lmsg").textContent = m; $("bar").style.display = "none"; };
@@ -262,7 +293,7 @@ void main(){ int nx = (N.x - 1) / st + 1; ivec2 q = ivec2(gl_VertexID % nx, gl_V
  float zx = (zf(q + ivec2(1, 0)) - zf(q - ivec2(1, 0))) / (2. * dx) * ex, zy = (zf(q - ivec2(0, 1)) - zf(q + ivec2(0, 1))) / (2. * dx) * ex;
  vec3 n = normalize(vec3(-zx, -zy, 1.)); sh = .3 + .85 * max(dot(n, normalize(vec3(-.5, .6, .62))), 0.);
  vec4 s = texelFetch(S, q, 0); int mk = int(texelFetch(A, q, 0).b * 255. + .5);
- hh = mx == 1 ? max(s.b, s.r) : s.r; pm = (mk & 5) != 0 ? 1. : 0.; bt = texelFetch(A, q, 0).g;
+ hh = mx == 1 ? max(s.b, s.r) : s.r; pm = (mk & 13) != 0 ? 1. : 0.; bt = texelFetch(A, q, 0).g;
  float zz = mode == 1 ? (z0 + hh) * ex + .25 * ex : z0 * ex;
  w = xy; gl_Position = M4 * vec4(xy, zz, 1.); }`;
 const T3F = `#version 300 es
@@ -284,7 +315,7 @@ precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec
 void main(){ float zz = p.w < 0. ? (p.z - 4.) * ex : p.z * ex + p.w * hk; wp = vec3(p.xy, zz); top = p.w < 0. ? 0. : 1.; gl_Position = M4 * vec4(wp, 1.); }`;
 const B3F = `#version 300 es
 precision highp float; in vec3 wp; in float top; out vec4 o;
-void main(){ vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (n.z < 0.) n = -n;
+void main(){ vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (n.z < 0.) n = -n; if (top > .999) n = vec3(0., 0., 1.);   // toits plats : pas de bruit de précision loin du centre
  float sh = .34 + .78 * max(dot(n, normalize(vec3(-.5, .6, .62))), 0.);
  o = vec4(vec3(.66, .70, .76) * sh * (.72 + .28 * top), 1.); }`;
 const B2V = `#version 300 es
@@ -304,11 +335,15 @@ float f(ivec2 p, ivec2 r, float q0){
   float n = 0.5 * (nm(r) + nm(p));
   float q = (q0 - 9.81 * hf * dt * (e1 - e0) / dx) / (1. + 9.81 * dt * n * n * abs(q0) / pow(hf, 7. / 3.));
   float m = hf * sqrt(9.81 * hf); return clamp(q, -m, m); }
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 q = texelFetch(Q, p, 0);
-  o = vec2(p.x > 0 ? f(p, p - ivec2(1, 0), q.r) : 0., p.y > 0 ? f(p, p - ivec2(0, 1), q.g) : 0.); }`;
+// débit précédent lissé avec ses deux voisins dans le sens de l'écoulement (de Almeida et al., 2012, θ = 0,8) :
+// sans cela, les minces lames d'eau de pluie oscillent d'une cellule à l'autre et dessinent un damier
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 q = texelFetch(Q, p, 0); ivec2 n = textureSize(Q, 0);
+  float qx = .8 * q.r + .1 * (texelFetch(Q, ivec2(max(p.x - 1, 0), p.y), 0).r + texelFetch(Q, ivec2(min(p.x + 1, n.x - 1), p.y), 0).r);
+  float qy = .8 * q.g + .1 * (texelFetch(Q, ivec2(p.x, max(p.y - 1, 0)), 0).g + texelFetch(Q, ivec2(p.x, min(p.y + 1, n.y - 1)), 0).g);
+  o = vec2(p.x > 0 ? f(p, p - ivec2(1, 0), qx) : 0., p.y > 0 ? f(p, p - ivec2(0, 1), qy) : 0.); }`;
 const MASS = `#version 300 es
 precision highp float; uniform highp sampler2D S, Q, Z, A; uniform ivec2 N;
-uniform float dt, dx, rain, eta, slope, xA, X0, qs, drain, fmax0, fmin, fcap; out vec4 o;
+uniform float dt, dx, rain, eta, slope, xA, X0, qs, drain, fmax0, fmin, fcap, eE; out vec4 o;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec4 q = texelFetch(Q, p, 0);
   float dq = q.r + q.g;
   if (p.x < N.x - 1) dq -= texelFetch(Q, p + ivec2(1, 0), 0).r;
@@ -321,8 +356,9 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   v = max(v, 0.);
   float z = texelFetch(Z, p, 0).r;
   if ((mk & 1) != 0) { float x = X0 + (float(p.x) + .5) * dx; v = max(eta + slope * (x - xA) / 1000. - z, 0.); }
+  if ((mk & 8) != 0) v = max(max(eE, eta) - z, 0.);
   if ((mk & 2) != 0) v += qs * dt;
-  if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 3) == 0) v = 0.;
+  if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 11) == 0) v = 0.;
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
 const BASE = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w; out vec4 o;
@@ -337,8 +373,8 @@ const WAT = `#version 300 es
 precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; uniform float th; in vec2 w; out vec4 o;
 uniform ivec2 N;
 float hAt(ivec2 q){ q = clamp(q, ivec2(0), N - 1); vec4 a = texelFetch(A, q, 0); int mk = int(a.b * 255. + .5);
-  vec4 s = texelFetch(S, q, 0); return ((mk & 5) != 0) ? 0. : (mx == 1 ? s.b : s.r); }
-float pAt(ivec2 q){ q = clamp(q, ivec2(0), N - 1); int mk = int(texelFetch(A, q, 0).b * 255. + .5); return ((mk & 5) != 0) ? 1. : 0.; }
+  vec4 s = texelFetch(S, q, 0); return ((mk & 13) != 0) ? 0. : (mx == 1 ? s.b : s.r); }
+float pAt(ivec2 q){ q = clamp(q, ivec2(0), N - 1); int mk = int(texelFetch(A, q, 0).b * 255. + .5); return ((mk & 13) != 0) ? 1. : 0.; }
 float bAt(ivec2 q){ q = clamp(q, ivec2(0), N - 1); return texelFetch(A, q, 0).g; }
 float bil(vec2 c, int k){ vec2 f = floor(c), t = c - f; ivec2 i = ivec2(f);
   float a, b, d, e;
@@ -381,7 +417,7 @@ async function boot() {
  for (let i = 0; i < NW * NH; i++) { attr[4 * i] = imp[i]; attr[4 * i + 1] = bat[i]; attr[4 * i + 2] = mk[i]; if (mk[i] & 1) { z[i] = Math.max(z[i], 0); zLoireMin = Math.min(zLoireMin, z[i]); } }
  nSev = Math.max(1, mk.reduce((n, m) => n + ((m & 2) ? 1 : 0), 0));
  $("lmsg").textContent = "Chargement de la photo aérienne en relief…";
- const ims = await Promise.all(["00", "01", "10", "11"].map(k => img(`fond_${k}.jpg`)));
+ const [TNX, TNY] = M.tiles || [2, 2]; const ims = await Promise.all(Array.from({length: TNX * TNY}, (_, k) => img(`fond_${Math.floor(k / TNX)}${k % TNX}.jpg`)));
  $("bar").firstChild.style.width = "100%";
  pF = prog(VSQ, FLUX); pM = prog(VSQ, MASS); pB = prog(VS, BASE); pW = prog(VS, WAT); pS = prog(VS, SOL);
  quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -389,8 +425,8 @@ async function boot() {
  Zt = tex(NW, NH, gl.R32F, gl.RED, gl.FLOAT, z); At = tex(NW, NH, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, attr);
  for (let k = 0; k < 2; k++) { S[k] = tex(NW, NH, gl.RGBA32F, gl.RGBA, gl.FLOAT, null); SF[k] = fbo(S[k]); Q[k] = tex(NW, NH, gl.RG32F, gl.RG, gl.FLOAT, null); QF[k] = fbo(Q[k]); }
  const [vx0, vy0, vx1, vy1] = M.view;
- ims.forEach((im, k) => { const ty = k >> 1, tx = k & 1; const t = tex(im.width, im.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
-  const W2 = (vx1 - vx0) / 2, H2 = (vy1 - vy0) / 2; tiles.push({t, r: [vx0 + tx * W2, vy1 - (ty + 1) * H2, vx0 + (tx + 1) * W2, vy1 - ty * H2]}); });
+ ims.forEach((im, k) => { const ty = Math.floor(k / TNX), tx = k % TNX; const t = tex(im.width, im.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+  const W2 = (vx1 - vx0) / TNX, H2 = (vy1 - vy0) / TNY; tiles.push({t, r: [vx0 + tx * W2, vy1 - (ty + 1) * H2, vx0 + (tx + 1) * W2, vy1 - ty * H2]}); });
  init = new Float32Array(NW * NH * 4);
  $("load").remove(); $("play").disabled = false; if (innerWidth < 760) { document.body.classList.remove("noR"); $("panel").insertBefore($("carte"), document.querySelector("#panel .note")); $("tog").onclick(); } showCtl(); reset(); home();
  $("lyO").onchange();
@@ -403,7 +439,7 @@ let t = 0, running = false, hiStat = 0, vertouSerie = [], lastStat = 0;
 function reset() {
  if (!init) return;
  const F0 = P.sat ? 0.045 : 0;
- for (let i = 0; i < NW * NH; i++) { const m = attr[4 * i + 2]; init[4 * i] = (m & 4) && !(m & 1) ? 0.4 : 0; init[4 * i + 1] = F0; init[4 * i + 2] = 0; init[4 * i + 3] = 0; }
+ for (let i = 0; i < NW * NH; i++) { const m = attr[4 * i + 2]; init[4 * i] = (m & 4) && !(m & 1) ? 0.1 : 0; init[4 * i + 1] = F0; init[4 * i + 2] = 0; init[4 * i + 3] = 0; }
  for (let k = 0; k < 2; k++) { gl.bindTexture(gl.TEXTURE_2D, S[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NW, NH, 0, gl.RGBA, gl.FLOAT, init); gl.bindTexture(gl.TEXTURE_2D, Q[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, NW, NH, 0, gl.RG, gl.FLOAT, null); }
  t = 0; running = false; hiStat = 0; vertouSerie = []; REC.fr = []; REC.n = 0; REC.next = 0; REC.done = false; $("vid").hidden = true; $("play").textContent = "▶ Lancer"; stats(true); chart();
 }
@@ -415,7 +451,7 @@ function step(dt) {
  const u = pM.u; gl.useProgram(pM.p); bindT(u.S, 0, S[si]); bindT(u.Q, 1, Q[1 - si]); bindT(u.Z, 2, Zt); bindT(u.A, 3, At);
  const eta = niveau(t), dr = 10e-3 / 3600 * clip(1 - (eta - 3.5) / 2, 0, 1);
  gl.uniform2i(u.N, NW, NH); gl.uniform1f(u.dt, dt); gl.uniform1f(u.dx, M.dx); gl.uniform1f(u.rain, pluie(t) / 3.6e6); gl.uniform1f(u.eta, eta); gl.uniform1f(u.slope, pente(t));
- gl.uniform1f(u.xA, M.anne_x); gl.uniform1f(u.X0, M.bbox[0]); gl.uniform1f(u.qs, qSevre(t) / (nSev * M.dx * M.dx)); gl.uniform1f(u.drain, dr);
+ gl.uniform1f(u.xA, M.anne_x); gl.uniform1f(u.eE, M.erdre_z || 0); gl.uniform1f(u.X0, M.bbox[0]); gl.uniform1f(u.qs, qSevre(t) / (nSev * M.dx * M.dx)); gl.uniform1f(u.drain, dr);
  gl.uniform1f(u.fmax0, 12e-3 / 3600); gl.uniform1f(u.fmin, 1e-3 / 3600); gl.uniform1f(u.fcap, 0.06);
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  si = 1 - si; t += dt / 3600;
@@ -425,7 +461,7 @@ function stats(force) {
  const now = performance.now(); if (!force && now - lastStat < 2500) return; lastStat = now;
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); const b = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
  let a = 0, bt = 0, hm = 0; const mx = $("mx").checked ? 2 : 0;
- for (let i = 0; i < NW * NH; i++) { const h = b[4 * i + mx]; if (b[4 * i] > hm) hm = b[4 * i]; const m = attr[4 * i + 2]; if (m & 5) continue; if (h > 0.05) a++; if (h > 0.2 && attr[4 * i + 1] > 64) bt += attr[4 * i + 1] / 255; }
+ for (let i = 0; i < NW * NH; i++) { const h = b[4 * i + mx]; if (b[4 * i] > hm) hm = b[4 * i]; const m = attr[4 * i + 2]; if (m & 13) continue; if (h > 0.05) a++; if (h > 0.2 && attr[4 * i + 1] > 64) bt += attr[4 * i + 1] / 255; }
  hiStat = hm; const [vr, vc] = M.vertou, k = vr * NW + vc;
  const lv = z[k] + b[4 * k]; if (t > 0) vertouSerie.push([t, lv]);
  const km2 = a * M.dx * M.dx / 1e6; $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
@@ -449,7 +485,7 @@ function recFrame(force) {
  const nom = (PRESETS.find(p => p.id === P.id) || {nom: "Réglage personnalisé"}).nom, bx = 24, by = 720 - 24 - 168;
  rx.fillStyle = "rgba(7,13,24,.84)"; rx.beginPath(); rx.roundRect(bx, by, 470, 168, 14); rx.fill();
  rx.textAlign = "left"; rx.textBaseline = "alphabetic";
- rx.fillStyle = "#00ffd6"; rx.font = "500 14px Jost, sans-serif"; rx.fillText("NANTES SUD-LOIRE · " + nom.toUpperCase(), bx + 20, by + 30);
+ rx.fillStyle = "#00ffd6"; rx.font = "500 14px Jost, sans-serif"; rx.fillText("NANTES MÉTROPOLE · " + nom.toUpperCase(), bx + 20, by + 30);
  rx.fillStyle = "#fff"; rx.font = "700 30px Jost, sans-serif"; rx.fillText($("clock").firstChild.textContent, bx + 20, by + 68);
  rx.fillStyle = "#d1fff5"; rx.font = "700 30px Jost, sans-serif"; rx.fillText($("fA").textContent, bx + 20, by + 112); const w1 = rx.measureText($("fA").textContent).width;
  rx.fillStyle = "rgba(232,241,245,.85)"; rx.font = "400 17px Jost, sans-serif"; rx.fillText("sous l'eau", bx + 30 + w1, by + 112);
@@ -477,7 +513,7 @@ function stepFrame(dtReal) {
  if (!running) return;
  const now = performance.now();
  const hcap = Math.max(niveau(t) + 0.6 - zLoireMin, hiStat, 2) + 0.5;
- const dt = Math.min(0.7 * M.dx / Math.sqrt(9.81 * hcap), 5);
+ const dt = Math.min(0.65 * M.dx / Math.sqrt(9.81 * hcap), 5);
  const n = Math.min(Math.ceil(1800 / dt), Math.round(budget));       // au plus une demi-heure simulée par image
  for (let i = 0; i < n && t < DUR; i++) step(dt);
  // pas de réglage de vitesse : on avance aussi vite que la carte graphique le permet en gardant la carte fluide.
@@ -499,7 +535,7 @@ const ptr = new Map(); let moved = 0, pinch0 = 0;
 cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; cv.classList.add("drag"); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
 cv.addEventListener("pointermove", e => { if (!ptr.has(e.pointerId)) return; const [ox, oy] = ptr.get(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
  if (D3.on) { const dx_ = e.clientX - ox, dy_ = e.clientY - oy; moved += Math.abs(dx_) + Math.abs(dy_);
-  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) D3.d = clip(D3.d * pinch0 / d, 300, 40000); pinch0 = d; moved = 99; return; }
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) D3.d = clip(D3.d * pinch0 / d, 300, 70000); pinch0 = d; moved = 99; return; }
   if (e.shiftKey || (e.buttons & 2)) { const k = D3.d / innerHeight * 1.2, c = Math.cos(D3.yaw), sn = Math.sin(D3.yaw); D3.tx -= (dx_ * c - dy_ * sn) * k; D3.ty += (dx_ * sn + dy_ * c) * k; }
   else { D3.yaw += dx_ * 0.006; D3.pitch = clip(D3.pitch + dy_ * 0.004, 0.08, 1.45); }
   return; }
@@ -508,7 +544,7 @@ cv.addEventListener("pointermove", e => { if (!ptr.has(e.pointerId)) return; con
 const up = e => { ptr.delete(e.pointerId); cv.classList.remove("drag"); if (ptr.size < 2) pinch0 = 0; if (e.type === "pointerup" && moved < 6 && !D3.on) probe(e.clientX, e.clientY); };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("contextmenu", e => { if (D3.on) e.preventDefault(); });
-cv.addEventListener("wheel", e => { e.preventDefault(); if (D3.on) { D3.d = clip(D3.d * Math.exp(e.deltaY * 0.0015), 300, 40000); return; } zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
+cv.addEventListener("wheel", e => { e.preventDefault(); if (D3.on) { D3.d = clip(D3.d * Math.exp(e.deltaY * 0.0015), 300, 70000); return; } zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
 cv.addEventListener("dblclick", e => { if (!D3.on) zoomSoft(2, e.clientX, e.clientY); });
 // zoom et déplacement animés
 let anim = 0;
@@ -527,12 +563,12 @@ let hashT = 0, hashV = "";
 function hud() { const sc = $("scale"); sc.style.display = D3.on ? "none" : ""; if (D3.on) return;
  const m = 110 / V.s, p = 10 ** Math.floor(Math.log10(m)), n = [5, 2, 1].find(q => q * p <= m) * p; $("scb").style.width = n * V.s + "px"; $("scl").textContent = n >= 1000 ? fmt(n / 1000, 0) + " km" : fmt(n, 0) + " m";
  const h = `#@${Math.round(V.cx)},${Math.round(V.cy)},${V.s.toFixed(3)}`; if (h !== hashV && performance.now() - hashT > 600) { hashV = h; hashT = performance.now(); if (location.hash !== "#debug") history.replaceState(null, "", h); } }
-$("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 40000) : zoomSoft(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 40000) : zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
+$("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 70000) : zoomSoft(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 70000) : zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
 function probe(sx, sy) {
  const [x, y] = toW(sx, sy); const j = Math.floor((x - M.bbox[0]) / M.dx), i = Math.floor((M.bbox[3] - y) / M.dx); const tip = $("tip");
  if (j < 0 || i < 0 || j >= NW || i >= NH) { tip.style.display = "none"; return; }
  const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b);
- const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 4 ? "plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "quartier bâti" : "terrain";
+ const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 8 ? "Erdre" : m & 4 ? "plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "quartier bâti" : "terrain";
  tip.innerHTML = ""; const add = (l, v) => { const d = document.createElement("div"); d.textContent = l; if (v !== undefined) { const bb = document.createElement("b"); bb.textContent = " " + v; d.append(bb); } tip.append(d); };
  add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF");
  if (solCx) { const [vx0, , vx1, vy1] = M.view, cw = solCx.canvas.width, px = Math.floor((x - vx0) / (vx1 - vx0) * cw), py = Math.floor((vy1 - y) / (vx1 - vx0) * cw);
@@ -565,7 +601,7 @@ const tvBati = () => document.querySelector('input[name="tv"]:checked').value ==
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
-$("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { solT = tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; solCx = c.getContext("2d", {willReadFrequently: true}); solCx.drawImage(im, 0, 0); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
+$("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { const c = document.createElement("canvas"), k = Math.min(1, 4096 / im.width); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); solCx = c.getContext("2d", {willReadFrequently: true}); solCx.imageSmoothingEnabled = false; solCx.drawImage(im, 0, 0, c.width, c.height); const fit = im.width <= Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), innerWidth < 760 ? 4096 : 16384); solT = fit ? tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im) : tex(c.width, c.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 // la variante « l'eau contourne les bâtiments » (par défaut) n'est chargée que lorsque les axes sont affichés
 const needB = () => { netKey = ""; if ($("lyT").checked && tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json").then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } };
 document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = needB); $("lyT").onchange = needB;
@@ -625,7 +661,7 @@ function set3d(on) {
  if (!D3.ib || D3.st !== st) { D3.st = st; const nx = Math.floor((NW - 1) / st) + 1, ny = Math.floor((NH - 1) / st) + 1, ix = new Uint32Array((nx - 1) * (ny - 1) * 6); let k = 0;
   for (let i = 0; i < ny - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, d = c + 1; ix[k++] = a; ix[k++] = c; ix[k++] = b; ix[k++] = b; ix[k++] = c; ix[k++] = d; }
   D3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); D3.n = k; }
- const [cx, cy] = CX(); D3.tx = V.cx - cx; D3.ty = V.cy - cy; D3.d = clip(innerWidth / V.s * 0.9, 800, 30000); D3.yaw = 0; D3.pitch = .6;
+ const [cx, cy] = CX(); D3.tx = V.cx - cx; D3.ty = V.cy - cy; D3.d = clip(innerWidth / V.s * 0.9, 800, 60000); D3.yaw = 0; D3.pitch = .6;
 }
 // bâtiments BD TOPO extrudés (bati.bin) : murs + toit, géométrie construite ici à partir des emprises
 const B3 = {p: null, vb: null, ib: null, n: 0, load: false};
@@ -639,19 +675,19 @@ function earcut(P) { const n = P.length / 2, V = []; let a = 0; for (let i = 0; 
   if (!cut) break; }
  for (let i = 1; i + 1 < V.length; i++) T.push(V[0], V[i], V[i + 1]); return T; }
 async function loadBati() { if (B3.load) return; B3.load = true;
- try { const dv = new DataView(await (await fetch("bati.bin")).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CX(), [vx0, vy0] = M.view;
+ try { const dv = new DataView(await (await fetch("bati.bin")).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CX(), [vx0, vy0] = M.view, BQ = M.bq || 0.5;
   let o = 4, nv = 0, ni = 0; for (let b = 0; b < nb; b++) { const n = dv.getUint8(o); nv += 2 * n; ni += 6 * n + 3 * (n - 2); o += 2 + 4 * n; }
   const vb = new Float32Array(nv * 4), ib = new Uint32Array(ni); let v = 0, k = 0; o = 4;
   for (let b = 0; b < nb; b++) { const n = dv.getUint8(o), h = dv.getUint8(o + 1) / 2, P = new Float32Array(2 * n); let sx = 0, sy = 0, zmin = 1e9; o += 2;
-   for (let i = 0; i < n; i++) { const x = vx0 + dv.getUint16(o, true) / 2, y = vy0 + dv.getUint16(o + 2, true) / 2; o += 4; P[2 * i] = x - cx; P[2 * i + 1] = y - cy;
+   for (let i = 0; i < n; i++) { const x = vx0 + dv.getUint16(o, true) * BQ, y = vy0 + dv.getUint16(o + 2, true) * BQ; o += 4; P[2 * i] = x - cx; P[2 * i + 1] = y - cy;
     const j = clip(Math.floor((x - M.bbox[0]) / M.dx), 0, NW - 1), r = clip(Math.floor((M.bbox[3] - y) / M.dx), 0, NH - 1); zmin = Math.min(zmin, z[r * NW + j]); }
    const v0 = v; for (let i = 0; i < n; i++) { vb.set([P[2 * i], P[2 * i + 1], zmin, -1, P[2 * i], P[2 * i + 1], zmin, h], v * 4); v += 2; }
    for (let i = 0; i < n; i++) { const a = v0 + 2 * i, c = v0 + 2 * ((i + 1) % n); ib[k++] = a; ib[k++] = c; ib[k++] = a + 1; ib[k++] = a + 1; ib[k++] = c; ib[k++] = c + 1; }
    for (const t of earcut(P)) ib[k++] = v0 + 2 * t + 1; }
   B3.p = prog(B3V, B3F); B3.p2 = prog(B2V, B2F); B3.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   B3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib.subarray(0, k), gl.STATIC_DRAW); B3.n = k;
- } catch (e) { B3.load = false; } }
-function drawBati2(v, al) { if (!B3.n) return; const u = B3.p2.u; gl.useProgram(B3.p2.p); gl.uniform4fv(u.V, v); gl.uniform2fv(u.C, CX()); gl.uniform1f(u.al, al);
+ } catch (e) { B3.load = false; console.error("bati", e); } }
+function drawBati2(v, al) { if (!B3.n || V.s < 0.1) return; const u = B3.p2.u; gl.useProgram(B3.p2.p); gl.uniform4fv(u.V, v); gl.uniform2fv(u.C, CX()); gl.uniform1f(u.al, al);
  gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib);
  gl.drawElements(gl.TRIANGLES, B3.n, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
 function drawBati(ex) { if (!B3.n || !$("lyB").checked) return; const u = B3.p.u; gl.useProgram(B3.p.p);
@@ -678,12 +714,15 @@ function to3S(x, y) { const [cx, cy] = CX(), lx = x - cx, ly = y - cy; const j =
  if (o[3] <= 0) return null; return [(o[0] / o[3] * .5 + .5) * innerWidth, (1 - (o[1] / o[3] * .5 + .5)) * innerHeight]; }
 $("b3d").onclick = () => { if (M && Zt) set3d(!D3.on); };
 $("lyB").onchange = () => { if (D3.on && $("lyB").checked) loadBati(); };
-if (location.hash === "#debug") window.__dbg = {REC, recFrame, playFilm, step: n => { for (let i = 0; i < n; i++) step(2); stats(true); draw(); return t; }, D3, draw};
+if (location.hash === "#debug") window.__dbg = {REC, recFrame, playFilm, step: (n, dt = 2) => { for (let i = 0; i < n; i++) step(dt); stats(true); draw(); return t; }, D3, B3, draw, get hi() { return hiStat; }, get st() { return {gl, SF, si, z, attr, NW, NH}; }};
 $("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; }; $("exa").oninput();
 const LB = $("labels");
 function labels() {
  if (!labels.el) { labels.el = M.labels.map(l => { const d = document.createElement("div"); d.className = "lb " + l.k; d.textContent = l.n; LB.append(d); return d; }); }
- M.labels.forEach((l, i) => { const pr = D3.on ? to3S(l.x, l.y) : toS(l.x, l.y); const d0 = labels.el[i]; if (!pr || pr[0] < -50 || pr[0] > innerWidth + 50 || pr[1] < -20 || pr[1] > innerHeight + 20) { d0.style.display = "none"; return; } const [x, y] = pr; const d = labels.el[i]; const show = l.k !== "lieu" || (D3.on ? D3.d < 9000 : V.s > 0.12); d.style.display = show ? "" : "none"; d.style.left = x + "px"; d.style.top = y + "px"; });
+ M.labels.forEach((l, i) => { const pr = D3.on ? to3S(l.x, l.y) : toS(l.x, l.y); const d0 = labels.el[i]; if (!pr || pr[0] < -50 || pr[0] > innerWidth + 50 || pr[1] < -20 || pr[1] > innerHeight + 20) { d0.style.display = "none"; return; } const [x, y] = pr; const d = labels.el[i]; const show = l.k !== "lieu" || (D3.on ? D3.d < 9000 : V.s > 0.12); d.style.display = show ? "" : "none"; d.style.left = x + "px"; d.style.top = y + "px"; d._x = x; d._y = y; });
+ if (!labels.ord) { const rk = l => l.n === "Nantes" ? 0 : l.k === "commune" ? 1 : l.k === "eau" ? 2 : 3; labels.ord = M.labels.map((l, i) => i).sort((a, b) => rk(M.labels[a]) - rk(M.labels[b])); }
+ const kept = []; for (const i of labels.ord) { const d = labels.el[i]; if (d.style.display === "none") continue; if (!d._w) { d._w = d.offsetWidth; d._h = d.offsetHeight; }
+  const b = [d._x - d._w / 2 - 3, d._y - d._h / 2 - 2, d._x + d._w / 2 + 3, d._y + d._h / 2 + 2]; if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) d.style.display = "none"; else kept.push(b); }
 }
 function clock() { const j = Math.min(Math.floor(t / 24) + 1, 5), h = Math.floor(t % 24); const c = $("clock"); c.firstChild.textContent = `Jour ${j} sur 5 · ${String(h).padStart(2, "0")} h`;
  $("prog").style.width = clip(t / DUR * 100, 0, 100) + "%";
@@ -733,7 +772,7 @@ $("reset").onclick = reset;
 $("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
 $("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("player").hidden) $("pclose").onclick(); });
-const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
+const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; histChart(); try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
 document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
 try { if (localStorage.getItem("theme2") === "dark") setTh("dark"); } catch (e) {}
 $("mx").onchange = () => stats(true);

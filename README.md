@@ -8,6 +8,16 @@
 
 **🎬 Vidéo des quatre scénarios (2 min 26) : [la regarder ou la télécharger](https://github.com/alanent/eau-nantes-sud/releases/download/films-v1/film_4_scenarios_nantes_sud.mp4)** — 40 jours de pluie, crue type 1910, mousson record, puis la même mousson avec la mer de 2100.
 
+**Depuis décembre 2026, l'application couvre toute Nantes Métropole** (24 communes, 43 × 29 km, grille de 30 m) et permet de **rejouer une date réelle depuis 1975** à partir des mesures de pluie, de la Loire, de la Sèvre et de l'Erdre. Les affiches, les films et le modèle Python décrits plus bas portent toujours sur Nantes Sud-Loire.
+
+| Pour l'application métropole | Script |
+|---|---|
+| Télécharger relief, occupation du sol, bâtiments, cours d'eau, photo aérienne | `scripts/download_metropole.py` |
+| Axes de ruissellement (LiDAR moyenné à 4 m, avec ou sans bâtiments) | `scripts/nm_talwegs.py` |
+| Grille de simulation, fond de carte, couches de l'application | `scripts/nm_app.py`, `scripts/download_osm_drainage.py` |
+| Historique quotidien 1975-2026 (Hub'Eau, Météo-France) | `scripts/download_historique.py`, `scripts/app_historique.py` |
+| Enregistrement de l'historique dans Firestore (facultatif) | `scripts/firestore_historique.py`, `firestore.rules` |
+
 Où va l'eau quand il pleut sur Rezé, Bouguenais, Vertou ou Saint-Sébastien ? Jusqu'où montent la Loire et la Sèvre Nantaise si tout arrive en même temps, et que change une mer plus haute d'un mètre en 2100 ?
 
 Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle 1D de l'estuaire, films, application web et affiches.

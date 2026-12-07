@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nantes Sud-Loire · Méthode, sources et limites</title>
+<title>Nantes Métropole · Méthode, sources et limites</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -34,14 +34,37 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <body>
 <main>
 <a class="back" href="./">← Retour à la carte</a>
-<h1><small>NANTES SUD-LOIRE</small>Méthode, sources et limites</h1>
+<h1><small>NANTES MÉTROPOLE</small>Méthode, sources et limites</h1>
 <p class="lead">Ce que calcule l'application « Quand l'eau monte », d'où viennent les données, et ce qu'il ne faut pas lui faire dire.</p>
 
 <p class="warn">C'est un outil pour comprendre, pas un PPRI. Il n'y a ni bathymétrie, ni digues, ni réseau pluvial détaillés.</p>
 
 <h2>La simulation d'inondation</h2>
-<p>Le modèle est un modèle 2D « inertiel local » (le schéma de LISFLOOD-FP). Il tourne sur le LiDAR HD de l'IGN à 20 m et il est calculé dans ton navigateur.</p>
-<p>Sur la Sèvre, l'emprise simulée recouvre à 88–90 % les zones inondées potentielles officielles de Vigicrues, à hauteur égale à Vertou.</p>
+<p>Le modèle est un modèle 2D « inertiel local » (le schéma de LISFLOOD-FP). Il couvre les 24 communes de Nantes Métropole (43 × 29 km) sur le LiDAR HD de l'IGN, ramené à des cases de 30 m, et il est calculé dans ton navigateur.</p>
+<p>La première version, limitée à Nantes Sud-Loire (cases de 20 m), recouvrait à 88–90 % les zones inondées potentielles officielles de Vigicrues sur la Sèvre, à hauteur égale à Vertou. Cette comparaison n'a pas été refaite sur la métropole entière.</p>
+
+<h2>Loire, Sèvre, Erdre</h2>
+<ul>
+<li><b>La Loire</b> : son niveau est imposé sur tout son cours dans la métropole (marée + crue), avec une légère pente vers l'amont.</li>
+<li><b>La Sèvre Nantaise et la Maine</b> : leur débit entre au bord sud-est de la carte et s'écoule jusqu'à la Loire. La crue met donc plusieurs heures à atteindre Vertou.</li>
+<li><b>L'Erdre</b> : c'est un plan d'eau tenu par l'écluse Saint-Félix. Son niveau reste à 4,5 m (lu sur le LiDAR) et suit celui de la Loire quand la Loire monte plus haut. Le débit qui arrive de l'amont n'est pas simulé.</li>
+<li><b>Les autres cours d'eau</b> (Cens, Gesvres, Chézine, Ognon, Acheneau…) ne reçoivent que la pluie tombée sur la carte.</li>
+</ul>
+<p>Les marais (aval de la Loire, Goulaine, Grand-Lieu, Mazerolles) se remplissent librement : les digues, vannes et clapets qui les protègent ne sont pas représentés.</p>
+
+<h2>Rejouer une date réelle, depuis 1975</h2>
+<p>Tu peux choisir une date ou un épisode marquant. L'application prend alors les mesures des 5 jours autour de cette date et les rejoue sur le relief et le bâti d'aujourd'hui : c'est « si cela revenait maintenant », pas une reconstitution de l'époque.</p>
+<table>
+<tr><th>Mesure</th><th>Disponible depuis</th></tr>
+<tr><td>Pluie du jour à Nantes-Bouguenais</td><td>1975</td></tr>
+<tr><td>Débit de la Loire à Montjean</td><td>1975</td></tr>
+<tr><td>Niveau de la Loire à Nantes (pont Anne de Bretagne)</td><td>1999</td></tr>
+<tr><td>Débit de la Sèvre à Clisson</td><td>1994</td></tr>
+<tr><td>Débit de la Maine à Remouillé</td><td>1975</td></tr>
+<tr><td>Niveau de la Sèvre à Vertou</td><td>2005</td></tr>
+<tr><td>Débit de l'Erdre à Nort-sur-Erdre</td><td>1975</td></tr>
+</table>
+<p>Quand une mesure manque, elle est estimée et l'application l'indique. Avant 1999, le niveau de la Loire à Nantes est déduit du débit à Montjean (écart type de 0,4 m, surtout dû à la marée). Avant 1994, le débit de la Sèvre est déduit de celui de la Maine. La force de la marée de l'époque n'est pas reprise : la crue est réglée pour que le plus haut niveau à Nantes soit celui mesuré ou estimé.</p>
 
 <h2>Les quatre situations</h2>
 <table>
@@ -67,7 +90,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <p>Ce modèle a été calculé pour une hausse de 1 m. Les autres valeurs du curseur (jusqu'à +2 m) sont appliquées en proportion : au-delà de 1 m, c'est une extrapolation.</p>
 
 <h2>Axes de ruissellement</h2>
-<p>Ce sont les creux du relief LiDAR à 2 m (sol nu) où la pluie se concentre dès 0,1 ha drainé. Les plus petits apparaissent en zoomant, et le trait s'épaissit quand la surface drainée augmente. Ce ne sont pas des ruisseaux permanents.</p>
+<p>Ce sont les creux du relief LiDAR (sol nu, moyenné à 4 m) où la pluie se concentre dès 1 ha drainé. Les plus petits apparaissent en zoomant, et le trait s'épaissit quand la surface drainée augmente. Ce ne sont pas des ruisseaux permanents.</p>
 <p>Par défaut, l'eau contourne les bâtiments (emprises de la BD TOPO, relevées de 4 m dans le relief) et l'épaisseur du trait suit le « ruissellement réel » : chaque mètre carré compte selon ce qu'il laisse ruisseler. Les bassins très construits ressortent. Les deux réglages peuvent être désactivés dans le panneau « Affichage de la carte ».</p>
 <table>
 <tr><th>Surface</th><th>Part de la pluie qui ruisselle</th></tr>
@@ -80,7 +103,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 </table>
 
 <h2>Fossés, buses et canalisations</h2>
-<p>Cette couche vient d'OpenStreetMap : fossés et drains, buses (passages enterrés), canalisations d'eau, bassins de rétention, stations d'épuration (carrés blancs) et postes de pompage (carrés roses). Sur l'emprise de la carte, cela représente 21 km de fossés, 4 km de buses et 13 km de canalisations.</p>
+<p>Cette couche vient d'OpenStreetMap : fossés et drains, buses (passages enterrés), canalisations d'eau, bassins de rétention, stations d'épuration (carrés blancs) et postes de pompage (carrés roses). Sur l'emprise de la carte, cela représente 232 km de fossés, 428 km de drains, 23 km de buses et 42 km de canalisations.</p>
 <p>Ce relevé dépend des contributeurs : il est très incomplet. Le plan du réseau d'assainissement de Nantes Métropole (plus de 4 000 km de conduites) n'est pas publié en open data. La simulation ne fait pas couler l'eau dans ces conduites : le réseau pluvial y reste un forfait.</p>
 
 <h2>Occupation du sol</h2>
@@ -99,7 +122,8 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <li>Relief : LiDAR HD, IGN.</li>
 <li>Occupation du sol : CoSIA, IGN.</li>
 <li>Bâtiments de la vue 3D (emprises et hauteurs) et cours d'eau : BD TOPO, IGN.</li>
-<li>Marée et niveaux : Vigicrues / Hub'Eau.</li>
+<li>Marée, niveaux et débits, y compris l'historique depuis 1975 : Vigicrues / Hub'Eau (hydrométrie).</li>
+<li>Pluie quotidienne à Nantes-Bouguenais depuis 1975 : Météo-France, données climatologiques de base.</li>
 <li>Fossés, buses, canalisations, bassins et stations : © les contributeurs d'OpenStreetMap, licence ODbL.</li>
 </ul>
 <p>Le code et la démarche complète sont sur <a href="https://github.com/alanent/eau-nantes-sud">GitHub</a>.</p>

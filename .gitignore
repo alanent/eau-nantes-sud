@@ -8,3 +8,7 @@ __pycache__/
 .DS_Store
 .claude/
 .firebase/
+
+# clés de compte de service (Firestore)
+cle-service*.json
+*service-account*.json
