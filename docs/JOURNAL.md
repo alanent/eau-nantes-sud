@@ -199,3 +199,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Variantes de fond** (`FOND=ortho` ou `FOND=mixte`) : orthophoto IGN à 2 m téléchargée par le WMS de la Géoplateforme, seule (traits clairs cernés de sombre, cartouche sombre) ou projetée sur le relief papier.
 - **Vue en relief** : `TEXTURE=1` produit la carte nue et un relief nettoyé (`out/_mnt_nm_<zone>.npy` : pics parasites du LiDAR de plus de 12 m retirés, ponts et piles effacés sur l'eau), puis `vue_3d.py -- nm_<zone>` (option `clair` : fond papier vu par la caméra, lumière ambiante faible) et `affiche_nm.py <zone> 3d` pour l'habillage. Relief exagéré 14 fois pour la métropole, 8 fois pour les zooms.
 - **Trait uni** (`TRAIT=uni`) : rivières, cours temporaires, axes de ruissellement et surfaces en eau du même bleu soutenu, trait plein, épaisseur selon l'eau rassemblée ; ombrage du relief renforcé. Testé sur la Sèvre avec les trois fonds.
+
+## v22 — Le README passe à l'échelle de la métropole
+
+- **Style retenu pour la série métropole** : photo aérienne projetée sur le papier et trait uni (`FOND=mixte TRAIT=uni`), à plat pour les quatre zones, en relief pour la Loire, la Sèvre et l'Erdre (la vue en relief de la métropole entière reste en version papier).
+- **README** : nouveau titre, tableau des deux périmètres (métropole 43,2 × 28,8 km, Sud-Loire), exemples d'affiches métropole, section « L'application », formules du modèle de la Loire, du bilan de l'Erdre et de la durée d'un épisode réel, calcul rapide et précis, limites et sources complétées, commandes pour refaire les calculs sur la métropole.
+- **Application** : la bande de graphiques (pluie, niveaux) n'est plus affichée en permanence sur grand écran. Elle apparaît avec l'onglet « Dates réelles » ou dès qu'une simulation est lancée, et disparaît à la remise à zéro. La carte occupe alors toute la hauteur.

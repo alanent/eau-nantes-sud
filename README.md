@@ -1,35 +1,69 @@
-# L'eau à Nantes Sud-Loire : chemins de la pluie, crues et affiches
+# L'eau à Nantes Métropole : chemins de la pluie, crues et affiches
 
 **▶ Application en ligne : https://rezeau.web.app** (la crue se calcule dans votre navigateur, sans installation)
 
-[![L'application en vue 3D : un scénario extrême, avec 59,5 km² sous l'eau au premier jour](docs/img/app_mousson_3d.jpg)](https://rezeau.web.app)
+[![L'application sur toute Nantes Métropole : fond en couleurs naturelles, cours d'eau et axes de ruissellement en bleu](docs/img/app_metropole.jpg)](https://rezeau.web.app)
 
-*L'application en vue 3D, sur un réglage volontairement extrême : mousson record, Loire poussée à 10 m et forte tempête.*
+*L'application à l'ouverture : les 24 communes, la Loire, l'Erdre, la Sèvre et le lac de Grand-Lieu, avec les axes de ruissellement en bleu.*
 
-**🎬 Vidéo des quatre scénarios (2 min 26) : [la regarder ou la télécharger](https://github.com/alanent/eau-nantes-sud/releases/download/films-v1/film_4_scenarios_nantes_sud.mp4)** — 40 jours de pluie, crue type 1910, mousson record, puis la même mousson avec la mer de 2100.
+Où va l'eau quand il pleut sur Nantes, Rezé, Vertou ou Carquefou ? Jusqu'où montent la Loire, la Sèvre Nantaise et l'Erdre si tout arrive en même temps, et que change une mer plus haute d'un mètre en 2100 ?
 
-**Depuis décembre 2026, l'application couvre toute Nantes Métropole** (24 communes, 43 × 29 km, grille de 30 m) et permet de **rejouer une date réelle depuis 1975** à partir des mesures de pluie, de la Loire, de la Sèvre et de l'Erdre. Les affiches, les films et le modèle Python décrits plus bas portent toujours sur Nantes Sud-Loire.
-
-| Pour l'application métropole | Script |
-|---|---|
-| Télécharger relief, occupation du sol, bâtiments, cours d'eau, photo aérienne | `scripts/download_metropole.py` |
-| Axes de ruissellement (LiDAR moyenné à 4 m, avec ou sans bâtiments) | `scripts/nm_talwegs.py` |
-| Grille de simulation, fond de carte, couches de l'application | `scripts/nm_app.py`, `scripts/download_osm_drainage.py` |
-| Historique quotidien 1975-2026 (Hub'Eau, Météo-France) | `scripts/download_historique.py`, `scripts/app_historique.py` |
-| Enregistrement de l'historique dans Firestore (facultatif) | `scripts/firestore_historique.py`, `firestore.rules` |
-
-Où va l'eau quand il pleut sur Rezé, Bouguenais, Vertou ou Saint-Sébastien ? Jusqu'où montent la Loire et la Sèvre Nantaise si tout arrive en même temps, et que change une mer plus haute d'un mètre en 2100 ?
-
-Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle 1D de l'estuaire, films, application web et affiches.
+Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau, Météo-France) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle de la Loire à Nantes, modèle 1D de l'estuaire, films, application web et affiches.
 
 > **Tous les rendus en pleine définition** (affiches PDF 300 dpi, films MP4) sont dans ce dossier partagé :
 > **https://drive.google.com/drive/folders/1D5PZKtNiZ_JbezI_DDx2r7nr4BJjUWSc?usp=sharing**
 
 > **Avertissement.** Ce travail est une exploration personnelle, pas une étude réglementaire. Les scénarios sont illustratifs et ne remplacent ni les plans de prévention des risques d'inondation (PPRI), ni Vigicrues. Les limites sont détaillées plus bas.
 
-![La circulation de l'eau, de la Loire au lac de Grand-Lieu, vue en relief](docs/img/circulation_3d.jpg)
+## Le périmètre
+
+Le travail a commencé sur Rezé, s'est étendu à Nantes Sud-Loire, et couvre depuis décembre 2026 **toute Nantes Métropole**.
+
+| | Nantes Métropole (aujourd'hui) | Nantes Sud-Loire (première étude) |
+|---|---|---|
+| Emprise (Lambert-93) | X 328 000 à 371 200, Y 6 676 200 à 6 705 000 | de la Loire au lac de Grand-Lieu |
+| Dimensions | 43,2 × 28,8 km, les 24 communes | 26 × 21 km (16 × 14 km pour le modèle 2D) |
+| Chemins de la pluie | LiDAR moyenné à 4 m, 78 millions de cellules | LiDAR à 2 m, et 1 m pour un quartier |
+| Calcul d'inondation | dans le navigateur : cases de 30 m (calcul précis) ou 60 m (calcul rapide) | en Python : cases de 20 m |
+| Cours d'eau à niveau imposé ou injecté | Loire, Sèvre Nantaise, Erdre | Loire, Sèvre Nantaise |
+| Ce qui existe à cette échelle | application, affiches claires (métropole, Loire, Sèvre, Erdre), dates réelles depuis 1975 | affiches à une encre, films des quatre scénarios, vérification Vigicrues, modèle 1D de l'estuaire |
+
+Les films et le modèle Python décrits plus bas portent donc toujours sur Nantes Sud-Loire ; l'application et les affiches récentes portent sur la métropole entière.
+
+**🎬 Vidéo des quatre scénarios, Nantes Sud-Loire (2 min 26) : [la regarder ou la télécharger](https://github.com/alanent/eau-nantes-sud/releases/download/films-v1/film_4_scenarios_nantes_sud.mp4)** — 40 jours de pluie, crue type 1910, mousson record, puis la même mousson avec la mer de 2100.
+
+| Pour la métropole | Script |
+|---|---|
+| Télécharger relief, occupation du sol, bâtiments, cours d'eau, photo aérienne | `scripts/download_metropole.py` |
+| Axes de ruissellement (LiDAR moyenné à 4 m, avec ou sans bâtiments) | `scripts/nm_talwegs.py` |
+| Grille de simulation, fond de carte, couches de l'application | `scripts/nm_app.py`, `scripts/download_osm_drainage.py` |
+| Historique quotidien 1975-2026 (Hub'Eau, Météo-France) | `scripts/download_historique.py`, `scripts/app_historique.py` |
+| Modèle de la Loire à Nantes (débit et marée astronomique) | `scripts/loire_modele.py` |
+| Affiches claires, à plat et en relief | `scripts/affiche_nm.py`, `scripts/vue_3d.py` |
+| Enregistrement de l'historique dans Firestore (facultatif) | `scripts/firestore_historique.py`, `firestore.rules` |
 
 ## En images
+
+### À l'échelle de Nantes Métropole
+
+Fond : la photo aérienne de l'IGN projetée sur le papier, ombrée par le relief. Toute l'eau est du même bleu, du fleuve au simple axe de ruissellement : seule l'épaisseur du trait dit combien d'eau passe.
+
+| Nantes Métropole, les chemins de l'eau | La métropole en relief (exagéré 14 fois), version papier crème |
+|---|---|
+| ![Affiche de Nantes Métropole à plat](docs/img/nm_metropole_2d.jpg) | ![Affiche de Nantes Métropole en relief](docs/img/nm_metropole_3d.jpg) |
+
+| La Loire | La Sèvre Nantaise | L'Erdre |
+|---|---|---|
+| ![Affiche de la Loire](docs/img/nm_loire_2d.jpg) | ![Affiche de la Sèvre Nantaise](docs/img/nm_sevre_2d.jpg) | ![Affiche de l'Erdre](docs/img/nm_erdre_2d.jpg) |
+| ![La Loire en relief](docs/img/nm_loire_3d.jpg) | ![La Sèvre Nantaise en relief](docs/img/nm_sevre_3d.jpg) | ![L'Erdre en relief](docs/img/nm_erdre_3d.jpg) |
+
+### Nantes Sud-Loire, la première étude
+
+![La circulation de l'eau, de la Loire au lac de Grand-Lieu, vue en relief](docs/img/circulation_3d.jpg)
+
+[![L'application en vue 3D : un scénario extrême](docs/img/app_mousson_3d.jpg)](https://rezeau.web.app)
+
+*L'application en vue 3D, sur un réglage volontairement extrême : mousson record, Loire poussée à 10 m et forte tempête.*
 
 | La circulation de l'eau, Nantes Sud-Loire | Le quartier de la Blordière (Rezé) | La Blordière en relief |
 |---|---|---|
@@ -45,19 +79,20 @@ Ce dépôt rassemble le code d'une étude menée entièrement sur des **données
 
 ## La démarche
 
-Le travail avance en quatre étages. Chacun s'appuie sur le précédent et peut être relancé seul.
+Le travail avance en cinq étages. Chacun s'appuie sur le précédent et peut être relancé seul.
 
 ### 1. Le relief et les chemins de la pluie
-- **Donnée** : le modèle numérique de terrain LiDAR HD de l'IGN, du pas de 4 m (26 × 21 km, de la Loire au lac de Grand-Lieu) au pas de 1 m (un quartier).
+- **Donnée** : le modèle numérique de terrain LiDAR HD de l'IGN, du pas de 4 m (toute la métropole, 43 × 29 km) au pas de 1 m (un quartier).
 - **Méthode** : direction d'écoulement D8 (`pysheds`) après comblement des cuvettes. Les cours d'eau de la BD TOPO sont creusés de 2 m dans le relief pour que l'eau les rejoigne. À l'échelle du quartier, les bâtiments sont des obstacles de 4 m.
-- **Résultat** : pour chaque point, la surface de terrain dont la pluie passe par là. Un chemin est tracé dès 1 000 m² drainés (100 m² à l'échelle du quartier), et son trait s'épaissit avec cette surface.
+- **Résultat** : pour chaque point, la surface de terrain dont la pluie passe par là. Un chemin est tracé dès 1 000 m² drainés à Nantes Sud-Loire (100 m² à l'échelle du quartier, 1 ha sur la métropole entière), et son trait s'épaissit avec cette surface.
 - **Ruissellement réel** : la surface peut être pondérée par l'occupation du sol (CoSIA de l'IGN) : un toit compte pour 95 %, une route pour 90 %, une pelouse pour 15 %, un bois pour 10 %. Le trait dit alors combien d'eau passe vraiment, et les bassins très construits ressortent.
 - **Contrôle** : les talwegs calculés sont confrontés aux cours d'eau nommés de la BD TOPO, de la BD TOPAGE et d'OpenStreetMap (58 cours d'eau nommés recoupés).
 
 ### 2. Le modèle d'inondation 2D
 - **Méthode** : schéma inertiel local (Bates et al., 2010 ; de Almeida et al., 2012), écrit en `numba`, sur une grille de 20 m. Imperméabilisation et bâti viennent de l'occupation du sol CoSIA de l'IGN.
 - **Conditions aux limites** : niveau de la Loire imposé (marée mesurée à Nantes par Hub'Eau, plus crue et surcote), débit de la Sèvre Nantaise injecté à l'amont, pluie sur tout le domaine avec infiltration et réseau pluvial forfaitaire.
-- **Sept scénarios**, du plus courant au plus extrême : grande marée et tempête, crue type 1910, quarante jours d'hiver extrême, mousson record (pluies de Cherrapunji et Mawsynram en juin 2022), et cette même mousson avec la mer de 2100.
+- **À l'échelle de la métropole**, le même schéma tourne dans le navigateur (WebGL2) sur une grille de 1 440 × 960 cases de 30 m. L'Erdre s'ajoute à la Loire et à la Sèvre.
+- **Sept scénarios** (modèle Python), du plus courant au plus extrême : grande marée et tempête, crue type 1910, quarante jours d'hiver extrême, mousson record (pluies de Cherrapunji et Mawsynram en juin 2022), et cette même mousson avec la mer de 2100.
 
 ### 3. Le modèle 1D de l'estuaire (mer +1 m)
 - **Question** : quelle part d'une hausse de 1 m à Saint-Nazaire arrive à Nantes ?
@@ -65,16 +100,23 @@ Le travail avance en quatre étages. Chacun s'appuie sur le précédent et peut 
 - **Calage** : sur les hauteurs mesurées à Nantes et à Mauves (Hub'Eau) et le débit à Montjean. Marnage de vives-eaux à Nantes : 5,36 m simulé pour 5,44 m mesuré.
 - **Résultat** : à faible débit, la hausse arrive presque entière à Nantes (environ +0,9 m à pleine mer). En grosse crue, c'est le fleuve qui fixe le niveau, et il n'en reste qu'environ +0,5 m.
 
-### 4. Les rendus
-- **Affiches** : `matplotlib`, une seule encre (bleu outremer sur papier crème), 300 dpi. Les versions en relief sont rendues par Blender sans interface.
+### 4. L'application
+- **Deux entrées** : quatre scénarios réglables (hiver classique, hiver très pluvieux, crue de 1910, mousson record), ou une **date réelle depuis 1975**, rejouée à partir des mesures quotidiennes de pluie (Météo-France), de la Loire à Montjean et à Nantes, de la Sèvre et de l'Erdre (Hub'Eau). Treize épisodes marquants sont proposés d'un clic.
+- **L'épisode entier** : une date réelle est simulée sur 5 à 12 jours, tant que la Loire, la Sèvre ou la pluie restent hautes.
+- **Deux vitesses** : calcul rapide (cases de 60 m, par défaut) ou calcul précis (cases de 30 m, environ huit fois plus long).
+- **La Loire est prévue par un modèle** (débit à Montjean et marée astronomique), **l'Erdre par un bilan** d'eau derrière l'écluse Saint-Félix. Les formules sont plus bas.
+- **Sur la carte** : photo aérienne en couleurs naturelles, cours d'eau, axes de ruissellement, fossés et buses d'OpenStreetMap, occupation du sol, bâtiments ; recherche d'adresse (Géoplateforme de l'IGN) ; hauteur d'eau au clic ; vue 3D avec les mêmes couches ; sur téléphone, la carte d'abord.
+- La méthode est expliquée dans l'application elle-même (`app/methode.html`).
+
+### 5. Les rendus
+- **Affiches** : `matplotlib`, 300 dpi. Première série à une seule encre (bleu outremer sur papier crème) ; série métropole sur photo aérienne éclaircie et ombrée par le relief, avec un trait bleu uni. Les versions en relief sont rendues par Blender sans interface.
 - **Films** : 1920 × 1080, 24 images par seconde, montés par `ffmpeg`.
-- **Application web** : carte WebGL2 où la crue se calcule dans le navigateur, avec hauteur d'eau au clic, vue 3D, couche d'occupation du sol (bâti, routes, sols perméables) et chemins de la pluie pondérés par ce que chaque sol laisse ruisseler.
 
 La méthode complète du modèle d'inondation (équations, paramètres, calage, table de transfert de la mer, limites) est dans **[docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md)**.
 
 ## Les formules, et pourquoi celles-là
 
-Cette partie donne les formules réellement codées, avec la raison de chaque choix et ce qui relève de la mesure, de la littérature ou d'une hypothèse. Les valeurs sont celles des scripts (`scripts/talwegs_fins.py`, `scripts/inondation.py`, `scripts/estuaire_1d.py`) et de l'application (`app/index.html`).
+Cette partie donne les formules réellement codées, avec la raison de chaque choix et ce qui relève de la mesure, de la littérature ou d'une hypothèse. Les valeurs sont celles des scripts (`scripts/talwegs_fins.py`, `scripts/nm_talwegs.py`, `scripts/inondation.py`, `scripts/estuaire_1d.py`, `scripts/loire_modele.py`) et de l'application (`app/index.html`).
 
 ### 1. Trajectoires de ruissellement
 
@@ -92,7 +134,7 @@ avec $d_{ik}$ = le pas de la grille, ou ce pas × √2 en diagonale. Avant ce ca
 A_i = a + \sum_{j \rightarrow i} A_j
 ```
 
-où $a$ est la surface d'une cellule (4 m² au pas de 2 m). Un chemin est tracé là où $A_i$ dépasse un seuil : 0,1 ha dans l'application, 100 m² à l'échelle du quartier.
+où $a$ est la surface d'une cellule (4 m² au pas de 2 m, 16 m² au pas de 4 m). Un chemin est tracé là où $A_i$ dépasse un seuil : 1 ha sur la métropole (application), 30 ha sur l'affiche d'ensemble, 100 m² à l'échelle du quartier.
 
 **Pourquoi D8.** C'est la méthode la plus simple qui donne des lignes d'écoulement nettes, et le LiDAR à 1 ou 2 m est assez fin pour que le relief guide réellement l'eau. Sa limite : l'eau ne se divise jamais, alors qu'elle s'étale sur un versant régulier.
 
@@ -163,7 +205,9 @@ Le pas de temps respecte la condition de stabilité :
 \Delta t = 0{,}7 \, \frac{\Delta x}{\sqrt{g \, h_{\max}}}
 ```
 
-**Pourquoi ce schéma.** Une crue de plaine est lente : le terme d'advection des équations de Saint-Venant y pèse peu, et l'enlever divise le coût de calcul. Le frottement traité de façon implicite (le dénominateur) garde le calcul stable même en eau très peu profonde. C'est ce qui permet de faire tourner le même modèle en Python sur 40 jours et dans un navigateur sur 5 jours.
+**Pourquoi ce schéma.** Une crue de plaine est lente : le terme d'advection des équations de Saint-Venant y pèse peu, et l'enlever divise le coût de calcul. Le frottement traité de façon implicite (le dénominateur) garde le calcul stable même en eau très peu profonde. C'est ce qui permet de faire tourner le même modèle en Python sur 40 jours et dans un navigateur sur 5 à 12 jours.
+
+**Calcul rapide, calcul précis (application).** Le calcul précis utilise la grille de 30 m. Le calcul rapide regroupe les cases par quatre (60 m) : le sol d'une grande case est la moyenne des quatre, et elle reste « en eau » si l'une des quatre l'était. Les grandes zones inondées sont justes ; les rues étroites, les fossés et les petites digues sont lissés.
 
 ### 4. Marée, tempête et crue de la Loire
 
@@ -209,7 +253,56 @@ p(h) \;\propto\; 0{,}55 + 0{,}9\, e^{-\left(\frac{h-7}{2{,}5}\right)^2} + 1{,}3\
 
 **Pourquoi ce choix.** Additionner crue, marée et surcote est une simplification : dans la réalité ces trois ondes interagissent. Nous la corrigeons par le seul effet que nous savons important, l'amortissement de la marée par la crue. Le coefficient 0,6 et les durées des bosses sont des hypothèses de scénario, pas des valeurs calées.
 
-### 5. Une mer plus haute
+### 5. La Loire à Nantes, prévue par le débit et la marée (application)
+
+La formule du paragraphe 4 sert aux scénarios du modèle Python. Dans l'application, le niveau de la Loire à Nantes est **calculé heure par heure** :
+
+```math
+\eta_{\mathrm{Loire}}(t) = Z_m(Q) + K(Q)\, M_{\mathrm{astro}}(t) + r(t) + S \cdot B(t) + \Delta_{\mathrm{mer}}(t)
+```
+
+- **$Q$** : le débit de la Loire à Montjean, valeur du jour, en milliers de m³/s.
+- **Niveau moyen** : il monte avec le débit.
+
+```math
+Z_m(Q) = 0{,}602 + 0{,}105\,Q + 0{,}0147\,Q^2 + 0{,}518\,\sqrt{Q}
+```
+
+- **Part de la marée qui subsiste** : entière en Loire basse, de plus en plus écrasée quand le fleuve grossit.
+
+```math
+K(Q) = \frac{1}{1 + (Q/30)^{0{,}529}}
+```
+
+- **Marée astronomique $M_{\mathrm{astro}}(t)$** : la somme de neuf ondes (M2 1,98 m, S2 0,64 m, N2 0,39 m, K2, K1, O1, M4 0,39 m, MS4, MN4), calculable pour n'importe quelle date à partir de la position de la Lune et du Soleil, avec la correction du cycle de 18,6 ans :
+
+```math
+M_{\mathrm{astro}}(t) = \sum_{k=1}^{9} f_k(t)\, a_k \cos\!\big(V_k(t) + u_k(t) - g_k\big)
+```
+
+- **Résidu $r(t)$** : les jours où le niveau a été mesuré à Nantes (depuis 1999), l'écart du jour entre la mesure et le modèle est ajouté, pour que la courbe passe par la mesure. Avant 1999, le modèle est seul.
+- **$S \cdot B$** et **$\Delta_{\mathrm{mer}}$** : la surcote de tempête et la mer plus haute, comme aux paragraphes 4 et 6.
+
+**Calage.** Amplitudes et phases des ondes : sur 4 397 hauteurs mesurées toutes les 10 minutes au pont Anne de Bretagne (un mois de Loire basse, 515 m³/s en médiane). K2 ne se sépare pas de S2 en un mois : elle en est déduite (rapport 0,27). $Z_m$ et $K$ : sur la plus haute eau de 7 342 jours mesurés à Nantes depuis 1999.
+
+**Ce que ça vaut.** L'écart type entre modèle et mesure est de **0,25 m**, contre 0,56 m pour une formule qui n'utilise que le débit. Les plus gros écarts sont des tempêtes : le 26 février 2010, le modèle est 1,07 m trop bas, parce qu'il ignore le vent et la pression. C'est le rôle du curseur « tempête » et du résidu mesuré.
+
+**L'Erdre** n'a pas de station de hauteur à Nantes sur Hub'Eau. Son niveau est donc calculé par un bilan d'eau du plan d'eau, retenu par l'écluse Saint-Félix :
+
+```math
+\frac{dE}{dt} = \frac{Q_{\mathrm{entrant}} - Q_{\mathrm{sortant}}}{A(E)}, \qquad Q_{\mathrm{entrant}} = 2{,}1 \times Q_{\mathrm{Nort}}
+```
+
+- $Q_{\mathrm{Nort}}$ : le débit mesuré à Nort-sur-Erdre ; le facteur 2,1 rapporte ce bassin à celui de l'Erdre à Nantes. Dans les scénarios, faute de mesure, on prend 12 % du débit de la Sèvre.
+- $A(E)$ : la surface du plan d'eau, 1,5 fois la surface cartographiée (5,0 km²), qui s'élargit quand le niveau monte.
+- $Q_{\mathrm{sortant}}$ : l'écluse ne laisse sortir l'eau que si la Loire est plus basse que l'Erdre, au plus $150\sqrt{E - \eta_{\mathrm{Loire}}}$ m³/s, et de quoi ramener le niveau à sa cote normale (4,48 m NGF) en six heures.
+- Si la Loire dépasse 6 m NGF, elle passe par-dessus l'ouvrage et impose son niveau.
+
+Sur les treize épisodes réels proposés, l'Erdre monte de 0 à 9 cm. Ce bilan n'est **pas calé** : c'est un ordre de grandeur.
+
+**La durée d'un épisode réel.** La simulation couvre au moins cinq jours autour de la date choisie. Elle s'allonge, jusqu'à quatre jours avant et trois jours après (douze jours au plus), tant que l'une de ces conditions tient : Loire au-dessus de 70 % de son pic (si ce pic dépasse 2 000 m³/s), Sèvre au-dessus de 30 % de son pic (s'il dépasse 80 m³/s), ou pluie d'au moins 15 mm dans la journée.
+
+### 6. Une mer plus haute
 
 Ajouter 1 m partout serait faux : en crue, c'est le fleuve qui fixe le niveau à Nantes. Un modèle 1D de l'estuaire, de Saint-Nazaire à Ancenis, calcule donc la part de la hausse qui arrive à Nantes. Il résout les équations de Saint-Venant sans advection :
 
@@ -231,12 +324,16 @@ On n'en garde que la **différence** entre mer actuelle et mer +1 m, rangée dan
 
 Exemple : pour 1 m à Saint-Nazaire, il arrive environ 0,9 m à Nantes par faible débit, et 0,5 m en moyenne quand la Loire roule 4 500 m³/s. La table est calculée pour +1 m ; les autres valeurs du curseur sont proportionnelles, ce qui devient une extrapolation au-delà de 1 m.
 
-### 6. Ce qui est mesuré, repris ou supposé
+### 7. Ce qui est mesuré, repris ou supposé
 
 | Élément | Statut |
 |---|---|
 | Relief (LiDAR HD), bâti, cours d'eau, occupation du sol | **Mesuré** (IGN) |
-| Marée à Nantes | **Mesurée** (Hub'Eau) |
+| Marée à Nantes | **Mesurée** (Hub'Eau) dans le modèle Python ; **reconstituée** par neuf ondes dans l'application |
+| Niveau de la Loire à Nantes selon le débit | **Calé** sur 7 342 jours mesurés depuis 1999, écart type 0,25 m |
+| Pluie, débits de la Loire, de la Sèvre et de l'Erdre depuis 1975 | **Mesurés** (Météo-France, Hub'Eau), valeurs quotidiennes |
+| Niveau de l'Erdre à Nantes | **Bilan non calé** (pas de station de hauteur) |
+| Répartition de la pluie dans la journée | **Hypothèse** : seul le cumul du jour est mesuré |
 | Schéma inertiel local, D8, Manning | **Littérature** (Bates et al. 2010 ; de Almeida et al. 2012 ; O'Callaghan et Mark 1984) |
 | Part de la hausse de la mer qui arrive à Nantes | **Calculée** par le modèle 1D, calé sur Nantes et Mauves |
 | Emprise inondée sur la Sèvre | **Vérifiée** : 88 à 90 % de recouvrement avec les zones inondées potentielles de Vigicrues, à hauteur égale à Vertou |
@@ -288,14 +385,18 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 | `scripts/vue_3d_blordiere.py` | la Blordière en relief, avec bâtiments en volume |
 | `scripts/affiche_blordiere_3d.py` | habillage, noms de lieux à plat |
 | `scripts/vue_3d.py`, `scripts/affiche_3d.py` | première série « Les chemins de l'eau » (fond photo aérienne, quatre cadrages) |
+| `scripts/vue_3d.py` (zones `nm_*`), `scripts/affiche_nm.py` | série métropole : relief nettoyé des ponts, exagéré 14 fois (métropole) ou 8 fois (Loire, Sèvre, Erdre) |
 | `scripts/water_meshes.py` | maillages des surfaces d'eau de la première démo (crue et pluie animées dans une scène Blender, non publiée) |
 
 ## Ce que ce travail ne dit pas
 
 - **Le réseau pluvial n'est pas modélisé.** Caniveaux, avaloirs et tuyaux sont absents des chemins de la pluie, et représentés par une perte forfaitaire dans le modèle 2D.
-- **Les digues, buses et ouvrages ne sont pas détaillés.** À 20 m, une digue étroite peut disparaître de la grille.
+- **Les digues, buses et ouvrages ne sont pas détaillés.** À 20 m, et plus encore à 30 ou 60 m dans l'application, une digue étroite peut disparaître de la grille.
 - **Les scénarios extrêmes sont des hypothèses, pas des prévisions.** La mousson record transpose à Nantes des pluies mesurées en Inde ; le pic de Loire associé suppose qu'une partie seulement du bassin est touchée.
 - **Le modèle 1D de l'estuaire a une géométrie schématique.** Il donne des ordres de grandeur.
+- **Les surcotes de tempête ne sont pas prévues.** Le modèle de la Loire ne connaît que le débit et la marée astronomique ; vent et pression n'entrent que par le résidu mesuré ou le curseur « tempête ».
+- **La pluie d'une date réelle est celle d'un seul poste**, appliquée à toute la métropole, avec une répartition horaire supposée.
+- **L'Erdre est un ordre de grandeur**, et à 30 ou 60 m les petits affluents de la métropole sont lissés.
 - **Le modèle 2D n'est pas calé sur une crue observée.** Rugosité et infiltration viennent de la littérature ; seule la cote de la Sèvre à Vertou est vérifiée, en régime permanent.
 
 ## Sources des données
@@ -303,7 +404,9 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 | Donnée | Source | Licence |
 |---|---|---|
 | Relief (MNT, MNS LiDAR HD), photo aérienne, BD TOPO, CoSIA | IGN, Géoplateforme (WMS et WFS, sans clé) | Licence Ouverte Etalab 2.0 |
-| Hauteurs et débits (Nantes, Mauves, Montjean) | Hub'Eau, Vigicrues | Licence Ouverte Etalab 2.0 |
+| Hauteurs et débits (Loire à Nantes, Mauves et Montjean, Sèvre Nantaise, Erdre à Nort-sur-Erdre) | Hub'Eau, Vigicrues | Licence Ouverte Etalab 2.0 |
+| Pluie quotidienne depuis 1975 | Météo-France, données climatologiques de base | Licence Ouverte Etalab 2.0 |
+| Recherche d'adresse dans l'application | IGN, service de géocodage de la Géoplateforme | Licence Ouverte Etalab 2.0 |
 | Fossés, drains, buses, canalisations, bassins, stations d'épuration | OpenStreetMap (`scripts/download_osm_drainage.py`) | ODbL, © les contributeurs d'OpenStreetMap |
 | Occupation du sol OCS 2022 | Nantes Métropole | Licence Ouverte |
 | Bassins versants | BD TOPAGE (Sandre) | Licence Ouverte |
@@ -329,6 +432,21 @@ SEUIL_HA=0.1 .venv/bin/python scripts/talwegs_fins.py app  # chemins de la pluie
 .venv/bin/python scripts/affiche_circulation.py 110      # affiche d'essai dans out/
 ```
 
+Pour la métropole entière (compter plusieurs gigaoctets de téléchargement) :
+
+```bash
+.venv/bin/python scripts/download_metropole.py           # relief, CoSIA, BD TOPO, photo aérienne sur 43 × 29 km
+.venv/bin/python scripts/nm_talwegs.py                   # axes de ruissellement au pas de 4 m
+.venv/bin/python scripts/download_historique.py          # pluie, Loire, Sèvre, Erdre depuis 1975
+.venv/bin/python scripts/app_historique.py               # app/historique.json
+.venv/bin/python scripts/loire_modele.py                 # app/loire.json et bilan du calage
+.venv/bin/python scripts/nm_app.py                       # grille, fond et couches de l'application
+python3 -m http.server 8765 -d app                       # l'application sur http://localhost:8765
+FOND=mixte TRAIT=uni .venv/bin/python scripts/affiche_nm.py sevre   # une affiche (nm, loire, sevre, erdre)
+```
+
+Options des affiches : `FOND=papier` (crème), `ortho` (photo aérienne) ou `mixte` (photo projetée sur le papier) ; `TRAIT=uni` pour un seul bleu. La version en relief passe par `TEXTURE=1`, puis `scripts/vue_3d.py` dans Blender, puis `scripts/affiche_nm.py <zone> 3d`.
+
 Blender (4.x) n'est nécessaire que pour les vues en relief ; `ffmpeg` pour les films. Les commandes de chaque étape sont dans **[docs/JOURNAL.md](docs/JOURNAL.md)** et dans la documentation du modèle.
 
 ## Organisation du dépôt
@@ -337,7 +455,7 @@ Blender (4.x) n'est nécessaire que pour les vues en relief ; `ffmpeg` pour les 
 |---|---|
 | `scripts/` | téléchargement, calculs hydrologiques, modèles 1D et 2D, affiches, films |
 | `docs/` | méthode du modèle d'inondation, journal des versions, illustrations |
-| `app/` | application web (carte WebGL2 des scénarios) |
+| `app/` | application web : un seul fichier `index.html` (WebGL2), ses données, et `methode.html` |
 | `data/`, `out/` | données et rendus, non versionnés (voir le lien Drive pour les rendus) |
 
 ---

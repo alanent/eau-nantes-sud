@@ -25,7 +25,7 @@ ZONES = {   # emprise (= texture), source MNT 2 m, pas du maillage (m), exagéra
     "nm_sevre": dict(bbox=(355500, 6677500, 369500, 6687500), mnt="data/nm", cell=6, exag=8.0, px=(8268, 5906), elev=40, dist=1.0, clair=True),
     "nm_erdre": dict(bbox=(353000, 6691000, 363000, 6705000), mnt="data/nm", cell=6, exag=8.0, px=(5906, 8268), elev=46, dist=0.8, clair=True),
 }
-Z = ZONES[ZN.replace("_ortho", "").replace("_mixte", "")]      # variantes de fond de affiche_nm.py : même cadrage, autre texture
+Z = ZONES[ZN.replace("_ortho", "").replace("_mixte", "").replace("_uni", "")]      # variantes de fond de affiche_nm.py : même cadrage, autre texture
 X0, Y0, X1, Y1 = Z["bbox"]
 CELL, EXAG = Z["cell"], Z["exag"]
 U = (X1 - X0) / 1600.0                       # le bloc fait toujours 1600 unités de large
