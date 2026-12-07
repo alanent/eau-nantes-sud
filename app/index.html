@@ -117,15 +117,17 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
 @media(max-width:760px){
- #srch{left:8px;top:auto;bottom:168px;width:calc(100% - 16px)}body.noL #srch{left:8px}
+ #srch,body.noL #srch{left:8px;top:8px;width:calc(100% - 68px)}body.sim #srch{top:178px}
  .pt,.po{display:none!important}
- #scale{top:186px;right:60px}
+ #scale,body.noR #scale{top:auto;bottom:72px;right:8px}
  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56vh;border-radius:16px 16px 0 0;padding:12px 14px}
  #panel{display:flex;flex-direction:column}#panel>*{order:3;flex:none}#tog{order:0}#panel h1{order:1}#panel .run{order:2;margin:8px 0}
- #panel.closed{max-height:150px;overflow:hidden}
+ /* sur téléphone la carte d'abord : panneau replié en une barre (Lancer, remise à zéro, Réglages), frise affichée seulement pendant une simulation */
+ #panel.closed{flex-direction:row;align-items:center;gap:8px;padding:8px 10px;overflow:hidden}#panel.closed>*{display:none}#panel.closed>.run{display:flex;order:0;flex:1;margin:0}
+ #panel.closed>#tog{display:block;order:1;width:auto;flex:none;padding:0 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--txt)}
  #tog{display:block;width:100%;font:inherit;background:none;border:0;color:var(--dim);min-height:30px;cursor:pointer}
- #strip{left:8px;right:8px;top:8px;bottom:auto;height:160px}
- #zoom{top:176px;right:8px}
+ #strip{left:8px;right:8px;top:8px;bottom:auto;height:164px;display:none}body.sim #strip{display:block}
+ #zoom,body.noR #zoom{top:8px;right:8px}body.sim #zoom{top:178px}
  h1{font-size:22px}.sub{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -200,7 +202,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  </div>
  <div class="lay">
   <h2>Eau et bâtiments</h2>
-  <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid var(--tw)"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
+  <label class="chk"><input type="checkbox" id="lyT" checked> <span><i style="border-top:3px solid var(--tw)"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
   <div class="tv"><label><input type="radio" name="tv" value="bati" checked> l'eau contourne les bâtiments</label><label><input type="radio" name="tv" value="nu"> sol nu seul</label></div>
   <div class="tv"><label><input type="radio" name="tw" value="pond" checked> épaisseur selon le sol (ruissellement réel)</label><label><input type="radio" name="tw" value="surf"> surface drainée seule</label></div>
   <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed var(--s1)"></i>Cours d'eau temporaires<br><i style="border-top:2px solid var(--s0);width:14px"></i>permanents · <i style="border-top:2px dotted var(--s2);width:14px"></i>busés</span></label>
@@ -221,7 +223,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=20";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=21";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -549,7 +551,7 @@ function reset() {
  const F0 = P.sat ? 0.045 : 0;
  for (let i = 0; i < NW * NH; i++) { const m = attr[4 * i + 2]; init[4 * i] = (m & 4) && !(m & 1) ? 0.1 : 0; init[4 * i + 1] = F0; init[4 * i + 2] = 0; init[4 * i + 3] = 0; }
  for (let k = 0; k < 2; k++) { gl.bindTexture(gl.TEXTURE_2D, S[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NW, NH, 0, gl.RGBA, gl.FLOAT, init); gl.bindTexture(gl.TEXTURE_2D, Q[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, NW, NH, 0, gl.RG, gl.FLOAT, null); }
- t = 0; running = false; hiStat = 0; vertouSerie = []; REC.fr = []; REC.n = 0; REC.next = 0; REC.done = false; $("vid").hidden = true; $("play").textContent = "▶ Lancer"; stats(true); chart();
+ document.body.classList.remove("sim"); t = 0; running = false; hiStat = 0; vertouSerie = []; REC.fr = []; REC.n = 0; REC.next = 0; REC.done = false; $("vid").hidden = true; $("play").textContent = "▶ Lancer"; stats(true); chart();
 }
 function bindT(u, unit, tx) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(u, unit); }
 function step(dt) {
@@ -632,9 +634,9 @@ function stepFrame(dtReal) {
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
 let V = {cx: 0, cy: 0, s: 1};
-function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 160 : 218, T = mob ? 174 : 10;
- const W = innerWidth - L - R - 10, H = innerHeight - B - T; V.s = Math.min(W / (x1 - x0), H / (y1 - y0)) * (mob ? 1.6 : 1); clampV();
- V.cx = (x0 + x1) / 2 - ((L - R) / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
+function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 70 : 218, T = mob ? (bc.contains("sim") ? 182 : 60) : 10;
+ const W = innerWidth - L - R - 10, H = innerHeight - B - T; V.s = mob ? Math.max(W / (x1 - x0), H / (y1 - y0)) : Math.min(W / (x1 - x0), H / (y1 - y0)); clampV();   // téléphone : la carte remplit l'écran, centrée sur Nantes
+ V.cx = mob ? clip(354500, x0 + innerWidth / 2 / V.s, x1 - innerWidth / 2 / V.s) : (x0 + x1) / 2 - ((L - R) / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
 function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
 const toW = (sx, sy) => [V.cx + (sx - innerWidth / 2) / V.s, V.cy - (sy - innerHeight / 2) / V.s];
 const toS = (x, y) => [innerWidth / 2 + (x - V.cx) * V.s, innerHeight / 2 - (y - V.cy) * V.s];
@@ -915,7 +917,7 @@ for (const b of document.querySelectorAll("#calc button")) { const on = (b.datas
 $("calcT").textContent = RAPIDE ? "Cases de 60 m : les grandes zones inondées sont justes, les rues étroites et les petits fossés sont lissés." : "Cases de 30 m : plus fidèle rue par rue, environ 8 fois plus lent.";
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
-$("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
+$("play").onclick = () => { if (t >= DUR) reset(); document.body.classList.add("sim"); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
 $("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
 $("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
@@ -924,7 +926,7 @@ const setTh = t => { document.body.classList.toggle("dark", t !== "light"); docu
 document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
 try { if (localStorage.getItem("theme2") === "dark") setTh("dark"); } catch (e) {}
 $("mx").onchange = () => stats(true);
-$("tog").onclick = () => { const p = $("panel"); p.classList.toggle("closed"); $("tog").setAttribute("aria-expanded", !p.classList.contains("closed")); $("tog").textContent = p.classList.contains("closed") ? "▴ commandes" : "▾ commandes"; };
+$("tog").onclick = () => { const p = $("panel"); p.classList.toggle("closed"); $("tog").setAttribute("aria-expanded", !p.classList.contains("closed")); $("tog").textContent = p.classList.contains("closed") ? "☰ Réglages" : "▾ Replier, voir la carte"; };
 addEventListener("resize", () => { clampV(); chart(); });
 if (gl && gl.getExtension("EXT_color_buffer_float")) boot().catch(e => fail("Erreur de chargement : " + e));
 }

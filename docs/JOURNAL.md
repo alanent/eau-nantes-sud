@@ -187,3 +187,8 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Limite** : pas de surcote de tempête. Plus gros écarts : 26 février 2010 (−1,07 m, veille de Xynthia), 14 novembre 2002 (−1,06 m). Les événements marquants étant justement des jours de surcote, le modèle seul les sous-estime (février 2026 : 4,85 m pour 4,97 m mesurés).
 - **Dans l'application** : pour une date réelle, la Loire suit le modèle heure par heure (vraie marée du jour) ; les jours mesurés, l'écart mesure − modèle est ajouté (`P.resJ`), donc les losanges mesurés sont retrouvés à quelques centimètres ; avant 1999, modèle seul. Le curseur « La Loire » des scénarios affiche le débit équivalent (jusqu'à 7 000 m³/s, limite du calage).
 - **Axes de ruissellement** dessinés en bleu (du bleu clair pour les petits au bleu soutenu pour les gros), trait plein, pour les distinguer des cours d'eau en tirets.
+
+## v20 — Téléphone : la carte d'abord
+
+- **Axes de ruissellement** cochés par défaut.
+- **Téléphone** (moins de 760 px) : la carte remplit l'écran, centrée sur Nantes. Le panneau est replié en une barre (Lancer, remise à zéro, Réglages) ; la frise pluie/niveaux n'apparaît qu'une fois la simulation lancée ; la recherche d'adresse est en haut.
