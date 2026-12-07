@@ -12,7 +12,7 @@
    PICTURE: la carte plein écran, l'eau en éclair turquoise, le bâti touché en ambre
    COLOUR and TYPE: carte claire, panneaux blancs, bleu #0b63c4 pour l'eau et l'action, orange pour le bâti touché ; Jost
    LAYOUT: carte pleine page, panneau de commandes à gauche, frise des forçages en bas ; sur mobile, panneau en tiroir */
-:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300;--soft:rgba(16,32,46,.04);--onw:#fff;--halo:#fff;--field:#fff;--tipbg:rgba(255,255,255,.97);--sel:rgba(11,99,196,.10);--d1:#57acef;--d2:#3d7dc6;--d3:#2659a3;--d4:#082173;--tw:#7a1fb8;--s0:#0a4a94;--s1:#0b63c4;--s2:#4a5560}
+:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300;--soft:rgba(16,32,46,.04);--onw:#fff;--halo:#fff;--field:#fff;--tipbg:rgba(255,255,255,.97);--sel:rgba(11,99,196,.10);--d1:#6effe8;--d2:#1fd9b8;--d3:#0b9a85;--d4:#06574e;--tw:#00c9a9;--s0:#3d9bff;--s1:#8fd0ff;--s2:#9aa5ad}
 body.dark{color-scheme:dark;--ink:#070d18;--panel:rgba(7,13,24,.88);--line:rgba(209,255,245,.16);--txt:#e8f1f5;--dim:rgba(232,241,245,.68);--w:#00ffd6;--core:#d1fff5;--amb:#ff9e40;--soft:rgba(255,255,255,.05);--onw:#04231e;--halo:#000;--field:rgba(255,255,255,.06);--tipbg:rgba(7,13,24,.95);--sel:rgba(0,255,214,.12);--d1:#6effe8;--d2:#1fd9b8;--d3:#0b9a85;--d4:#06574e;--tw:#00ffd6;--s0:#3d9bff;--s1:#8fd0ff;--s2:#b8c2c8}
 body{background:var(--ink);color:var(--txt)}
 *{box-sizing:border-box;min-width:0}
@@ -22,8 +22,8 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .lay{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.lay .chk{margin:4px 0}.tv{display:flex;gap:14px;margin:2px 0 6px 30px;font-size:13px;color:var(--dim)}.tv input{accent-color:var(--w);margin:0 4px 0 0;vertical-align:-2px}.lay i{display:inline-block;width:22px;height:0;vertical-align:middle;margin:0 6px 0 2px}
-.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;color:var(--txt);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 6px var(--halo),0 0 10px var(--halo)}
-.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:500;color:var(--txt)}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:500;color:rgba(255,255,255,.92);text-shadow:0 0 4px #000,0 0 4px #000,0 0 10px #000}
+.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:400;color:rgba(255,255,255,.8)}
 .lb.eau{color:var(--core);font-style:italic;letter-spacing:.2em}
 #panel{position:fixed;left:14px;top:14px;bottom:14px;width:410px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
 h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
@@ -34,6 +34,8 @@ h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color
 .presets button[aria-pressed=true]{border-color:var(--w);background:var(--sel);color:var(--core);box-shadow:inset 0 0 0 1px var(--w)}
 .st{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .st b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--w);color:var(--onw);font-size:13px}
+.presets button i{display:block;font-style:normal;font-size:11px;letter-spacing:3px;color:var(--w);margin-bottom:3px}.presets button.cata i{color:var(--amb)}
+.presets button.cata{border-color:var(--amb)}.presets button.cata b{color:var(--amb)}.presets button.cata[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--amb);border-color:var(--amb)}
 .presets button b{display:block;font-weight:700}.presets button small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
 .prog{height:6px;border-radius:3px;background:var(--line);margin:8px 0 10px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--w)}
 .seg{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--dim);flex-wrap:wrap}.seg span{margin-right:2px}
@@ -95,7 +97,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
 #go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 8px;margin:6px 0 2px}
-#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo);pointer-events:none;text-align:center}
+#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
 @media(max-width:760px){
  .pt,.po{display:none!important}
@@ -111,7 +113,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body class="dark">
+<body class="noR">
 <div id="load"><div><h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1><p id="lmsg">Chargement du relief LiDAR…</p><div id="bar"><i></i></div></div></div>
 <canvas id="map" aria-label="Carte de Nantes Sud-Loire avec la simulation d'inondation"></canvas>
 <canvas id="net" aria-hidden="true"></canvas>
@@ -125,6 +127,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1>
  <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau pendant 5 jours.</p>
  <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
+ <p class="sub" style="margin:0 0 8px">Quatre situations, de la plus courante à la plus extrême.</p>
  <div class="presets" id="presets"></div>
  <h2 class="st"><b>2</b>Regarde l'eau monter</h2>
  <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro">↺</button></div>
@@ -136,7 +139,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
   <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m <span>(altitude de l'eau)</span></p>
  </div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
- <h2 class="st"><b>3</b>Et si… ? Change les causes</h2>
+ <h2 class="st"><b>3</b>Ou règle toi-même</h2>
+ <p class="sub" style="margin:0 0 4px">Pars d'une situation et pousse les curseurs : l'effet se voit tout de suite.</p>
  <div id="ctls"></div>
  <label class="chk"><input type="checkbox" id="sat"> Sols déjà gorgés d'eau avant l'épisode</label>
  <p class="note">Un outil pour comprendre, pas un PPRI. <a href="methode.html">Méthode, sources et limites →</a></p>
@@ -144,7 +148,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <aside id="carte" aria-label="Affichage de la carte">
  <button class="pt" id="cR" aria-label="Replier le panneau de la carte" title="Replier">›</button>
  <h3>Affichage de la carte</h3>
- <div class="seg" id="thm" role="group" aria-label="Fond de carte"><span>Fond de carte</span><button data-t="dark" aria-pressed="true">Sombre</button><button data-t="light" aria-pressed="false">Clair</button></div>
+ <div class="seg" id="thm" role="group" aria-label="Thème de l'interface"><span>Interface</span><button data-t="light" aria-pressed="true">Claire</button><button data-t="dark" aria-pressed="false">Sombre</button></div>
  <div class="lay">
   <h2>Aller à</h2>
   <select id="go" aria-label="Aller à un lieu"><option value="">Choisir un lieu…</option></select>
@@ -175,31 +179,41 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
 const DUR = 120;
-const LT = () => !document.body.classList.contains("dark");
+const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
+const LTM = () => false;                                          // la carte garde toujours son fond d'origine (sombre)
 // ------------------------------------------------------------------ scénarios
+// Quatre situations, de la plus courante à la plus extrême (n = niveau de gravité, affiché en points).
 const PRESETS = [
- {id:"maree", nom:"Grande marée et tempête", d:"La mer pousse dans l'estuaire", pic:0.9, amort:1.0, sur:0.8, sev:80, pluie:[5,35,25,5,0]},
- {id:"pluies", nom:"Longues pluies et grande marée", d:"Sols gorgés, rivières hautes", pic:3.2, amort:0.7, sur:0.3, sev:320, pluie:[25,30,60,25,10], sat:true},
- {id:"1910", nom:"Crue de la Loire type 1910", d:"La crue de référence, avec pluies", pic:6.4, amort:0.35, sur:0.4, sev:480, pluie:[30,40,70,30,10], sat:true},
- {id:"orage", nom:"Orage d'été", d:"95 mm en un jour, sols secs", pic:0.9, amort:0.6, sur:0, sev:30, pluie:[0,0,95,0,0]},
+ // 1. un épisode d'hiver ordinaire : grande marée, coup de vent, pluie d'une semaine normale
+ {id:"classique", n:1, nom:"Hiver classique", d:"Grande marée, coup de vent, 40 mm de pluie", pic:1.8, amort:1.0, sur:0.3, sev:80, pluie:[5,12,13,7,3], sat:true},
+ // 2. plusieurs jours de fortes pluies sur sols gorgés, rivières hautes
+ {id:"pluies", n:2, nom:"Hiver très pluvieux", d:"150 mm en 5 jours, la Sèvre en forte crue", pic:3.2, amort:0.7, sur:0.3, sev:320, pluie:[25,30,60,25,10], sat:true},
+ // 3. la crue de référence de la Loire (décembre 1910), avec pluies et vives-eaux
+ {id:"1910", n:3, nom:"Crue de 1910", d:"La Loire à son record connu, avec fortes pluies", pic:6.4, amort:0.35, sur:0.4, sev:480, pluie:[30,40,70,30,10], sat:true},
+ // 4. scénario catastrophe : le jour record de Mawsynram (Meghalaya, 1 004 mm en 24 h le 17 juin 2022) au milieu de 5 jours de mousson,
+ //    avec grandes marées et tempête. Les quatre autres jours, la crue de la Loire et celle de la Sèvre (scénario s6 du modèle Python) sont des hypothèses.
+ {id:"mousson", n:4, nom:"Mousson record", d:"2 500 mm en 5 jours, grandes marées, tempête", pic:5.0, amort:1.0, sur:0.6, sev:2500, pluie:[300,500,1000,500,200], sat:true, cata:true},
 ];
 const CTL = [
- {k:"pic", t:"La Loire", min:0.9, max:7.5, st:0.1, f:v => [v < 1.5 ? "niveau courant" : v < 3 ? "petite crue" : v < 5 ? "forte crue" : v < 6.2 ? "très forte crue" : "crue type 1910", fmt(v, 1) + " m"]},
+ {k:"pic", t:"La Loire", min:0.9, max:10, st:0.1, f:v => [v < 1.5 ? "niveau courant" : v < 3 ? "petite crue" : v < 5 ? "forte crue" : v < 6.2 ? "très forte crue" : v < 7.4 ? "crue type 1910" : "au-delà du record", fmt(v, 1) + " m"]},
  {k:"amort", t:"La marée", min:0, max:1.2, st:0.05, f:v => [v >= 0.95 ? "grande marée" : v >= 0.6 ? "marée moyenne" : v > 0.05 ? "petite marée" : "pas de marée", ""]},
  {k:"sur", t:"Une tempête en mer", min:0, max:1.5, st:0.05, f:v => [v <= 0 ? "non" : v < 0.4 ? "coup de vent" : v < 0.9 ? "tempête" : "forte tempête", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
- {k:"mer", t:"Le niveau de la mer", min:0, max:1.5, st:0.05, f:v => [v <= 0 ? "aujourd'hui" : v >= 0.95 && v <= 1.05 ? "vers 2100 ?" : "plus haut", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
- {k:"sev", t:"La Sèvre Nantaise", min:20, max:700, st:10, f:v => [v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : "crue majeure", fmt(v, 0) + " m³/s"]},
- {k:"tot", t:"La pluie, en 5 jours", min:0, max:300, st:5, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie", fmt(v, 0) + " mm"]},
+ {k:"mer", t:"Le niveau de la mer", min:0, max:2, st:0.05, f:v => [v <= 0 ? "aujourd'hui" : v < 0.95 ? "plus haut" : v <= 1.05 ? "vers 2100 ?" : "au-delà de 2100", v <= 0 ? "" : "+" + fmt(v, 2) + " m"]},
+ {k:"sev", t:"La Sèvre Nantaise", min:20, max:3000, st:10, q:true, f:v => [v < 60 ? "calme" : v < 200 ? "en crue" : v < 400 ? "forte crue" : v < 1000 ? "crue majeure" : "hors norme", fmt(v, 0) + " m³/s"]},
+ {k:"tot", t:"La pluie, en 5 jours", min:0, max:2500, st:5, q:true, f:v => [v <= 0 ? "pas de pluie" : v < 55 ? "≈ " + Math.max(1, Math.round(v / 16)) + " semaine" + (Math.round(v / 16) > 1 ? "s" : "") + " de pluie" : v < 1200 ? "≈ " + fmt(v / 68, v < 130 ? 1 : 0) + " mois de pluie" : "≈ " + fmt(v / 820, 0) + " ans de pluie", fmt(v, 0) + " mm"]},
 ];
 let P = {...PRESETS[1], mer: 0, tot: PRESETS[1].pluie.reduce((a, b) => a + b)};
 let profil = PRESETS[1].pluie.map(x => x / P.tot);
-$("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false"><b>${p.nom}</b><small>${p.d}</small></button>`).join("");
-$("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`).join("");
-function showCtl() {
- for (const c of CTL) { $("c_" + c.k).value = P[c.k]; const [w, n] = c.f(+P[c.k]), e = $("v_" + c.k); e.textContent = w; if (n) { const sm = document.createElement("small"); sm.textContent = n; e.append(sm); } }
+$("presets").innerHTML = PRESETS.map(p => `<button data-id="${p.id}" aria-pressed="false"${p.cata ? ' class="cata"' : ""}><i aria-hidden="true">${"●".repeat(p.n)}${"○".repeat(4 - p.n)}</i><b>${p.nom}</b><small>${p.d}</small></button>`).join("");
+$("ctls").innerHTML = CTL.map(c => `<div class="ctl"><label for="c_${c.k}">${c.t} <b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.q ? 0 : c.min}" max="${c.q ? 1000 : c.max}" step="${c.q ? 1 : c.st}"></div>`).join("");
+function showValues(place) {      // place = true : remet aussi les curseurs en position (choix d'une situation)
+ for (const c of CTL) { if (place) $("c_" + c.k).value = c.q ? 1000 * Math.sqrt(clip((P[c.k] - c.min) / (c.max - c.min), 0, 1)) : P[c.k];
+  const [w, n] = c.f(+P[c.k]), e = $("v_" + c.k); e.textContent = w; if (n) { const sm = document.createElement("small"); sm.textContent = n; e.append(sm); } }
  for (const b of document.querySelectorAll("#presets button")) b.setAttribute("aria-pressed", b.dataset.id === P.id);
  $("sat").checked = !!P.sat;
 }
+const showCtl = () => showValues(true);
+
 function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
@@ -364,7 +378,7 @@ async function boot() {
  ims.forEach((im, k) => { const ty = k >> 1, tx = k & 1; const t = tex(im.width, im.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
   const W2 = (vx1 - vx0) / 2, H2 = (vy1 - vy0) / 2; tiles.push({t, r: [vx0 + tx * W2, vy1 - (ty + 1) * H2, vx0 + (tx + 1) * W2, vy1 - ty * H2]}); });
  init = new Float32Array(NW * NH * 4);
- $("load").remove(); $("play").disabled = false; if (innerWidth < 760) { $("panel").insertBefore($("carte"), document.querySelector("#panel .note")); $("tog").onclick(); } showCtl(); reset(); home();
+ $("load").remove(); $("play").disabled = false; if (innerWidth < 760) { document.body.classList.remove("noR"); $("panel").insertBefore($("carte"), document.querySelector("#panel .note")); $("tog").onclick(); } showCtl(); reset(); home();
  $("lyO").onchange();
  M.labels.forEach((l, i) => { if (l.k !== "eau") { const o = document.createElement("option"); o.value = i; o.textContent = l.n; $("go").append(o); } });
  const hm = /^#@(\d+),(\d+),([\d.]+)$/.exec(location.hash); if (hm) { V.cx = +hm[1]; V.cy = +hm[2]; V.s = +hm[3]; clampV(); }
@@ -478,11 +492,11 @@ function draw() {
  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); LT() ? gl.clearColor(233 / 255, 237 / 255, 240 / 255, 1) : gl.clearColor(7 / 255, 13 / 255, 24 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
  if (D3.on) { draw3d(W, H); drawNet(); labels(); return; }
  const v = [V.cx, V.cy, 2 * V.s / innerWidth, 2 * V.s / innerHeight];
- gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v); gl.uniform1f(pB.u.th, LT() ? 1 : 0);
+ gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v); gl.uniform1f(pB.u.th, LTM() ? 1 : 0);
  for (const tl of tiles) { gl.uniform4fv(pB.u.R, tl.r); bindT(pB.u.T, 0, tl.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
  if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawBati2(v, Math.min(1, +$("oal").value / 100 + .1)); }
- gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform1f(pW.u.th, LT() ? 1 : 0); gl.uniform4fv(pW.u.R, M.view);
+ gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform1f(pW.u.th, LTM() ? 1 : 0); gl.uniform4fv(pW.u.R, M.view);
  gl.uniform4f(pW.u.G, M.bbox[0], M.bbox[1], M.dx, M.bbox[3]); gl.uniform2i(pW.u.N, NW, NH); gl.uniform1i(pW.u.mx, $("mx").checked ? 1 : 0);
  bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
  drawNet(); labels();
@@ -511,7 +525,7 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, lt = LT(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt].join();
  if (key === netKey) return; netKey = key;
  if (D3.on) { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, NC.width, NC.height); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
@@ -588,7 +602,7 @@ function draw3d(W, H) {
  gl.disableVertexAttribArray(0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D3.ib); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
  const [cx, cy] = CX();
  for (const [pp, mode] of [[D3.p, 0], [D3.pw, 1]]) { const u = pp.u; gl.useProgram(pp.p);
-  gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.th, LT() ? 1 : 0); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
+  gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.th, LTM() ? 1 : 0); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
   bindT(u.Z, 0, Zt); bindT(u.S, 1, S[si]); bindT(u.A, 2, At);
   if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); }
   else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
@@ -640,14 +654,14 @@ function frame(now) {
 }
 // ------------------------------------------------------------------ commandes
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
-for (const c of CTL) $("c_" + c.k).oninput = e => { P[c.k] = +e.target.value; P.id = "libre"; showCtl(); chart(); };
+for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; showValues(); chart(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
-const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme", t); } catch (e) {} if (M) chart(); };
+const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
 document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
-try { if (localStorage.getItem("theme") === "light") setTh("light"); } catch (e) {}
+try { if (localStorage.getItem("theme2") === "dark") setTh("dark"); } catch (e) {}
 $("mx").onchange = () => stats(true);
 $("tog").onclick = () => { const p = $("panel"); p.classList.toggle("closed"); $("tog").setAttribute("aria-expanded", !p.classList.contains("closed")); $("tog").textContent = p.classList.contains("closed") ? "▴ commandes" : "▾ commandes"; };
 addEventListener("resize", () => { clampV(); chart(); });
