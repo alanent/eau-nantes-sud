@@ -37,8 +37,10 @@ ZONES = {   # emprise L93, format (cm), pas du fond (m), surface drainée minima
     "erdre": dict(bbox=(353000, 6691000, 363000, 6705000), size=(50, 70), pas=2, tal=0.03, k=1.5, titre="L'ERDRE", sous="NANTES MÉTROPOLE  ·  LES CHEMINS DE L'EAU"),
 }
 FOND = os.environ.get("FOND", "papier")     # papier (relief ombré) · ortho (photo aérienne IGN) · mixte (photo projetée sur le papier)
-SUF = "" if FOND == "papier" else "_" + FOND; PHOTO = FOND == "ortho"
-if PHOTO: COURS, AXE, EAU, RIVE = "#6fb8ff", "#bfe0ff", "#7fb6ee", "#d9ecff"     # sur la photo, plus sombre : bleus clairs cernés de sombre
+UNI = os.environ.get("TRAIT") == "uni"         # TRAIT=uni : un seul trait plein pour toute l'eau (rivières, temporaires, ruissellement), carte plus contrastée
+SUF = ("" if FOND == "papier" else "_" + FOND) + ("_uni" if UNI else ""); PHOTO = FOND == "ortho"
+if UNI: COURS = AXE = RIVE = EAU = "#0f4aa8"          # toute l'eau du même bleu soutenu, surfaces comprises
+if PHOTO: COURS, AXE, EAU, RIVE = ("#9fd2ff", "#9fd2ff", "#9fd2ff", "#9fd2ff") if UNI else ("#6fb8ff", "#bfe0ff", "#7fb6ee", "#d9ecff")     # sur la photo, plus sombre : bleus clairs cernés de sombre
 ZN = sys.argv[1] if len(sys.argv) > 1 else "nm"; Z = ZONES[ZN]; MODE3D = "3d" in sys.argv[2:]; TEXTURE = bool(os.environ.get("TEXTURE"))
 X0, Y0, X1, Y1 = Z["bbox"]; W_CM, H_CM = Z["size"]; DPI = 300; K = Z["k"]; os.makedirs("out", exist_ok=True)
 espace = lambda t: "  ".join(" ".join(w) for w in t.upper().split(" "))
@@ -53,8 +55,10 @@ def cartouche(fig, clair_sur_image=False):
     a.text(x, y + 5.75 * u, espace(Z["titre"]), fontsize=30, weight="demibold", color=CT, va="baseline")
     a.text(x, y + 4.75 * u, espace(Z["sous"]), fontsize=11.5, color=(AXE if PHOTO else RIVE), weight="medium", va="baseline")
     yy = y + 3.75 * u; dx = 2.6 * ux
-    for st, lab in ((dict(color=COURS, lw=2.2), "Cours d'eau permanent"), (dict(color=COURS, lw=1.6, ls=(0, (4, 2.2))), "Cours d'eau temporaire"),
-                    (dict(color=AXE, lw=0.9), "Axe de ruissellement : où la pluie se rassemble (calculé sur le relief LiDAR)")):
+    lignes_leg = ((dict(color=COURS, lw=2.2), "Cours d'eau et chemins de la pluie"), (dict(color=COURS, lw=0.9), "Plus le trait est épais, plus il rassemble d'eau (BD TOPO et relief LiDAR)")) if UNI else (
+        (dict(color=COURS, lw=2.2), "Cours d'eau permanent"), (dict(color=COURS, lw=1.6, ls=(0, (4, 2.2))), "Cours d'eau temporaire"),
+        (dict(color=AXE, lw=0.9), "Axe de ruissellement : où la pluie se rassemble (calculé sur le relief LiDAR)"))
+    for st, lab in lignes_leg:
         a.plot([x, x + dx], [yy, yy], solid_capstyle="round", **st); a.text(x + dx + 0.5 * ux, yy, lab, fontsize=9.5, color=CT, va="center"); yy -= 0.78 * u
     a.add_patch(Rectangle((x, yy - 0.22 * u), dx, 0.44 * u, fc=EAU, ec=RIVE, lw=0.7)); a.text(x + dx + 0.5 * ux, yy, "Fleuve, rivières, lacs et marais en eau", fontsize=9.5, color=CT, va="center")
     a.add_patch(Rectangle((x + 13.5 * ux, yy - 0.22 * u), 1.0 * ux, 0.44 * u, fc=BATI, ec="none")); a.text(x + 15.0 * ux, yy, "Bâtiments", fontsize=9.5, color=CT, va="center")
@@ -94,7 +98,7 @@ hs = 0.6 * ombre(zs, 315) + 0.25 * ombre(zs, 270) + 0.15 * ombre(gaussian_filter
 hs = np.clip((hs - np.sin(np.radians(45))) * 1.6, -0.5, 0.35)
 papier = np.array(matplotlib.colors.to_rgb(PAPIER), "f4")
 teinte = np.clip((z - 2) / 70, 0, 1)[..., None]                                # plus on monte, plus le papier est chaud
-base = (papier * (1 - 0.10 * teinte) + np.array([0.02, 0.0, -0.03], "f4") * teinte) * (1 + 0.55 * hs[..., None])
+base = (papier * (1 - 0.10 * teinte) + np.array([0.02, 0.0, -0.03], "f4") * teinte) * (1 + (0.85 if UNI else 0.55) * hs[..., None])
 del zs
 bat = rasterize(((shape(f["geometry"]), 1) for f in json.load(open(f"{D}/batiments.geojson"))["features"]
                  if f["geometry"] and box(*shape(f["geometry"]).bounds).intersects(box(X0, Y0, X1, Y1))), out_shape=(H, W), transform=tr, dtype="uint8")
@@ -139,17 +143,17 @@ ax.imshow(base, extent=(X0, X1, Y0, Y1), interpolation="lanczos", zorder=0); ax.
 # axes de ruissellement : plus ils drainent, plus ils sont épais
 seg, lw = [], []
 for f in tal:
-    for c in lignes(shape(f["geometry"])): seg.append(c); lw.append((0.28 + 0.42 * np.log10(f["properties"]["km2"] / Z["tal"])) * K)
+    for c in lignes(shape(f["geometry"])): seg.append(c); lw.append((0.28 + 0.42 * np.log10(f["properties"]["km2"] / Z["tal"])) * K * (1.35 if UNI else 1))
 if PHOTO: ax.add_collection(LineCollection(seg, colors="#0b2545", linewidths=np.clip(lw, 0.25, 2.2) + 0.7, alpha=0.45, capstyle="round", zorder=2))
-ax.add_collection(LineCollection(seg, colors=AXE, linewidths=np.clip(lw, 0.25, 2.2), alpha=0.9, capstyle="round", zorder=2))
+ax.add_collection(LineCollection(seg, colors=AXE, linewidths=np.clip(lw, 0.25, 2.2), alpha=1 if UNI else 0.9, capstyle="round", zorder=2))
 for perm in (False, True):
     seg, lw = [], []
     for f in tron:
         p = f["properties"]
         if (p.get("persistance") != "Intermittent") != perm or p.get("position_par_rapport_au_sol") == "-1": continue
         for c in lignes(shape(f["geometry"])): seg.append(c); lw.append(LARG.get(p.get("classe_de_largeur"), 0.9) * K * (1 if perm else 0.8))
-    ax.add_collection(LineCollection(seg, colors="#0b2545" if PHOTO else PAPIER, linewidths=np.array(lw) + 1.1, capstyle="round", zorder=3, alpha=0.6 if PHOTO else 0.9))
-    ax.add_collection(LineCollection(seg, colors=COURS, linewidths=lw, capstyle="round" if perm else "butt", linestyles="solid" if perm else (0, (4, 2.2)), zorder=4))
+    if not UNI or PHOTO: ax.add_collection(LineCollection(seg, colors="#0b2545" if PHOTO else PAPIER, linewidths=np.array(lw) + 1.1, capstyle="round", zorder=3, alpha=0.6 if PHOTO else 0.9))
+    ax.add_collection(LineCollection(seg, colors=COURS, linewidths=lw, capstyle="round" if perm or UNI else "butt", linestyles="solid" if perm or UNI else (0, (4, 2.2)), zorder=4))
 if eau is not None and not eau.is_empty:
     pa = []
     for g in getattr(eau, "geoms", [eau]):
@@ -158,7 +162,7 @@ if eau is not None and not eau.is_empty:
         for ring in [g.exterior] + list(g.interiors):
             xy = np.asarray(ring.coords)[:, :2]; v += list(xy); c += [Path.MOVETO] + [Path.LINETO] * (len(xy) - 2) + [Path.CLOSEPOLY]
         pa.append(PathPatch(Path(v, c)))
-    ax.add_collection(PatchCollection(pa, facecolor=EAU, edgecolor=RIVE, linewidths=0.45 * K, zorder=5, alpha=0.82 if PHOTO else 1))
+    ax.add_collection(PatchCollection(pa, facecolor=EAU, edgecolor=RIVE, linewidths=0.45 * K, zorder=5, alpha=0.82 if PHOTO and not UNI else 1))
 
 if TEXTURE:
     # relief pour la vue 3D : pics parasites du LiDAR retirés, ponts et piles effacés sur l'eau (sinon ils se dressent une fois le relief exagéré)
