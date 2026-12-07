@@ -178,3 +178,12 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Résultat** : sur les 13 événements réels, l'Erdre ne monte que de 0 à 9 cm (4,57 m en janvier 1995 et décembre 1982) ; elle suit la Loire dans la crue de 1910 et la mousson.
 - **Non calé** : Hub'Eau n'a aucune station de hauteur sur l'Erdre à Nantes. Capacité de l'écluse, facteur 2,1 et seuil de 6 m sont des hypothèses.
 - **Occupation du sol** cochée par défaut, opacité 20 %.
+
+
+## v19 — Un modèle de la Loire à Nantes
+
+- **`scripts/loire_modele.py` → `app/loire.json`** : niveau(t) = Zm(Q) + K(Q) × marée(t). Marée astronomique à Nantes reconstituée pour toute date par 9 ondes (M2 1,98 m, S2 0,64, N2 0,39, M4 0,39, MN4 0,19, MS4 0,18, K2 déduite de S2, K1, O1), ajustées sur 4 397 mesures à 10 min du 6 novembre au 7 décembre 2026 (Loire à 515 m³/s en médiane, écart type des écarts 0,32 m).
+- **Calage** de Zm (niveau moyen) et K (part de marée conservée) sur 7 342 plus hautes eaux journalières mesurées à Nantes depuis 1999 : écart type 0,25 m, 90 % des jours à moins de 0,41 m, sans biais par classe de débit ; l'ancienne formule (débit seul) donnait 0,56 m. Le décalage Montjean → Nantes (0, ½ ou 1 jour) ne change rien. K passe de 0,93 en Loire basse à 0,70 au-dessus de 3 000 m³/s.
+- **Limite** : pas de surcote de tempête. Plus gros écarts : 26 février 2010 (−1,07 m, veille de Xynthia), 14 novembre 2002 (−1,06 m). Les événements marquants étant justement des jours de surcote, le modèle seul les sous-estime (février 2026 : 4,85 m pour 4,97 m mesurés).
+- **Dans l'application** : pour une date réelle, la Loire suit le modèle heure par heure (vraie marée du jour) ; les jours mesurés, l'écart mesure − modèle est ajouté (`P.resJ`), donc les losanges mesurés sont retrouvés à quelques centimètres ; avant 1999, modèle seul. Le curseur « La Loire » des scénarios affiche le débit équivalent (jusqu'à 7 000 m³/s, limite du calage).
+- **Axes de ruissellement** dessinés en bleu (du bleu clair pour les petits au bleu soutenu pour les gros), trait plein, pour les distinguer des cours d'eau en tirets.
