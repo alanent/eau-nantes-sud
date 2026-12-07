@@ -12,7 +12,9 @@
    PICTURE: la carte plein écran, l'eau en éclair turquoise, le bâti touché en ambre
    COLOUR and TYPE: carte claire, panneaux blancs, bleu #0b63c4 pour l'eau et l'action, orange pour le bâti touché ; Jost
    LAYOUT: carte pleine page, panneau de commandes à gauche, frise des forçages en bas ; sur mobile, panneau en tiroir */
-:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300}
+:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300;--soft:rgba(16,32,46,.04);--onw:#fff;--halo:#fff;--field:#fff;--tipbg:rgba(255,255,255,.97);--sel:rgba(11,99,196,.10);--d1:#57acef;--d2:#3d7dc6;--d3:#2659a3;--d4:#082173;--tw:#7a1fb8;--s0:#0a4a94;--s1:#0b63c4;--s2:#4a5560}
+body.dark{color-scheme:dark;--ink:#070d18;--panel:rgba(7,13,24,.88);--line:rgba(209,255,245,.16);--txt:#e8f1f5;--dim:rgba(232,241,245,.68);--w:#00ffd6;--core:#d1fff5;--amb:#ff9e40;--soft:rgba(255,255,255,.05);--onw:#04231e;--halo:#000;--field:rgba(255,255,255,.06);--tipbg:rgba(7,13,24,.95);--sel:rgba(0,255,214,.12);--d1:#6effe8;--d2:#1fd9b8;--d3:#0b9a85;--d4:#06574e;--tw:#00ffd6;--s0:#3d9bff;--s1:#8fd0ff;--s2:#b8c2c8}
+body{background:var(--ink);color:var(--txt)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/1.45 Jost,"Avenir Next",system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
@@ -20,24 +22,25 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .lay{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.lay .chk{margin:4px 0}.tv{display:flex;gap:14px;margin:2px 0 6px 30px;font-size:13px;color:var(--dim)}.tv input{accent-color:var(--w);margin:0 4px 0 0;vertical-align:-2px}.lay i{display:inline-block;width:22px;height:0;vertical-align:middle;margin:0 6px 0 2px}
-.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;color:#10202e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
-.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:500;color:#22323f}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;color:var(--txt);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 6px var(--halo),0 0 10px var(--halo)}
+.lb.lieu{letter-spacing:.04em;text-transform:none;font-size:12px;font-weight:500;color:var(--txt)}
 .lb.eau{color:var(--core);font-style:italic;letter-spacing:.2em}
 #panel{position:fixed;left:14px;top:14px;bottom:14px;width:410px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5}
 h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
 h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:6px}
 .sub{color:var(--dim);font-size:13.5px;margin:8px 0 14px}
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.presets button{font:inherit;font-size:13.5px;line-height:1.2;text-align:left;padding:9px 10px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:rgba(16,32,46,.03);color:var(--txt);cursor:pointer}
-.presets button[aria-pressed=true]{border-color:var(--w);background:rgba(11,99,196,.10);color:var(--core);box-shadow:inset 0 0 0 1px var(--w)}
+.presets button{font:inherit;font-size:13.5px;line-height:1.2;text-align:left;padding:9px 10px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+.presets button[aria-pressed=true]{border-color:var(--w);background:var(--sel);color:var(--core);box-shadow:inset 0 0 0 1px var(--w)}
 .st{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
-.st b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--w);color:#fff;font-size:13px}
+.st b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--w);color:var(--onw);font-size:13px}
 .presets button b{display:block;font-weight:700}.presets button small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
-.prog{height:6px;border-radius:3px;background:rgba(16,32,46,.12);margin:8px 0 10px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--w)}
+.prog{height:6px;border-radius:3px;background:var(--line);margin:8px 0 10px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--w)}
 .seg{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--dim);flex-wrap:wrap}.seg span{margin-right:2px}
-.seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:rgba(16,32,46,.03);color:var(--txt);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:#fff;font-weight:500}
+.seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
 .ctl label b{text-align:right}
+.pace{font-size:12.5px;color:var(--dim);margin:6px 0 0;min-height:18px}
 .ctl{margin:10px 0}
 .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--dim)}
 .ctl label b{color:var(--txt);font-weight:500;white-space:nowrap}
@@ -45,8 +48,8 @@ input[type=range]{width:100%;accent-color:var(--w);height:28px;margin:2px 0 0}
 .chk{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--dim);min-height:36px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--w)}
 .run{display:flex;gap:6px;margin:12px 0 10px}
-.run button{flex:1;font:inherit;font-weight:500;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(16,32,46,.04);color:var(--txt);cursor:pointer}
-.run button.go{background:var(--w);color:#fff;border-color:var(--w)}
+.run button{flex:1;font:inherit;font-weight:500;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+.run button.go{background:var(--w);color:var(--onw);border-color:var(--w)}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--core);outline-offset:2px}
 .clock{font-size:26px;font-weight:700;color:var(--core);line-height:1.1}
 .clock span{font-size:14px;font-weight:400;color:var(--dim);margin-left:6px}
@@ -63,7 +66,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #carte h3{font-size:17px;font-weight:700;margin:0 0 10px;letter-spacing:.02em}
 #carte .tv{flex-wrap:wrap;gap:2px 14px}
 #panel #carte{position:static;width:auto;max-height:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;background:none;backdrop-filter:none;overflow:visible;margin-top:10px}
-.pt{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(16,32,46,.04);color:var(--txt);font:inherit;font-size:17px;line-height:1;cursor:pointer;z-index:1}
+.pt{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--txt);font:inherit;font-size:17px;line-height:1;cursor:pointer;z-index:1}
 .po{display:none;position:fixed;top:14px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);color:var(--txt);font:inherit;font-size:14px;cursor:pointer;z-index:5}
 #oL{left:14px}#oR{right:14px}
 body.noL #panel,body.noR #carte{display:none}body.noL #oL,body.noR #oR{display:block}
@@ -72,10 +75,10 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 #panel,#carte,#strip,.po,#zoom button{box-shadow:0 2px 12px rgba(16,32,46,.14)}
 #strip{position:fixed;left:438px;right:14px;bottom:14px;height:122px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
-#tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:rgba(255,255,255,.97);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
+#tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
 #zoom{position:fixed;right:348px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
-#b3d[aria-pressed="true"]{background:var(--w)!important;color:#fff!important}
+#b3d[aria-pressed="true"]{background:var(--w)!important;color:var(--onw)!important}
 #hint3d{position:fixed;left:calc(50% + 52px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--ink);text-align:center}
@@ -85,9 +88,9 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 .lay h2{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--w);margin:0 0 4px}
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
-#go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--txt);padding:0 8px;margin:6px 0 2px}
-#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);text-shadow:0 0 3px #fff,0 0 6px #fff;pointer-events:none;text-align:center}
-#scale i{display:block;height:5px;border:1.5px solid #10202e;border-top:0;margin-top:2px}
+#go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 8px;margin:6px 0 2px}
+#scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo);pointer-events:none;text-align:center}
+#scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
 @media(max-width:760px){
  .pt,.po{display:none!important}
  #scale{top:122px;right:60px}
@@ -102,7 +105,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body class="dark">
 <div id="load"><div><h1><small>NANTES SUD-LOIRE</small>Quand l'eau monte</h1><p id="lmsg">Chargement du relief LiDAR…</p><div id="bar"><i></i></div></div></div>
 <canvas id="map" aria-label="Carte de Nantes Sud-Loire avec la simulation d'inondation"></canvas>
 <canvas id="net" aria-hidden="true"></canvas>
@@ -121,7 +124,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset">↺ Remettre à zéro</button></div>
  <div class="clock" id="clock">Jour 1 · 00 h<span>avant l'épisode</span></div>
  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
- <div class="seg" id="spd" role="group" aria-label="Durée du défilement des 5 jours"><span>Les 5 jours défilent en environ</span><button data-s="1" aria-pressed="false">2 min</button><button data-s="2" aria-pressed="true">40 s</button><button data-s="4" aria-pressed="false">10 s</button></div>
+ <div class="seg" id="spd" role="group" aria-label="Défilement du temps"><span>Défilement</span><button data-s="0" aria-pressed="false">Lent</button><button data-s="1" aria-pressed="true">Normal</button><button data-s="2" aria-pressed="false">Maximum</button></div>
+ <p class="pace" id="pace">Le calcul se fait sur ta carte graphique : le rythme réel s'affiche ici dès le lancement.</p>
  <div class="figs">
   <div class="fig1"><b id="fA">0,0 km²</b><span>de terres sous l'eau</span></div>
   <div class="fig1 alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés (plus de 20 cm d'eau)</span></div>
@@ -138,26 +142,27 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <aside id="carte" aria-label="Affichage de la carte">
  <button class="pt" id="cR" aria-label="Replier le panneau de la carte" title="Replier">›</button>
  <h3>Affichage de la carte</h3>
- <div class="lay" style="margin-top:0;padding-top:0;border-top:0">
+ <div class="seg" id="thm" role="group" aria-label="Fond de carte"><span>Fond de carte</span><button data-t="dark" aria-pressed="true">Sombre</button><button data-t="light" aria-pressed="false">Clair</button></div>
+ <div class="lay">
   <h2>Aller à</h2>
   <select id="go" aria-label="Aller à un lieu"><option value="">Choisir un lieu…</option></select>
  </div>
  <div class="lay">
   <h2>Occupation du sol</h2>
   <label class="chk"><input type="checkbox" id="lyO" checked> Afficher ce qui absorbe la pluie ou non</label>
-  <div class="solleg"><i class="sw" style="background:#111"></i>maisons, bâtiments<i class="sw" style="background:#6E737D"></i>routes, parkings<br><i class="sw" style="background:#A8E094;outline:1px solid rgba(16,32,46,.3)"></i>sol perméable<i class="sw" style="background:#2B78DB"></i>eau</div>
+  <div class="solleg"><i class="sw" style="background:#111;outline:1px solid var(--dim)"></i>maisons, bâtiments<i class="sw" style="background:#6E737D"></i>routes, parkings<br><i class="sw" style="background:#A8E094;outline:1px solid rgba(16,32,46,.3)"></i>sol perméable<i class="sw" style="background:#2B78DB"></i>eau</div>
   <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="70"></div>
  </div>
  <div class="lay">
   <h2>Eau et bâtiments</h2>
-  <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid #7a1fb8"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
+  <label class="chk"><input type="checkbox" id="lyT"> <span><i style="border-top:3px solid var(--tw)"></i>Axes de ruissellement (talwegs LiDAR)</span></label>
   <div class="tv"><label><input type="radio" name="tv" value="nu" checked> sol nu</label><label><input type="radio" name="tv" value="bati"> bâtiments = obstacles</label></div>
   <div class="tv"><label><input type="radio" name="tw" value="surf" checked> épaisseur : surface drainée</label><label><input type="radio" name="tw" value="pond"> ruissellement réel</label></div>
-  <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed #0b63c4"></i>Cours d'eau temporaires<br><i style="border-top:2px solid #0a4a94;width:14px"></i>permanents · <i style="border-top:2px dotted #4a5560;width:14px"></i>busés</span></label>
+  <label class="chk"><input type="checkbox" id="lyS" checked> <span><i style="border-top:2px dashed var(--s1)"></i>Cours d'eau temporaires<br><i style="border-top:2px solid var(--s0);width:14px"></i>permanents · <i style="border-top:2px dotted var(--s2);width:14px"></i>busés</span></label>
   <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
  </div>
  <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
- <div class="leg">Hauteur d'eau <i style="background:#57acef"></i>10 cm <i style="background:#3d7dc6"></i>50 cm <i style="background:#2659a3"></i>1 m <i style="background:#082173"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
+ <div class="leg">Hauteur d'eau <i style="background:var(--d1)"></i>10 cm <i style="background:var(--d2)"></i>50 cm <i style="background:var(--d3)"></i>1 m <i style="background:var(--d4)"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
@@ -168,6 +173,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
 const DUR = 120;
+const LT = () => !document.body.classList.contains("dark");
 // ------------------------------------------------------------------ scénarios
 const PRESETS = [
  {id:"maree", nom:"Grande marée et tempête", d:"La mer pousse dans l'estuaire", pic:0.9, amort:1.0, sur:0.8, sev:80, pluie:[5,35,25,5,0]},
@@ -230,18 +236,18 @@ void main(){ int nx = (N.x - 1) / st + 1; ivec2 q = ivec2(gl_VertexID % nx, gl_V
  float zz = mode == 1 ? (z0 + hh) * ex + .25 * ex : z0 * ex;
  w = xy; gl_Position = M4 * vec4(xy, zz, 1.); }`;
 const T3F = `#version 300 es
-precision highp float; uniform sampler2D T0, T1, T2, T3; uniform vec4 R0, R1, R2, R3; uniform vec2 C; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+precision highp float; uniform sampler2D T0, T1, T2, T3; uniform vec4 R0, R1, R2, R3; uniform vec2 C; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 vec3 tl(sampler2D t, vec4 r, vec2 g){ return texture(t, vec2((g.x - r.x) / (r.z - r.x), (r.w - g.y) / (r.w - r.y))).rgb; }
 bool inr(vec4 r, vec2 g){ return g.x >= r.x && g.x <= r.z && g.y >= r.y && g.y <= r.w; }
-void main(){ vec2 g = w + C; vec3 c = vec3(.10, .12, .14);
+void main(){ vec2 g = w + C; vec3 c = vec3(.03, .05, .09);
  if (inr(R0, g)) c = tl(T0, R0, g); else if (inr(R1, g)) c = tl(T1, R1, g); else if (inr(R2, g)) c = tl(T2, R2, g); else if (inr(R3, g)) c = tl(T3, R3, g);
- float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, .55); c = .42 + .58 * pow(c, vec3(.5)); o = vec4(c * (.55 + .5 * sh), 1.); }`;
+ float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh * 1.45, cl, th), 1.); }`;
 const W3F = `#version 300 es
-precision highp float; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+precision highp float; uniform float th; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 void main(){ float m = smoothstep(.04, .09, hh); if (max(m, pm) < .5) discard;
- vec3 AM = vec3(1., .50, .05);
- float dep = clamp(hh / 2., 0., 1.); vec3 col = mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep));
- if (pm > .5) col = vec3(.17, .47, .86); if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
+ vec3 W = vec3(0., 1., .84), C = vec3(.82, 1., .96), AM = mix(vec3(1., .62, .25), vec3(1., .50, .05), th);
+ float dep = clamp(hh / 2., 0., 1.); vec3 col = mix(W * (.55 + .45 * (1. - dep)) * (1. - dep * .55) + C * .25 * (1. - dep), mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep)), th);
+ if (pm > .5) col = mix(W * .42, vec3(.17, .47, .86), th); if (bt > .25 && hh > .2 && pm < .5) col = mix(col, AM, .8);
  o = vec4(col * (.75 + .3 * sh), .9); }`;
 const B3V = `#version 300 es
 precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec3 wp; out float top;
@@ -289,8 +295,8 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 3) == 0) v = 0.;
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
 const BASE = `#version 300 es
-precision highp float; uniform sampler2D T; uniform vec4 R; in vec2 w; out vec4 o;
-void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = texture(T, uv).rgb; float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, .55); o = vec4(.42 + .58 * pow(c, vec3(.5)), 1.); }`;
+precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w; out vec4 o;
+void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = texture(T, uv).rgb; float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
@@ -298,7 +304,7 @@ void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)
  vec4 c = k == 2 ? vec4(.07, .07, .08, .95) : k == 1 ? vec4(.43, .45, .49, .95) : k == 3 ? vec4(.17, .47, .86, .9) : vec4(.66, .88, .58, .9);
  o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
-precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; in vec2 w; out vec4 o;
+precision highp float; uniform highp sampler2D S, A, Z; uniform vec4 G; uniform int mx; uniform float th; in vec2 w; out vec4 o;
 uniform ivec2 N;
 float hAt(ivec2 q){ q = clamp(q, ivec2(0), N - 1); vec4 a = texelFetch(A, q, 0); int mk = int(a.b * 255. + .5);
   vec4 s = texelFetch(S, q, 0); return ((mk & 5) != 0) ? 0. : (mx == 1 ? s.b : s.r); }
@@ -311,18 +317,18 @@ float bil(vec2 c, int k){ vec2 f = floor(c), t = c - f; ivec2 i = ivec2(f);
   return mix(mix(a, b, t.x), mix(d, e, t.x), t.y); }
 void main(){
   vec2 c = vec2((w.x - G.x) / G.z - .5, (G.w - w.y) / G.z - .5);
-  vec3 W = vec3(.05, .40, .95), C = vec3(1.), AM = vec3(1., .50, .05);
+  vec3 W = mix(vec3(0., 1., .84), vec3(.05, .40, .95), th), C = mix(vec3(.82, 1., .96), vec3(1.), th), AM = mix(vec3(1., .62, .25), vec3(1., .50, .05), th);
   float pe = smoothstep(.35, .65, bil(c, 1));
   float h = bil(c, 0);
   float m = smoothstep(.04, .09, h);
   float halo = 0.; for (int k = 0; k < 8; k++) { float an = float(k) * .785398; halo += smoothstep(.04, .09, bil(c + 2.2 * vec2(cos(an), sin(an)), 0)); } halo /= 8.;
   float dep = clamp(h / 2., 0., 1.);
-  vec3 col = mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep));
+  vec3 col = mix(W * (.55 + .45 * (1. - dep)) * (1. - dep * .35) + C * .25 * (1. - dep), mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep)), th);
   float edge = m * (1. - smoothstep(.09, .35, h)) * .8;
   col = mix(col, C, edge);
   float hit = (bAt(ivec2(floor(c + .5))) > .25 && h > .2) ? 1. : 0.;
   col = mix(col, AM, hit * .8);
-  vec3 pc = vec3(.17, .47, .86);
+  vec3 pc = mix(W * .5, vec3(.17, .47, .86), th);
   float aw = max(m * .9, pe * .92);
   vec3 cc = pe > m ? pc : col;
   float g = halo * (1. - m) * (1. - pe) * .55;
@@ -384,7 +390,7 @@ function step(dt) {
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  si = 1 - si; t += dt / 3600;
 }
-const SPEEDS = [0.5, 1, 3, 6, 12]; let spdI = 2; // heures simulées par seconde
+const SPEEDS = [1, 4, 60]; let spdI = 1, pace = 0, paceT = 0, paceS = 0; // heures simulées par seconde demandées (60 = sans limite) ; rythme mesuré
 function stats(force) {
  const now = performance.now(); if (!force && now - lastStat < 2500) return; lastStat = now;
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); const b = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
@@ -395,15 +401,21 @@ function stats(force) {
  $("fA").textContent = fmt(a * M.dx * M.dx / 1e6) + " km²"; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
  $("fL").textContent = fmt(niveau(t), 2); $("fV").textContent = fmt(lv, 2);
 }
-let budget = 120;   // pas de calcul par image, ajusté pour garder la carte fluide
+const px1 = new Float32Array(4); let budget = 120;   // pas de calcul par image, ajusté pour garder la carte fluide
 function stepFrame(dtReal) {
- if (!running) return;
- budget = dtReal > 0.05 ? Math.max(10, budget * 0.8) : dtReal < 0.03 ? Math.min(800, budget * 1.12) : budget;
- const target = Math.min(SPEEDS[spdI] * dtReal, 0.25);
+ if (!running) { paceT = 0; return; }
+ const now = performance.now(), raw = paceT ? (now - paceT) / 1000 : dtReal; paceT = now; const t0 = t;
+ const target = Math.min(SPEEDS[spdI] * Math.min(raw, 0.1), spdI === 2 ? 1 : 0.25);
  const hcap = Math.max(niveau(t) + 0.6 - zLoireMin, hiStat, 2) + 0.5;
  const dt = Math.min(0.7 * M.dx / Math.sqrt(9.81 * hcap), 5);
  let n = Math.min(Math.ceil(target * 3600 / dt), Math.round(budget));
  for (let i = 0; i < n && t < DUR; i++) step(dt);
+ // nombre de pas par image : on mesure le temps de calcul réel (lecture d'un pixel = attente de la carte graphique)
+ // et on lui donne 4, 9 ou 75 ms de calcul par image (Lent, Normal, Maximum) : le réglage a ainsi un effet sur toutes les machines
+ gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1); const ms = performance.now() - now, goal = [4, 9, 75][spdI];
+ if (n >= Math.round(budget) || ms > goal) budget = clip(budget * clip(goal / Math.max(ms, 1), 0.6, 1.3), 10, 4000);
+ if (raw > 0) pace = pace ? pace * 0.92 + (t - t0) / raw * 0.08 : (t - t0) / raw;
+ if (now - paceS > 700) { paceS = now; const j = 24 / Math.max(pace, 0.01), tot = j * 5; $("pace").textContent = "En ce moment : 1 jour simulé en " + (j < 90 ? fmt(j, 0) + " s" : fmt(j / 60, 1) + " min") + ", soit les 5 jours en " + (tot < 90 ? fmt(tot, 0) + " s" : "≈ " + fmt(tot / 60, 0) + " min") + "."; }
  if (t >= DUR) { running = false; $("play").textContent = "▶ Rejouer"; }
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
@@ -464,14 +476,14 @@ function probe(sx, sy) {
 function draw() {
  const dpr = Math.min(devicePixelRatio || 1, 2); const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
- gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(233 / 255, 237 / 255, 240 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); LT() ? gl.clearColor(233 / 255, 237 / 255, 240 / 255, 1) : gl.clearColor(7 / 255, 13 / 255, 24 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
  if (D3.on) { draw3d(W, H); drawNet(); labels(); return; }
  const v = [V.cx, V.cy, 2 * V.s / innerWidth, 2 * V.s / innerHeight];
- gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v);
+ gl.useProgram(pB.p); gl.uniform4fv(pB.u.V, v); gl.uniform1f(pB.u.th, LT() ? 1 : 0);
  for (const tl of tiles) { gl.uniform4fv(pB.u.R, tl.r); bindT(pB.u.T, 0, tl.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
  if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawBati2(v, Math.min(1, +$("oal").value / 100 + .1)); }
- gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform4fv(pW.u.R, M.view);
+ gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform1f(pW.u.th, LT() ? 1 : 0); gl.uniform4fv(pW.u.R, M.view);
  gl.uniform4f(pW.u.G, M.bbox[0], M.bbox[1], M.dx, M.bbox[3]); gl.uniform2i(pW.u.N, NW, NH); gl.uniform1i(pW.u.mx, $("mx").checked ? 1 : 0);
  bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
  drawNet(); labels();
@@ -500,7 +512,7 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, lt = LT(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt].join();
  if (key === netKey) return; netKey = key;
  if (D3.on) { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, NC.width, NC.height); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
@@ -513,11 +525,11 @@ function drawNet() {
  if (T) { const thr = V.s < 0.07 ? 0.1 : V.s < 0.15 ? 0.02 : V.s < 0.35 ? 0.004 : 0;
   for (let b = 0; b < 11; b++) { const lo = 0.001 * 3 ** b, hi = b === 10 ? 1e9 : lo * 3; if (!pond && hi < thr) continue;
    const g = Math.min(b / 10, 1), lo0 = b === 0 ? -1 : lo; nx.beginPath(); for (const l of TL) { if (l.k < thr) continue; const val = pond ? l.e / 0.3 : l.k; if (val >= lo0 && val < hi) path(l); }
-   nx.strokeStyle = `rgba(255,255,255,${0.7 + 0.2 * g})`; nx.lineWidth = (0.25 + 0.38 * b + (V.s < 0.15 ? 0.7 : 1.0)) * zf; nx.stroke();
-   nx.strokeStyle = `rgba(${Math.round(150 - 70 * g)},${Math.round(40 - 30 * g)},${Math.round(200 - 40 * g)},${0.7 + 0.3 * g})`; nx.lineWidth = (0.25 + 0.38 * b) * zf; nx.stroke(); } }
- if (Sv) for (const [c, col, dash, w] of [[2, "#4a5560", [1.5, 3], 1.4], [1, "#0b63c4", [6, 4], 1.8], [0, "#0a4a94", [], 2.2]]) {
+   nx.strokeStyle = lt ? `rgba(255,255,255,${0.7 + 0.2 * g})` : `rgba(0,0,0,${0.35 + 0.2 * g})`; nx.lineWidth = (0.25 + 0.38 * b + (V.s < 0.15 ? 0.7 : 1.0)) * zf; nx.stroke();
+   nx.strokeStyle = lt ? `rgba(${Math.round(150 - 70 * g)},${Math.round(40 - 30 * g)},${Math.round(200 - 40 * g)},${0.7 + 0.3 * g})` : `rgba(${Math.round(60 + 150 * g)},255,${Math.round(214 + 31 * g)},${0.55 + 0.4 * g})`; nx.lineWidth = (0.25 + 0.38 * b) * zf; nx.stroke(); } }
+ if (Sv) for (const [c, col, dash, w] of (lt ? [[2, "#4a5560", [1.5, 3], 1.4], [1, "#0b63c4", [6, 4], 1.8], [0, "#0a4a94", [], 2.2]] : [[2, "#b8c2c8", [1.5, 3], 1.4], [1, "#8fd0ff", [6, 4], 1.8], [0, "#3d9bff", [], 2.2]])) {
   nx.beginPath(); for (const l of NET.s) if (l.c === c) path(l);
-  nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(255,255,255,.85)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke();
+  nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = lt ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.55)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke();
   nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
 }
 // ------------------------------------------------------------------ vue 3D
@@ -577,7 +589,7 @@ function draw3d(W, H) {
  gl.disableVertexAttribArray(0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D3.ib); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
  const [cx, cy] = CX();
  for (const [pp, mode] of [[D3.p, 0], [D3.pw, 1]]) { const u = pp.u; gl.useProgram(pp.p);
-  gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
+  gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.th, LT() ? 1 : 0); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
   bindT(u.Z, 0, Zt); bindT(u.S, 1, S[si]); bindT(u.A, 2, At);
   if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); }
   else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
@@ -607,14 +619,15 @@ function chart() {
  const ts = Array.from({length: 241}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
  const vs = vertouSerie.map(p => p[1]); const y0 = Math.floor(Math.min(...lo, ...vs, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, 4) + 0.5);
  const Y = v => tp + (1 - (v - y0) / (y1 - y0)) * (H - tp - bt); const pm = Math.max(...pl, 4);
+ const lt = LT(), cT = lt ? "#10202e" : "#d1fff5", cS = lt ? "#0b63c4" : "#00ffd6", cG = lt ? "16,32,46" : "232,241,245";
  let g = "";
- for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${tp}" y2="${H - bt}" stroke="rgba(16,32,46,.12)"/>` + (d < 5 ? `<text x="${X(d * 24 + 12)}" y="${H - 5}" fill="rgba(16,32,46,.7)" font-size="12" text-anchor="middle">jour ${d + 1}</text>` : "");
- for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += `<text x="${l - 6}" y="${Y(v) + 4}" fill="rgba(16,32,46,.6)" font-size="11" text-anchor="end">${v}</text>`;
- g += ts.map((x, i) => i % 2 ? "" : `<rect x="${X(x)}" y="${tp}" width="${Math.max(X(1) - X(0) - 0.5, 0.5)}" height="${pl[i] / pm * (H - tp - bt) * 0.45}" fill="rgba(90,110,140,.35)"/>`).join("");
- g += `<polyline fill="none" stroke="#10202e" stroke-width="1.6" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
- if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="#0b63c4" stroke-width="2.4" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
- g += `<text x="${l + 4}" y="12" fill="#10202e" font-size="12">— Loire à Nantes (m NGF)</text><text x="${l + 165}" y="12" fill="#0b63c4" font-size="12">- - Sèvre à Vertou, simulée</text><text x="${l + 330}" y="12" fill="rgba(60,80,110,.95)" font-size="12">pluie (${fmt(P.tot, 0)} mm)</text>`;
- g += `<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H - bt}" stroke="#b85300" stroke-width="2"/>`;
+ for (let d = 0; d <= 5; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${tp}" y2="${H - bt}" stroke="rgba(${cG},.12)"/>` + (d < 5 ? `<text x="${X(d * 24 + 12)}" y="${H - 5}" fill="rgba(${cG},.7)" font-size="12" text-anchor="middle">jour ${d + 1}</text>` : "");
+ for (let v = y0; v <= y1; v += (y1 - y0 > 6 ? 2 : 1)) g += `<text x="${l - 6}" y="${Y(v) + 4}" fill="rgba(${cG},.6)" font-size="11" text-anchor="end">${v}</text>`;
+ g += ts.map((x, i) => i % 2 ? "" : `<rect x="${X(x)}" y="${tp}" width="${Math.max(X(1) - X(0) - 0.5, 0.5)}" height="${pl[i] / pm * (H - tp - bt) * 0.45}" fill="rgba(${lt ? "90,110,140" : "150,170,220"},.35)"/>`).join("");
+ g += `<polyline fill="none" stroke="${cT}" stroke-width="1.6" points="${ts.map((x, i) => X(x) + "," + Y(lo[i])).join(" ")}"/>`;
+ if (vertouSerie.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.4" stroke-dasharray="6 3" points="${vertouSerie.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
+ g += `<text x="${l + 4}" y="12" fill="${cT}" font-size="12">— Loire à Nantes (m NGF)</text><text x="${l + 165}" y="12" fill="${cS}" font-size="12">- - Sèvre à Vertou, simulée</text><text x="${l + 330}" y="12" fill="rgba(${cG},.75)" font-size="12">pluie (${fmt(P.tot, 0)} mm)</text>`;
+ g += `<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H - bt}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
  s.innerHTML = g;
 }
 new ResizeObserver(chart).observe($("chart"));
@@ -630,9 +643,12 @@ function frame(now) {
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
 for (const c of CTL) $("c_" + c.k).oninput = e => { P[c.k] = +e.target.value; P.id = "libre"; showCtl(); chart(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
-document.querySelectorAll("#spd button").forEach(b => b.onclick = () => { spdI = +b.dataset.s; document.querySelectorAll("#spd button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
+document.querySelectorAll("#spd button").forEach(b => b.onclick = () => { spdI = +b.dataset.s; pace = 0; document.querySelectorAll("#spd button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
 $("reset").onclick = reset;
+const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; try { localStorage.setItem("theme", t); } catch (e) {} if (M) chart(); };
+document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
+try { if (localStorage.getItem("theme") === "light") setTh("light"); } catch (e) {}
 $("mx").onchange = () => stats(true);
 $("tog").onclick = () => { const p = $("panel"); p.classList.toggle("closed"); $("tog").setAttribute("aria-expanded", !p.classList.contains("closed")); $("tog").textContent = p.classList.contains("closed") ? "▴ commandes" : "▾ commandes"; };
 addEventListener("resize", () => { clampV(); chart(); });
