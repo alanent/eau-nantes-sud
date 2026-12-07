@@ -43,6 +43,10 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <p>Le modèle est un modèle 2D « inertiel local » (le schéma de LISFLOOD-FP). Il couvre les 24 communes de Nantes Métropole (43 × 29 km) sur le LiDAR HD de l'IGN, ramené à des cases de 30 m, et il est calculé dans ton navigateur.</p>
 <p>La première version, limitée à Nantes Sud-Loire (cases de 20 m), recouvrait à 88–90 % les zones inondées potentielles officielles de Vigicrues sur la Sèvre, à hauteur égale à Vertou. Cette comparaison n'a pas été refaite sur la métropole entière.</p>
 
+<h2>Calcul rapide ou calcul fin</h2>
+<p>Simuler 5 jours demande environ 170 000 pas de calcul sur 1,4 million de cases de 30 m : plusieurs minutes. Par défaut, l'application regroupe donc les cases 2 par 2 (60 m). Il y a 4 fois moins de cases et chaque pas avance 2 fois plus loin dans le temps : une simulation prend moins d'une minute.</p>
+<p>Le calcul rapide suffit pour les crues de la Loire et les grandes zones inondées. Il gomme les petits cours d'eau et les rues étroites. La case « Calcul fin » (sous le bouton Lancer) revient aux cases de 30 m.</p>
+
 <h2>Loire, Sèvre, Erdre</h2>
 <ul>
 <li><b>La Loire</b> : son niveau est imposé sur tout son cours dans la métropole (marée + crue), avec une légère pente vers l'amont.</li>
@@ -53,6 +57,7 @@ kbd{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:5px;p
 <p>Les marais (aval de la Loire, Goulaine, Grand-Lieu, Mazerolles) se remplissent librement : les digues, vannes et clapets qui les protègent ne sont pas représentés.</p>
 
 <h2>Rejouer une date réelle, depuis 1975</h2>
+<p>L'onglet « Dates réelles » propose des événements marquants (les plus fortes crues de la Loire et de la Sèvre, les pluies record, la tempête Xynthia) et un graphique de chaque année, jour par jour : pluie en haut, Loire en aplat, Sèvre en tirets.</p>
 <p>Tu peux choisir une date ou un épisode marquant. L'application prend alors les mesures des 5 jours autour de cette date et les rejoue sur le relief et le bâti d'aujourd'hui : c'est « si cela revenait maintenant », pas une reconstitution de l'époque.</p>
 <table>
 <tr><th>Mesure</th><th>Disponible depuis</th></tr>

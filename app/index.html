@@ -103,7 +103,12 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 .sw{display:inline-block!important;width:12px!important;height:12px!important;border-radius:3px;margin:0 4px 0 10px!important;vertical-align:-1px!important}
 .src{margin:0 0 6px 30px;font-size:12px;color:var(--dim)}
 .solleg{margin:0 0 4px 30px;font-size:12.5px;color:var(--dim)}.solleg .sw:first-child{margin-left:0!important}
-.hist{border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;margin:0 0 12px;background:var(--soft)}.hist b.t{display:block;font-size:13.5px}.hist .row{display:flex;gap:6px;margin-top:6px}.hist select,.hist input{flex:1;min-width:0;font:inherit;font-size:13px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 6px}.hist input{flex:0 0 138px}#hCv{display:block;width:100%;height:74px;margin-top:8px;cursor:crosshair;border-radius:6px}#hInfo{font-size:12.5px;color:var(--dim);margin:6px 0 0;line-height:1.35}#hInfo b{color:var(--txt)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.mode button{font:inherit;font-size:13.5px;font-weight:500;min-height:40px;border:0;background:var(--soft);color:var(--dim);cursor:pointer}.mode button[aria-pressed=true]{background:var(--w);color:var(--onw)}
+#hEv{max-height:236px;overflow:auto;padding-right:2px}#hEv button i{letter-spacing:.14em;font-size:10.5px;text-transform:uppercase;font-weight:500}
+.hist{border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;margin:0 0 10px;background:var(--soft)}.hist b.t{display:block;font-size:13.5px}.hist .row{display:flex;gap:6px;margin-top:6px}.hist select,.hist input,.hist .row button{font:inherit;font-size:13px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 6px}.hist select{flex:1;min-width:0}.hist input{flex:0 0 132px}.hist .row button{flex:0 0 38px;font-size:17px;cursor:pointer}
+#hYr{display:block;width:100%;height:132px;margin-top:8px;cursor:crosshair;border-radius:6px;background:var(--field)}#hCv{display:block;width:100%;height:46px;margin-top:6px;cursor:pointer;border-radius:6px}
+#hDay{font-size:12.5px;color:var(--dim);margin:5px 0 0;line-height:1.35;min-height:34px}#hDay b{color:var(--txt)}.hist .cap{font-size:11.5px;color:var(--dim);margin:6px 0 0}
+#hInfo{margin:0 0 12px}#hInfo table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}#hInfo caption{text-align:left;font-weight:700;font-size:13.5px;padding-bottom:4px}#hInfo td{padding:4px 0;border-top:1px solid var(--line);vertical-align:top}#hInfo td:first-child{color:var(--dim);width:64px}#hInfo em{font-style:normal;font-size:11.5px;color:var(--amb);border:1px solid var(--amb);border-radius:5px;padding:0 4px;margin-left:4px;white-space:nowrap}#hInfo p{font-size:12px;color:var(--dim);margin:5px 0 0}
 #go{width:100%;font:inherit;font-size:13.5px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--txt);padding:0 8px;margin:6px 0 2px}
 #scale{position:fixed;right:404px;top:22px;z-index:4;font-size:12px;font-weight:500;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
 #scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
@@ -135,13 +140,23 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <h1><small>NANTES MÉTROPOLE</small>Quand l'eau monte</h1>
  <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau pendant 5 jours.</p>
  <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
- <p class="sub" style="margin:0 0 8px">Quatre situations, de la plus courante à la plus extrême.</p>
- <div class="presets" id="presets"></div>
- <div class="hist" id="hist" hidden>
-  <b class="t">Ou une date réelle, depuis 1975</b>
-  <div class="row"><select id="hTop" aria-label="Épisodes marquants mesurés"><option value="">Épisodes marquants…</option></select><input type="date" id="hDate" aria-label="Date à rejouer"></div>
-  <canvas id="hCv" role="img" aria-label="Débit de la Loire à Montjean depuis 1975 ; clique pour choisir une date"></canvas>
-  <p id="hInfo">Débit de la Loire depuis 1975 : clique sur une crue pour la rejouer sur la carte d'aujourd'hui.</p>
+ <div class="mode" id="mode" role="group" aria-label="Type de situation" hidden><button data-m="sc" aria-pressed="true">Scénarios</button><button data-m="hi" aria-pressed="false">Dates réelles, depuis 1975</button></div>
+ <div id="mSc">
+  <p class="sub" style="margin:0 0 8px">Quatre situations, de la plus courante à la plus extrême.</p>
+  <div class="presets" id="presets"></div>
+ </div>
+ <div id="mHi" hidden>
+  <p class="sub" style="margin:0 0 8px">Un événement mesuré, rejoué sur le relief et le bâti d'aujourd'hui. Choisis-en un, puis appuie sur Lancer.</p>
+  <div class="presets" id="hEv"></div>
+  <div class="hist">
+   <b class="t">Ou explore une année, jour par jour</b>
+   <div class="row"><button id="hPrev" aria-label="Année précédente">‹</button><select id="hYear" aria-label="Année"></select><button id="hNext" aria-label="Année suivante">›</button><input type="date" id="hDate" aria-label="Date à rejouer"></div>
+   <canvas id="hYr" role="img" aria-label="Pluie, débit de la Loire et de la Sèvre jour par jour pour l'année choisie ; clique sur un jour pour le rejouer"></canvas>
+   <p id="hDay"></p>
+   <canvas id="hCv" role="img" aria-label="Débit de la Loire à Montjean depuis 1975 ; clique pour choisir une année"></canvas>
+   <p class="cap">Débit de la Loire depuis 1975 : clique sur une crue pour ouvrir son année.</p>
+  </div>
+  <div id="hInfo"></div>
  </div>
  <h2 class="st"><b>2</b>Regarde l'eau monter</h2>
  <div class="run"><button id="play" class="go" disabled>▶ Lancer</button><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro">↺</button></div>
@@ -154,6 +169,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  </div>
  <div class="vid" id="vid" hidden><button id="vplay">▶ Revoir le film</button><button id="vdl">⬇ Télécharger la vidéo</button></div>
  <label class="chk"><input type="checkbox" id="mx"> Garder à l'écran le plus haut niveau atteint</label>
+ <label class="chk"><input type="checkbox" id="fin"> Calcul fin : cases de 30 m, environ 8 fois plus lent</label>
  <h2 class="st"><b>3</b>Ou règle toi-même</h2>
  <p class="sub" style="margin:0 0 4px">Pars d'une situation et pousse les curseurs : l'effet se voit tout de suite.</p>
  <div id="ctls"></div>
@@ -234,9 +250,10 @@ function showValues(place) {      // place = true : remet aussi les curseurs en 
 }
 const showCtl = () => showValues(true);
 
-function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").textContent = "Débit de la Loire depuis 1975 : clique sur une crue pour la rejouer sur la carte d'aujourd'hui."; histChart(); } showCtl(); reset(); }
+function preset(id) { const p = PRESETS.find(x => x.id === id); const tot = p.pluie.reduce((a, b) => a + b); P = {...p, tot, mer: P.mer || 0, orage: 0}; profil = p.pluie.map(x => tot ? x / tot : 0.2); if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").innerHTML = ""; for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", false); histChart(); yearChart(); } showCtl(); reset(); }
 // ------------------------------------------------------------------ forçages (identiques au modèle Python)
 let M;
+let RAPIDE = true; try { RAPIDE = localStorage.getItem("calcul") !== "fin"; } catch (e) {}
 const bosse = (t, t0, up, dn) => t < t0 ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max((t - (t0 - up)) / up, 0), 1)) : 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(1 - (t - t0) / dn, 0), 1));
 const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 function maree(t) { const T = M.tide, x = (t - 72.25 - T.t0) / T.dt, i = Math.floor(x); if (i < 0) return T.v[0]; if (i >= T.v.length - 1) return T.v[T.v.length - 1]; return T.v[i] + (T.v[i + 1] - T.v[i]) * (x - i); }
@@ -254,29 +271,58 @@ const qSevre = t => { const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (
 function pluie(t) { const j = Math.min(Math.floor(t / 24), 4), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
 const T_ORAGE = 65;   // jour 3, 17 h : au plus fort de l'épisode
 // ------------------------------------------------------------------ historique des mesures (historique.json : une valeur par jour depuis 1975)
-let HI = null, hSel = -1;
+let HI = null, hSel = -1, hY = 0;
 const hDay = i => new Date(Date.parse(HI.d0) + i * 864e5), hIdx = d => Math.round((Date.parse(d) - Date.parse(HI.d0)) / 864e5);
 const hFmt = (d, y) => d.toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: y ? "numeric" : undefined, timeZone: "UTC"});
-function histChart() { if (!HI) return; const c = $("hCv"), r = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return; c.width = W * r; c.height = H * r; const x = c.getContext("2d"); x.scale(r, r);
- const cs = getComputedStyle(document.body), cw = cs.getPropertyValue("--w").trim(), cd = cs.getPropertyValue("--dim").trim(), ca = cs.getPropertyValue("--amb").trim(), n = HI.n, QM = 6500, y0 = H - 13;
- x.clearRect(0, 0, W, H); x.font = "10.5px Jost,system-ui,sans-serif"; x.fillStyle = cd; x.textAlign = "center";
+const hCol = () => { const cs = getComputedStyle(document.body), g = n => cs.getPropertyValue(n).trim(); return {w: g("--w"), d: g("--dim"), a: g("--amb"), t: g("--txt")}; };
+const hCtx = c => { const r = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return null; c.width = W * r; c.height = H * r; const x = c.getContext("2d"); x.scale(r, r); x.clearRect(0, 0, W, H); x.font = "10.5px Jost,system-ui,sans-serif"; return {x, W, H}; };
+const HLEG = "<b>En haut</b> la pluie du jour · <b>aplat</b> la Loire à Montjean · <b>tirets</b> la Sèvre. Survole pour lire, clique pour rejouer.";
+function histChart() { if (!HI) return; const k = hCtx($("hCv")); if (!k) return; const {x, W, H} = k, C = hCol(), n = HI.n, QM = 6500, y0 = H - 12;
+ if (hY) { const a = hIdx(hY + "-01-01") / n * W, b = hIdx((hY + 1) + "-01-01") / n * W; x.fillStyle = C.a; x.globalAlpha = .25; x.fillRect(a, 0, Math.max(b - a, 3), y0); x.globalAlpha = 1; }
+ x.fillStyle = C.d; x.textAlign = "center";
  for (let y = 1980; y <= 2030; y += 10) { const i = hIdx(y + "-01-01"); if (i > n) break; const px = i / n * W; x.globalAlpha = .35; x.fillRect(px, 0, 1, y0); x.globalAlpha = 1; x.fillText(y, clip(px, 14, W - 14), H - 2); }
- x.fillStyle = cw; for (let px = 0; px < W; px++) { let m = 0; for (let i = Math.floor(px / W * n); i < Math.floor((px + 1) / W * n); i++) if (HI.q[i] > m) m = HI.q[i]; const h = m / QM * (y0 - 2); x.fillRect(px, y0 - h, 1, h); }
- if (hSel >= 0) { const px = hSel / n * W; x.fillStyle = ca; x.fillRect(px - 1, 0, 2, y0); x.beginPath(); x.moveTo(px - 5, 0); x.lineTo(px + 5, 0); x.lineTo(px, 7); x.fill(); } }
+ x.fillStyle = C.w; for (let px = 0; px < W; px++) { let m = 0; for (let i = Math.floor(px / W * n); i < Math.floor((px + 1) / W * n); i++) if (HI.q[i] > m) m = HI.q[i]; const h = m / QM * (y0 - 2); x.fillRect(px, y0 - h, 1, h); }
+ if (hSel >= 0) { const px = hSel / n * W; x.fillStyle = C.a; x.fillRect(px - 1, 0, 2, y0); } }
+// l'année choisie, jour par jour : pluie en haut, Loire en aplat, Sèvre en tirets (chacune à sa propre échelle, maximum écrit)
+const yr = () => { const a = hIdx(hY + "-01-01"), b = Math.min(hIdx((hY + 1) + "-01-01"), HI.n); return [Math.max(a, 0), b, hIdx((hY + 1) + "-01-01") - a]; };
+function yearChart() { if (!HI || !hY) return; const k = hCtx($("hYr")); if (!k) return; const {x, W, H} = k, C = hCol(), [a, b, nd] = yr(), X = i => (i - a) / nd * W, bw = Math.max(W / nd, 1);
+ let rm = 0, qm = 0, sm = 0; for (let i = a; i < b; i++) { rm = Math.max(rm, HI.r[i] || 0); qm = Math.max(qm, HI.q[i] || 0); sm = Math.max(sm, HI.s[i] || 0); }
+ const RM = Math.max(rm, 20), QM = Math.max(qm, 1500), SM = Math.max(sm, 100), r0 = 14, r1 = 44, f0 = 58, f1 = H - 14;
+ if (hSel >= a && hSel < b) { x.fillStyle = C.a; x.globalAlpha = .22; x.fillRect(X(hSel - 2), 0, bw * 5, f1); x.globalAlpha = 1; x.fillRect(X(hSel) + bw / 2 - 1, 0, 2, f1); }
+ x.fillStyle = C.d; x.textAlign = "center"; "JFMAMJJASOND".split("").forEach((m, j) => { const i = hIdx(hY + "-" + String(j + 1).padStart(2, "0") + "-01"); x.globalAlpha = .3; x.fillRect(X(i), 0, 1, f1); x.globalAlpha = 1; x.fillText(m, X(i + 15), H - 3); });
+ x.textAlign = "left"; x.fillText("pluie · max " + fmt(rm, 0) + " mm/jour", 4, 10); x.fillText("Loire · max " + fmt(qm, 0) + " m³/s     Sèvre · max " + fmt(sm, 0) + " m³/s", 4, f0 - 3);
+ x.fillStyle = C.w; x.globalAlpha = .55; for (let i = a; i < b; i++) { const h = (HI.q[i] || 0) / QM * (f1 - f0); x.fillRect(X(i), f1 - h, bw + .5, h); } x.globalAlpha = 1;
+ for (let i = a; i < b; i++) { const h = (HI.r[i] || 0) / RM * (r1 - r0); if (h > 0) x.fillRect(X(i), r1 - h, Math.max(bw - .3, 1), h); }
+ x.fillStyle = C.d; x.globalAlpha = .5; x.fillRect(0, r1, W, 1); x.globalAlpha = 1;
+ x.strokeStyle = C.t; x.lineWidth = 1.6; x.setLineDash([5, 3]); x.beginPath(); let pen = false; for (let i = a; i < b; i++) { if (HI.s[i] == null) { pen = false; continue; } const px = X(i) + bw / 2, py = f1 - HI.s[i] / SM * (f1 - f0); pen ? x.lineTo(px, py) : x.moveTo(px, py); pen = true; } x.stroke(); x.setLineDash([]); }
+function setYear(y) { hY = clip(y, +HI.d0.slice(0, 4), hDay(HI.n - 1).getUTCFullYear()); $("hYear").value = hY; yearChart(); histChart(); }
+const hLine = i => `<b>${hFmt(hDay(i), 1)}</b> · pluie ${HI.r[i] == null ? "–" : fmt(HI.r[i], 1) + " mm"} · Loire ${HI.q[i] == null ? "–" : fmt(HI.q[i], 0) + " m³/s"}${HI.h[i] == null ? "" : ", " + fmt(HI.h[i], 2) + " m à Nantes"} · Sèvre ${HI.s[i] == null ? "–" : fmt(HI.s[i], 0) + " m³/s"}`;
 function histo(i) { if (!HI) return; i = clip(i, 2, HI.n - 3); hSel = i; const w = [i - 2, i - 1, i, i + 1, i + 2], mx = a => Math.max(...w.map(k => a[k] == null ? -1e9 : a[k]));
  const pl = w.map(k => HI.r[k] || 0), tot = pl.reduce((a, b) => a + b, 0), qm = mx(HI.q), hm = mx(HI.h), sv = mx(HI.s), hEst = hm < -1e8, hmax = hEst ? HI.hq[0] * (qm / 1000) ** 2 + HI.hq[1] * qm / 1000 + HI.hq[2] : hm;
  let av = 0; for (let k = i - 17; k < i - 2; k++) av += (k >= 0 && HI.r[k]) || 0;
  P = {id: "histo", nom: hFmt(hDay(i), 1), pic: 2, amort: 0.8, sur: 0, sev: clip(sv, 20, 3000), pluie: pl, sat: av > 30, tot, mer: 0, orage: 0}; profil = pl.map(v => tot ? v / tot : 0.2);
  let a = 0.9, b = 10; for (let k = 0; k < 24; k++) { P.pic = (a + b) / 2; let m = -9; for (let tt = 0; tt <= DUR; tt += 0.25) m = Math.max(m, niveau(tt)); if (m > hmax) b = P.pic; else a = P.pic; }   // crue telle que le plus haut niveau à Nantes soit celui mesuré
- const f1 = v => fmt(v, 1), sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v);
- $("hInfo").innerHTML = `<b>Du ${hFmt(hDay(i - 2))} au ${hFmt(hDay(i + 2), 1)}</b> · Loire : ${qm > 0 ? fmt(qm, 0) + " m³/s à Montjean, " : ""}<b>${fmt(hmax, 2)} m</b> à Nantes (${hEst ? "estimé d'après le débit" : "mesuré"}) · Sèvre : <b>${fmt(Math.max(sv, 0), 0)} m³/s</b>${sEst ? " (estimé)" : ""}${vv > -1e8 ? ", " + fmt(vv, 2) + " m à Vertou" : ""} · Erdre à Nort : ${ev > -1e8 ? f1(ev) + " m³/s" : "pas de mesure"} · pluie : <b>${fmt(tot, 0)} mm</b> en 5 jours. Relief et bâti d'aujourd'hui.`;
- $("hDate").value = hDay(i).toISOString().slice(0, 10); showCtl(); reset(); histChart(); }
-fetch("historique.json").then(r => r.json()).then(d => { HI = d; $("hist").hidden = false; const sel = $("hTop");
- for (const [g, l] of Object.entries(d.top)) { const og = document.createElement("optgroup"); og.label = g; for (const e of l) { const o = document.createElement("option"); o.value = e.d; o.textContent = hFmt(new Date(e.d), 1) + " · " + e.t.replace(".", ","); og.append(o); } sel.append(og); }
- $("hDate").min = d.d0; $("hDate").max = hDay(d.n - 3).toISOString().slice(0, 10);
- sel.onchange = () => { if (sel.value) histo(hIdx(sel.value)); sel.value = ""; }; $("hDate").onchange = e => { if (e.target.value) histo(hIdx(e.target.value)); };
- $("hCv").onclick = e => { const b = $("hCv").getBoundingClientRect(), i0 = Math.floor((e.clientX - b.left - 3) / b.width * d.n), i1 = Math.ceil((e.clientX - b.left + 3) / b.width * d.n); let k = clip(i0, 0, d.n - 1); for (let i = k; i <= Math.min(i1, d.n - 1); i++) if ((d.q[i] || 0) > (d.q[k] || 0)) k = i; histo(k); };
- histChart(); addEventListener("resize", histChart); }).catch(() => {});
+ const sEst = Date.parse(HI.d0) + i * 864e5 < Date.parse(HI.s0), ev = mx(HI.e), vv = mx(HI.v), est = '<em>estimé</em>', e = (HI.ev || []).find(e => Math.abs(hIdx(e.d) - i) <= 2);
+ $("hInfo").innerHTML = `<table><caption>${e ? e.t + " · " : ""}du ${hFmt(hDay(i - 2))} au ${hFmt(hDay(i + 2), 1)}</caption>
+ <tr><td>Loire</td><td>${qm > 0 ? "<b>" + fmt(qm, 0) + " m³/s</b> à Montjean<br>" : ""}<b>${fmt(hmax, 2)} m</b> au plus haut à Nantes${hEst ? est : ""}</td></tr>
+ <tr><td>Sèvre</td><td><b>${fmt(Math.max(sv, 0), 0)} m³/s</b>${sEst ? est : ""}${vv > -1e8 ? "<br>" + fmt(vv, 2) + " m à Vertou" : ""}</td></tr>
+ <tr><td>Erdre</td><td>${ev > -1e8 ? fmt(ev, 1) + " m³/s à Nort-sur-Erdre" : "pas de mesure"}</td></tr>
+ <tr><td>Pluie</td><td><b>${fmt(tot, 0)} mm</b> en 5 jours (${pl.map(v => fmt(v, 0)).join(" · ")})<br>${fmt(av, 0)} mm les 15 jours d'avant : sols ${av > 30 ? "déjà gorgés d'eau" : "secs au départ"}</td></tr></table>
+ <p>Plus hautes valeurs des 5 jours. Appuie sur Lancer pour voir où irait cette eau aujourd'hui.</p>`;
+ $("hDate").value = hDay(i).toISOString().slice(0, 10); for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", Math.abs(hIdx(bt.dataset.d) - i) <= 2);
+ showCtl(); reset(); hY = hDay(i).getUTCFullYear(); $("hYear").value = hY; yearChart(); histChart(); $("hDay").innerHTML = hLine(i); }
+function setMode(m) { for (const b of document.querySelectorAll("#mode button")) b.setAttribute("aria-pressed", b.dataset.m === m); $("mSc").hidden = m !== "sc"; $("mHi").hidden = m !== "hi"; if (m === "hi") { yearChart(); histChart(); } }
+fetch("historique.json").then(r => r.json()).then(d => { HI = d; $("mode").hidden = false; const y0 = +d.d0.slice(0, 4), y1 = hDay(d.n - 1).getUTCFullYear();
+ $("hEv").innerHTML = (d.ev || []).map(e => `<button data-d="${e.d}" aria-pressed="false"><i aria-hidden="true">${e.k}</i><b>${e.t}</b><small>${e.s}</small></button>`).join("");
+ for (const b of document.querySelectorAll("#hEv button")) b.onclick = () => histo(hIdx(b.dataset.d));
+ for (let y = y1; y >= y0; y--) { const o = document.createElement("option"); o.value = y; o.textContent = y; $("hYear").append(o); }
+ hY = y1; $("hYear").value = y1; $("hYear").onchange = e => setYear(+e.target.value); $("hPrev").onclick = () => setYear(hY - 1); $("hNext").onclick = () => setYear(hY + 1);
+ $("hDate").min = d.d0; $("hDate").max = hDay(d.n - 3).toISOString().slice(0, 10); $("hDate").onchange = e => { if (e.target.value) histo(hIdx(e.target.value)); };
+ const at = e => { const b = $("hYr").getBoundingClientRect(), [a, , nd] = yr(); return clip(a + Math.floor((e.clientX - b.left) / b.width * nd), a, d.n - 1); };
+ $("hYr").onmousemove = e => { $("hDay").innerHTML = hLine(at(e)); }; $("hYr").onmouseleave = () => { $("hDay").innerHTML = hSel >= 0 ? hLine(hSel) : HLEG; }; $("hYr").onclick = e => histo(at(e)); $("hDay").innerHTML = HLEG;
+ $("hCv").onclick = e => { const b = $("hCv").getBoundingClientRect(), i0 = Math.floor((e.clientX - b.left - 3) / b.width * d.n), i1 = Math.ceil((e.clientX - b.left + 3) / b.width * d.n); let k = clip(i0, 0, d.n - 1); for (let i = k; i <= Math.min(i1, d.n - 1); i++) if ((d.q[i] || 0) > (d.q[k] || 0)) k = i; setYear(hDay(k).getUTCFullYear()); $("hDay").innerHTML = hLine(k); };
+ for (const b of document.querySelectorAll("#mode button")) b.onclick = () => setMode(b.dataset.m);
+ addEventListener("resize", () => { histChart(); yearChart(); }); }).catch(() => {});
 // ------------------------------------------------------------------ WebGL
 const cv = $("map"); const gl = cv.getContext("webgl2", {antialias: false, premultipliedAlpha: false});
 const fail = m => { $("lmsg").textContent = m; $("bar").style.display = "none"; };
@@ -413,6 +459,14 @@ async function boot() {
  const ga = await px("grille_a.png"); $("bar").firstChild.style.width = "45%"; const gb = await px("grille_b.png"); $("bar").firstChild.style.width = "60%";
  z = new Float32Array(NW * NH); const imp = new Uint8Array(NW * NH), bat = new Uint8Array(NW * NH), mk = new Uint8Array(NW * NH);
  for (let i = 0; i < NW * NH; i++) { z[i] = ((ga[4 * i] << 8) | ga[4 * i + 1]) / 500 - 10; imp[i] = ga[4 * i + 2]; bat[i] = gb[4 * i]; mk[i] = gb[4 * i + 1]; }
+ if (RAPIDE) {     // calcul rapide : cases regroupées 2 × 2 (60 m). 4 fois moins de cases, pas de temps 2 fois plus long.
+  const w = NW >> 1, h = NH >> 1, z2 = new Float32Array(w * h);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const k = [2 * r * NW + 2 * c, 2 * r * NW + 2 * c + 1, (2 * r + 1) * NW + 2 * c, (2 * r + 1) * NW + 2 * c + 1], o = r * w + c;
+   let zs = 0, zm = 1e9, im = 0, bt = 0, n1 = 0, n4 = 0, n8 = 0, m2 = 0; for (const i of k) { zs += z[i]; zm = Math.min(zm, z[i]); im += imp[i]; bt += bat[i]; n1 += mk[i] & 1; n4 += (mk[i] >> 2) & 1; n8 += (mk[i] >> 3) & 1; m2 |= mk[i] & 2; }
+   const eau = n1 + n4 + n8 > 0; z2[o] = eau ? 0.5 * (zs / 4 + zm) : zs / 4;      // au fil de l'eau on garde le fond du lit, sinon les petits cours d'eau se bouchent
+   imp[o] = im / 4; bat[o] = bt / 4; mk[o] = (n1 >= 2 ? 1 : 0) | m2 | (n4 >= 2 ? 4 : 0) | (n8 >= 2 ? 8 : 0); }
+  z = z2; NW = w; NH = h; M.dx *= 2; let [vr, vc] = [M.vertou[0] >> 1, M.vertou[1] >> 1], best = 1e9;      // station de Vertou : la case la plus basse autour, donc le lit
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const q = z[(vr + dr) * w + vc + dc]; if (q < best) { best = q; M.vertou = [vr + dr, vc + dc]; } } }
  attr = new Uint8Array(NW * NH * 4); zLoireMin = 99;
  for (let i = 0; i < NW * NH; i++) { attr[4 * i] = imp[i]; attr[4 * i + 1] = bat[i]; attr[4 * i + 2] = mk[i]; if (mk[i] & 1) { z[i] = Math.max(z[i], 0); zLoireMin = Math.min(zLoireMin, z[i]); } }
  nSev = Math.max(1, mk.reduce((n, m) => n + ((m & 2) ? 1 : 0), 0));
@@ -513,7 +567,7 @@ function stepFrame(dtReal) {
  if (!running) return;
  const now = performance.now();
  const hcap = Math.max(niveau(t) + 0.6 - zLoireMin, hiStat, 2) + 0.5;
- const dt = Math.min(0.65 * M.dx / Math.sqrt(9.81 * hcap), 5);
+ const dt = Math.min(0.65 * M.dx / Math.sqrt(9.81 * hcap), RAPIDE ? 8 : 5);
  const n = Math.min(Math.ceil(1800 / dt), Math.round(budget));       // au plus une demi-heure simulée par image
  for (let i = 0; i < n && t < DUR; i++) step(dt);
  // pas de réglage de vitesse : on avance aussi vite que la carte graphique le permet en gardant la carte fluide.
@@ -765,6 +819,7 @@ function frame(now) {
 // ------------------------------------------------------------------ commandes
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => preset(b.dataset.id));
 for (const c of CTL) $("c_" + c.k).oninput = e => { const x = +e.target.value; P[c.k] = c.q ? Math.round((c.min + (c.max - c.min) * (x / 1000) ** 2) / c.st) * c.st : x; P.id = "libre"; showValues(); chart(); };
+$("fin").checked = !RAPIDE; $("fin").onchange = e => { try { localStorage.setItem("calcul", e.target.checked ? "fin" : "rapide"); } catch (x) {} location.reload(); };
 $("sat").onchange = e => { P.sat = e.target.checked; if (t === 0) reset(); };
 
 $("play").onclick = () => { if (t >= DUR) reset(); running = !running; $("play").textContent = running ? "❚❚ Pause" : "▶ Reprendre"; };
@@ -772,7 +827,7 @@ $("reset").onclick = reset;
 $("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
 $("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("player").hidden) $("pclose").onclick(); });
-const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; histChart(); try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
+const setTh = t => { document.body.classList.toggle("dark", t !== "light"); document.querySelectorAll("#thm button").forEach(o => o.setAttribute("aria-pressed", o.dataset.t === t)); netKey = ""; histChart(); yearChart(); try { localStorage.setItem("theme2", t); } catch (e) {} if (M) chart(); };
 document.querySelectorAll("#thm button").forEach(b => b.onclick = () => setTh(b.dataset.t));
 try { if (localStorage.getItem("theme2") === "dark") setTh("dark"); } catch (e) {}
 $("mx").onchange = () => stats(true);

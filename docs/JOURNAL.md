@@ -145,3 +145,10 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Étiquettes** : celles qui se chevauchent sont masquées (Nantes, puis communes, eaux, lieux).
 - **Historique** : 9 séries quotidiennes depuis 1975 (`download_historique.py`). Dans l'application, une date ou un épisode marquant règle la pluie des 5 jours, le débit de la Sèvre (Clisson + Maine) et la crue de la Loire pour que le plus haut niveau à Nantes soit celui mesuré (depuis 1999) ou estimé d'après Montjean (avant). Relief et bâti restent ceux d'aujourd'hui.
 - **Firestore** : règles et script d'envoi prêts (`firestore.rules`, `firestore_historique.py`), rien n'est encore créé dans le projet Firebase. L'application lit `historique.json`.
+
+## v15 — Lecture de l'historique et calcul rapide
+
+- **Onglet « Dates réelles »** : 13 événements marquants en cartes (repérés dans les séries par `app_historique.py`, sans doublon à moins de 15 jours ; seule la tempête Xynthia est nommée à la main), graphique de l'année jour par jour avec lecture au survol, tableau des mesures retenues avec la mention « estimé » quand c'est le cas.
+- **Calcul rapide par défaut** : cases regroupées 2 × 2 dans le navigateur (60 m), pas de temps plafonné à 8 s. Mesuré : 58 h simulées en 20 s, contre environ 8 fois plus en 30 m. Au fil de l'eau, la case garde la moyenne entre l'altitude moyenne et la plus basse, sinon les petits cours d'eau se bouchent. Case « Calcul fin » pour revenir à 30 m (choix mémorisé, la page se recharge).
+- **Limite constatée** : en calcul rapide, la crue de la Sèvre n'atteint Vertou que vers la 65e heure (le débit entre au bord de la carte et doit d'abord remplir la vallée). Sur février 2026, Vertou monte à 4,87 m à 88 h pour 5,34 m mesurés.
+

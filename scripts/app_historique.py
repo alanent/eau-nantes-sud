@@ -38,10 +38,25 @@ top = {"Crues de la Loire (débit à Montjean)": pics(q, 8, 45, "%.0f m³/s"),
        "Crues de la Sèvre Nantaise": pics(s, 8, 30, "%.0f m³/s"),
        "Jours les plus pluvieux à Nantes": pics(p, 8, 5, "%.0f mm"),
        "5 jours les plus pluvieux": pics(p.rolling(5, center=True, min_periods=5).sum(), 6, 10, "%.0f mm")}
+# événements marquants proposés en cartes dans l'application : les plus forts de chaque famille, sans doublon à moins de 15 jours
+MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+def jour(d): t = pd.Timestamp(d); return f"{t.day} {MOIS[t.month - 1]} {t.year}"
+ev = [{"d": "2010-02-28", "k": "Tempête", "t": "Tempête Xynthia", "s": f"{jour('2010-02-28')} · Loire à {h['2010-02-28']:.2f} m à Nantes".replace(".", ",", 1) if False else f"{jour('2010-02-28')} · Loire à " + ("%.2f" % h["2010-02-28"]).replace(".", ",") + " m à Nantes"}]
+def ajoute(l, k, titre, n):
+    for x in l:
+        if n <= 0: break
+        if any(abs((pd.Timestamp(x["d"]) - pd.Timestamp(e["d"])).days) < 15 for e in ev): continue
+        ev.append({"d": x["d"], "k": k, "t": titre, "s": jour(x["d"]) + " · " + x["t"].replace(".", ",")}); n -= 1
+ajoute(top["Loire la plus haute à Nantes (depuis 1999)"], "Loire", "Loire au plus haut à Nantes", 1)
+ajoute(top["Crues de la Loire (débit à Montjean)"], "Loire", "Crue de la Loire", 4)
+ajoute(top["Crues de la Sèvre Nantaise"], "Sèvre", "Crue de la Sèvre", 3)
+ajoute(top["Jours les plus pluvieux à Nantes"], "Pluie", "Pluie record en un jour", 3)
+ajoute(top["5 jours les plus pluvieux"], "Pluie", "5 jours très pluvieux", 1)
+ev.sort(key=lambda e: e["d"], reverse=True)
 def arr(x, nd): return [None if np.isnan(val) else (round(float(val), nd) if nd else int(round(float(val)))) for val in x.values]
 H = {"d0": D0, "n": len(ix), "q": arr(q, 0), "h": arr(h, 2), "s": arr(s, 1 if False else 0), "v": arr(v, 2), "e": arr(e, 1), "r": arr(p, 1),
      "hq": [round(float(k), 4) for k in hq], "h0": h.first_valid_index().strftime("%Y-%m-%d"), "s0": T94.strftime("%Y-%m-%d"),
-     "v0": v.first_valid_index().strftime("%Y-%m-%d"), "top": top}
+     "v0": v.first_valid_index().strftime("%Y-%m-%d"), "top": top, "ev": ev}
 json.dump(H, open("app/historique.json", "w"), ensure_ascii=False, separators=(",", ":"))
 # même contenu découpé par année pour Firestore (un document par année : mesures/<année>)
 os.makedirs("data/historique/firestore", exist_ok=True)
@@ -49,6 +64,6 @@ for y in sorted(set(ix.year)):
     k = ix.year == y
     json.dump({"annee": int(y), "d0": ix[k][0].strftime("%Y-%m-%d"), **{n: [H[n][i] for i in np.nonzero(k)[0]] for n in "qhsver"}},
               open(f"data/historique/firestore/{y}.json", "w"), separators=(",", ":"))
-json.dump({k2: H[k2] for k2 in ("d0", "n", "hq", "h0", "s0", "v0", "top")}, open("data/historique/firestore/_meta.json", "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump({k2: H[k2] for k2 in ("d0", "n", "hq", "h0", "s0", "v0", "top", "ev")}, open("data/historique/firestore/_meta.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("app/historique.json", os.path.getsize("app/historique.json") // 1024, "Ko ·", len(ix), "jours")
 for k2, l in top.items(): print(k2, [(x["d"], x["t"]) for x in l])
