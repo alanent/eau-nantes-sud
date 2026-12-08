@@ -233,7 +233,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=24";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=25";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -730,6 +730,11 @@ function wgs(x, y) { const n = 0.7256077650532670, C = 11754255.426096, xs = 700
 const SEL = {v: 0, k: null}; let COURS = null, NOMS = {}, ficheN = 0, solCls = null, solVu = null;
 try { NOMS = JSON.parse(localStorage.getItem("noms") || "{}"); } catch (e) {}
 fetch("cours.json" + VER).then(r => r.json()).then(d => { COURS = d; }).catch(() => {});
+// Noms partagés (Firestore, projet rezeau) : « noms » contient les noms validés, lus par tous ; « propositions » reçoit ceux des visiteurs
+// (écriture seule), qui ne sont publiés qu'après validation. NOMS garde sur l'appareil ce que le visiteur a proposé lui-même.
+const FS = "https://firestore.googleapis.com/v1/projects/rezeau/databases/(default)/documents/"; let PUB = {};
+(function lire(tok) { fetch(FS + "noms?pageSize=300" + (tok ? "&pageToken=" + tok : "")).then(r => r.json()).then(d => { for (const x of d.documents || []) { const v = x.fields && x.fields.nom && x.fields.nom.stringValue; if (v) PUB[x.name.split("/").pop()] = v; } if (d.nextPageToken) lire(d.nextPageToken); }).catch(() => {}); })("");
+const proposer = (id, nom) => fetch(FS + "propositions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({fields: {id: {stringValue: id}, nom: {stringValue: nom}}})}).then(r => { if (!r.ok) throw r.status; });
 const setSel = k => { SEL.k = k; SEL.v++; };
 function ficheClose() { $("fiche").hidden = true; ficheN++; setSel(null); }
 // cours d'eau le plus proche du clic (à moins de 9 pixels)
@@ -764,13 +769,18 @@ function fiche(sx, sy) {
  // ---- un cours d'eau sous le clic ?
  const ci = coursAt(x, y);
  if (ci >= 0) { const g = COURS.g[ci], nom = COURS.n[g], id = COURS.id[g], sg = NET.s[ci]; setSel({t: "cours", g});
-  const maj = () => { titre.textContent = nom || NOMS[id] || "Cours d'eau sans nom"; };
+  const maj = () => { titre.textContent = nom || PUB[id] || NOMS[id] || "Cours d'eau sans nom"; };
   maj(); add("Nature :", ["cours d'eau permanent", "cours d'eau temporaire", "tronçon busé (enterré)"][sg.c], corps); add("Longueur dans la métropole :", fmt(COURS.km[g], COURS.km[g] < 10 ? 1 : 0) + " km", corps);
   if (nom) add("Nom :", "relevé par l'IGN (BD TOPO)", corps);
-  else { const st = add(NOMS[id] ? "Nom proposé sur cet appareil." : "Ce cours d'eau n'a pas de nom dans la BD TOPO.", undefined, corps); st.className = "dim";
+  else { if (PUB[id]) add("Nom :", "proposé par des habitants", corps);
+   const st = add(NOMS[id] && NOMS[id] !== PUB[id] ? "Ta proposition « " + NOMS[id] + " » attend d'être validée." : PUB[id] ? "Tu le connais sous un autre nom ?" : "Ce cours d'eau n'a pas de nom dans la BD TOPO.", undefined, corps); st.className = "dim";
    const f = el("form", "nomF"), inp = el("input"), ok = el("button", "", NOMS[id] ? "Modifier" : "Proposer un nom"); inp.type = "text"; inp.maxLength = 60; inp.placeholder = "Son nom, si tu le connais"; inp.value = NOMS[id] || ""; inp.setAttribute("aria-label", "Nom du cours d'eau"); ok.type = "submit";
    f.append(inp, ok); corps.append(f);
-   f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, " "); if (v) NOMS[id] = v; else delete NOMS[id]; try { localStorage.setItem("noms", JSON.stringify(NOMS)); } catch (e2) {} maj(); st.textContent = v ? "Nom enregistré sur cet appareil." : "Nom retiré."; ok.textContent = v ? "Modifier" : "Proposer un nom"; SEL.v++; }; } }
+   f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, " "); if (v.length === 1) { st.textContent = "Il faut au moins deux caractères."; return; }
+    if (v) NOMS[id] = v; else delete NOMS[id]; try { localStorage.setItem("noms", JSON.stringify(NOMS)); } catch (e2) {} maj(); ok.textContent = v ? "Modifier" : "Proposer un nom";
+    if (!v) { st.textContent = "Proposition retirée de cet appareil."; return; }
+    st.textContent = "Envoi…"; ok.disabled = true;
+    proposer(id, v).then(() => { st.textContent = "Merci ! Ta proposition sera visible de tous une fois validée."; }).catch(() => { st.textContent = "Envoi impossible pour l'instant : le nom reste noté sur cet appareil."; }).finally(() => { ok.disabled = false; }); }; } }
  else {
   // ---- sinon le lieu : relief, sol, eau, puis la zone d'un seul tenant, le bâtiment et l'équipement s'il y en a
   const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null);

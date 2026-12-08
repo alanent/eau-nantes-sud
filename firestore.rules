@@ -1,8 +1,18 @@
 rules_version = '2';
-// Historique des mesures (pluie, niveaux, débits) : lecture publique, aucune écriture depuis le web.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Historique des mesures (pluie, niveaux, débits) : lecture publique, aucune écriture depuis le web.
     match /mesures/{doc} { allow read: if true; allow write: if false; }
+    // Noms de cours d'eau proposés par les visiteurs : chacun peut en déposer un (identifiant du cours d'eau + nom de 2 à 60 caractères),
+    // personne ne peut les lire, les modifier ni les supprimer depuis le web. Ils attendent une validation (scripts/noms_valider.py).
+    match /propositions/{doc} {
+      allow create: if request.resource.data.keys().hasOnly(['id', 'nom'])
+        && request.resource.data.id is string && request.resource.data.id.matches('^[0-9]{1,16}$')
+        && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 60;
+      allow read, update, delete: if false;
+    }
+    // Noms validés (un document par cours d'eau) : lecture publique, écriture réservée à l'administration.
+    match /noms/{doc} { allow read: if true; allow write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }
