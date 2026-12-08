@@ -12,3 +12,5 @@ __pycache__/
 # clés de compte de service (Firestore)
 cle-service*.json
 *service-account*.json
+france/data/
+france/__pycache__/
