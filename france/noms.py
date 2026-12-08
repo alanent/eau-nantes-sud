@@ -6,13 +6,16 @@ sont des surfaces), mais ces morceaux jalonnent tout le cours. Chaque jalon est 
 celui que dessine la carte, et le nom peut s'y inscrire. Un même nom peut donner plusieurs tracés quand le cours d'eau est coupé
 (le Doubs, qui passe en Suisse). Enfin chaque tracé est prolongé vers l'aval tant que l'eau n'a pas d'autre nom : la BD TOPO
 décrit les estuaires et les tronçons larges en surfaces, sans nom (la Garonne à Bordeaux, la Loire après Nantes).
+
+    RES=100 CADRE=1 python france/noms.py  ->  france/data/noms_cadre_<RES>m.npz, sur le réseau de tout le cadre (ecoulements.py),
+    avec en plus les grandes rivières des pays voisins, nommées en français.
 """
 import json, os, re, time
 from collections import defaultdict
 import numpy as np
 from shapely.geometry import shape
-RES = int(os.environ.get("RES", 100)); X0, Y1 = 96000, 7128000; t0 = time.time()
-acc = np.load(f"france/data/acc_{RES}m.npy"); dr = np.load(f"france/data/dir_{RES}m.npy"); H, W = acc.shape
+RES = int(os.environ.get("RES", 100)); CADRE = os.environ.get("CADRE") == "1"; SUF = "_cadre" if CADRE else ""; X0, Y1 = 96000, 7128000 + (30000 if CADRE else 0); t0 = time.time()
+acc = np.load(f"france/data/acc{SUF}_{RES}m.npy"); dr = np.load(f"france/data/dir{SUF}_{RES}m.npy"); H, W = acc.shape
 DI = np.array([-1, -1, 0, 1, 1, 1, 0, -1]); DJ = np.array([0, 1, 1, 1, 0, -1, -1, -1])
 F = json.load(open("france/data/cours_ign.json"))["features"]
 AUTRES = {"Rivière Escaut": "l'Escaut", "Rivière Sambre": "la Sambre", "Rivière Scarpe": "la Scarpe", "Rivière Aa": "l'Aa", "Rivière Sensée": "la Sensée",
@@ -84,21 +87,29 @@ for nom, gs in groupes.items():
             noms.append(nom); imps.append(min(ims)); chem.append(p); reste = J[~meilleur[2]]
             if reste.size < 0.2 * J.size: break
             J = reste
-# cours d'eau connus que la BD TOPO ne permet pas d'accrocher : (nom, longitude, latitude d'un point du cours). On remonte de ce point
+# cours d'eau connus que la BD TOPO ne permet pas d'accrocher : (nom, longitude, latitude d'un point à moins de 3 km du cours). On remonte de ce point
 # jusqu'à la source en suivant toujours l'affluent le plus drainé, et on descend jusqu'à la mer, la frontière ou un cours d'eau déjà nommé.
 AJOUTS = [("la Têt", 2.366, 42.587), ("le Doubs", 6.355, 46.905)]
+# sur le cadre, les grandes rivières des voisins, des plus grandes aux plus petites (une rivière s'arrête en rejoignant une plus grande)
+if CADRE: AJOUTS += [("le Rhin", 7.10, 50.73), ("le Rhin", 8.52, 47.58), ("le Rhône", 7.36, 46.23), ("le Pô", 8.64, 45.01), ("l'Èbre", 0.52, 40.81), ("le Main", 8.68, 50.11), ("la Moselle", 7.07, 49.92),
+                     ("la Meuse", 5.60, 50.65), ("le Sègre", 0.62, 41.62), ("le Danube", 9.22, 48.09), ("l'Aar", 7.45, 46.95), ("le Neckar", 9.18, 48.78),
+                     ("l'Escaut", 4.10, 51.03), ("le Tanaro", 8.21, 44.90), ("la Reuss", 8.31, 47.05), ("la Sarre", 6.98, 49.23), ("l'Aragon", -1.28, 42.58),
+                     ("la Cinca", 0.19, 41.91), ("le Tessin", 9.02, 46.19), ("la Doire Baltée", 7.32, 45.74), ("la Sésia", 8.42, 45.32), ("la Limmat", 8.54, 47.38),
+                     ("le Gállego", -0.79, 41.87), ("la Sarine", 7.16, 46.80), ("la Doire Ripaire", 7.05, 45.14), ("le Ter", 2.82, 41.98), ("le Llobregat", 1.93, 41.47)]
 from pyproj import Transformer
-L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; X0_, Y1_ = 96000, 7128000
+L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; X0_, Y1_ = X0, Y1
 pris = np.zeros(H * W, bool)
 for p in chem: pris[p] = True
 for nom, lon, lat in AJOUTS:
-    x, y = L93(lon, lat); i, j = int((Y1_ - y) / RES), int((x - X0_) / RES); w = 1000 // RES; a = acc[i - w:i + w + 1, j - w:j + w + 1]; di, dj = np.unravel_index(np.argmax(a), a.shape)
+    x, y = L93(lon, lat); i, j = int((Y1_ - y) / RES), int((x - X0_) / RES); w = 3000 // RES   # le plus drainé à 3 km : le fleuve, pas un ruisseau voisin
+    if not (w <= i < H - w and w <= j < W - w): print(f"   hors du cadre : {nom}"); continue
+    a = acc[i - w:i + w + 1, j - w:j + w + 1]; di, dj = np.unravel_index(np.argmax(a), a.shape)
     c0 = (i - w + di) * W + (j - w + dj); haut = [c0]; c = c0
     while True:                                                    # vers l'amont
         v = [c - DI[q] * W - DJ[q] for q in range(8) if dr.flat[c - DI[q] * W - DJ[q]] == q]
         if not v: break
         c = max(v, key=lambda u: acc.flat[u])
-        if acc.flat[c] < 2: break
+        if acc.flat[c] < 2 or pris[c]: break                       # la source, ou un cours d'eau déjà nommé (le Rhin français pour le Rhin allemand)
         haut.append(c)
     bas = []; c = c0
     while dr.flat[c] >= 0:                                         # vers l'aval
@@ -117,7 +128,7 @@ for k in sorted(range(len(chem)), key=lambda k: -acc.flat[chem[k][-1]]):
         plus.append(c2); c = c2
     if plus: chem[k] = np.r_[chem[k], plus]; pris[plus] = True; n_prol += 1
 off = np.cumsum([0] + [c.size for c in chem])
-np.savez(f"france/data/noms_{RES}m.npz", noms=np.array(noms), imp=np.array(imps, "i1"), off=off, cel=np.concatenate(chem).astype("i8"))
+np.savez(f"france/data/noms{SUF}_{RES}m.npz", noms=np.array(noms), imp=np.array(imps, "i1"), off=off, cel=np.concatenate(chem).astype("i8"))
 lg = np.array([c.size for c in chem]) * RES / 1000
 print(f"ok {len(noms)} tracés nommés ({rates} écartés, {n_prol} prolongés vers l'aval) · longueur médiane {np.median(lg):.0f} km · {time.time() - t0:.0f} s")
 for n, l in sorted(zip(noms, lg), key=lambda t: -t[1])[:12]: print(f"   {n} {l:.0f} km")

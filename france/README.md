@@ -6,22 +6,35 @@ cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relie
 | Étape | Commande | Durée (Mac M4, 16 Go) |
 |---|---|---|
 | Relief IGN (WMS-R, 9 dalles) | `RES=100 python france/relief.py` | ≈ 4 min |
-| Écoulements (cuvettes, D8, surfaces drainées) | `RES=100 python france/ecoulements.py` | ≈ 1 min, 3 Go |
+| Écoulements de la France seule (pour les statistiques de la légende) | `RES=100 python france/ecoulements.py` | ≈ 1 min, 3 Go |
 | Noms et fragments de tracé (BD TOPO : importance 1 à 4, et ruisseaux nommés de plus de 10 km) | `python france/cours_ign.py` | ≈ 20 min, 450 Mo |
-| Noms accrochés au réseau calculé (8 400 tracés) | `RES=100 python france/noms.py` | ≈ 75 s |
-| Occupation du sol (ESA WorldCover 2021, lue à distance) | `python france/occupation.py` | ≈ 5 min |
+| Noms accrochés au réseau de la France seule | `RES=100 python france/noms.py` | ≈ 75 s |
+| Occupation du sol du cadre (ESA WorldCover 2021, lue à distance) | `python france/occupation.py` | ≈ 7 min |
 | Relief des pays voisins (Copernicus GLO-90, lu à distance) | `python france/relief_voisins.py` | ≈ 90 s |
-| Fonds marins (EMODnet Bathymetry, service WCS) | `python france/fonds_marins.py` | ≈ 45 s |
+| Fonds marins (EMODnet Bathymetry, service WCS) | `python france/fonds_marins.py` | ≈ 70 s |
+| Écoulements sur tout le cadre, frontières comprises | `RES=100 CADRE=1 python france/ecoulements.py` | ≈ 1 min 30, 5 Go |
+| Noms sur tout le cadre, rivières des voisins comprises | `RES=100 CADRE=1 python france/noms.py` | ≈ 1 min 40 |
 | **Carte aux formats A3, A2, A1** | `FORMAT=A3 python france/carte.py` | ≈ 1 min 30 à 2 min 15, 8 Go |
 | Affiche carrée de 100 cm (première version, sans occupation du sol) | `RES=100 SEUIL=1 LARG=100 DPI=300 python france/affiche.py` | ≈ 2 min 20, 6,3 Go |
 
 Les données téléchargées et calculées (`france/data/`, environ 1,9 Go) ne sont pas versionnées, pas plus que les cartes produites
 (`france/out/`). Le nom français des lacs (`france/data/lacs_noms.json`) est relevé par `affiche.py` : la lancer une fois avant `carte.py`.
 
+## Le cadre de la carte
+
+La grille de la France (relief de l'IGN) va de 96 000 à 1 248 000 m en x et de 6 036 000 à 7 128 000 m en y (Lambert-93).
+Le cadre de la carte la prolonge de 30 km au nord et de 75 km au sud. Sur tout ce cadre, le relief, l'occupation du sol et
+l'eau sont calculés de la même façon des deux côtés des frontières : l'IGN en France, Copernicus ailleurs, raccordés en biseau
+sur 400 m. L'eau coule ainsi des Alpes suisses au Rhône, du versant espagnol des Pyrénées à l'Èbre, sans rupture à la frontière,
+qui n'est plus qu'un trait. Les surfaces calculées collent aux valeurs officielles : le Rhin à Bâle à +1 %, le Rhône à Chancy
+à +1 %, la Loire et le Rhône à la mer à moins de 1 %, l'Èbre à −2 %. Les grandes rivières des voisins, que la BD TOPO ne connaît
+pas, sont nommées en français dans `noms.py` (le Pô, l'Èbre, l'Aar, le Tessin, la Doire Baltée…). Les statistiques de la
+légende (grands bassins, « vers quelle mer ») restent celles de l'eau de la France seule.
+
 ## La carte aux formats A (`carte.py`)
 
-Même mise en page en portrait pour les trois formats : le titre, la carte, puis une légende en quatre colonnes (comment lire,
-les noms et les grands bassins, l'occupation du sol, un carton « vers quelle mer »). Les lettres gardent à peu près la même
+Même mise en page en portrait pour les trois formats : le titre, la carte, puis une légende serrée en cinq colonnes (comment
+lire et la lumière, l'épaisseur du trait et les noms, l'occupation du sol, les grands bassins, un carton « vers quelle mer »). Les lettres gardent à peu près la même
 taille sur le papier quel que soit le format. Ce qui change, c'est le contenu : plus la feuille est grande, plus le réseau
 est fin et plus il y a de noms.
 
@@ -39,7 +52,9 @@ choisir le format du tirage.
 Variables : `DPI`, `SEUIL` (km² à partir desquels un trait commence), `RUBAN_MIN` (km² à partir desquels le nom s'écrit en
 blanc dans un ruban), `INCLINE` (0 par défaut : vue verticale ; 35 : la France est basculée de 35° et vue depuis le sud, le
 relief se dresse et cache ce qui coule derrière lui), `EXAG` (relief grossi dans la vue inclinée, 7 par défaut), `FUITE`
-(rétrécissement du bord nord par la perspective, 0,12 par défaut), `SUFFIXE` (ajouté au nom des fichiers), `SUIVI` (noms dont
+(rétrécissement du bord nord par la perspective, 0,12 par défaut), `PLAN` (vue droite : les sommets sont redressés vers le nord
+de `PLAN` fois leur altitude, comme vus de biais ; 2 par défaut, 0 pour une vue strictement verticale), `CIEL` (force de la
+lumière du ciel, qui assombrit le fond des vallées ; 0,38 par défaut), `SUFFIXE` (ajouté au nom des fichiers), `SUIVI` (noms dont
 on veut connaître les refus de placement, séparés par des virgules). La vue inclinée est un essai : sa légende passe en trois
 colonnes avec un grand carton « vers quelle mer ».
 
@@ -56,11 +71,15 @@ colonnes avec un grand carton « vers quelle mer ».
 - **Le fond** : la part de chaque milieu dans chaque cellule (forêts, landes, prairies, cultures, bâti, roches, neiges, eau,
   marais) donne la teinte. Les forêts, les landes et les marais portent en plus une texture, et le bâti est le plus sombre :
   la carte se lit par la valeur et la texture autant que par la couleur. Le relief ombré multiplie ces teintes. Les pays
-  voisins ne montrent que leur relief, en clair.
-- **Le sens de l'écoulement** : de petites flèches pointent vers l'aval sur les grands cours d'eau ; un pointillé suit les lignes
-  de partage des eaux entre deux mers ; devant chaque embouchure, l'eau douce s'étale en panache clair, d'autant plus large que
-  le fleuve est grand.
+  voisins sont peints de la même façon ; seule la frontière de la France est tracée, en tirets et points. Là où la côte de
+  Natural Earth et celle des régions ne coïncident pas (île de Ré, baies), les liserés sont écartés : seules les terres
+  étrangères de plus de 20 km², grandes ou à plus de 5 km de la France (Jersey, Guernesey, Wight), reçoivent ce trait.
+- **Le sens de l'écoulement** : il se lit dans le trait, qui s'épaissit vers l'aval, sans flèches qui encombreraient le dessin ;
+  un pointillé suit les lignes de partage des eaux entre deux mers ; devant chaque embouchure, l'eau douce s'étale en panache
+  clair, d'autant plus large que le fleuve est grand.
 - **La mer** : le bleu fonce avec la profondeur (EMODnet), et les fonds sont ombrés comme la terre, grossis 2,5 fois.
+- **La lumière** : un soleil de nord-ouest éclaire le relief (pentes au soleil un peu dorées, ombres un peu bleutées). La
+  lumière du ciel est calculée sur huit directions : le fond des vallées et des gorges en reçoit moins.
 - **Les ombres portées** : un soleil de nord-ouest, à 40° au-dessus de l'horizon, et un relief grossi 1,9 fois pour l'ombre :
   les montagnes portent leur ombre sur les vallées (`OMBRES`, 0,26 par défaut ; 0 pour les retirer).
 - **Le carton « vers quelle mer »** : chaque cellule est rattachée à l'exutoire où son eau quitte le pays, et chaque exutoire
@@ -68,9 +87,11 @@ colonnes avec un grand carton « vers quelle mer ».
 - **Mer et lacs** : Natural Earth. Le nom des lacs vient de la BD TOPO.
 
 ## Limites connues
-- Le relief de l'IGN s'arrête aux frontières. L'eau venue de Suisse est ajoutée d'après les surfaces officielles de l'OFEV :
-  Rhin à Bâle 35 900 km², Rhône à Chancy 10 300 km². Les autres apports étrangers (Val d'Aran pour la Garonne, ruisseaux belges)
-  sont négligés. Les surfaces du tableau des grands bassins sont donc calculées, à quelques pour cent des valeurs officielles.
+- Les statistiques de la légende viennent de l'eau de la France seule, calculée sur le relief de l'IGN, qui s'arrête aux
+  frontières : l'eau venue de Suisse y est ajoutée d'après les surfaces de l'OFEV (Rhin à Bâle 35 900 km², Rhône à Chancy
+  10 300 km²). Les surfaces du tableau des grands bassins sont à quelques pour cent des valeurs officielles.
+- Copernicus est un modèle de surface (arbres et bâtiments compris) au pas de 90 m : hors de France, les petits cours d'eau
+  des plaines (Pô, Belgique) sont moins sûrs qu'en France. Les rivières qui sortent du cadre (Rhin, Main, Danube, Pô) y sont coupées.
 - Dans les grandes plaines et les marais (Landes, Marais poitevin, Marais breton), la descente D8 sur un relief presque plat
   trace des lignes parallèles un peu raides.
 - Les longueurs mesurées sur la grille sont plus courtes que les vraies : la Loire fait 902 km sur la grille contre 1 006 km

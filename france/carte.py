@@ -29,7 +29,7 @@ from PIL import Image
 from pyproj import Transformer, Geod
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_dilation, distance_transform_edt, maximum_filter, uniform_filter
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_dilation, binary_opening, distance_transform_edt, label, maximum_filter, uniform_filter
 from shapely.geometry import box as sbox, shape
 from shapely.ops import transform as stransform, unary_union
 sys.path.insert(0, "france"); from shp import dbf, polygones
@@ -37,14 +37,17 @@ sys.path.insert(0, "france"); from shp import dbf, polygones
 FORMAT = os.environ.get("FORMAT", "A3").upper(); PAGE = {"A3": (297, 420), "A2": (420, 594), "A1": (594, 841)}[FORMAT]; F = PAGE[0] / 297
 env = lambda n, d: type(d)(os.environ.get(n, d))
 DPI = env("DPI", {"A3": 600, "A2": 450, "A1": 400}[FORMAT]); SEUIL = env("SEUIL", {"A3": 12.0, "A2": 6.0, "A1": 3.0}[FORMAT])
-RUBAN_MIN = env("RUBAN_MIN", {"A3": 5000.0, "A2": 5000.0, "A1": 1000.0}[FORMAT]); INCLINE = env("INCLINE", 0.0); EXAG = env("EXAG", 7.0); FUITE = env("FUITE", 0.12); OMBRES = env("OMBRES", 0.26); SUFFIXE = os.environ.get("SUFFIXE", "")
+RUBAN_MIN = env("RUBAN_MIN", {"A3": 5000.0, "A2": 5000.0, "A1": 1000.0}[FORMAT]); INCLINE = env("INCLINE", 0.0); PLAN = env("PLAN", 2.0); CIEL = env("CIEL", 0.38); EXAG = env("EXAG", 7.0); FUITE = env("FUITE", 0.12); OMBRES = env("OMBRES", 0.26); SUFFIXE = os.environ.get("SUFFIXE", "")
 NIVEAU_VILLES = {"A3": 3, "A2": 4, "A1": 4}[FORMAT]; L_MAX = {"A3": 2.8, "A2": 3.6, "A1": 4.8}[FORMAT]; SUIVI = set(os.environ.get("SUIVI", "").split(","))
-RES = 100; X0, Y0, X1, Y1 = 96000, 6036000, 1248000, 7128000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time(); os.makedirs("france/out", exist_ok=True)
+RES = 100; X0, X1, Y0G, Y1G = 96000, 1248000, 6036000, 7128000          # la grille de la France (relief de l'IGN, écoulements de la France seule)
+PN, PS = 30000 // RES, 75000 // RES; Y0, Y1 = Y0G - PS * RES, Y1G + PN * RES   # le cadre de la carte : 30 km de plus au nord, 75 au sud (voir relief_voisins.py)
+W, HG = (X1 - X0) // RES, (Y1G - Y0G) // RES; H = HG + PN + PS; t0 = time.time(); os.makedirs("france/out", exist_ok=True)
 # la page en pixels : marges, bandeau du titre, carte, légende
 PX = DPI / 25.4; PT = DPI / 72; U = PX * F                       # pixels par millimètre, par point, par millimètre de la maquette (dessinée pour l'A3)
 pw, ph = round(PAGE[0] * PX), round(PAGE[1] * PX); marge = round(10 * F ** 0.75 * PX); titre_h = round(31 * U)
 # vue inclinée : le sol est tassé du sud au nord (cos de l'angle), le bord nord rétrécit (perspective), le relief remonte vers le nord
-CI = float(np.cos(np.radians(INCLINE))); KOB = EXAG * float(np.tan(np.radians(INCLINE))); PF = FUITE / (1 - FUITE) if INCLINE else 0.0
+CI = float(np.cos(np.radians(INCLINE))); KOB = EXAG * float(np.tan(np.radians(INCLINE))) if INCLINE else PLAN; PF = FUITE / (1 - FUITE) if INCLINE else 0.0
+# KOB : remontée vers le nord par mètre d'altitude ; PLAN, dans la vue droite, redresse les sommets vers le nord
 mw = pw - 2 * marge; mh = round(mw * H / W * CI); bas = ph - marge - titre_h - mh      # la carte ; `bas` : son bord inférieur compté depuis le bas de la page
 MPP = (X1 - X0) / (mw / PT); KT = F ** 0.25                       # mètres de terrain par point ; grossissement des lettres de la carte
 PHU = ph / U; MX0, MX1, MY0, MY1 = marge / U, (marge + mw) / U, bas / U, (bas + mh) / U   # maquette : millimètres de l'A3, origine en bas à gauche
@@ -65,9 +68,11 @@ MOTIF = {"arbres": (rgb("#7aa46e"), 0.30, 0.60, 0.85), "landes": (rgb("#979d69")
 RELIEF = 0.85
 P = "france/data/polices/avenir_"; police = lambda s, t: FontProperties(fname=f"{P}{s}.ttf", size=t)
 TR = from_origin(X0, Y1, RES, RES); L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; LL = Transformer.from_crs(2154, 4326, always_xy=True).transform
-CADRE_LL = (-7, 40, 11, 52.5); CADRE = sbox(*CADRE_LL)
+CADRE_LL = (-8, 39.5, 12, 53); CADRE = sbox(*CADRE_LL)
 print(f"{FORMAT} · {pw}×{ph} px à {DPI} ppp · carte {mw}×{mh} px, 1 : {ECHELLE:,.0f} · {MPP:.0f} m par point".replace(",", " "), flush=True)
-z = np.load(f"france/data/mnt_{RES}m.npy"); acc = np.load(f"france/data/acc_{RES}m.npy"); dr = np.load(f"france/data/dir_{RES}m.npy")
+cale = lambda a, v: np.pad(a, ((PN, PS), (0, 0)), constant_values=v)          # grille de la France -> cadre de la carte
+z = cale(np.load(f"france/data/mnt_{RES}m.npy"), np.nan)                          # l'eau de tout le cadre (ecoulements.py, CADRE=1) : elle passe les frontières
+acc = np.load(f"france/data/acc_cadre_{RES}m.npy"); dr = np.load(f"france/data/dir_cadre_{RES}m.npy"); assert acc.shape == (H, W), acc.shape
 
 # --- terre, mer, lacs, France ---------------------------------------------------------------------------------------------
 terres = [stransform(L93, g.intersection(CADRE)) for _, g in polygones("france/data/ne_land/ne_10m_land.shp", CADRE_LL) if not g.intersection(CADRE).is_empty]
@@ -85,6 +90,14 @@ lacs_fr = []
 for g, nom, a in lacs:
     rs = [r for r in reg if r.intersects(g)]
     if rs: lacs_fr.append((unary_union([g.intersection(r) for r in rs]).representative_point(), a))
+LACS_ETR = [("Lac de Constance", 9.34, 47.66), ("Lac Majeur", 8.63, 45.95), ("Lac de Côme", 9.26, 46.00), ("Lac de Neuchâtel", 6.84, 46.90), ("Lac des Quatre-Cantons", 8.50, 46.99),
+            ("Lac de Zurich", 8.61, 47.28), ("Lac de Bienne", 7.16, 47.09), ("Lac de Thoune", 7.70, 46.71), ("Lac de Lugano", 8.96, 45.98), ("Lac d'Iseo", 10.07, 45.74), ("Lac de Garde", 10.71, 45.69)]
+lacs_etr = []                                                     # (point L93, nom français, superficie) : les grands lacs des voisins
+for g, _, a in lacs:
+    if any(r.intersects(g) for r in reg) or a < 30: continue
+    pt = g.representative_point(); lo, la = LL(pt.x, pt.y); k = min(range(len(LACS_ETR)), key=lambda q: abs(LACS_ETR[q][1] - lo) + abs(LACS_ETR[q][2] - la))
+    if abs(LACS_ETR[k][1] - lo) + abs(LACS_ETR[k][2] - la) < 0.25 and not any(q[1] == LACS_ETR[k][0] and q[2] >= a for q in lacs_etr):
+        lacs_etr = [q for q in lacs_etr if q[1] != LACS_ETR[k][0]] + [(pt, LACS_ETR[k][0], a)]
 lac = rasterize([(g, 1) for g, _, _ in lacs], out_shape=(H, W), transform=TR, dtype="uint8").astype(bool)
 print(f"masques {time.time() - t0:.0f} s", flush=True)
 
@@ -113,6 +126,24 @@ def portees(z, monte, doux):                                       # ombres port
     return o
 # soleil à 40° au-dessus de l'horizon, relief grossi 1,9 fois pour l'ombre (pente du rayon : 24°) ; le bord de l'ombre s'adoucit sur 80 m de dénivelé
 omb = portees(zc, float(np.tan(np.radians(40)) / 1.9 * np.sqrt(2) * RES), 80.0) if OMBRES > 0 else None
+@njit(cache=True)
+def masque(z, dj, monte, doux):                                    # ombre d'une lumière rasante venue du nord (dj = ±1 : nord-ouest, nord-est), de 0 à 255
+    h, w = z.shape; o = np.zeros((h, w), np.uint8); r = np.full(w, -1e30, np.float32); rn = np.empty(w, np.float32)
+    for i in range(h):
+        for j in range(w):
+            g = z[i, j] + monte * i; q = j - dj; rm = r[q] if 0 <= q < w else -1e30; d = rm - g
+            if d > 0: o[i, j] = 255 if d >= doux else int(255 * d / doux)
+            rn[j] = max(rm, g)
+        r, rn = rn, r
+    return o
+def lumiere_du_ciel(z, e=20, ex=2.0):                              # part du ciel cachée par le relief, sur huit directions (0 : ciel ouvert, 255 : fond de gorge)
+    tot = np.zeros(z.shape, "f4"); pente = np.tan(np.radians(e)) / ex
+    for zz, defait in ((z, lambda a: a), (z[::-1], lambda a: a[::-1])):
+        for dj in (-1, 0, 1): tot += defait(masque(zz, dj, float(pente * RES * (2 ** 0.5 if dj else 1)), 40.0))
+    zt = np.ascontiguousarray(z.T)
+    for zz, defait in ((zt, lambda a: a.T), (zt[::-1], lambda a: a[::-1].T)): tot += defait(masque(zz, 0, float(pente * RES), 40.0))
+    del zt; return np.round(gaussian_filter(tot / 8, 1.0)).astype("u1")
+cie = lumiere_du_ciel(zc) if CIEL > 0 else None
 print(f"relief {time.time() - t0:.0f} s", flush=True)
 
 # --- vue inclinée : chaque point remonte vers le nord en proportion de son altitude ; ce qui est derrière une crête disparaît -------
@@ -159,7 +190,7 @@ def sortie(a, filtre=Image.BILINEAR, vu=False):                   # champ de la 
     im = Image.fromarray(a).resize((mw2, mh2), filtre)
     if PF: im = im.transform((mw, mh), Image.PERSPECTIVE, PERSP, Image.BILINEAR)
     return np.asarray(im)
-hs_o = sortie(hs); del hs; omb_o = sortie(omb) if omb is not None else None; del omb; fr_o = sortie(fr); terre_o = sortie(terre); lac_o = sortie(lac); prof_o = sortie(prof); del prof
+hs_o = sortie(hs); del hs; omb_o = sortie(omb) if omb is not None else None; del omb; cie_o = sortie(cie) if cie is not None else None; del cie; terre_o = sortie(terre); lac_o = sortie(lac); prof_o = sortie(prof); del prof
 dans_o = sortie(np.ones((H, W), bool), vu=True); ombre_o = sortie(OMBRE, vu=True) if OMBRE is not None else None; del OMBRE
 occ = np.load(f"france/data/occsol_{RES}m.npz"); OCC = {m: sortie(occ[m]) for m in COUL}; del occ
 def semis(pas, r, graine, long=0.0):                              # points (tirets si long > 0) en quinconce un peu bousculée ; dimensions en points -> masque 0-1
@@ -177,7 +208,8 @@ def peint(f, h, grain):                                            # parts de ch
     tot = sum(f.values())[..., None]; c = sum(f[m][..., None] * COUL[m] for m in f) / np.maximum(tot, 0.05); c = np.where(tot > 0.05, c, rgb(PAPIER))
     for m, (encre, a0, a1, force) in MOTIF.items():
         w_ = (np.clip((f[m] - a0) / (a1 - a0), 0, 1) * grain[m] * force)[..., None]; c = c * (1 - w_) + encre * w_
-    hh = h[..., None]; return c * (1 + RELIEF * hh) + np.maximum(-hh, 0) * np.array([-0.03, -0.01, 0.05], "f4")     # ombres légèrement bleutées
+    hh = h[..., None]; return (c * (1 + RELIEF * hh) + np.maximum(-hh, 0) * np.array([-0.03, -0.01, 0.05], "f4")    # ombres légèrement bleutées,
+            + np.maximum(hh, 0) * np.array([0.05, 0.025, -0.03], "f4"))                                                # pentes au soleil un peu dorées
 # l'eau douce qui arrive en mer : un panache clair devant chaque embouchure, d'autant plus large que le fleuve est grand
 QP = 8; mer8 = ~terre[::QP, ::QP]; h8, w8 = mer8.shape; pan = np.zeros((h8, w8), "f4"); embouchures = []
 for i, j in zip(*np.nonzero((dr < 0) & (acc >= max(250.0, 20 * SEUIL)))):
@@ -193,14 +225,13 @@ pl_o = sortie((np.asarray(Image.fromarray(pan).resize((W, H), Image.BILINEAR)) *
 FU = np.sqrt(np.array([f_[0] for f_ in FONDS]) / 5000); FC = np.array([rgb(f_[1]) for f_ in FONDS])
 q = 4; d = distance_transform_edt(terre_o[::q, ::q] < 128) * q / PT           # un liseré plus soutenu le long de la côte
 cote = np.asarray(Image.fromarray(np.exp(-d / (3.5 * F ** 0.5)).astype("f4")).resize((mw, mh), Image.BILINEAR)); del d
-tl = gaussian_filter(terre_o.astype("f4") / 255, 0.22 * PT); fl = gaussian_filter(fr_o.astype("f4") / 255, 0.30 * PT)   # pour les liserés de la côte et de la frontière
+tl = gaussian_filter(terre_o.astype("f4") / 255, 0.22 * PT)   # pour le liseré de la côte
 img = np.empty((mh, mw, 3), "u1")
 for b in range(0, mh, 512):
     s = slice(b, min(b + 512, mh)); h = hs_o[s]; c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, h, {m: GRAIN[m][s] for m in GRAIN})
-    f_ = (fr_o[s].astype("f4") / 255)[..., None]; t_ = (terre_o[s].astype("f4") / 255)[..., None]; l_ = (lac_o[s].astype("f4") / 255)[..., None]
-    c = f_ * c + (1 - f_) * rgb(ETRANGER) * (1 + 0.50 * h[..., None])                    # pays voisins : le relief seul, en clair
+    t_ = (terre_o[s].astype("f4") / 255)[..., None]; l_ = (lac_o[s].astype("f4") / 255)[..., None]
+    if cie_o is not None: c *= 1 - (cie_o[s].astype("f4") / 255 * CIEL)[..., None] * np.array([1.0, 0.94, 0.80], "f4")   # creux moins éclairés par le ciel
     if omb_o is not None: c *= 1 - (omb_o[s].astype("f4") / 255 * OMBRES)[..., None] * np.array([1.0, 0.92, 0.70], "f4")   # ombres portées, un peu bleutées
-    k = (4 * fl[s] * (1 - fl[s]) * np.clip(2 * tl[s] - 1, 0, 1))[..., None] * 0.55; c = c * (1 - k) + rgb(FRONTIERE) * k
     pr = prof_o[s].astype("f4") / 255; mer = np.stack([np.interp(pr, FU, FC[:, b_]) for b_ in range(3)], -1) * (1 + 0.60 * h[..., None])   # la mer : teinte de la profondeur, fonds ombrés
     mer += (rgb(MER_COTE) - mer) * (0.50 * cote[s])[..., None]; k = (pl_o[s].astype("f4") / 255)[..., None] * 0.88; mer = mer * (1 - k) + rgb(PANACHE) * k
     c = t_ * c + (1 - t_) * mer; c = l_ * rgb(LAC) + (1 - l_) * c
@@ -208,7 +239,7 @@ for b in range(0, mh, 512):
     k = (4 * tl[s] * (1 - tl[s]))[..., None] * 0.7; c = c * (1 - k) + rgb(COTE) * k
     k = (dans_o[s].astype("f4") / 255)[..., None]; c = k * c + (1 - k) * rgb(PAPIER)                  # hors du cadre incliné : le papier
     img[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
-del hs_o, fr_o, terre_o, lac_o, cote, tl, fl, OCC, prof_o, pl_o, dans_o, ombre_o, omb_o
+del hs_o, terre_o, lac_o, cote, tl, OCC, prof_o, pl_o, dans_o, ombre_o, omb_o, cie_o
 print(f"fond {time.time() - t0:.0f} s", flush=True)
 
 # --- la page -------------------------------------------------------------------------------------------------------------------
@@ -233,8 +264,7 @@ def para(x, y, s, l, style="regular", t=7.2, coul=ENCRE, inter=1.34):   # écrit
     return y
 
 # --- ce qui est montré, épaisseurs, grilles d'occupation -------------------------------------------------------------------------
-fr_large = binary_dilation(fr, iterations=int(2000 / RES))          # le Rhin suit la frontière : bande de 2 km pour les grands fleuves
-montre = (acc >= SEUIL) & (dr >= 0) & ~lac & (fr | (fr_large & (acc >= 2000))); del fr_large
+montre = (acc >= SEUIL) & (dr >= 0) & ~lac                        # l'eau de tout le cadre : pas de rupture à la frontière
 if VIS is not None: montre &= VIS                                  # vue inclinée : ce qui coule derrière une montagne ne se voit pas
 L_MIN = 0.22 * KT; EXPO = np.log(L_MAX / L_MIN) / np.log(117700 / SEUIL)
 def largeur(a): return L_MIN * (np.maximum(a, SEUIL) / SEUIL) ** EXPO          # points : du premier filet au fleuve
@@ -288,12 +318,12 @@ def a_plat(s, style, t, x, y, esp=0.0, ancre="c", angle=0.0):      # texte droit
 REPERES = [("MANCHE", 0.25, 0.865, "mer", 9.5), ("OCÉAN", 0.095, 0.507, "mer", 9.5), ("ATLANTIQUE", 0.095, 0.477, "mer", 9.5), ("MER MÉDITERRANÉE", 0.745, 0.085, "mer", 9.5),
            ("Golfe de Gascogne", 0.085, 0.36, "mer", 7), ("Golfe du Lion", 0.60, 0.150, "mer", 7),
            ("BELGIQUE", 0.610, 0.940, "pays", 7.2), ("LUX.", 0.718, 0.848, "pays", 7.2), ("ALLEMAGNE", 0.877, 0.830, "pays", 7.2), ("SUISSE", 0.826, 0.551, "pays", 7.2),
-           ("ITALIE", 0.876, 0.376, "pays", 7.2), ("ESPAGNE", 0.138, 0.118, "pays", 7.2), ("ANDORRE", 0.421, 0.107, "pays", 5.6), ("ROYAUME-UNI", 0.36, 0.985, "pays", 7.2)]
+           ("ITALIE", 0.876, 0.376, "pays", 7.2), ("ESPAGNE", 0.138, 0.118, "pays", 7.2), ("ANDORRE", 0.421, 0.107, "pays", 5.6), ("ROYAUME-UNI", 0.36, 0.985, "pays", 7.2), ("PAYS-BAS", 0.70, 1.015, "pays", 7.2)]
 def ij(x, y): return int((Y1 - y) / RES), int((x - X0) / RES)
 for s, fx, fy, sorte, t in REPERES:                                # en fractions de la carte verticale
-    xr, yr = X0 + fx * WM, Y0 + fy * HM; xr, yr = vers(xr, yr, decal(*ij(xr, yr)))
+    xr, yr = X0 + fx * WM, Y0G + fy * (Y1G - Y0G); xr, yr = vers(xr, yr, decal(*ij(xr, yr)))    # fractions de la grille de la France
     t *= KT; st = "medium_italique" if sorte == "mer" else "medium"; cx, cy, adv = a_plat(s, st, t, xr, yr, 0.35 if s.isupper() else 0.06)
-    pose(s, st, t, cx, cy, np.zeros(len(s)), adv, sorte); marque(occupe, *g_xy(cx, cy), int((0.55 * t + 1) / GR))
+    pose(s, st, t, cx, cy, np.zeros(len(s)), adv, sorte, 0.36 * t if sorte == "pays" else 0.0); marque(occupe, *g_xy(cx, cy), int((0.55 * t + 1) / GR))
 gx_, gy_ = L93(-0.86, 45.38); t = 5.4 * KT; an = np.radians(-55); p0, p1 = vers(gx_, gy_), vers(gx_ + 1000 * np.cos(an), gy_ + 1000 * np.sin(an))
 (gx_, gy_), an = p0, np.arctan2(p1[1] - p0[1], p1[0] - p0[0]); cx, cy, adv = a_plat("Gironde", "medium_italique", t, gx_, gy_, 0.08, "c", an)   # l'estuaire, nom couché dans son axe
 pose("Gironde", "medium_italique", t, cx, cy, np.full(7, an), adv, "mer"); marque(occupe, *g_xy(cx, cy), int((0.55 * t + 1) / GR)); marque(trou, *g_xy(cx, cy), int((0.55 * t + 1) / GR))
@@ -319,12 +349,22 @@ VILLES = [("Paris", 2.3522, 48.8566, 1), ("Marseille", 5.3698, 43.2965, 2), ("Ly
     ("Bourg-en-Bresse", 5.2281, 46.2052, 4), ("Roanne", 4.0703, 46.0360, 4), ("Montluçon", 2.6033, 46.3408, 4), ("Moulins", 3.3340, 46.5660, 4), ("Chalon-sur-Saône", 4.8530, 46.7808, 4),
     ("Chaumont", 5.1390, 48.1113, 4), ("Bar-le-Duc", 5.1620, 48.7731, 4), ("Châlons-en-Champagne", 4.3630, 48.9566, 4), ("Laon", 3.6200, 49.5641, 4), ("Guéret", 1.8720, 46.1690, 4),
     ("Tulle", 1.7697, 45.2670, 4), ("Cahors", 1.4410, 44.4491, 4), ("Privas", 4.5990, 44.7353, 4), ("Vesoul", 6.1550, 47.6230, 4), ("Saint-Lô", -1.0900, 49.1160, 4),
-    ("Arles", 4.6278, 43.6767, 4), ("Narbonne", 3.0034, 43.1839, 4), ("Cannes", 7.0174, 43.5528, 4), ("Valenciennes", 3.5235, 50.3570, 4), ("Montélimar", 4.7500, 44.5580, 4)]
+    ("Arles", 4.6278, 43.6767, 4), ("Narbonne", 3.0034, 43.1839, 4), ("Cannes", 7.0174, 43.5528, 4), ("Valenciennes", 3.5235, 50.3570, 4), ("Montélimar", 4.7500, 44.5580, 4),
+    # les voisins, nommés en français : jamais plus grands qu'une préfecture de région
+    ("Genève", 6.143, 46.204, 3), ("Turin", 7.686, 45.070, 3), ("Milan", 9.190, 45.464, 3), ("Barcelone", 2.173, 41.385, 3), ("Bruxelles", 4.352, 50.847, 3), ("Zurich", 8.541, 47.377, 3),
+    ("Cologne", 6.960, 50.938, 3), ("Francfort", 8.682, 50.110, 3), ("Luxembourg", 6.130, 49.611, 3), ("Saragosse", -0.889, 41.649, 3), ("Bilbao", -2.935, 43.263, 3), ("Gênes", 8.946, 44.405, 3),
+    ("Lausanne", 6.633, 46.520, 4), ("Berne", 7.447, 46.948, 4), ("Bâle", 7.588, 47.560, 4), ("Lucerne", 8.310, 47.050, 4), ("Aoste", 7.320, 45.737, 4), ("Saint-Sébastien", -1.981, 43.318, 4),
+    ("Pampelune", -1.645, 42.812, 4), ("Lérida", 0.620, 41.617, 4), ("Gérone", 2.821, 41.979, 4), ("Huesca", -0.408, 42.136, 4), ("Andorre-la-Vieille", 1.521, 42.507, 4), ("Liège", 5.571, 50.633, 4),
+    ("Gand", 3.717, 51.054, 4), ("Charleroi", 4.444, 50.411, 4), ("Namur", 4.867, 50.465, 4), ("Sarrebruck", 6.996, 49.234, 4), ("Trèves", 6.641, 49.750, 4), ("Coblence", 7.589, 50.356, 4),
+    ("Mayence", 8.247, 49.993, 4), ("Mannheim", 8.466, 49.487, 4), ("Karlsruhe", 8.404, 49.007, 4), ("Stuttgart", 9.180, 48.775, 4), ("Fribourg-en-Brisgau", 7.842, 47.999, 4),
+    ("Constance", 9.175, 47.660, 4), ("Monaco", 7.420, 43.738, 4), ("Plymouth", -4.143, 50.375, 4), ("Southampton", -1.404, 50.904, 4), ("Brighton", -0.137, 50.822, 4)]
 V_STYLE = {1: ("demi", 6.8, 1.55), 2: ("demi", 5.9, 1.25), 3: ("medium", 5.2, 1.0), 4: ("medium", 4.8, 0.85)}      # (police, taille, rayon du rond) en points
 bati = np.load(f"france/data/occsol_{RES}m.npz")["bati"]; ronds = []; n_villes = 0; cachees = []
 for nom, lon, lat, niv in VILLES:
     if niv > NIVEAU_VILLES: continue
-    x, y = L93(lon, lat); i, j = ij(x, y); w = 30; b = gaussian_filter(bati[i - w:i + w + 1, j - w:j + w + 1].astype("f4"), 8)   # le rond se cale sur le cœur bâti, à 3 km près
+    x, y = L93(lon, lat)
+    if not (X0 + 4000 < x < X1 - 4000 and Y0 + 4000 < y < Y1 - 4000): continue
+    i, j = ij(x, y); w = 30; b = gaussian_filter(bati[i - w:i + w + 1, j - w:j + w + 1].astype("f4"), 8)   # le rond se cale sur le cœur bâti, à 3 km près
     di, dj = np.unravel_index(np.argmax(b), b.shape); i, j = i - w + di, j - w + dj; x, y = carte_ij(i, j)
     if VIS is not None and not VIS[i, j]:                           # derrière une montagne : les petites villes sont laissées de côté
         cachees.append(nom)
@@ -340,9 +380,9 @@ for nom, lon, lat, niv in VILLES:
     if choix: _, cx, cy, adv, gx, gy, rr = choix; marque(occupe, gx, gy, rr); pose(nom, st, t, cx, cy, np.zeros(len(nom)), adv, "ville", 0.34 * t); n_villes += 1
 del bati
 n_lacs = 0
-for p, a in sorted(lacs_fr, key=lambda l: -l[1]):                  # lacs de France : nom horizontal au centre
-    n = NL.get(f"{p.x:.0f},{p.y:.0f}")
+for p, a, n in sorted([(p, a, NL.get(f"{p.x:.0f},{p.y:.0f}")) for p, a in lacs_fr] + [(p, a, n) for p, n, a in lacs_etr], key=lambda l: -l[1]):   # nom horizontal au centre
     if not n or not n.startswith(("Lac", "Étang", "le Léman", "Retenue", "Réservoir")): continue
+    if not (X0 < p.x < X1 and Y0 < p.y < Y1): continue
     n = n.split(" (")[0]; t = (5.4 if a > 100 else 4.7) * KT; cx, cy, adv = a_plat(n, "medium_italique", t, *vers(p.x, p.y, decal(*ij(p.x, p.y))), 0.02)
     gx, gy = g_xy(cx, cy); r = int((0.5 * t + 0.6) / GR)
     if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(n, "medium_italique", t, cx, cy, np.zeros(len(n)), adv, "eau", 0.30 * t); n_lacs += 1
@@ -353,9 +393,8 @@ STYLE = {1: ("demi_italique", 7.0, 0.10, 4.5), 2: ("demi_italique", 5.9, 0.05, 5
 BORNE = {1: 20000, 2: 5000, 3: 1000, 4: 0}; classe = lambda a: 1 if a >= 20000 else 2 if a >= 5000 else 3 if a >= 1000 else 4
 RUBAN = 1.12                                                      # au-dessus de RUBAN_MIN, le lit s'élargit en ruban bleu (RUBAN × taille des lettres) et le nom s'y écrit en blanc
 rubans = []; refus = {}
-d = np.load(f"france/data/noms_{RES}m.npz"); NOMS, OFF, CEL = list(d["noms"]), d["off"], d["cel"]
+d = np.load(f"france/data/noms_cadre_{RES}m.npz"); NOMS, OFF, CEL = list(d["noms"]), d["off"], d["cel"]
 BV = np.array([acc.flat[CEL[OFF[k + 1] - 1]] for k in range(len(NOMS))]); deja = {}; n_noms = n_poses = 0
-A_FLECHE = {"A3": 1000, "A2": 700, "A1": 500}[FORMAT]; suivis = []   # cours d'eau qui portent des flèches de sens du courant
 pris = np.zeros(H * W, bool)                                       # cellules déjà attribuées à un cours d'eau plus important : un bras ou un affluent qui les longe ne s'y écrit pas
 def essaie(nom, c, x, y, ok, cl, ruban):                           # pose le nom autant de fois que le tracé le permet, dans le style de la classe cl ; rend le nombre de poses
     style, t, esp, rep = STYLE[cl]; t *= KT; rep_m = rep * F ** 0.5 / 2.54 * 72 * MPP;
@@ -392,7 +431,6 @@ def essaie(nom, c, x, y, ok, cl, ruban):                           # pose le nom
     return len(places)
 for k in np.lexsort((-np.diff(OFF), -BV)):                         # du plus grand bassin au plus petit ; à bassin égal, le plus long d'abord
     c = CEL[OFF[k]:OFF[k + 1]]; i, j = np.divmod(c, W); x, y = carte_ij(i, j); ok = montre.flat[c] & ~pris[c]; pris[c] = True
-    if BV[k] >= A_FLECHE: suivis.append((x, y, ok, c))
     if not ok.any() or (BV[k] >= 400 and NOMS[k].startswith(("Ruisseau", "Ravin", "Riou", "Rec ", "Còrrec", "Rau "))): continue   # un « ruisseau » de 400 km² : c'est le tracé d'un autre
     for cl in range(classe(BV[k]), 5):                              # un grand cours d'eau trop court ou trop sinueux pour son nom : on réessaie en plus petit
         n = essaie(NOMS[k], c, x, y, ok, cl, BV[k] >= RUBAN_MIN)
@@ -419,7 +457,8 @@ TOUR = [(-1.79, 43.37, 0), (-1.3, 44.6, 0), (-1.2, 46.0, 0), (-2.2, 47.0, 0), (-
         (5.0, 43.3, 3), (3.5, 43.25, 3), (3.17, 42.43, 3), (1.75, 42.5, 3), (0.7, 42.85, 3), (-0.3, 42.8, 3), (-1.3, 43.0, 0), (-1.79, 43.37, 0)]
 BASSINS = [("Loire", -2.1, 47.28), ("Rhône", 4.85, 43.35), ("Garonne\nDordogne", -0.75, 45.3), ("Seine", 0.25, 49.43), ("Rhin", 8.2, 48.97), ("Adour", -1.52, 43.52), ("Moselle", 6.49, 49.65),
            ("Vilaine", -2.5, 47.5), ("Charente", -1.05, 45.95), ("Meuse", 4.83, 50.15), ("Somme", 1.6, 50.2), ("Escaut", 3.5, 50.45)]
-Q = 4; ex2 = exutoires(dr.ravel(), W, DI, DJ).reshape(H, W)[::Q, ::Q]; fr2 = fr[::Q, ::Q]; u, inv = np.unique(ex2[fr2], return_inverse=True); ux = X0 + (u % W + 0.5) * RES; uy = Y1 - (u // W + 0.5) * RES
+accF = np.load(f"france/data/acc_{RES}m.npy"); drF = np.load(f"france/data/dir_{RES}m.npy"); frG = fr[PN:PN + HG]   # la France seule (statistiques de la légende)
+Q = 4; ex2 = exutoires(drF.ravel(), W, DI, DJ).reshape(HG, W)[::Q, ::Q]; del drF; fr2 = frG[::Q, ::Q]; u, inv = np.unique(ex2[fr2], return_inverse=True); ux = X0 + (u % W + 0.5) * RES; uy = Y1G - (u // W + 0.5) * RES
 tx, ty = L93(np.array([t_[0] for t_ in TOUR]), np.array([t_[1] for t_ in TOUR])); dmin = np.full(u.size, np.inf); mer_u = np.zeros(u.size, int)
 for k in range(len(TOUR) - 1):                                     # chaque exutoire prend la mer du segment du tour le plus proche
     vx, vy = tx[k + 1] - tx[k], ty[k + 1] - ty[k]; t_ = np.clip(((ux - tx[k]) * vx + (uy - ty[k]) * vy) / (vx * vx + vy * vy), 0, 1); d_ = np.hypot(ux - tx[k] - t_ * vx, uy - ty[k] - t_ * vy)
@@ -433,26 +472,25 @@ partage = []
 for k in range(1, 4):                                              # limite entre le versant k et les versants de numéro plus grand
     for l in contour_generator(z=np.ma.array((cls2 == k).astype("f4"), mask=cls2 < k)).lines(0.5):
         if len(l) < 25: continue                                   # moins de 10 km : une enclave du calcul
-        cj_, ci_ = gaussian_filter1d(l[:, 0], 4, mode="nearest") * Q, gaussian_filter1d(l[:, 1], 4, mode="nearest") * Q        # en cellules de 100 m
+        cj_, ci_ = gaussian_filter1d(l[:, 0], 4, mode="nearest") * Q, gaussian_filter1d(l[:, 1], 4, mode="nearest") * Q + PN   # en cellules de 100 m du cadre
         zd = gaussian_filter1d(ZD[np.clip(ci_.astype(int), 0, H - 1), np.clip(cj_.astype(int), 0, W - 1)], 4, mode="nearest") if ZD is not None else 0.0
         partage.append(np.c_[vers(X0 + (cj_ + 0.5) * RES, Y1 - (ci_ + 0.5) * RES, zd)])
 LP = 1.0 * KT; PER = 3.0 * LP                                      # diamètre des points et distance d'un point au suivant
 for lw_, coul in ((1.9 * LP, "white"), (LP, ENCRE)):               # un point sombre cerclé de blanc : lisible sur la forêt comme sur la neige
     ax.add_collection(LineCollection(partage, colors=coul, linewidths=lw_, linestyles=[(0, (0.01 / lw_, (PER - 0.01) / lw_))], capstyle="round", zorder=3.4))
-# le sens du courant : de petites flèches sur les grands cours d'eau, là où il reste de la place entre les noms
-fleches = []; PAS_FL = 22 * F ** 0.5 / 25.4 * 72 * MPP             # une flèche tous les 22 mm de papier environ
-for x, y, ok, c in suivis:
-    xs, ys = gaussian_filter1d(x, 6, mode="nearest"), gaussian_filter1d(y, 6, mode="nearest"); s_ = np.r_[0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))]
-    for s0 in np.arange(0.5 * PAS_FL, s_[-1] - 0.15 * PAS_FL, PAS_FL):
-        for ds in (0, 0.12, -0.12, 0.24, -0.24):                    # on glisse un peu si la place est prise
-            q_ = int(np.searchsorted(s_, s0 + ds * PAS_FL))
-            if not 3 <= q_ < len(s_) - 3 or not ok[q_ - 3:q_ + 4].all(): continue
-            lg_ = max(2.5 * float(largeur(acc.flat[c[q_]])), 2.8 * KT); gx, gy = g_xy([xs[q_]], [ys[q_]]); rr = int(np.ceil((0.5 * lg_ + 0.7) / GR))
-            if not libre(gx, gy, rr) or trou[gy[0], gx[0]]: continue
-            marque(occupe, gx, gy, rr); fleches.append((xs[q_], ys[q_], np.arctan2(ys[q_ + 3] - ys[q_ - 3], xs[q_ + 3] - xs[q_ - 3]), lg_)); break
-def fleche(x, y, an, lg_):                                         # pointe tournée vers l'aval ; dimensions en points
-    v = np.array([(0.56, 0), (-0.44, 0.43), (-0.22, 0), (-0.44, -0.43), (0.56, 0)]) * lg_ * MPP; c_, s2 = np.cos(an), np.sin(an)
-    return Path(np.c_[v[:, 0] * c_ - v[:, 1] * s2 + x, v[:, 0] * s2 + v[:, 1] * c_ + y], [Path.MOVETO, Path.LINETO, Path.LINETO, Path.LINETO, Path.CLOSEPOLY])
+# la frontière de la France : tirets et points sombres sur un liseré clair, sous l'eau (seule limite tracée : le sol et l'eau continuent de part et d'autre)
+bord_fr = []; etr, n_ = label(binary_opening(terre & ~fr, iterations=3))   # la terre étrangère, sans les liserés où les côtes de Natural Earth et des régions divergent
+taille = np.bincount(etr.ravel()); pres = maximum_filter(fr[::4, ::4], size=27); colle = np.bincount(etr[::4, ::4][pres].ravel(), minlength=n_ + 1) > 0
+vrai = (taille >= 2000) & ((taille >= 100000) | ~colle); vrai[0] = False   # plus de 20 km², et loin de la France (Jersey, Wight) ou grande (un pays) : pas une île ou une baie mal calée
+etr = ~vrai[etr[::2, ::2]]
+for l in contour_generator(z=etr.astype("f4")).lines(0.5):         # la France ou la mer d'un côté, un pays voisin de l'autre : pas la côte
+    if len(l) < 4: continue
+    cj_, ci_ = gaussian_filter1d(l[:, 0], 1.5, mode="nearest") * 2, gaussian_filter1d(l[:, 1], 1.5, mode="nearest") * 2
+    zd = ZD[np.clip(ci_.astype(int), 0, H - 1), np.clip(cj_.astype(int), 0, W - 1)] if ZD is not None else 0.0
+    bord_fr.append(np.c_[vers(X0 + (cj_ + 0.5) * RES, Y1 - (ci_ + 0.5) * RES, zd)])
+LF = 0.65 * KT
+ax.add_collection(LineCollection(bord_fr, colors=PAPIER, linewidths=2.4 * LF, alpha=0.75, capstyle="round", joinstyle="round", zorder=2.7))
+ax.add_collection(LineCollection(bord_fr, colors="#4a4350", linewidths=LF, linestyles=[(0, (7, 2.2, 1.2, 2.2))], capstyle="butt", joinstyle="round", zorder=2.8))
 # les ondes des panaches : quelques courbes blanches autour de chaque embouchure, en mer seulement
 ondes = []
 for niveau in (0.26, 0.42, 0.60, 0.80):                           # une onde dès 2 000 km² de bassin, quatre pour les plus grands fleuves
@@ -472,14 +510,13 @@ for q in np.unique(cl):
 print(f"{len(seg):,} segments, {time.time() - t0:.0f} s".replace(",", " "), flush=True); del seg
 def dessine(ps, z_, **kw):
     for q in range(0, len(ps), 300): ax.add_patch(PathPatch(Path.make_compound_path(*ps[q:q + 300]), zorder=z_, **kw))
-for sorte, coul in (("mer", "#3d6588"), ("pays", "#8d877d")): dessine([p for p, s_, _ in glyphes if s_ == sorte], 4, facecolor=coul, edgecolor="none")
+for sorte, coul in (("mer", "#3d6588"),): dessine([p for p, s_, _ in glyphes if s_ == sorte], 4, facecolor=coul, edgecolor="none")
 if rubans: ax.add_collection(LineCollection([r_ for r_, _ in rubans], linewidths=[w_ for _, w_ in rubans], colors=COURS, capstyle="round", joinstyle="round", zorder=5))
 dessine([p for p, s_, _ in glyphes if s_ == "blanc"], 7, facecolor="white", edgecolor="none")
-for sorte, coul in (("eau", TEXTE), ("ville", ENCRE)):             # halo de papier, puis encre
+for sorte, coul in (("pays", "#5a534b"), ("eau", TEXTE), ("ville", ENCRE)):             # halo de papier, puis encre
     lot = [(p, h_) for p, s_, h_ in glyphes if s_ == sorte]
     for hw in sorted({h_ for _, h_ in lot}): dessine([p for p, h_ in lot if h_ == hw], 6, facecolor="none", edgecolor=PAPIER, lw=hw, joinstyle="round")
     dessine([p for p, _ in lot], 7, facecolor=coul, edgecolor="none")
-if fleches: dessine([fleche(*f_) for f_ in fleches], 5.5, facecolor=TEXTE, edgecolor=PAPIER, lw=0.4 * KT, joinstyle="miter")
 if ronds: ax.scatter([r_[0] for r_ in ronds], [r_[1] for r_ in ronds], s=[(2 * r_[2]) ** 2 for r_ in ronds], facecolor="white", edgecolor=ENCRE, linewidth=0.5 * KT, zorder=6.5)
 
 # --- titre ------------------------------------------------------------------------------------------------------------------------
@@ -492,69 +529,63 @@ if INCLINE:
 else:
     texte(MX1, HAUT - 10.6, f"1 : {round(ECHELLE, -4):,.0f}".replace(",", " "), "medium", 11.2, ENCRE, ha="right")
     texte(MX1, HAUT - 18.0, f"1 cm sur la carte = {ECHELLE / 1e5:.0f} km · format {FORMAT}", "regular", 8.2, GRIS, ha="right")
-texte(MX0, HAUT - 24.6, f"{n_noms:,} cours d'eau nommés · un trait dès que {SEUIL:g} km² de pluie se rassemblent · relief de l'IGN au pas de 100 m".replace(",", " "), "regular", 8.2, GRIS)
+texte(MX0, HAUT - 24.6, f"{n_noms:,} cours d'eau nommés · un trait dès que {SEUIL:g} km² de pluie se rassemblent · relief de l'IGN et de Copernicus au pas de 100 m".replace(",", " "), "regular", 8.2, GRIS)
 
-# --- légende : quatre colonnes sous la carte ----------------------------------------------------------------------------------------
-# vue verticale : quatre colonnes égales. Vue inclinée : la carte est moins haute, deux colonnes de texte et un grand carton « vers quelle mer »
-GRAND = INCLINE > 0; GOUT = 9.0; LY = MY0 - 8.6; T = 6.8; PAS = mm(T) * 1.34
-if GRAND: CWS = [69.5, 69.5, MX1 - MX0 - 2 * (69.5 + GOUT)]; KN, KS, KB, KM = 0, 1, 1, 2          # colonnes des noms, du sol, des bassins, du carton
-else: CWS = [(MX1 - MX0 - 3 * GOUT) / 4] * 4; KN, KS, KB, KM = 1, 2, 1, 3
-COL = [MX0 + sum(CWS[:k]) + k * GOUT for k in range(len(CWS))]; CW = CWS[0]; GI = (CWS[KM] / CW) ** 0.7     # GI : grossissement des lettres du carton
-def tete(k, y, s, t=7.8): texte(COL[k], y, s, "demi", t); return y - (5.2 if t > 7 else 4.0)
-# 1. comment lire, épaisseur du trait
+# --- légende : cinq colonnes serrées sous la carte, pour laisser le plus de place à l'image -----------------------------------------
+GOUT = 7.0; LY = MY0 - 6.6; NC = 5; CW = (MX1 - MX0 - (NC - 1) * GOUT) / NC; COL = [MX0 + k * (CW + GOUT) for k in range(NC)]; GI = (CW / 63) ** 0.7
+T, TS, IL = 6.6, 6.2, 1.30                                         # corps du texte, des échantillons ; interlignage
+def tete(k, y, s, t=7.4): texte(COL[k], y, s, "demi", t); return y - (4.6 if t > 7 else 3.9)
+def lp(k, y, s, t=T, coul=ENCRE): return para(COL[k], y, s, CW, "regular", t, coul, IL)
+# 1. comment lire ; le relief et la lumière
 y = tete(0, LY, "COMMENT LIRE CETTE CARTE")
-y = para(COL[0], y, "Chaque goutte de pluie descend la pente. Sur le relief de l'IGN, découpé en carrés de 100 m de côté, on a suivi l'eau de proche en proche, toujours "
-         "vers le voisin le plus bas. Les filets se rejoignent : ils dessinent les ruisseaux, les rivières puis les fleuves, jusqu'à la mer, où l'eau douce s'étale en panache clair. Aucun tracé n'est "
-         "recopié d'une carte : seuls les noms viennent de l'IGN. Les longueurs sont un peu courtes, car la grille coupe les petits méandres.", CW) - 2.4
-y = tete(0, y, "L'ÉPAISSEUR DU TRAIT", 6.8)
-y = para(COL[0], y, f"grandit avec le bassin versant : toute la surface dont l'eau finit par passer là. Un trait commence dès que {SEUIL:g} km² se rassemblent.", CW) - 0.6
-for aire, quoi in ((SEUIL, f"{SEUIL:g} km² · un ruisseau"), (100, "100 km²"), (1000, "1 000 km² · l'Erdre à Nantes"), (14300, "14 300 km² · l'Allier"), (117700, "117 700 km² · la Loire à la mer")):
-    pg.plot([COL[0], COL[0] + 13], [y + 0.85, y + 0.85], color=couleur(aire), lw=float(largeur(aire)), solid_capstyle="round", zorder=9); texte(COL[0] + 16.5, y, quoi, "regular", 6.8); y -= 4.1
-y -= 0.5; lg_ = max(2.5 * float(largeur(14300)), 2.8 * KT); v = np.array([(0.56, 0), (-0.44, 0.43), (-0.22, 0), (-0.44, -0.43)]) * mm(lg_) / F + [COL[0] + 7.5, y + 0.85]   # le sens du courant
-pg.plot([COL[0], COL[0] + 13], [y + 0.85, y + 0.85], color=COURS, lw=float(largeur(14300)), solid_capstyle="round", zorder=9)
-pg.add_patch(Polygon(v, closed=True, facecolor=TEXTE, edgecolor=PAPIER, lw=0.4 * KT, zorder=9.5)); texte(COL[0] + 16.5, y, "la flèche pointe vers l'aval", "regular", 6.8); y -= 4.4
+y = lp(0, y, "Chaque goutte de pluie descend la pente, toujours vers le voisin le plus bas, sur un relief découpé en carrés de 100 m. Les filets se rejoignent en "
+             "ruisseaux, en rivières puis en fleuves, jusqu'à la mer, où l'eau douce s'étale en panache clair. Aucun tracé n'est recopié d'une carte : seuls les noms en viennent.") - 1.8
+y = tete(0, y, "LE RELIEF ET LA LUMIÈRE", 6.8)
+y = lp(0, y, "Le soleil vient du nord-ouest : les montagnes portent leur ombre sur les vallées, et le fond des vallées reçoit moins de lumière du ciel"
+             + (", et les sommets sont un peu redressés vers le nord, comme vus de biais" if KOB > 0 and not INCLINE else "")
+             + (f". La France est basculée et vue depuis le sud, relief grossi {EXAG:g} fois" if INCLINE else "") + ". En mer, le bleu fonce avec la profondeur.")
+# 2. l'épaisseur du trait ; les noms
+y = tete(1, LY, "L'ÉPAISSEUR DU TRAIT")
+y = lp(1, y, f"grandit avec le bassin versant, toute la surface dont l'eau passe là. Un trait dès {SEUIL:g} km².") - 0.3
+X2 = COL[1] + 13.5
+for aire, quoi in ((SEUIL, f"{SEUIL:g} km² · un ruisseau"), (100, "100 km²"), (1000, "1 000 km² · l'Erdre"), (14300, "14 300 km² · l'Allier"), (117700, "117 700 km² · la Loire")):
+    pg.plot([COL[1], COL[1] + 10.5], [y + 0.85] * 2, color=couleur(aire), lw=float(largeur(aire)), solid_capstyle="round", zorder=9); texte(X2, y, quoi, "regular", TS); y -= 3.5
 for lw_, coul in ((1.9 * LP, "white"), (LP, ENCRE)):               # la ligne de partage des eaux
-    pg.plot([COL[0] + 0.4, COL[0] + 13], [y + 0.85, y + 0.85], color=coul, lw=lw_, linestyle=(0, (0.01 / lw_, (PER - 0.01) / lw_)), dash_capstyle="round", zorder=9)
-texte(COL[0] + 16.5, y, "ligne de partage des eaux entre deux mers", "regular", 6.8); y -= 4.4; fin_lire = y
-# 2. les noms, les villes
-y = tete(KN, fin_lire - 2.2 if GRAND else LY, "LES NOMS")
-y = para(COL[KN], y, "Le nom s'écrit dans le lit du cours d'eau, en italique comme le veut l'usage pour l'eau. Sa taille suit le bassin versant" +
-         (f" ; au-dessus de {RUBAN_MIN:,.0f} km², le lit s'élargit en ruban et le nom s'y lit en blanc.".replace(",", " ")), CW) - 0.4
+    pg.plot([COL[1] + 0.4, COL[1] + 10.5], [y + 0.85] * 2, color=coul, lw=lw_, linestyle=(0, (0.01 / lw_, (PER - 0.01) / lw_)), dash_capstyle="round", zorder=9)
+texte(X2, y, "partage des eaux entre deux mers", "regular", TS); y -= 5.2
+y = tete(1, y, "LES NOMS", 6.8)
+y = lp(1, y, "dans le lit, en italique, plus grands avec le bassin ; au-delà de " + f"{RUBAN_MIN:,.0f}".replace(",", " ") + " km², en blanc dans un ruban.") - 0.2
+rangs = []
 for cl, ex_, quoi in ((1, "la Loire", "plus de 20 000 km²"), (2, "l'Allier", "5 000 à 20 000 km²"), (3, "la Sèvre Nantaise", "1 000 à 5 000 km²"), (4, "l'Erdre", "moins de 1 000 km²")):
     style, t, _, _ = STYLE[cl]; t *= KT; rub = BORNE[cl] >= RUBAN_MIN
-    o = pg.text(COL[KN] + (mm(0.7 * t) / F if rub else 0), y + 0.85, ex_, fontproperties=police(style, t), color="white" if rub else TEXTE, va="center_baseline", zorder=9)
-    if rub: b = boite(o); pg.plot([b.x0, b.x1], [y + 0.85] * 2, color=COURS, lw=RUBAN * t, solid_capstyle="round", zorder=8)
-    texte(COL[KN] + 31, y, quoi, "regular", 6.8, GRIS); y -= 5.0
-pg.scatter([COL[KN] + 1.2], [y + 0.85], s=(2 * V_STYLE[2][2] * KT) ** 2, facecolor="white", edgecolor=ENCRE, linewidth=0.5 * KT, zorder=9)
-pg.text(COL[KN] + 1.2 + mm(2.6 * KT) / F, y + 0.85, "Nantes", fontproperties=police("demi", V_STYLE[2][1] * KT), color=ENCRE, va="center_baseline", zorder=9)
-texte(COL[KN] + 31, y, "les villes, en lettres droites", "regular", 6.8, GRIS); y -= 6.4
-Y_BASSINS = y                                                      # le tableau des grands bassins se dessine plus bas, une fois les exutoires connus
-# 3. ce qui couvre le sol : échantillons peints comme la carte
-y = tete(KS, LY, "CE QUI COUVRE LE SOL")
-y = para(COL[KS], y, "Le fond dit ce que la pluie rencontre en tombant, vu par satellite. Le relief est ombré comme sous un soleil de nord-ouest"
-         + (", et les montagnes portent leur ombre sur les vallées" if OMBRES > 0 else "")
-         + (f". La France est basculée : on la regarde depuis le sud, relief grossi {EXAG:g} fois, et ce qui coule derrière une montagne est caché" if INCLINE else "")
-         + ". En mer, le bleu fonce avec la profondeur et les fonds sont ombrés comme la terre.", CW) - 0.2
-EW, EH = 8.5, 4.0; ew, eh = round(EW * U), round(EH * U)
+    o = pg.text(COL[1] + (mm(0.7 * t) / F if rub else 0), y + 0.85, ex_, fontproperties=police(style, t), color="white" if rub else TEXTE, va="center_baseline", zorder=9)
+    b = boite(o); fin_ = b.x1 + (mm(RUBAN * t / 2) / F if rub else 0); rangs.append((y, quoi, fin_)); y -= 4.2
+    if rub: pg.plot([b.x0, b.x1], [y + 4.2 + 0.85] * 2, color=COURS, lw=RUBAN * t, solid_capstyle="round", zorder=8)
+for y_, quoi, _ in rangs: texte(max(X2, max(r_[2] for r_ in rangs) + 2.5), y_, quoi, "regular", TS, GRIS)   # les exemples sont à la taille de la carte : le texte suit le plus long
+# 3. ce qui couvre le sol ; les villes
+y = tete(2, LY, "CE QUI COUVRE LE SOL")
+EW, EH = 7.5, 3.5; ew, eh = round(EW * U), round(EH * U)
 def echantillon(x, y_, milieu, nom):
     f = {m: np.full((eh, ew), 1.0 if m == milieu else 0.0, "f4") for m in COUL}
-    c = peint(f, np.zeros((eh, ew), "f4"), {m: GRAIN[m][:eh, :ew] for m in GRAIN}); xo, yo = round(x * U), round((y_ - 0.9) * U)
+    c = peint(f, np.zeros((eh, ew), "f4"), {m: GRAIN[m][:eh, :ew] for m in GRAIN}); xo, yo = round(x * U), round((y_ - 0.8) * U)
     fig.figimage(np.clip(c * 255 + 0.5, 0, 255).astype("u1"), xo=xo, yo=yo, zorder=-1)
-    pg.add_patch(Rectangle((xo / U, yo / U), ew / U, eh / U, fill=False, edgecolor="#8f897d", lw=0.4 * F, zorder=9)); texte(x + EW + 2.4, y_, nom, "regular", 6.8)
+    pg.add_patch(Rectangle((xo / U, yo / U), ew / U, eh / U, fill=False, edgecolor="#8f897d", lw=0.4 * F, zorder=9)); texte(x + EW + 2.2, y_, nom, "regular", TS)
 for chapeau, lot in (("L'eau s'infiltre ou est retenue", (("arbres", "forêts et bois"), ("landes", "landes, garrigues, maquis"), ("prairies", "prairies et alpages"), ("cultures", "cultures"), ("humide", "marais"))),
-                     ("L'eau ruisselle vite", (("bati", "villes, villages, sols imperméables"), ("nu", "roches, éboulis, sables"), ("neige", "neiges et glaciers")))):
-    texte(COL[KS], y, chapeau, "medium_italique", 6.6, GRIS); y -= 5.0
-    for milieu, nom in lot: echantillon(COL[KS], y, milieu, nom); y -= 5.3
-    y -= 0.9
-if GRAND: Y_BASSINS = y - 1.2
-# 4. vers quelle mer ? (le calcul est fait plus haut, avant le dessin de l'eau)
-iw = round(CWS[KM] * U); ih = round(iw * H / W); IX, IY = round(COL[KM] * U), round((LY - 3.4) * U) - ih
-petit = lambda a: np.asarray(Image.fromarray(a).resize((iw, ih), Image.NEAREST)); ci, bi, ti = petit(cls2), petit(bid2), petit(terre[::Q, ::Q].view("u1"))
+                     ("L'eau ruisselle vite", (("bati", "villes, sols imperméables"), ("nu", "roches, éboulis, sables"), ("neige", "neiges et glaciers")))):
+    texte(COL[2], y, chapeau, "medium_italique", TS, GRIS); y -= 4.3
+    for milieu, nom in lot: echantillon(COL[2], y, milieu, nom); y -= 4.5
+    y -= 0.5
+y -= 1.2; pg.scatter([COL[2] + 1.2], [y + 0.85], s=(2 * V_STYLE[3][2] * KT) ** 2, facecolor="white", edgecolor=ENCRE, linewidth=0.5 * KT, zorder=9)
+o = pg.text(COL[2] + 1.2 + mm(2.2 * KT) / F, y + 0.85, "Nantes", fontproperties=police("medium", V_STYLE[3][1] * KT), color=ENCRE, va="center_baseline", zorder=9)
+texte(max(COL[2] + EW + 2.2, boite(o).x1 + 2.5), y, "les villes, en lettres droites", "regular", TS, GRIS)
+# 5. vers quelle mer ? (le calcul est fait plus haut, avant le dessin de l'eau) : la France seule, sur sa grille
+iw = round(CW * U); ih = round(iw * HG / W); IX, IY = round(COL[4] * U), round((LY - 3.2) * U) - ih
+petit = lambda a: np.asarray(Image.fromarray(np.ascontiguousarray(a)).resize((iw, ih), Image.NEAREST)); ci, bi, ti = petit(cls2), petit(bid2), petit(terre[PN:PN + HG][::Q, ::Q].view("u1"))
 def bords(a, ep):                                                  # limites entre zones, épaissies à `ep` points de la maquette
     b_ = np.zeros(a.shape, bool); b_[:, 1:] |= a[:, 1:] != a[:, :-1]; b_[1:] |= a[1:] != a[:-1]; return maximum_filter(b_, size=max(1, round(ep * PT * F * GI ** 0.7)))
 c = np.where(ti[..., None] > 0, rgb(ETRANGER), rgb(MER_LARGE)).astype("f4")
 for k, (_, coul) in enumerate(MERS): c[ci == k + 1] = rgb(coul)
-riv2 = ((acc >= (1500 if GRAND else 5000)) & fr).reshape(H // Q, Q, W // Q, Q).any(axis=(1, 3))     # les grands cours d'eau, pour voir par où l'eau s'en va
+riv2 = ((accF >= 5000) & frG).reshape(HG // Q, Q, W // Q, Q).any(axis=(1, 3))     # les grands cours d'eau, pour voir par où l'eau s'en va
 c[maximum_filter(np.asarray(Image.fromarray(riv2.view("u1") * np.uint8(255)).resize((iw, ih), Image.BILINEAR)) > 60, size=max(1, round(0.28 * PT * F * GI))) & (ci > 0)] = rgb(COURS)
 c[bords(ci > 0, 0.30)] = rgb("#8f897d"); c[bords(bi, 0.38) & (ci > 0)] = 1.0                                   # contour du pays ; limites des grands bassins, en blanc
 deux = np.zeros(ci.shape, bool)                                    # lignes de partage des eaux entre deux mers, en trait sombre
@@ -562,7 +593,7 @@ for sl_a, sl_b in (((slice(None), slice(1, None)), (slice(None), slice(None, -1)
     dif = (ci[sl_a] != ci[sl_b]) & (ci[sl_a] > 0) & (ci[sl_b] > 0); deux[sl_a] |= dif
 c[maximum_filter(deux, size=max(2, round(0.75 * PT * F * GI ** 0.7)))] = rgb(ENCRE)
 fig.figimage(np.clip(c * 255 + 0.5, 0, 255).astype("u1"), xo=IX, yo=IY, zorder=-1); pg.add_patch(Rectangle((IX / U, IY / U), iw / U, ih / U, fill=False, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
-tete(KM, LY, "VERS QUELLE MER ?")
+tete(4, LY, "VERS QUELLE MER ?")
 import matplotlib.patheffects as pe
 dans = lambda fx, fy: (IX / U + fx * iw / U, IY / U + fy * ih / U)   # fractions du carton -> maquette
 for k, (fx, fy, ha) in enumerate(((0.035, 0.40, "left"), (0.22, 0.895, "center"), (0.80, 0.93, "center"), (0.70, 0.085, "center"))):
@@ -574,33 +605,33 @@ for nom_b, lon, lat in BASSINS:
     m = bid2[ii2, jj2] == k + 1; x_, y_ = dans(jj2[m].mean() / fr2.shape[1], 1 - ii2[m].mean() / fr2.shape[0])
     texte(x_, y_, nom_b, "medium", 5.0 * GI, ENCRE, ha="center", va="center", linespacing=1.0, path_effects=[pe.withStroke(linewidth=1.2 * F * GI, foreground="white", alpha=0.75)])
 loire = aire_u[grands[int(np.argmin(np.hypot((lon_u + 2.1) * 75, (lat_u - 47.28) * 111)))]] / france
-y = para(COL[KM], IY / U - 4.6, f"Une couleur par mer. Les traits sombres sont les lignes de partage des eaux (en pointillé sur la carte), les traits blancs séparent "
-         f"les grands bassins. La Loire draine à elle seule {loire * 100:.0f} % du pays.", CWS[KM])
-# les grands bassins : surface drainée à la mer ou à la frontière, barres à la couleur de leur mer
-y = tete(KB, Y_BASSINS, "LES GRANDS BASSINS", 6.8); lignes = []
+lp(4, IY / U - 3.9, f"Une couleur par mer. Traits sombres : partage des eaux ; traits blancs : grands bassins. La Loire draine {loire * 100:.0f} % du pays.", 6.0)
+# 4. les grands bassins (surface drainée à la mer ou à la frontière, barres à la couleur de leur mer), puis l'échelle
+y = tete(3, LY, "LES GRANDS BASSINS"); lignes = []
+y = lp(3, y, "surface drainée à la mer ou à la frontière, en km²", TS, GRIS) - 0.4
 for nom_b, lon, lat in BASSINS:
     d_ = np.hypot((lon_u - lon) * 75, (lat_u - lat) * 111); k = int(np.argmin(d_))
-    if d_[k] <= 45: lignes.append((float(acc.flat[u[grands[k]]]), nom_b.replace("\n", " et "), mer_u[grands[k]]))
-lignes.sort(reverse=True); NB, B0, B1 = 26.0, 27.5, CW - 15.5
+    if d_[k] <= 45: lignes.append((float(accF.flat[u[grands[k]]]), nom_b.replace("\n", "-"), mer_u[grands[k]]))
+del accF
+lignes.sort(reverse=True); B0, B1 = 21.5, CW - 10.0
 for a_, nom_b, mer in lignes[:9]:
-    texte(COL[KB], y, nom_b, "regular", 6.8); lg_ = (B1 - B0) * a_ / lignes[0][0]
-    pg.add_patch(Rectangle((COL[KB] + B0, y - 0.1), lg_, 2.0, facecolor=MERS[mer][1], edgecolor=ENCRE, lw=0.3 * F, zorder=9))
-    texte(COL[KB] + CW, y, f"{round(a_, -2):,.0f} km²".replace(",", " "), "regular", 6.8, ha="right"); y -= 3.9
-y = para(COL[KB], y + 0.3, "Surface drainée à la mer ou à la frontière, eau venue de Suisse comprise pour le Rhin et le Rhône.", CW, "regular", 6.0, GRIS, 1.3)
-print("vers quelle mer : " + " · ".join(f"{n_} {p_ * 100:.1f} %" for (n_, _), p_ in zip(MERS, part)) + f" · Loire {loire * 100:.1f} % · {grands.size} grands bassins", flush=True)
-# échelle
-EY = marge / U + 9.5; km = 200; lg = km * 1000 / (X1 - X0) * (MX1 - MX0)
-for q_ in range(4): pg.add_patch(Rectangle((COL[KM] + q_ * lg / 4, EY), lg / 4, 1.0, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
-for q_, v in ((0, "0"), (1, "50"), (2, "100"), (4, "200 km")): texte(COL[KM] + q_ * lg / 4, EY + 2.1, v if q_ < 4 or not GRAND else v + ", au premier plan", "regular", 6.0, ha="center" if q_ < 4 else "left")
+    texte(COL[3], y, nom_b, "regular", TS); lg_ = (B1 - B0) * a_ / lignes[0][0]
+    pg.add_patch(Rectangle((COL[3] + B0, y - 0.1), lg_, 1.9, facecolor=MERS[mer][1], edgecolor=ENCRE, lw=0.3 * F, zorder=9))
+    texte(COL[3] + CW, y, f"{round(a_, -2):,.0f}".replace(",", " "), "regular", TS, ha="right"); y -= 3.5
+y = lp(3, y + 0.2, "Rhin et Rhône : eau venue de Suisse comprise.", 5.6, GRIS)
+print("vers quelle mer : " + " · ".join(f"{n_} {p_ * 100:.1f} %" for (n_, _), p_ in zip(MERS, part)) + f" · Loire {loire * 100:.1f} % · {grands.size} grands bassins · légende jusqu'à {y - marge / U:.1f} mm du bas", flush=True)
+EY = y - 3.0; km = 200; lg = km * 1000 / (X1 - X0) * (MX1 - MX0)
+for q_ in range(4): pg.add_patch(Rectangle((COL[3] + q_ * lg / 4, EY), lg / 4, 0.9, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
+for q_, v in ((0, "0"), (1, "50"), (2, "100"), (4, "200 km")): texte(COL[3] + q_ * lg / 4, EY + 1.9, v if q_ < 4 or not INCLINE else v + ", au premier plan", "regular", 5.6, ha="center" if q_ < 4 else "right")
 para(MX0, marge / U + 3.4, "Relief : IGN, RGE ALTI® (France) et Copernicus DEM GLO-90 (pays voisins) · Occupation du sol : ESA WorldCover 2021, CC BY 4.0 · Noms : IGN, BD TOPO® · "
-     "Fonds marins : EMODnet Bathymetry · Mer et lacs : Natural Earth · Eau du Rhin et du Rhône venue de Suisse : OFEV · Calcul des écoulements : comblement des cuvettes puis descente vers le voisin "
+     "Fonds marins : EMODnet Bathymetry · Mer et lacs : Natural Earth · Eau venue de Suisse (tableau des bassins) : OFEV · Calcul des écoulements : comblement des cuvettes puis descente vers le voisin "
      "le plus bas (D8), au pas de 100 m · Projection Lambert-93", MX1 - MX0, "regular", 5.2, GRIS, 1.3)
 
 # --- fichiers ----------------------------------------------------------------------------------------------------------------------
 fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/france_{FORMAT}{SUFFIXE}"
 im.save(nom + ".png", dpi=(DPI, DPI)); im.save(nom + ".pdf", resolution=DPI, quality=94, subsampling=0, title="L'eau qui coule en France")
 cote_px = round(75 * PX)                                           # détails à taille réelle : 75 mm de papier
-def place(fx, fy): xd, yd = vers(X0 + fx * WM, Y0 + fy * HM); return marge + int((xd - X0) / WM * mw), ph - bas - int((yd - Y0) / (YT - Y0) * mh)   # fractions de la carte verticale -> pixels de la page
+def place(fx, fy): xd, yd = vers(X0 + fx * WM, Y0G + fy * (Y1G - Y0G)); return marge + int((xd - X0) / WM * mw), ph - bas - int((yd - Y0) / (YT - Y0) * mh)   # fractions de la carte verticale -> pixels de la page
 for nm, (fx, fy) in {"nantes": (0.27, 0.56), "alpes": (0.80, 0.33), "paris": (0.50, 0.73), "massif_central": (0.52, 0.40), "pyrenees": (0.35, 0.15)}.items():
     X, Yp = place(fx, fy); im.crop((X - cote_px // 2, Yp - cote_px // 2, X + cote_px // 2, Yp + cote_px // 2)).save(f"{nom}_detail_{nm}.jpg", quality=90)
 im.crop((0, ph - bas - round(4 * U), pw, ph)).save(f"{nom}_detail_legende.jpg", quality=90); im.thumbnail((2400, 2400)); im.save(nom + "_apercu.jpg", quality=88)

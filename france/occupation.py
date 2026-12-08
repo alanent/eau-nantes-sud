@@ -1,4 +1,4 @@
-"""Occupation du sol de la France au pas de 100 m :  python france/occupation.py  ->  france/data/occsol_100m.npz
+"""Occupation du sol du cadre de la carte (la France et ses voisins) au pas de 100 m :  python france/occupation.py  ->  france/data/occsol_100m.npz
 
 Source : ESA WorldCover 2021 (10 m, CC BY 4.0), lu à distance dans ses dalles de 3° × 3° à demi-résolution (20 m), sans rien
 télécharger sur le disque. Chaque dalle est reprojetée en Lambert-93 sur une grille de 25 m, puis on compte, dans chaque cellule
@@ -15,10 +15,11 @@ from rasterio.enums import Resampling
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, transform_bounds
 from shapely.geometry import box, shape
-RES = 100; X0, Y0, X1, Y1 = 96000, 6036000, 1248000, 7128000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time()
+RES = 100; X0, Y0, X1, Y1 = 96000, 6036000 - 75000, 1248000, 7128000 + 30000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time()
+# le cadre de la carte (voir relief_voisins.py)
 MILIEUX = {"arbres": (10,), "landes": (20,), "prairies": (30,), "cultures": (40,), "bati": (50,), "nu": (60, 100), "neige": (70,), "eau": (80,), "humide": (90, 95)}
 URL = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif"
-reg = [shape(f["geometry"]) for f in json.load(open("france/data/regions.json"))["features"]]
+CADRE = box(X0, Y0, X1, Y1)
 cnt = {m: np.zeros((H, W), "u1") for m in MILIEUX}; tot = np.zeros((H, W), "u1"); F = 4; P = RES // F; rates = 0   # 16 points de 25 m par cellule
 # le fichier de certificats du système (proxy d'entreprise compris) : rasterio impose sinon celui de certifi par GDAL_CURL_CA_BUNDLE
 ENV = dict(GDAL_CURL_CA_BUNDLE=os.environ.get("SSL_CERT_FILE", "/etc/ssl/cert.pem"), GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
@@ -26,7 +27,7 @@ ENV = dict(GDAL_CURL_CA_BUNDLE=os.environ.get("SSL_CERT_FILE", "/etc/ssl/cert.pe
 for lat in range(39, 52, 3):
     for lon in range(-6, 10, 3):
         b = transform_bounds(4326, 2154, lon, lat, lon + 3, lat + 3, densify_pts=41); bb = box(*b)
-        if not any(r.intersects(bb) for r in reg): continue
+        if not CADRE.intersects(bb): continue                        # les dalles de pleine mer n'existent pas : elles sont signalées absentes
         nom = f"N{lat:02d}{'W' if lon < 0 else 'E'}{abs(lon):03d}"
         try:
             with rasterio.Env(**ENV), rasterio.open(URL.format(nom)) as s:

@@ -2,6 +2,10 @@
 
     RES=100 python france/ecoulements.py   ->  france/data/dir_<RES>m.npy (direction 0-7, -1 = sortie en mer ou à l'étranger)
                                                france/data/acc_<RES>m.npy (surface drainée en km², float32)
+    RES=100 CADRE=1 python france/ecoulements.py   ->  dir_cadre_<RES>m.npy et acc_cadre_<RES>m.npy, sur tout le cadre de la carte
+
+Le mode CADRE calcule l'eau sur le relief de tout le cadre de la carte (voir relief_voisins.py) : l'IGN en France, Copernicus
+ailleurs, raccordés en biseau comme sur la carte. L'eau coule alors d'un pays à l'autre sans rupture (Alpes, Pyrénées, Jura).
 
 Méthode « priority-flood + epsilon » (Barnes et al., 2014) : on part des bords (côte, frontière) et on remonte en ordre
 d'altitude ; une cellule plus basse que celle qui l'atteint est relevée d'un cheveu, si bien que les cuvettes se vident
@@ -9,14 +13,33 @@ par leur point de débordement et que les zones plates s'écoulent vers leur exu
 cumul des surfaces (chaque cellule passe après celle qui la reçoit). Tout est compilé par numba : une demi-minute pour
 toute la France à 100 m sur un ordinateur portable (3 Go de mémoire).
 
-Trois corrections aux frontières, là où le relief de l'IGN s'arrête : le lit du Rhin est gravé le long de la frontière
+En France seule, trois corrections aux frontières, là où le relief de l'IGN s'arrête : le lit du Rhin est gravé le long de la frontière
 allemande, le Léman devient un exutoire, et l'eau venue de Suisse (Rhin à Bâle, Rhône à Chancy, Doubs après sa boucle
 de Saint-Ursanne) est ajoutée à l'aval.
 """
-import os, time
+import json, os, sys, time
 import numpy as np, numba as nb
-RES = int(os.environ.get("RES", 250)); t0 = time.time()
+from pyproj import Transformer
+from rasterio.features import rasterize
+from rasterio.transform import from_origin
+from shapely.geometry import LineString, box, shape
+from shapely.ops import transform as stransform
+sys.path.insert(0, "france"); from shp import dbf, polygones
+RES = int(os.environ.get("RES", 250)); CADRE = os.environ.get("CADRE") == "1"; SUF = "_cadre" if CADRE else ""; t0 = time.time()
+L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 z = np.load(f"france/data/mnt_{RES}m.npy"); z[z < -10] = np.nan       # bords de côte mêlés de « sans donnée »
+X0, Y1 = 96000, 7128000
+if CADRE:                                                          # le relief de tout le cadre : 30 km de plus au nord, 75 au sud, et les voisins
+    PN, PS = 30000 // RES, 75000 // RES; z = np.pad(z, ((PN, PS), (0, 0)), constant_values=np.nan); Y1 += 30000; H, W = z.shape; TR = from_origin(X0, Y1, RES, RES)
+    from scipy.ndimage import binary_dilation, uniform_filter
+    fr = rasterize([(shape(f["geometry"]), 1) for f in json.load(open("france/data/regions.json"))["features"]], out_shape=(H, W), transform=TR, dtype="uint8").astype(bool)
+    CL = (-8, 39.5, 12, 53); terres = [stransform(L93, g.intersection(box(*CL))) for _, g in polygones("france/data/ne_land/ne_10m_land.shp", CL) if not g.intersection(box(*CL)).is_empty]
+    terre = rasterize([(g, 1) for g in terres], out_shape=(H, W), transform=TR, dtype="uint8").astype(bool) | fr
+    ign = np.isfinite(z) & binary_dilation(fr, iterations=2)       # hors de France, l'IGN ne donne que des bandes : Copernicus
+    poids = np.clip(uniform_filter(ign.astype("f4"), 9) * 2 - 1, 0, 1); poids[~ign] = 0
+    v = np.load(f"france/data/mnt_voisins_{RES}m.npz")["z"].astype("f4"); assert v.shape == z.shape, (v.shape, z.shape)
+    z = np.where(terre | ign, poids * np.where(ign, z, 0) + (1 - poids) * v, np.nan).astype("f4"); del v, poids, ign, terre, fr
+    print(f"relief du cadre : {np.isfinite(z).mean() * 100:.0f} % de terre · {time.time() - t0:.0f} s", flush=True)
 # trous du relief à l'intérieur des terres (quelques plans d'eau et tronçons de Loire, de Seine… sans altitude) : sans cela, ils deviennent
 # des exutoires et coupent les fleuves. Un trou qui ne touche pas le bord de la grille est comblé à l'altitude la plus basse de son pourtour.
 from scipy import ndimage
@@ -27,15 +50,7 @@ for k, sl in enumerate(ndimage.find_objects(lab), 1):
     if ring.any(): z[sl][m] = z[sl][ring].min(); nt += 1
 del lab; print(f"{nt} trous comblés", flush=True)
 H, W = z.shape; DI = np.array([-1, -1, 0, 1, 1, 1, 0, -1]); DJ = np.array([0, 1, 1, 1, 0, -1, -1, -1]); DL = np.array([1, 2 ** .5] * 4)
-X0, Y1 = 96000, 7128000
-import json, sys
-from pyproj import Transformer
-from rasterio.features import rasterize
-from rasterio.transform import from_origin
-from shapely.geometry import LineString, shape
-from shapely.ops import transform as stransform
-sys.path.insert(0, "france"); from shp import dbf, polygones
-L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; TR = from_origin(X0, Y1, RES, RES)
+TR = from_origin(X0, Y1, RES, RES)
 # Le Rhin, de Bâle à Lauterbourg : le Grand canal d'Alsace est perché entre ses digues, et l'eau du relief brut file dans la plaine
 # de l'Ill. La frontière franco-allemande suit le fleuve : on grave son tracé 30 m sous le relief pour y ramener l'eau.
 RHIN = [(7.589, 47.597), (7.53, 47.69), (7.58, 48.02), (7.60, 48.16), (7.70, 48.32), (7.73, 48.38), (7.80, 48.57), (7.90, 48.69),
@@ -53,12 +68,14 @@ z[grave & np.isfinite(z)] -= 30; print(f"Rhin gravé sur {grave.sum() * RES / 10
 at = dbf("france/data/ne_lacs/ne_10m_lakes.dbf")
 leman = [g for k, g in polygones("france/data/ne_lacs/ne_10m_lakes.shp", (5.5, 45.9, 7.5, 46.6)) if at[k]["name"] == "Lake Geneva"]
 lac = rasterize([(stransform(L93, g).buffer(1500), 1) for g in leman], out_shape=(H, W), transform=TR, dtype="uint8").astype(bool)
-lac &= (z > 371.5) & (z < 372.6); z[lac] = np.nan; print(f"Léman : {lac.sum() * RES * RES / 1e6:.0f} km² mis hors calcul", flush=True)
+lac &= (z > 371.5) & (z < 372.6)
+if not CADRE: z[lac] = np.nan; print(f"Léman : {lac.sum() * RES * RES / 1e6:.0f} km² mis hors calcul", flush=True)   # sur le cadre, la Suisse est là : le Rhône sort du Léman
+del lac
 # Apports venus de l'étranger, ajoutés tout le long du cours aval : surface officielle du bassin à l'entrée en France moins ce que le
 # relief disponible en fournit déjà (km² ; Office fédéral suisse de l'environnement)
 APPORTS = [("le Rhin à Bâle", 7.589, 47.600, 35900), ("le Rhône à Chancy", 5.970, 46.148, 10300)]
 # Le Doubs fait une boucle en Suisse (Saint-Ursanne) où le relief s'arrête : ce qu'il emporte à sa sortie est rendu à son retour en France
-TRANSFERTS = [("le Doubs, de Morteau à Glère", (6.530, 47.060), (6.8998, 47.346))]
+TRANSFERTS = [] if CADRE else [("le Doubs, de Morteau à Glère", (6.530, 47.060), (6.8998, 47.346))]   # sur le cadre, la boucle suisse est calculée
 
 @nb.njit(cache=True)
 def pousse(hz, hs, hi, n, z_, s, i):
@@ -144,10 +161,10 @@ def aval(i, j, ajout=0.0):             # suit l'eau jusqu'à sa sortie, en ajout
         if d < 0: return i, j, n
         i += DI[d]; j += DJ[d]
 for nom, lon, lat, aire in APPORTS:
-    i, j = cellule(lon, lat, 1500); ajout = aire - float(acc[i, j]); n = aval(i, j, ajout)[2]
+    i, j = cellule(lon, lat, 1500); ajout = max(aire - float(acc[i, j]), 0.0); n = aval(i, j, ajout)[2]   # sur le cadre : seulement ce qui vient d'au-delà
     print(f"{nom} : {aire - ajout:,.0f} km² calculés, {ajout:,.0f} km² ajoutés sur {n * RES / 1000:.0f} km", flush=True)
 for nom, (lo0, la0), (lo1, la1) in TRANSFERTS:
     i, j, _ = aval(*cellule(lo0, la0, 1000)); ajout = float(acc[i, j]); i, j = cellule(lo1, la1, 300); n = aval(i, j, ajout)[2]
     print(f"{nom} : {ajout:,.0f} km² rendus sur {n * RES / 1000:.0f} km", flush=True)
-np.save(f"france/data/dir_{RES}m.npy", dr); np.save(f"france/data/acc_{RES}m.npy", acc)
+np.save(f"france/data/dir{SUF}_{RES}m.npy", dr); np.save(f"france/data/acc{SUF}_{RES}m.npy", acc)
 print(f"ok {time.time() - t0:.0f} s · plus grand bassin {acc.max():,.0f} km²", flush=True)

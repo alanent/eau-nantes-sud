@@ -10,7 +10,8 @@ import numpy as np, rasterio
 from rasterio.enums import Resampling
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, transform_bounds
-RES = 100; X0, Y0, X1, Y1 = 96000, 6036000, 1248000, 7128000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time()
+RES = 100; X0, Y0, X1, Y1 = 96000, 6036000 - 75000, 1248000, 7128000 + 30000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time()
+# le cadre de la carte : la grille de la France (relief, écoulements), avec 75 km de plus au sud et 30 au nord
 URL = "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_{0}_DEM/Copernicus_DSM_COG_30_{0}_DEM.tif"
 # le fichier de certificats du système (proxy d'entreprise compris) : rasterio impose sinon celui de certifi par GDAL_CURL_CA_BUNDLE
 ENV = dict(GDAL_CURL_CA_BUNDLE=os.environ.get("SSL_CERT_FILE", "/etc/ssl/cert.pem"), GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")

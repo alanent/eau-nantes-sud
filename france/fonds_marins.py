@@ -12,7 +12,8 @@ from rasterio.io import MemoryFile
 from rasterio.enums import Resampling
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, transform_bounds
-RES = 100; X0, Y0, X1, Y1 = 96000, 6036000, 1248000, 7128000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time(); PAS = 2
+RES = 100; X0, Y0, X1, Y1 = 96000, 6036000 - 75000, 1248000, 7128000 + 30000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time(); PAS = 2
+# le cadre de la carte : la grille de la France (relief, écoulements), avec 75 km de plus au sud et 30 au nord
 URL = ("https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&CoverageId=emodnet__mean&format=image/tiff"
        "&subset=Lat({},{})&subset=Long({},{})&scaleFactor=0.5")
 TLS = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE", "/etc/ssl/cert.pem"))      # certificats du système, proxy d'entreprise compris
