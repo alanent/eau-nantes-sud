@@ -16,7 +16,7 @@ Les mêmes ingrédients que la carte de France, à l'échelle d'une agglomérati
 - les noms de la BD TOPO accrochés au tracé calculé, le plus possible : en blanc dans l'eau quand elle est assez large
   (la Loire, l'Erdre), à côté du trait sinon, sur le trait pour un petit ruisseau ; les communes ensuite, en petit ;
 - les plans d'eau de la BD TOPO, du bleu des cours d'eau.
-Un encart discret, posé sur la carte dans le coin du bas le moins chargé en eau, porte le titre, quelques lignes et l'échelle.
+Un encart discret, posé sur la carte dans le coin du bas le moins chargé en eau, porte le titre, quelques lignes, la légende des sols et l'échelle.
 Le calcul de l'eau est gardé dans france/data/zone_<ZONE>.npz (REFAIRE=1 pour le refaire). Variables : DPI, SEUIL, EXAG, OMBRES, CIEL.
 """
 import json, os, re, sys, time, unicodedata
@@ -472,6 +472,26 @@ EAU = unary_union(eaux); del eaux
 
 # --- l'encart : dans le coin du bas où passe le moins d'eau ----------------------------------------------------------------------------
 IW, IH = {"A3": (112, 50), "A4": (92, 44)}[FORMAT]; IO = 6.0                       # taille de l'encart et retrait depuis le bord de la carte, mm
+TT = {"A3": (19.0, 8.0, 6.3), "A4": (15.5, 7.2, 5.8)}[FORMAT]; PAD = 4.6
+def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
+                                      "Ici, toute l'eau va à la Loire. Qu'une goutte tombe sur Orvault ou sur Vertou, la pente la confie au Cens, à l'Erdre ou à la Sèvre, qui la rendent au fleuve, puis à la mer.",
+                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments."),
+                            "sevre": ("LA SÈVRE NANTAISE",
+                                      f"Née dans les collines des Deux-Sèvres, elle a fait plus de cent kilomètres quand elle arrive ici. Entre Rezé et Nantes, elle confie à la Loire l'eau de {mille(round(A_RIV, -1))}{N}km².",
+                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de la Sèvre, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
+                            "erdre": ("L'ERDRE",
+                                      f"Née en Anjou, elle s'étale entre Sucé et Nantes en un long plan d'eau tranquille. Elle y reçoit le Gesvres puis le Cens, passe sous la ville par un tunnel et confie à la Loire l'eau de {mille(round(A_RIV, -1))}{N}km².",
+                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments. Hors du bassin de l'Erdre, la carte pâlit ; le pointillé suit la ligne de partage des eaux.")}[ZONE]
+LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("arbres", "Arbres"),
+           ("humide", "Zones humides"), ("eau", "Marais, prés inondés"), ("cours", "Rivières, plans d'eau")]   # les couleurs du sol, chacune avec son nom
+SW, SH, SG, SE, RANG = {"A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
+LEG = [[]]; x_ = 0.0
+for m_, s_ in LEGENDE:
+    w_ = SW + SG + larg_mm(s_, "regular", TT[2])
+    if LEG[-1] and x_ + w_ > IW - 2 * PAD: LEG.append([]); x_ = 0.0
+    LEG[-1].append((m_, s_, x_)); x_ += w_ + SE
+T_ = textes(len(INV)); n1, n2 = (len(coupe(T_[q], "regular", TT[q], IW - 2 * PAD)) for q in (1, 2))   # la hauteur juste : titre, textes, légende, échelle
+IH = PAD + mm(TT[0]) * 0.72 + mm(TT[1]) * (1.9 + 1.32 * n1) + mm(TT[2]) * (0.35 + 1.3 * (n2 - 1)) + 3.0 + PAD + 6.2 + (len(LEG) - 1) * RANG + SH
 encre = np.where(riv, largeur(sa), LW_RUIS) * np.hypot(*(E - S).T) * np.where(dans, 3.0, 1.0); cmx, cmy = (S[:, 0] + E[:, 0]) / 2, (S[:, 1] + E[:, 1]) / 2
 def charge(x0):
     r = sbox(x0, YA + IO * MPM, x0 + IW * MPM, YA + (IO + IH) * MPM)
@@ -687,11 +707,6 @@ def chemins(g):
         p_ = orient(p_, 1.0); out.append(Path.make_compound_path(*[Path(np.asarray(r_.coords)[:, :2], closed=True) for r_ in (p_.exterior, *p_.interiors)]))
     return out
 dessine(chemins(EAU), 3.2, facecolor=COURS, edgecolor=COURS, lw=0.15, joinstyle="round")
-if ZONE == "nm":                                                   # la limite de la métropole : un tireté discret, comme une frontière
-    lim = shapely.transform(unary_union([shape(f["geometry"]) for f in json.load(open("data/nm_communes.geojson"))["features"]]).buffer(0).boundary, lambda c_: np.c_[L93(c_[:, 0], c_[:, 1])])
-    ls = [np.asarray(l.coords) for l in getattr(lim, "geoms", [lim])]
-    ax.add_collection(LineCollection(ls, colors=PAPIER, linewidths=2.6, alpha=0.75, capstyle="round", joinstyle="round", zorder=2.7))
-    ax.add_collection(LineCollection(ls, colors="#4a4350", linewidths=1.0, linestyles=[(0, (7, 2.2, 1.2, 2.2))], capstyle="butt", joinstyle="round", zorder=2.8))
 if BASSIN is not None:                                             # la ligne de partage des eaux autour du bassin de la rivière : un pointillé
     from contourpy import contour_generator
     lp = [np.c_[XA + (l[:, 0] + 0.5) * RE, YB - (l[:, 1] + 0.5) * RE] for l in contour_generator(z=gaussian_filter(BASSIN.astype("f4"), 2.0)).lines(0.5) if len(l) > 20]
@@ -704,20 +719,26 @@ for sorte, coul in (("village", "#7a756e"), ("ville", "#4d4741"), ("eau", TEXTE)
 pg.add_patch(Rectangle((MX0, MY0), mw_mm, mh_mm, fill=False, edgecolor=ENCRE, lw=0.5, zorder=20))
 
 # --- l'encart ----------------------------------------------------------------------------------------------------------------------
-TXT = {"nm": ("NANTES MÉTROPOLE",
-              "Ici, toute l'eau va à la Loire. Qu'une goutte tombe sur Orvault ou sur Vertou, la pente la confie au Cens, à l'Erdre ou à la Sèvre, qui la rendent au fleuve, puis à la mer.",
-              f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments. Tireté : la limite de la métropole."),
-       "sevre": ("LA SÈVRE NANTAISE",
-                 f"Née dans les collines des Deux-Sèvres, elle a fait plus de cent kilomètres quand elle arrive ici. Entre Rezé et Nantes, elle confie à la Loire l'eau de {mille(round(A_RIV, -1))}{N}km².",
-                 f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de la Sèvre, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
-       "erdre": ("L'ERDRE",
-                 f"Née en Anjou, elle s'étale entre Sucé et Nantes en un long plan d'eau tranquille. Elle y reçoit le Gesvres puis le Cens, passe sous la ville par un tunnel et confie à la Loire l'eau de {mille(round(A_RIV, -1))}{N}km².",
-                 f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments. Hors du bassin de l'Erdre, la carte pâlit ; le pointillé suit la ligne de partage des eaux.")}[ZONE]
-TT = {"A3": (19.0, 8.0, 6.3), "A4": (15.5, 7.2, 5.8)}[FORMAT]; PAD = 4.6
+TXT = textes(n_noms)
 pg.add_patch(Rectangle((IX, IY), IW, IH, facecolor=PAPIER, alpha=0.94, edgecolor=ENCRE, lw=0.45, zorder=8))
 x0, y = IX + PAD, IY + IH - PAD - mm(TT[0]) * 0.72; texte(x0, y, TXT[0], "demi", TT[0])
 y = para(x0, y - mm(TT[1]) * 1.9, TXT[1], IW - 2 * PAD, "regular", TT[1], ENCRE, 1.32)
 y = para(x0, y - mm(TT[2]) * 0.35, TXT[2], IW - 2 * PAD, "regular", TT[2], GRIS, 1.3)
+def motif(xa, ya, w, h, pas, r, long, coul):                     # le semis de la carte (points ou tirets), en mm, dans une case de la légende
+    dy = pas * (0.55 if long else 0.866); pts = [(xa + (i + 0.5 * (k % 2) + 0.5) * pas, ya + (k + 0.5) * dy) for k in range(int(h / dy)) for i in range(int(w / pas))]
+    pts = [(a, b) for a, b in pts if xa + r + long / 2 < a < xa + w - r - long / 2 and ya + r < b < ya + h - r]
+    if long: pg.add_collection(LineCollection([[(a - long / 2, b), (a + long / 2, b)] for a, b in pts], colors=[coul], linewidths=2 * r / 25.4 * 72, capstyle="round", zorder=9.5))
+    else: pg.scatter([a for a, _ in pts], [b for _, b in pts], s=(2 * r / 25.4 * 72) ** 2, color=coul, linewidths=0, zorder=9.5)
+yl = IY + PAD + 6.2                                                # la légende, au-dessus de l'échelle
+for k_, rang in enumerate(LEG):
+    yk = yl + (len(LEG) - 1 - k_) * RANG
+    for m_, s_, xo in rang:
+        fond_ = rgb(COURS) if m_ == "cours" else COUL[m_]
+        pg.add_patch(Rectangle((x0 + xo, yk), SW, SH, facecolor=fond_, edgecolor=GRIS, lw=0.3, zorder=9))
+        if m_ in MOTIF:
+            ink, _, _, force = MOTIF[m_]; pas, r, long = {"arbres": (1.5, 0.32, 0.0), "humide": (2.6, 0.16, 1.3)}[m_]
+            motif(x0 + xo, yk, SW, SH, mm(pas), mm(r), mm(long), fond_ * (1 - force) + ink * force)
+        texte(x0 + xo + SW + SG, yk + SH / 2 - 0.85, s_, "regular", TT[2])
 km = {"A3": 5, "A4": 2}[FORMAT]; lg = km * 1000 / MPM; ey = IY + PAD + 0.2; bornes = (0, 1, 2, 3, 4, 5) if km == 5 else (0, 0.5, 1, 1.5, 2)
 for q_, (a_, b_) in enumerate(zip(bornes[:-1], bornes[1:])):
     pg.add_patch(Rectangle((x0 + a_ / km * lg, ey), (b_ - a_) / km * lg, 1.0, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.35, zorder=9))

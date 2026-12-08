@@ -184,7 +184,9 @@ gardés dans `france/data/osm/`).
   n'y est pas nommé, ni un bout de ligne de moins de 100 m au bord du cadre. Les communes viennent ensuite, en petites
   capitales grises, sur leur mairie (`geo.api.gouv.fr`, gardé dans `france/data/geo_api/`).
 - **L'encart** : posé sur la carte, dans le coin du bas où passe le moins d'eau (traits et plans d'eau, l'eau du bassin de
-  la rivière comptant triple) ; titre, quelques lignes, échelle graphique et numérique. Les sources sont sous la carte.
+  la rivière comptant triple) ; titre, quelques lignes, la légende des sols (chaque couleur avec son nom, les arbres et
+  les zones humides avec leur semis de points et de tirets, comme sur la carte), échelle graphique et numérique. Les
+  sources sont sous la carte.
 - **La Sèvre et l'Erdre** : le bassin de la rivière dans le cadre (tout ce qui s'écoule par sa confluence avec la Loire)
   garde ses couleurs ; le reste pâlit, et un pointillé suit la ligne de partage des eaux. Le modèle fin ne couvre que la
   métropole : la carte montre la Sèvre sur ses 20 derniers kilomètres, et l'Erdre de Sucé à la Loire.
