@@ -1,4 +1,4 @@
-"""Carte de France de l'eau qui coule, à imprimer du A3 au A1 :
+"""1001 cours d'eau en France : la carte de l'eau qui coule, à imprimer du A3 au A1 :
 
     FORMAT=A3 python france/carte.py      ->  france/out/france_A3.png et .pdf     (FORMAT=A2, FORMAT=A1)
 
@@ -521,14 +521,20 @@ if ronds: ax.scatter([r_[0] for r_ in ronds], [r_[1] for r_ in ronds], s=[(2 * r
 
 # --- titre ------------------------------------------------------------------------------------------------------------------------
 HAUT = PHU - marge / U
-texte(MX0 - 0.4, HAUT - 10.6, "L'EAU QUI COULE EN FRANCE", "demi", 31)
+texte(MX0 - 0.4, HAUT - 10.6, "1001 COURS D'EAU EN FRANCE", "demi", 31)
 texte(MX0, HAUT - 18.0, "Le chemin de chaque goutte de pluie, calculé sur le relief, et le nom des rivières qu'elle forme", "regular", 11.2, GRIS)
 if INCLINE:
     texte(MX1, HAUT - 10.6, f"vue inclinée de {INCLINE:g}°, depuis le sud", "medium", 11.2, ENCRE, ha="right")
     texte(MX1, HAUT - 18.0, f"relief grossi {EXAG:g} fois · au premier plan, 1 cm = {ECHELLE / 1e5:.0f} km · format {FORMAT}", "regular", 8.2, GRIS, ha="right")
 else:
-    texte(MX1, HAUT - 10.6, f"1 : {round(ECHELLE, -4):,.0f}".replace(",", " "), "medium", 11.2, ENCRE, ha="right")
-    texte(MX1, HAUT - 18.0, f"1 cm sur la carte = {ECHELLE / 1e5:.0f} km · format {FORMAT}", "regular", 8.2, GRIS, ha="right")
+    texte(MX1, HAUT - 10.6, f"1 : {round(ECHELLE, -3):,.0f}".replace(",", " "), "medium", 11.2, ENCRE, ha="right")
+    # l'échelle graphique : 200 km à leur longueur exacte sur la page, le premier tronçon de 50 km coupé en cinq
+    lg = 200000 / (X1 - X0) * (MX1 - MX0); ey = HAUT - 19.4; o = texte(MX1, ey, "km", "regular", 6.2, ha="right"); e0 = boite(o).x0 - 1.2 - lg
+    bornes = (0, 10, 20, 30, 40, 50, 100, 150, 200)
+    for q_, (a_, b_) in enumerate(zip(bornes[:-1], bornes[1:])):
+        pg.add_patch(Rectangle((e0 + a_ / 200 * lg, ey), (b_ - a_) / 200 * lg, 1.1, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.35 * F, zorder=9))
+    for v in (0, 50, 100, 150, 200): texte(e0 + v / 200 * lg, ey + 2.1, str(v), "regular", 6.2, ha="center")
+    texte(MX1, HAUT - 24.6, f"1 cm = {ECHELLE / 1e5:.1f} km".replace(".", ",") + f" sur l'{FORMAT} imprimé à 100 %", "regular", 8.2, GRIS, ha="right")
 texte(MX0, HAUT - 24.6, f"{n_noms:,} cours d'eau nommés · un trait dès que {SEUIL:g} km² de pluie se rassemblent · relief de l'IGN et de Copernicus au pas de 100 m".replace(",", " "), "regular", 8.2, GRIS)
 
 # --- légende : cinq colonnes serrées sous la carte, pour laisser le plus de place à l'image -----------------------------------------
@@ -620,16 +626,16 @@ for a_, nom_b, mer in lignes[:9]:
     texte(COL[3] + CW, y, f"{round(a_, -2):,.0f}".replace(",", " "), "regular", TS, ha="right"); y -= 3.5
 y = lp(3, y + 0.2, "Rhin et Rhône : eau venue de Suisse comprise.", 5.6, GRIS)
 print("vers quelle mer : " + " · ".join(f"{n_} {p_ * 100:.1f} %" for (n_, _), p_ in zip(MERS, part)) + f" · Loire {loire * 100:.1f} % · {grands.size} grands bassins · légende jusqu'à {y - marge / U:.1f} mm du bas", flush=True)
-EY = y - 3.0; km = 200; lg = km * 1000 / (X1 - X0) * (MX1 - MX0)
-for q_ in range(4): pg.add_patch(Rectangle((COL[3] + q_ * lg / 4, EY), lg / 4, 0.9, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
-for q_, v in ((0, "0"), (1, "50"), (2, "100"), (4, "200 km")): texte(COL[3] + q_ * lg / 4, EY + 1.9, v if q_ < 4 or not INCLINE else v + ", au premier plan", "regular", 5.6, ha="center" if q_ < 4 else "right")
+EY = y - 3.0; km = 200; lg = km * 1000 / (X1 - X0) * (MX1 - MX0)   # la vue inclinée garde son échelle dans la légende (la vue droite l'a sous le titre)
+for q_ in range(4 if INCLINE else 0): pg.add_patch(Rectangle((COL[3] + q_ * lg / 4, EY), lg / 4, 0.9, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
+for q_, v in ((0, "0"), (1, "50"), (2, "100"), (4, "200 km")) if INCLINE else (): texte(COL[3] + q_ * lg / 4, EY + 1.9, v if q_ < 4 or not INCLINE else v + ", au premier plan", "regular", 5.6, ha="center" if q_ < 4 else "right")
 para(MX0, marge / U + 3.4, "Relief : IGN, RGE ALTI® (France) et Copernicus DEM GLO-90 (pays voisins) · Occupation du sol : ESA WorldCover 2021, CC BY 4.0 · Noms : IGN, BD TOPO® · "
      "Fonds marins : EMODnet Bathymetry · Mer et lacs : Natural Earth · Eau venue de Suisse (tableau des bassins) : OFEV · Calcul des écoulements : comblement des cuvettes puis descente vers le voisin "
      "le plus bas (D8), au pas de 100 m · Projection Lambert-93", MX1 - MX0, "regular", 5.2, GRIS, 1.3)
 
 # --- fichiers ----------------------------------------------------------------------------------------------------------------------
 fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/france_{FORMAT}{SUFFIXE}"
-im.save(nom + ".png", dpi=(DPI, DPI)); im.save(nom + ".pdf", resolution=DPI, quality=94, subsampling=0, title="L'eau qui coule en France")
+im.save(nom + ".png", dpi=(DPI, DPI)); im.save(nom + ".pdf", resolution=DPI, quality=94, subsampling=0, title="1001 cours d'eau en France")
 cote_px = round(75 * PX)                                           # détails à taille réelle : 75 mm de papier
 def place(fx, fy): xd, yd = vers(X0 + fx * WM, Y0G + fy * (Y1G - Y0G)); return marge + int((xd - X0) / WM * mw), ph - bas - int((yd - Y0) / (YT - Y0) * mh)   # fractions de la carte verticale -> pixels de la page
 for nm, (fx, fy) in {"nantes": (0.27, 0.56), "alpes": (0.80, 0.33), "paris": (0.50, 0.73), "massif_central": (0.52, 0.40), "pyrenees": (0.35, 0.15)}.items():

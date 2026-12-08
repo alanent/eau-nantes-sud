@@ -1,4 +1,4 @@
-# L'eau qui coule en France
+# 1001 cours d'eau en France
 
 Carte éducative : le chemin de l'eau de pluie sur tout le relief de la France, calculé au pas de 100 m, avec le nom des
 cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relief ombré.
@@ -36,13 +36,15 @@ légende (grands bassins, « vers quelle mer ») restent celles de l'eau de la F
 Même mise en page en portrait pour les trois formats : le titre, la carte, puis une légende serrée en cinq colonnes (comment
 lire et la lumière, l'épaisseur du trait et les noms, l'occupation du sol, les grands bassins, un carton « vers quelle mer »). Les lettres gardent à peu près la même
 taille sur le papier quel que soit le format. Ce qui change, c'est le contenu : plus la feuille est grande, plus le réseau
-est fin et plus il y a de noms.
+est fin et plus il y a de noms. L'échelle s'écrit sous le titre, à droite : l'échelle numérique, arrondie au millier, et une
+barre de 200 km à sa longueur exacte sur la page. Le premier tronçon de 50 km de la barre est coupé en cinq. Elle n'est juste
+que si l'affiche est imprimée à 100 %, sans « ajuster à la page ».
 
 | Format | Échelle | Résolution | Un trait dès | Cours d'eau nommés | Villes | Plus petit nom |
 |---|---|---|---|---|---|---|
 | A3 | 1 : 4 160 000 | 600 ppp | 12 km² | ≈ 240 | 43 | 4,7 pt |
 | A2 | 1 : 2 920 000 | 450 ppp | 6 km² | ≈ 390 | 112 | 5,1 pt |
-| A1 | 1 : 2 060 000 | 400 ppp | 3 km² | ≈ 640 | 112 | 5,6 pt |
+| A1 | 1 : 2 056 000 | 400 ppp | 3 km² | 675 | 152 | 5,6 pt |
 
 Sorties dans `france/out/` : `france_<FORMAT>.png` et `.pdf` (page exacte, à donner à l'imprimeur), un aperçu, des détails à
 taille réelle, et `essai_A4_<FORMAT>.pdf`. Cette feuille d'essai tient sur une page A4 : elle montre un extrait de la carte
