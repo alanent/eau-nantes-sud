@@ -205,3 +205,10 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **Style retenu pour la série métropole** : photo aérienne projetée sur le papier et trait uni (`FOND=mixte TRAIT=uni`), à plat pour les quatre zones, en relief pour la Loire, la Sèvre et l'Erdre (la vue en relief de la métropole entière reste en version papier).
 - **README** : nouveau titre, tableau des deux périmètres (métropole 43,2 × 28,8 km, Sud-Loire), exemples d'affiches métropole, section « L'application », formules du modèle de la Loire, du bilan de l'Erdre et de la durée d'un épisode réel, calcul rapide et précis, limites et sources complétées, commandes pour refaire les calculs sur la métropole.
 - **Application** : la bande de graphiques (pluie, niveaux) n'est plus affichée en permanence sur grand écran. Elle apparaît avec l'onglet « Dates réelles » ou dès qu'une simulation est lancée, et disparaît à la remise à zéro. La carte occupe alors toute la hauteur.
+
+## v23 — Essais « relief plein cadre » sur toute la métropole
+
+- **`scripts/affiche_nm.py`** : `MILIEUX=1` teinte le fond selon CoSIA (forêts en semis de points, prairies, cultures et sols perméables en clair) et les zones humides (tirets) ; mode `plein` pour habiller la vue en relief plein cadre. Les noms ne sont plus drapés (ils se déforment sur les pentes) : la texture en note la liste (`out/_noms_*.json`), Blender calcule leur place à l'image, l'habillage les écrit à plat. Seuil des cours d'eau nommés abaissé à 1,2 km sur la métropole.
+- **`scripts/vue_3d.py`** : argument `plein` (caméra à 66°, focale 70 mm, réglable par `CAM_E`, `CAM_R`, `CAM_T`).
+- **`scripts/download_zones_humides.py`** : zones humides d'OpenStreetMap (221 polygones, 41 km²), complétées par les marais de la BD TOPO. Ce n'est pas l'inventaire réglementaire.
+- Deux essais : `out/nm_nm_milieux_uni_plein` (relief, eaux et milieux) et `out/nm_nm_ortho_uni_plein` (photo aérienne).

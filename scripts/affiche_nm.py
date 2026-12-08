@@ -38,13 +38,23 @@ ZONES = {   # emprise L93, format (cm), pas du fond (m), surface drainée minima
 }
 FOND = os.environ.get("FOND", "papier")     # papier (relief ombré) · ortho (photo aérienne IGN) · mixte (photo projetée sur le papier)
 UNI = os.environ.get("TRAIT") == "uni"         # TRAIT=uni : un seul trait plein pour toute l'eau (rivières, temporaires, ruissellement), carte plus contrastée
-SUF = ("" if FOND == "papier" else "_" + FOND) + ("_uni" if UNI else ""); PHOTO = FOND == "ortho"
+MILIEUX = bool(os.environ.get("MILIEUX")) and FOND == "papier"      # MILIEUX=1 : forêts, zones humides et sols perméables teintés dans le fond
+SUF = ("" if FOND == "papier" else "_" + FOND) + ("_milieux" if MILIEUX else "") + ("_uni" if UNI else ""); PHOTO = FOND == "ortho"
+FORET, HUMIDE, PERMEABLE = np.array([0.70, 0.83, 0.66], "f4"), np.array([0.66, 0.86, 0.88], "f4"), np.array([0.94, 0.95, 0.80], "f4")
 if UNI: COURS = AXE = RIVE = EAU = "#0f4aa8"          # toute l'eau du même bleu soutenu, surfaces comprises
 if PHOTO: COURS, AXE, EAU, RIVE = ("#9fd2ff", "#9fd2ff", "#9fd2ff", "#9fd2ff") if UNI else ("#6fb8ff", "#bfe0ff", "#7fb6ee", "#d9ecff")     # sur la photo, plus sombre : bleus clairs cernés de sombre
-ZN = sys.argv[1] if len(sys.argv) > 1 else "nm"; Z = ZONES[ZN]; MODE3D = "3d" in sys.argv[2:]; TEXTURE = bool(os.environ.get("TEXTURE"))
+ZN = sys.argv[1] if len(sys.argv) > 1 else "nm"; Z = ZONES[ZN]; PLEIN = "plein" in sys.argv[2:]; MODE3D = "3d" in sys.argv[2:] or PLEIN; TEXTURE = bool(os.environ.get("TEXTURE"))
 X0, Y0, X1, Y1 = Z["bbox"]; W_CM, H_CM = Z["size"]; DPI = 300; K = Z["k"]; os.makedirs("out", exist_ok=True)
 espace = lambda t: "  ".join(" ".join(w) for w in t.upper().split(" "))
 halo = lambda w=2.5, c=None: [pe.withStroke(linewidth=w, foreground=c or ("#0b1a2b" if PHOTO else PAPIER))]
+
+STYLE = {   # genre de nom -> style du texte
+    "eau":     lambda t: dict(fontsize=t, style="italic", color=("#cfe6ff" if PHOTO else "#17498f"), path_effects=halo(3)),
+    "nantes":  lambda t: dict(fontsize=t, weight="demibold", color=("#ffffff" if PHOTO else ENCRE), path_effects=halo(3)),
+    "commune": lambda t: dict(fontsize=t, weight="medium", color=("#ffffff" if PHOTO else ENCRE), path_effects=halo(3)),
+    "lieu":    lambda t: dict(fontsize=t, color=("#e8eef3" if PHOTO else "#3b4753"), path_effects=halo(2.5)),
+    "cours":   lambda t: dict(fontsize=t, style="italic", weight="medium", color=("#cfe6ff" if PHOTO else "#17498f"), path_effects=halo(2.4)),
+}
 
 def cartouche(fig, clair_sur_image=False):
     """Titre, légende, échelle et sources, en bas à gauche."""
@@ -62,11 +72,15 @@ def cartouche(fig, clair_sur_image=False):
         a.plot([x, x + dx], [yy, yy], solid_capstyle="round", **st); a.text(x + dx + 0.5 * ux, yy, lab, fontsize=9.5, color=CT, va="center"); yy -= 0.78 * u
     a.add_patch(Rectangle((x, yy - 0.22 * u), dx, 0.44 * u, fc=EAU, ec=RIVE, lw=0.7)); a.text(x + dx + 0.5 * ux, yy, "Fleuve, rivières, lacs et marais en eau", fontsize=9.5, color=CT, va="center")
     a.add_patch(Rectangle((x + 13.5 * ux, yy - 0.22 * u), 1.0 * ux, 0.44 * u, fc=BATI, ec="none")); a.text(x + 15.0 * ux, yy, "Bâtiments", fontsize=9.5, color=CT, va="center")
+    if MILIEUX:
+        yy -= 0.78 * u; xx = x
+        for fc, hat, lab, dxl in ((FORET, "....", "Forêts, bois", 6.4), (HUMIDE, "-----", "Zones humides", 6.8), (PERMEABLE, None, "Prairies, cultures, sols perméables", 0)):
+            a.add_patch(Rectangle((xx, yy - 0.22 * u), 1.6 * ux, 0.44 * u, fc=fc, ec="#5f6b63", lw=0.4, hatch=hat)); a.text(xx + 2.0 * ux, yy, lab, fontsize=9.5, color=CT, va="center"); xx += dxl * ux
     if not MODE3D:
         km = next(v for v in (5, 2, 1) if v * 1000 / (X1 - X0) < 0.12); L = km * 1000 / (X1 - X0); xs = x + wbox - 2.2 * ux - L; ys = y + 3.55 * u
         a.plot([xs, xs + L], [ys, ys], color=CT, lw=1.4); [a.plot([q, q], [ys, ys + 0.18 * u], color=CT, lw=1.4) for q in (xs, xs + L)]
         a.text(xs + L / 2, ys + 0.3 * u, f"{km} km", fontsize=9.5, color=CT, ha="center")
-    a.text(x, y + 0.05 * u, "Sources : IGN LiDAR HD (relief), BD TOPO (eau, bâti)" + (", BD ORTHO (photo aérienne)" if FOND != "papier" else "") + ", calcul des écoulements D8 au pas de 4 m. Carte indicative."
+    a.text(x, y + 0.05 * u, "Sources : IGN LiDAR HD (relief), BD TOPO (eau, bâti)" + (", BD ORTHO (photo aérienne)" if FOND != "papier" else "") + (", CoSIA (sols)" if MILIEUX else "") + ", calcul des écoulements D8 au pas de 4 m. Carte indicative."
            + (f"  Relief exagéré {EXAG3D:g} fois." if MODE3D else ""), fontsize=7.6, color=("#aebccb" if PHOTO else "#55606b"), va="baseline")
 
 def sauver(fig, nom):
@@ -76,10 +90,19 @@ def sauver(fig, nom):
 # ------------------------------------------------------------------ habillage de la vue en relief
 if MODE3D:
     EXAG3D = {"nm": 14, "loire": 8, "sevre": 8, "erdre": 8}[ZN]
-    img = np.asarray(Image.open(f"out/_3d_nm_{ZN}{SUF}.png").convert("RGB"))
+    img = np.asarray(Image.open(f"out/_3d_nm_{ZN}{SUF}{'_plein' if PLEIN else ''}.png").convert("RGB"))
     fig = plt.figure(figsize=(W_CM / 2.54, H_CM / 2.54), dpi=DPI, facecolor=PAPIER); ax = fig.add_axes([0, 0, 1, 1]); ax.set_axis_off()
     ax.imshow(img, extent=(0, 1, 0, 1), aspect="auto", interpolation="lanczos"); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    cartouche(fig); sauver(fig, f"nm_{ZN}{SUF}_3d"); sys.exit()
+    if PLEIN:    # noms posés à plat aux positions calculées par Blender ; ceux qui tombent sous le cartouche ou au bord sont omis
+        G = 1.25; posés = []
+        for l in sorted(json.load(open(f"out/_3d_nm_{ZN}{SUF}_plein.json")), key=lambda l: (l["g"] == "cours", -l["s"])):
+            u, v = l["u"], l["v"]
+            if not (0.03 < u < 0.97 and 0.03 < v < 0.965) or (u < (2.4 + 25.5) / W_CM and v < (2.2 + 8.0) / H_CM): continue
+            ang = np.degrees(np.arctan2((l["bv"] - l["av"]) * H_CM, (l["bu"] - l["au"]) * W_CM)); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
+            lg = len(l["t"]) * l["s"] * G * 0.0185 / W_CM                       # demi-encombrement approximatif du texte
+            if any(abs(u - q[0]) < lg + q[2] and abs(v - q[1]) < 0.011 for q in posés): continue
+            ax.text(u, v, l["t"], ha="center", va="center", rotation=ang, rotation_mode="anchor", zorder=9, **STYLE[l["g"]](l["s"] * G)); posés.append((u, v, lg))
+    cartouche(fig); sauver(fig, f"nm_{ZN}{SUF}_{'plein' if PLEIN else '3d'}"); sys.exit()
 
 # ------------------------------------------------------------------ fond : relief ombré sur papier, bâti
 P = Z["pas"]; H, W = int((Y1 - Y0) / P), int((X1 - X0) / P); tr = from_origin(X0, Y1, P, P)
@@ -100,6 +123,22 @@ papier = np.array(matplotlib.colors.to_rgb(PAPIER), "f4")
 teinte = np.clip((z - 2) / 70, 0, 1)[..., None]                                # plus on monte, plus le papier est chaud
 base = (papier * (1 - 0.10 * teinte) + np.array([0.02, 0.0, -0.03], "f4") * teinte) * (1 + (0.85 if UNI else 0.55) * hs[..., None])
 del zs
+if MILIEUX:
+    # occupation du sol CoSIA (4 m) : 0 sol nu, 1 imperméable, 2 bâti, 3 eau, 4 arbres, 5 herbe, 6 cultures. Zones humides : OpenStreetMap + marais de la BD TOPO.
+    co = np.load(f"{D}/cosia_4m.npy", mmap_mode="r"); yy_, xx_ = np.mgrid[0:H, 0:W]
+    cl = np.asarray(co[np.clip(((EX[3] - (Y1 - (yy_ + 0.5) * P)) / 4).astype("i4"), 0, co.shape[0] - 1), np.clip(((X0 + (xx_ + 0.5) * P - EX[0]) / 4).astype("i4"), 0, co.shape[1] - 1)])
+    zh = [shape(f["geometry"]) for f in json.load(open(f"{D}/zones_humides.geojson"))["features"]]
+    zh += [shape(f["geometry"]).buffer(0) for f in json.load(open(f"{D}/surfaces_hydro.geojson"))["features"] if f["geometry"] and f["properties"].get("nature") == "Marais"]
+    hum = rasterize([(g, 1) for g in zh if g.intersects(box(X0, Y0, X1, Y1))], out_shape=(H, W), transform=tr, dtype="uint8").astype(bool); del zh
+    doux = lambda m: gaussian_filter(m.astype("f4"), 1.2)[..., None]
+    q = max(1, int(round(4 / P)))                                        # motifs : la distinction ne repose pas sur la teinte seule
+    points = ((yy_ // q) % 9 < 2) & (((xx_ // q) + 4 * ((yy_ // q) // 9 % 2)) % 9 < 2)       # forêts : semis de points
+    traits = ((yy_ // q) % 11 < 2) & (((xx_ // q) + 9 * ((yy_ // q) // 11 % 2)) % 18 < 13)   # zones humides : tirets horizontaux
+    del yy_, xx_
+    per = doux(((cl == 0) | (cl == 5) | (cl == 6)) & ~hum); base = base * (1 - per) + base * PERMEABLE / papier * per
+    fo = doux((cl == 4) & ~hum); base = base * (1 - fo) + base * FORET / papier * fo; base *= 1 - 0.20 * doux(points & (cl == 4) & ~hum)
+    hu = doux(hum); base = base * (1 - hu) + base * HUMIDE / papier * hu; base = base * (1 - 0.55 * doux(traits & hum)) + np.array([0.20, 0.45, 0.62], "f4") * 0.55 * doux(traits & hum)
+    del cl, hum, per, fo, hu, points, traits
 bat = rasterize(((shape(f["geometry"]), 1) for f in json.load(open(f"{D}/batiments.geojson"))["features"]
                  if f["geometry"] and box(*shape(f["geometry"]).bounds).intersects(box(X0, Y0, X1, Y1))), out_shape=(H, W), transform=tr, dtype="uint8")
 ba = gaussian_filter(bat.astype("f4"), 0.5)[..., None] * (0.85 if P <= 2 else 0.7); base = base * (1 - ba) + BATI.astype("f4") * (1 + 0.3 * hs[..., None]) * ba
@@ -164,6 +203,35 @@ if eau is not None and not eau.is_empty:
         pa.append(PathPatch(Path(v, c)))
     ax.add_collection(PatchCollection(pa, facecolor=EAU, edgecolor=RIVE, linewidths=0.45 * K, zorder=5, alpha=0.82 if PHOTO and not UNI else 1))
 
+# ------------------------------------------------------------------ noms
+def ecrire_noms(releve=None):
+    """Noms des communes et des cours d'eau. Avec releve (une liste), rien n'est dessiné : chaque nom y est noté avec sa position
+    et deux points qui donnent sa direction, pour être posé à plat sur la vue en relief (un texte drapé se déforme sur les pentes)."""
+    G = 1.0
+    def mot(x, y, txt, genre, taille, ang=0.0, a=None, b=None):
+        if releve is not None: releve.append(dict(x=x, y=y, t=txt, g=genre, s=taille, a=a or [x - 100, y], b=b or [x + 100, y])); return
+        ax.text(x, y, txt, ha="center", va="center", rotation=ang, rotation_mode="anchor", zorder=9 if genre != "cours" else 8, **STYLE[genre](taille))
+    LAB = json.load(open("app/meta.json"))["labels"]; mx, my = 0.035 * (X1 - X0), 0.03 * (Y1 - Y0)
+    for l in LAB:
+        if not (X0 + mx < l["x"] < X1 - mx and Y0 + my < l["y"] < Y1 - my): continue
+        if l["k"] == "eau": mot(l["x"], l["y"], l["n"], "eau", 15 * K ** 0.5)
+        elif l["k"] == "commune": mot(l["x"], l["y"], espace(l["n"]), "nantes" if l["n"] == "Nantes" else "commune", (12.5 if l["n"] == "Nantes" else 8.8) * K ** 0.5)
+        elif ZN != "nm": mot(l["x"], l["y"], l["n"], "lieu", 8.5)
+    # petits cours d'eau nommés : le nom une fois, le long du plus long tronçon
+    noms = {}
+    for f in tron:
+        n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
+        if n and f["properties"].get("position_par_rapport_au_sol") != "-1": noms.setdefault(n.split("|")[0].strip(), []).append(shape(f["geometry"]))
+    deja = [l["n"].lower() for l in LAB if l["k"] == "eau"]; pris = []
+    for n, gs in sorted(noms.items(), key=lambda kv: -sum(g.length for g in kv[1])):
+        g = unary_union(gs).intersection(BB.buffer(-max(mx, my)))
+        if g.is_empty or g.length < (1200 if ZN == "nm" else 1800) or any(n.lower() in d or d in n.lower() for d in deja): continue
+        m = linemerge(g) if g.geom_type != "LineString" else g; L = max(getattr(m, "geoms", [m]), key=lambda q: q.length)
+        p, a, b = L.interpolate(0.5, True), L.interpolate(0.42, True), L.interpolate(0.58, True)
+        if any(abs(p.x - q[0]) < 0.034 * G * (X1 - X0) and abs(p.y - q[1]) < 0.013 * G * (Y1 - Y0) for q in pris): continue
+        tn = float(np.interp(g.length, [1200, 5000, 15000], [6.6, 8.2, 10.5])) if ZN == "nm" else 7.6
+        ang = np.degrees(np.arctan2((b.y - a.y) * H_CM / (Y1 - Y0), (b.x - a.x) * W_CM / (X1 - X0))); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
+        mot(p.x, p.y, n, "cours", tn * K ** 0.5, ang, [a.x, a.y], [b.x, b.y]); pris.append((p.x, p.y))
 if TEXTURE:
     # relief pour la vue 3D : pics parasites du LiDAR retirés, ponts et piles effacés sur l'eau (sinon ils se dressent une fois le relief exagéré)
     from scipy.ndimage import grey_opening, minimum_filter, uniform_filter
@@ -172,27 +240,8 @@ if TEXTURE:
         me = rasterize([(eau, 1)], out_shape=(H, W), transform=tr, dtype="uint8").astype(bool); n = int(round(64 / P)) | 1
         z3 = np.where(me, uniform_filter(minimum_filter(np.where(me, z3, 99), size=n), size=n // 2 | 1), z3)
     np.save(f"out/_mnt_nm_{ZN}{SUF}.npy", z3.astype("f4"))
-    fig.savefig(f"out/_texture_nm_{ZN}{SUF}.png", dpi=DPI, facecolor=PAPIER); print("ok texture", flush=True); sys.exit()
+    R = []; ecrire_noms(R); json.dump(R, open(f"out/_noms_nm_{ZN}{SUF}.json", "w"))          # noms à poser à plat sur le rendu (vue_3d.py calcule leur place à l'image)
+    fig.savefig(f"out/_texture_nm_{ZN}{SUF}.png", dpi=DPI, facecolor=PAPIER); print("ok texture", len(R), "noms", flush=True); sys.exit()
 
-# ------------------------------------------------------------------ noms
-LAB = json.load(open("app/meta.json"))["labels"]; mx, my = 0.035 * (X1 - X0), 0.03 * (Y1 - Y0)
-for l in LAB:
-    if not (X0 + mx < l["x"] < X1 - mx and Y0 + my < l["y"] < Y1 - my): continue
-    if l["k"] == "eau": ax.text(l["x"], l["y"], l["n"], fontsize=15 * K ** 0.5, style="italic", color=("#cfe6ff" if PHOTO else "#17498f"), ha="center", va="center", path_effects=halo(3), zorder=9)
-    elif l["k"] == "commune": ax.text(l["x"], l["y"], espace(l["n"]), fontsize=(12.5 if l["n"] == "Nantes" else 8.8) * K ** 0.5, weight="demibold" if l["n"] == "Nantes" else "medium", color=("#ffffff" if PHOTO else ENCRE), ha="center", va="center", path_effects=halo(3), zorder=9)
-    elif ZN != "nm": ax.text(l["x"], l["y"], l["n"], fontsize=8.5, color=("#e8eef3" if PHOTO else "#3b4753"), ha="center", va="center", path_effects=halo(2.5), zorder=9)
-# petits cours d'eau nommés : le nom une fois, le long du plus long tronçon
-noms = {}
-for f in tron:
-    n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
-    if n and f["properties"].get("position_par_rapport_au_sol") != "-1": noms.setdefault(n.split("|")[0].strip(), []).append(shape(f["geometry"]))
-deja = [l["n"].lower() for l in LAB if l["k"] == "eau"]; pris = []
-for n, gs in sorted(noms.items(), key=lambda kv: -sum(g.length for g in kv[1])):
-    g = unary_union(gs).intersection(BB.buffer(-max(mx, my)))
-    if g.is_empty or g.length < (6000 if ZN == "nm" else 1800) or any(n.lower() in d or d in n.lower() for d in deja): continue
-    m = linemerge(g) if g.geom_type != "LineString" else g; L = max(getattr(m, "geoms", [m]), key=lambda q: q.length)
-    p, a, b = L.interpolate(0.5, True), L.interpolate(0.42, True), L.interpolate(0.58, True)
-    if any(abs(p.x - q[0]) < 0.05 * (X1 - X0) and abs(p.y - q[1]) < 0.025 * (Y1 - Y0) for q in pris): continue
-    ang = np.degrees(np.arctan2((b.y - a.y) * H_CM / (Y1 - Y0), (b.x - a.x) * W_CM / (X1 - X0))); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
-    ax.text(p.x, p.y, n, fontsize=7.6 * K ** 0.5, style="italic", color=("#cfe6ff" if PHOTO else "#17498f"), ha="center", va="center", rotation=ang, rotation_mode="anchor", path_effects=halo(2.4), zorder=8); pris.append((p.x, p.y))
+ecrire_noms()
 cartouche(fig); sauver(fig, f"nm_{ZN}{SUF}")

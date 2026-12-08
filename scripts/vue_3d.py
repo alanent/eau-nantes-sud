@@ -14,6 +14,7 @@ ROOT = os.getcwd()
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ZN = args[0] if args else "sud_loire"
 PREVIEW = "apercu" in args
+PLEIN = "plein" in args          # plein cadre : la carte remplit toute l'affiche (caméra plus haute et plus proche), sortie out/_3d_<zone>_plein.png
 ZONES = {   # emprise (= texture), source MNT 2 m, pas du maillage (m), exagération, format, caméra (élévation°, recul)
     "blordiere": dict(bbox=(355800, 6683520, 358200, 6686880), mnt="data/ext", cell=4, exag=3.0, px=(5906, 8268), elev=48, dist=0.8),
     "reze":      dict(bbox=(351600, 6679900, 358600, 6689700), mnt="data/ext", cell=6, exag=5.0, px=(5906, 8268), elev=46, dist=0.8),
@@ -25,7 +26,7 @@ ZONES = {   # emprise (= texture), source MNT 2 m, pas du maillage (m), exagéra
     "nm_sevre": dict(bbox=(355500, 6677500, 369500, 6687500), mnt="data/nm", cell=6, exag=8.0, px=(8268, 5906), elev=40, dist=1.0, clair=True),
     "nm_erdre": dict(bbox=(353000, 6691000, 363000, 6705000), mnt="data/nm", cell=6, exag=8.0, px=(5906, 8268), elev=46, dist=0.8, clair=True),
 }
-Z = ZONES[ZN.replace("_ortho", "").replace("_mixte", "").replace("_uni", "")]      # variantes de fond de affiche_nm.py : même cadrage, autre texture
+Z = ZONES[ZN.replace("_ortho", "").replace("_mixte", "").replace("_uni", "").replace("_milieux", "")]      # variantes de fond de affiche_nm.py : même cadrage, autre texture
 X0, Y0, X1, Y1 = Z["bbox"]
 CELL, EXAG = Z["cell"], Z["exag"]
 U = (X1 - X0) / 1600.0                       # le bloc fait toujours 1600 unités de large
@@ -114,9 +115,20 @@ co = bpy.data.objects.new("Cam", cam); sc.collection.objects.link(co); sc.camera
 R = 2700.0 * Z["dist"] * max(1.0, depth / 1120.0) ** (0.9 if port else 0.75)
 el = math.radians(Z["elev"])
 target = Vector((0, (-0.2 if port else -0.09) * depth, 0))
+if PLEIN: cam.lens = 70; el = math.radians(float(os.environ.get("CAM_E", 66))); R = float(os.environ.get("CAM_R", 2800)); target = Vector((0, float(os.environ.get("CAM_T", -0.02)) * depth, 0))
 co.location = target + Vector((0, -R * math.cos(el), R * math.sin(el)))
 co.rotation_euler = (target - co.location).to_track_quat("-Z", "Y").to_euler()
 
+if os.path.exists(f"{ROOT}/out/_noms_{ZN}.json"):     # place à l'image de chaque nom (et de deux points qui donnent sa direction), pour l'écrire à plat ensuite
+    from bpy_extras.object_utils import world_to_camera_view
+    sc.render.resolution_x, sc.render.resolution_y = Z["px"]; bpy.context.view_layer.update()
+    def vue(x, y):
+        r_, c_ = min(max(int((Y1 - y) / step_m), 0), H - 1), min(max(int((x - X0) / step_m), 0), W - 1)
+        v = world_to_camera_view(sc, co, Vector(((x - cx) / U, (y - cy) / U, float(z[r_, c_]) * EXAG / U))); return round(v.x, 5), round(v.y, 5)
+    L = []
+    for l in json.load(open(f"{ROOT}/out/_noms_{ZN}.json")):
+        (u, v), (au, av), (bu, bv) = vue(l["x"], l["y"]), vue(*l["a"]), vue(*l["b"]); L.append(dict(t=l["t"], g=l["g"], s=l["s"], u=u, v=v, au=au, av=av, bu=bu, bv=bv))
+    json.dump(L, open(f"{ROOT}/out/_3d_{ZN}{'_plein' if PLEIN else ''}.json", "w"))
 for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
     try: sc.render.engine = eng; break
     except TypeError: pass
@@ -127,7 +139,7 @@ sc.view_settings.view_transform = "Standard"
 try: sc.eevee.taa_render_samples = 16 if PREVIEW else 64
 except Exception: pass
 sc.render.image_settings.file_format = "PNG"
-OUT = f"{ROOT}/out/_3d_{ZN}{'_apercu' if PREVIEW else ''}.png"
+OUT = f"{ROOT}/out/_3d_{ZN}{'_plein' if PLEIN else ''}{'_apercu' if PREVIEW else ''}.png"
 sc.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
 print("rendu", OUT)
