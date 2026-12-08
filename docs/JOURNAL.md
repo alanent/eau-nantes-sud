@@ -228,3 +228,4 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 
 - Le fleuve, les rivières et les plans d'eau étaient dessinés sur la grille de calcul (cases de 30 ou 60 m) : berges en escalier qui recouvraient quais et bâtiments. Nouveau fichier `eau.png` (10 m, surfaces BD TOPO), utilisé pour l'affichage en 2D et en 3D ; le calcul ne change pas.
 - Vue 3D : façades des bâtiments mouchetées (normale des murs qui changeait de signe d'un pixel à l'autre), corrigé.
+- Calque « fleuve, rivières et plans d'eau » : case pour l'afficher ou le masquer et curseur d'opacité (10 à 100 %), en 2D et en 3D.

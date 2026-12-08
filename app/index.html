@@ -200,6 +200,8 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
   <label class="chk"><input type="checkbox" id="lyO" checked> Afficher ce qui absorbe la pluie ou non</label>
   <div class="solleg"><i class="sw" style="background:#111;outline:1px solid var(--dim)"></i>maisons, bâtiments<i class="sw" style="background:#6E737D"></i>routes, parkings<br><i class="sw" style="background:#A8E094;outline:1px solid rgba(16,32,46,.3)"></i>sol perméable<i class="sw" style="background:#2B78DB"></i>eau</div>
   <div class="ctl" style="margin:2px 0 0 30px"><label for="oal">Opacité <b id="oav"></b></label><input type="range" id="oal" min="20" max="100" step="5" value="20"></div>
+  <label class="chk"><input type="checkbox" id="lyE" checked> Afficher le fleuve, les rivières et les plans d'eau</label>
+  <div class="ctl" style="margin:2px 0 0 30px"><label for="eal">Opacité <b id="eav"></b></label><input type="range" id="eal" min="10" max="100" step="5" value="90"></div>
  </div>
  <div class="lay">
   <h2>Eau et bâtiments</h2>
@@ -224,7 +226,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=22";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=23";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -408,14 +410,15 @@ void main(){ vec2 g = w + C; vec3 c = vec3(.03, .05, .09);
    vec3 sc = k == 2 ? vec3(.07, .07, .08) : k == 1 ? vec3(.43, .45, .49) : k == 3 ? vec3(.17, .47, .86) : vec3(.66, .88, .58); c = mix(c, sc, .92 * sal); } }   // occupation des sols, mêmes couleurs qu'en 2D
  float l = dot(c, vec3(.3, .59, .11)); vec3 cl = (.42 + .58 * pow(mix(vec3(l), c, .55), vec3(.5))) * (.55 + .5 * sh); o = vec4(mix(c * sh, cl, th), 1.); }`;
 const W3F = `#version 300 es
-precision highp float; uniform float th; uniform sampler2D E; uniform vec4 RE; uniform vec2 C; uniform int fe; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
+precision highp float; uniform float th, ea; uniform sampler2D E; uniform vec4 RE; uniform vec2 C; uniform int fe; in vec2 w; in float sh, hh, pm, bt; out vec4 o;
 void main(){ float m = smoothstep(.04, .09, hh); vec2 g = w + C;
  float pf = fe == 1 ? texture(E, vec2((g.x - RE.x) / (RE.z - RE.x), (RE.w - g.y) / (RE.w - RE.y))).r : pm;      // eau permanente : masque fin (10 m) s'il est chargé
  if (max(m, pf) < .5) discard;
  vec3 W = vec3(0., 1., .84), C = vec3(.82, 1., .96), AM = mix(vec3(1., .62, .25), vec3(1., .50, .05), th);
  float dep = clamp(hh / 2., 0., 1.); vec3 col = mix(W * (.55 + .45 * (1. - dep)) * (1. - dep * .55) + C * .25 * (1. - dep), mix(vec3(.42, .78, 1.), vec3(.03, .13, .45), sqrt(dep)), th);
  if (pf > .5) col = vec3(.24, .61, 1.) * .9; if (bt > .25 && hh > .2 && pf < .5) col = mix(col, AM, .8);
- o = vec4(col * (.75 + .3 * sh), .9); }`;
+ if (pf > .5 && ea < .02) discard;
+ o = vec4(col * (.75 + .3 * sh), pf > .5 ? ea : .9); }`;
 const B3V = `#version 300 es
 precision highp float; in vec4 p; uniform mat4 M4; uniform float ex, hk; out vec3 wp; out float top;
 void main(){ float zz = p.w < 0. ? (p.z - 4.) * ex : p.z * ex + p.w * hk; wp = vec3(p.xy, zz); top = p.w < 0. ? 0. : 1.; gl_Position = M4 * vec4(wp, 1.); }`;
@@ -478,7 +481,7 @@ void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)
  vec4 c = k == 2 ? vec4(.07, .07, .08, .95) : k == 1 ? vec4(.43, .45, .49, .95) : k == 3 ? vec4(.17, .47, .86, .9) : vec4(.66, .88, .58, .9);
  o = vec4(c.rgb, c.a * al); }`;
 const WAT = `#version 300 es
-precision highp float; uniform highp sampler2D S, A, Z; uniform sampler2D E; uniform vec4 G, RE; uniform int mx, fe; uniform float th; in vec2 w; out vec4 o;
+precision highp float; uniform highp sampler2D S, A, Z; uniform sampler2D E; uniform vec4 G, RE; uniform int mx, fe; uniform float th, ea; in vec2 w; out vec4 o;
 uniform ivec2 N;
 bool pmk(ivec2 q){ return (int(texelFetch(A, clamp(q, ivec2(0), N - 1), 0).b * 255. + .5) & 13) != 0; }
 float hS(ivec2 q){ vec4 s = texelFetch(S, clamp(q, ivec2(0), N - 1), 0); return pmk(q) ? 0. : (mx == 1 ? s.b : s.r); }
@@ -509,8 +512,9 @@ void main(){
   float hit = (bAt(ivec2(floor(c + .5))) > .25 && h > .2) ? 1. : 0.;
   col = mix(col, AM, hit * .8);
   vec3 pc = vec3(.24, .61, 1.);   // eau permanente : le même bleu que les cours d'eau (--s0)
-  float aw = max(m * .9, pe * .92);
-  vec3 cc = (pe > m || (fe == 1 && pe > .5)) ? pc : col;      // sur l'eau permanente, la crue ne recouvre pas le fleuve
+  bool pr = pe > m || (fe == 1 && pe > .5);      // sur l'eau permanente, la crue ne recouvre pas le fleuve
+  float aw = pr ? pe * ea : m * .9;                // ea : opacité choisie pour l'eau permanente
+  vec3 cc = pr ? pc : col;
   float g = halo * (1. - m) * (1. - pe) * .55;
   o = vec4(mix(W, cc, aw / max(aw + g, 1e-4)), clamp(aw + g, 0., 1.)); }`;
 function sh(t, s) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; }
@@ -736,7 +740,7 @@ function draw() {
  if ($("lyO").checked && solT) { gl.useProgram(pS.p); gl.uniform4fv(pS.u.V, v); gl.uniform4fv(pS.u.R, M.view); gl.uniform1f(pS.u.al, +$("oal").value / 100); bindT(pS.u.T, 0, solT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawBati2(v, Math.min(1, +$("oal").value / 100 + .1)); }
  gl.useProgram(pW.p); gl.uniform4fv(pW.u.V, v); gl.uniform1f(pW.u.th, LTM() ? 1 : 0); gl.uniform4fv(pW.u.R, M.view);
  gl.uniform4f(pW.u.G, M.bbox[0], M.bbox[1], M.dx, M.bbox[3]); gl.uniform2i(pW.u.N, NW, NH); gl.uniform1i(pW.u.mx, $("mx").checked ? 1 : 0);
- bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); bindT(pW.u.E, 3, eauT || At); gl.uniform1i(pW.u.fe, eauT ? 1 : 0); gl.uniform4fv(pW.u.RE, M.bbox); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+ bindT(pW.u.S, 0, S[si]); bindT(pW.u.A, 1, At); bindT(pW.u.Z, 2, Zt); bindT(pW.u.E, 3, eauT || At); gl.uniform1i(pW.u.fe, eauT ? 1 : 0); gl.uniform1f(pW.u.ea, EA()); gl.uniform4fv(pW.u.RE, M.bbox); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
  drawNet(); labels();
 }
 // ------------------------------------------------------------------ talwegs et cours d'eau (vectoriel, canvas 2D)
@@ -747,6 +751,8 @@ let RAW = null, RAWB = null, TB = null, bLoad = false; fetch("reseau.json" + VER
 const tvBati = () => document.querySelector('input[name="tv"]:checked').value === "bati";
 const twPond = () => document.querySelector('input[name="tw"]:checked').value === "pond";
 document.querySelectorAll('input[name="tw"]').forEach(r => r.onchange = () => { netKey = ""; });
+$("eal").oninput = () => { $("eav").textContent = $("eal").value + " %"; }; $("eal").oninput();
+const EA = () => $("lyE").checked ? +$("eal").value / 100 : 0;      // opacité de l'eau permanente (0 = calque masqué)
 $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("oal").oninput();
 $("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { const c = document.createElement("canvas"), k = Math.min(1, 4096 / im.width); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); solCx = c.getContext("2d", {willReadFrequently: true}); solCx.imageSmoothingEnabled = false; solCx.drawImage(im, 0, 0, c.width, c.height); const fit = im.width <= Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), innerWidth < 760 ? 4096 : 16384); solT = fit ? tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im) : tex(c.width, c.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 // la variante « l'eau contourne les bâtiments » (par défaut) n'est chargée que lorsque les axes sont affichés
@@ -861,7 +867,7 @@ function draw3d(W, H) {
  for (const [pp, mode] of [[D3.p, 0], [D3.pw, 1]]) { const u = pp.u; gl.useProgram(pp.p);
   gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform1f(u.th, LTM() ? 1 : 0); gl.uniform2i(u.N, NW, NH); gl.uniform1i(u.st, D3.st); gl.uniform1i(u.mode, mode); gl.uniform1i(u.mx, $("mx").checked ? 1 : 0); gl.uniform1f(u.ex, ex); gl.uniform1f(u.dx, M.dx);
   bindT(u.Z, 0, Zt); bindT(u.S, 1, S[si]); bindT(u.A, 2, At);
-  if (mode === 1) { bindT(u.E, 3, eauT || At); gl.uniform1i(u.fe, eauT ? 1 : 0); gl.uniform4fv(u.RE, M.bbox); gl.uniform2f(u.C, cx, cy); }
+  if (mode === 1) { bindT(u.E, 3, eauT || At); gl.uniform1i(u.fe, eauT ? 1 : 0); gl.uniform1f(u.ea, EA()); gl.uniform4fv(u.RE, M.bbox); gl.uniform2f(u.C, cx, cy); }
   if (mode === 0) { tiles.forEach((tl, k) => { bindT(u["T" + k], 3 + k, tl.t); gl.uniform4fv(u["R" + k], tl.r); }); gl.uniform2f(u.C, cx, cy); const so = $("lyO").checked && solT; gl.uniform1f(u.sal, so ? +$("oal").value / 100 : 0); gl.uniform4fv(u.RS, M.view); bindT(u.SO, 9, so ? solT : tiles[0].t); }
   else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
   gl.drawElements(gl.TRIANGLES, D3.n, gl.UNSIGNED_INT, 0); if (mode === 0) drawBati(ex); }
