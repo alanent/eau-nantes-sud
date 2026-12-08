@@ -237,3 +237,8 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Cours d'eau sélectionnables : nouveau fichier `cours.json` (nm_app.py cours) qui regroupe les tronçons par nom, ou par petit réseau ou bief pour ceux qui n'en ont pas (8 895 groupes sans nom). Un nom peut être proposé ; il est pour l'instant gardé sur l'appareil.
 - Noms de cours d'eau partagés : les propositions partent dans Firestore (collection `propositions`, écriture seule, 2 à 60 caractères), ne sont affichées à tous qu'après validation (`scripts/noms_valider.py`, collection `noms`).
 - Vue 3D : les axes de ruissellement sont dessinés sur le relief (mêmes seuils qu'en 2D, autour du point regardé). Les axes « l'eau contourne les bâtiments » sont chargés dès le démarrage : ils n'apparaissaient qu'après avoir touché à un réglage.
+
+## v28 · en direct : mesures et prévisions
+
+- Bloc « En direct » en tête du panneau : altitude de la Loire à Nantes et débit à Montjean, mesures des deux derniers jours (Hub'Eau, lues par le navigateur) et prévision Vigicrues avec sa fourchette à 80 %.
+- Vigicrues ne se lit pas depuis une autre page web : `scripts/previsions_vigicrues.py` est lancé chaque heure par `.github/workflows/previsions.yml` et publie `previsions.json` dans la branche `previsions` (un seul commit, réécrit à chaque passage).
