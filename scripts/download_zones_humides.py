@@ -1,4 +1,5 @@
-"""Zones humides cartographiées dans OpenStreetMap sur l'emprise de Nantes Métropole (marais, prairies humides, roselières).
+"""Zones humides sur l'emprise de Nantes Métropole : OpenStreetMap (marais, prairies humides, roselières) et occupation du sol 2022
+de Nantes Métropole (marais, marécages, tourbières, roselières ; 24 communes, data.nantesmetropole.fr).
 
     python scripts/download_zones_humides.py      -> data/nm/zones_humides.geojson (Lambert-93)
 
@@ -18,11 +19,13 @@ for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.sy
     try:
         r = requests.post(url, data={"data": Q}, timeout=300, headers={"User-Agent": "etude-hydrologie-opendata"}); r.raise_for_status(); d = r.json(); break
     except Exception as ex: print("essai suivant", type(ex).__name__, flush=True); time.sleep(10)
+else: d = dict(elements=[]); print("Overpass indisponible : zones OpenStreetMap reprises du fichier existant", flush=True)
 xy = lambda g: [to93.transform(p["lon"], p["lat"]) for p in g]
 F, CADRE = [], box(X0, Y0, X1, Y1)
 def ajoute(g, t):
     g = g.buffer(0).intersection(CADRE)
     if not g.is_empty and g.area > 500: F.append(dict(type="Feature", properties=dict(nature=t.get("wetland", ""), nom=t.get("name", "")), geometry=mapping(g)))
+if not d["elements"]: F += [f for f in json.load(open("data/nm/zones_humides.geojson"))["features"] if not f["properties"]["nature"].startswith("ocs")]
 for el in d["elements"]:
     t = el.get("tags", {})
     if el["type"] == "way":
@@ -35,6 +38,17 @@ for el in d["elements"]:
             g = unary_union(list(polygonize(unary_union(ext))))
             if inn: g = g.difference(unary_union(list(polygonize(unary_union(inn)))))
             ajoute(g, t)
+# occupation du sol 2022 de Nantes Métropole (open data, licence ouverte) : marais, marécages, tourbières et roselières des 24 communes
+from shapely.geometry import shape
+from shapely.ops import transform
+N_OSM = len(F)
+try:
+    r = requests.get("https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_occupation-sol-2022-niveau-3-nantes-metropole/exports/geojson",
+                     params={"where": 'l_niveau like "Marais" or l_niveau like "Roselières"'}, timeout=300, headers={"User-Agent": "etude-hydrologie-opendata"}); r.raise_for_status()
+    for f in r.json()["features"]:
+        if f["geometry"]: ajoute(transform(to93.transform, shape(f["geometry"])), dict(wetland="ocs " + (f["properties"].get("l_niveau") or "")))
+except Exception as ex: print("occupation du sol indisponible", type(ex).__name__, ex, flush=True)
+print("OpenStreetMap", N_OSM, "· occupation du sol Nantes Métropole", len(F) - N_OSM, flush=True)
 json.dump(dict(type="FeatureCollection", features=F), open("data/nm/zones_humides.geojson", "w"))
 import collections
 print(len(F), "zones humides,", round(sum(__import__("shapely.geometry", fromlist=["shape"]).shape(f["geometry"]).area for f in F) / 1e6, 1), "km²",

@@ -40,7 +40,9 @@ FOND = os.environ.get("FOND", "papier")     # papier (relief ombré) · ortho (p
 UNI = os.environ.get("TRAIT") == "uni"         # TRAIT=uni : un seul trait plein pour toute l'eau (rivières, temporaires, ruissellement), carte plus contrastée
 MILIEUX = bool(os.environ.get("MILIEUX")) and FOND == "papier"      # MILIEUX=1 : forêts, zones humides et sols perméables teintés dans le fond
 SUF = ("" if FOND == "papier" else "_" + FOND) + ("_milieux" if MILIEUX else "") + ("_uni" if UNI else ""); PHOTO = FOND == "ortho"
-FORET, HUMIDE, PERMEABLE = np.array([0.70, 0.83, 0.66], "f4"), np.array([0.66, 0.86, 0.88], "f4"), np.array([0.94, 0.95, 0.80], "f4")
+FORET, HUMIDE, PERMEABLE = np.array([0.60, 0.80, 0.55], "f4"), np.array([0.66, 0.86, 0.88], "f4"), np.array([0.95, 0.96, 0.76], "f4")
+REVETU = np.array([0.66, 0.65, 0.68], "f4")                 # routes, parkings, sols revêtus : gris neutre, nettement plus sombre que les milieux naturels
+if MILIEUX: BATI = np.array([0.43, 0.41, 0.44])             # bâtiments : gris foncé (naturel clair et coloré, artificiel gris et sombre : l'écart se lit aussi sans les teintes)
 if UNI: COURS = AXE = RIVE = EAU = "#0f4aa8"          # toute l'eau du même bleu soutenu, surfaces comprises
 if PHOTO: COURS, AXE, EAU, RIVE = ("#9fd2ff", "#9fd2ff", "#9fd2ff", "#9fd2ff") if UNI else ("#6fb8ff", "#bfe0ff", "#7fb6ee", "#d9ecff")     # sur la photo, plus sombre : bleus clairs cernés de sombre
 ZN = sys.argv[1] if len(sys.argv) > 1 else "nm"; Z = ZONES[ZN]; PLEIN = "plein" in sys.argv[2:]; MODE3D = "3d" in sys.argv[2:] or PLEIN; TEXTURE = bool(os.environ.get("TEXTURE"))
@@ -53,7 +55,7 @@ STYLE = {   # genre de nom -> style du texte
     "nantes":  lambda t: dict(fontsize=t, weight="demibold", color=("#ffffff" if PHOTO else ENCRE), path_effects=halo(3)),
     "commune": lambda t: dict(fontsize=t, weight="medium", color=("#ffffff" if PHOTO else ENCRE), path_effects=halo(3)),
     "lieu":    lambda t: dict(fontsize=t, color=("#e8eef3" if PHOTO else "#3b4753"), path_effects=halo(2.5)),
-    "cours":   lambda t: dict(fontsize=t, style="italic", weight="medium", color=("#cfe6ff" if PHOTO else "#17498f"), path_effects=halo(2.4)),
+    "cours":   lambda t: dict(fontsize=t, style="italic", weight="demibold", color=("#cfe6ff" if PHOTO else "#0c3a7c"), path_effects=halo(3.2)),
 }
 
 def cartouche(fig, clair_sur_image=False):
@@ -72,6 +74,7 @@ def cartouche(fig, clair_sur_image=False):
         a.plot([x, x + dx], [yy, yy], solid_capstyle="round", **st); a.text(x + dx + 0.5 * ux, yy, lab, fontsize=9.5, color=CT, va="center"); yy -= 0.78 * u
     a.add_patch(Rectangle((x, yy - 0.22 * u), dx, 0.44 * u, fc=EAU, ec=RIVE, lw=0.7)); a.text(x + dx + 0.5 * ux, yy, "Fleuve, rivières, lacs et marais en eau", fontsize=9.5, color=CT, va="center")
     a.add_patch(Rectangle((x + 13.5 * ux, yy - 0.22 * u), 1.0 * ux, 0.44 * u, fc=BATI, ec="none")); a.text(x + 15.0 * ux, yy, "Bâtiments", fontsize=9.5, color=CT, va="center")
+    if MILIEUX: a.add_patch(Rectangle((x + 17.6 * ux, yy - 0.22 * u), 1.0 * ux, 0.44 * u, fc=REVETU, ec="none")); a.text(x + 19.1 * ux, yy, "Routes, sols revêtus", fontsize=9.5, color=CT, va="center")
     if MILIEUX:
         yy -= 0.78 * u; xx = x
         for fc, hat, lab, dxl in ((FORET, "....", "Forêts, bois", 6.4), (HUMIDE, "-----", "Zones humides", 6.8), (PERMEABLE, None, "Prairies, cultures, sols perméables", 0)):
@@ -94,14 +97,18 @@ if MODE3D:
     fig = plt.figure(figsize=(W_CM / 2.54, H_CM / 2.54), dpi=DPI, facecolor=PAPIER); ax = fig.add_axes([0, 0, 1, 1]); ax.set_axis_off()
     ax.imshow(img, extent=(0, 1, 0, 1), aspect="auto", interpolation="lanczos"); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     if PLEIN:    # noms posés à plat aux positions calculées par Blender ; ceux qui tombent sous le cartouche ou au bord sont omis
-        G = 1.25; posés = []
-        for l in sorted(json.load(open(f"out/_3d_nm_{ZN}{SUF}_plein.json")), key=lambda l: (l["g"] == "cours", -l["s"])):
-            u, v = l["u"], l["v"]
-            if not (0.03 < u < 0.97 and 0.03 < v < 0.965) or (u < (2.4 + 25.5) / W_CM and v < (2.2 + 8.0) / H_CM): continue
+        from shapely.affinity import rotate
+        G = 1.25; posés = []; faits = set(); CX, CY = (2.4 + 25.5) / W_CM, (2.2 + 8.0) / H_CM
+        for l in sorted(json.load(open(f"out/_3d_nm_{ZN}{SUF}_plein.json")), key=lambda l: (l["g"] == "cours", -l["s"])):      # tri stable : les places candidates d'un cours d'eau restent dans l'ordre
+            if l["g"] == "cours": l["s"] *= 1.28                    # noms des cours d'eau grossis : ils doivent se lire sur l'affiche entière
+            u, v = l["u"], l["v"]; hl = len(l["t"]) * l["s"] * G * 0.0185; hh = l["s"] * G * 0.0353 * 0.62      # demi-longueur et demi-hauteur du texte (cm)
+            if l["g"] == "eau" and u < CX and v < CY: u, v = CX + (hl + 0.8) / W_CM, max(v, 0.055)      # grand plan d'eau caché par le cartouche (lac de Grand-Lieu) : nom glissé à droite, sur l'eau visible
+            if l["t"] in faits or not (0.03 < u < 0.97 and 0.03 < v < 0.965) or (u < CX + 0.01 and v < CY + 0.012): continue
             ang = np.degrees(np.arctan2((l["bv"] - l["av"]) * H_CM, (l["bu"] - l["au"]) * W_CM)); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
-            lg = len(l["t"]) * l["s"] * G * 0.0185 / W_CM                       # demi-encombrement approximatif du texte
-            if any(abs(u - q[0]) < lg + q[2] and abs(v - q[1]) < 0.011 for q in posés): continue
-            ax.text(u, v, l["t"], ha="center", va="center", rotation=ang, rotation_mode="anchor", zorder=9, **STYLE[l["g"]](l["s"] * G)); posés.append((u, v, lg))
+            r = rotate(box(u * W_CM - hl, v * H_CM - hh, u * W_CM + hl, v * H_CM + hh), ang).buffer(0.12)      # emprise réelle du texte, tournée
+            if not box(0.8, 0.8, W_CM - 0.8, H_CM - 0.8).contains(r) or r.intersects(box(0, 0, CX * W_CM, CY * H_CM)) or any(r.intersects(q) for q in posés): continue
+            ax.text(u, v, l["t"], ha="center", va="center", rotation=ang, rotation_mode="anchor", zorder=9, **STYLE[l["g"]](l["s"] * G)); posés.append(r); faits.add(l["t"])
+        print(len(faits), "noms écrits, dont", sum(1 for l in json.load(open(f"out/_3d_nm_{ZN}{SUF}_plein.json")) if l["g"] == "cours" and l["t"] in faits) and len({l["t"] for l in json.load(open(f"out/_3d_nm_{ZN}{SUF}_plein.json")) if l["g"] == "cours" and l["t"] in faits}), "cours d'eau", flush=True)
     cartouche(fig); sauver(fig, f"nm_{ZN}{SUF}_{'plein' if PLEIN else '3d'}"); sys.exit()
 
 # ------------------------------------------------------------------ fond : relief ombré sur papier, bâti
@@ -136,7 +143,8 @@ if MILIEUX:
     traits = ((yy_ // q) % 11 < 2) & (((xx_ // q) + 9 * ((yy_ // q) // 11 % 2)) % 18 < 13)   # zones humides : tirets horizontaux
     del yy_, xx_
     per = doux(((cl == 0) | (cl == 5) | (cl == 6)) & ~hum); base = base * (1 - per) + base * PERMEABLE / papier * per
-    fo = doux((cl == 4) & ~hum); base = base * (1 - fo) + base * FORET / papier * fo; base *= 1 - 0.20 * doux(points & (cl == 4) & ~hum)
+    fo = doux((cl == 4) & ~hum); base = base * (1 - fo) + base * FORET / papier * fo; base *= 1 - 0.30 * doux(points & (cl == 4) & ~hum)
+    rv = doux(((cl == 1) | (cl == 2)) & ~hum); base = base * (1 - rv) + base * REVETU / papier * rv; del rv
     hu = doux(hum); base = base * (1 - hu) + base * HUMIDE / papier * hu; base = base * (1 - 0.55 * doux(traits & hum)) + np.array([0.20, 0.45, 0.62], "f4") * 0.55 * doux(traits & hum)
     del cl, hum, per, fo, hu, points, traits
 bat = rasterize(((shape(f["geometry"]), 1) for f in json.load(open(f"{D}/batiments.geojson"))["features"]
@@ -221,13 +229,18 @@ def ecrire_noms(releve=None):
     noms = {}
     for f in tron:
         n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
-        if n and f["properties"].get("position_par_rapport_au_sol") != "-1": noms.setdefault(n.split("|")[0].strip(), []).append(shape(f["geometry"]))
+        if n and f["properties"].get("position_par_rapport_au_sol") != "-1": noms.setdefault(n.split("|")[0].split("/")[0].strip(), []).append(shape(f["geometry"]))
     deja = [l["n"].lower() for l in LAB if l["k"] == "eau"]; pris = []
     for n, gs in sorted(noms.items(), key=lambda kv: -sum(g.length for g in kv[1])):
         g = unary_union(gs).intersection(BB.buffer(-max(mx, my)))
         if g.is_empty or g.length < (1200 if ZN == "nm" else 1800) or any(n.lower() in d or d in n.lower() for d in deja): continue
         m = linemerge(g) if g.geom_type != "LineString" else g; L = max(getattr(m, "geoms", [m]), key=lambda q: q.length)
         p, a, b = L.interpolate(0.5, True), L.interpolate(0.42, True), L.interpolate(0.58, True)
+        if releve is not None and ZN == "nm":      # vue en relief : plusieurs places candidates le long du cours d'eau, l'habillage garde la première qui ne chevauche rien
+            for t in (0.5, 0.32, 0.68, 0.2, 0.8):
+                p, a, b = L.interpolate(t, True), L.interpolate(t - 0.06, True), L.interpolate(t + 0.06, True)
+                mot(p.x, p.y, n, "cours", float(np.interp(g.length, [1200, 5000, 15000], [7.2, 8.8, 11.0])), 0, [a.x, a.y], [b.x, b.y])
+            continue
         if any(abs(p.x - q[0]) < 0.034 * G * (X1 - X0) and abs(p.y - q[1]) < 0.013 * G * (Y1 - Y0) for q in pris): continue
         tn = float(np.interp(g.length, [1200, 5000, 15000], [6.6, 8.2, 10.5])) if ZN == "nm" else 7.6
         ang = np.degrees(np.arctan2((b.y - a.y) * H_CM / (Y1 - Y0), (b.x - a.x) * W_CM / (X1 - X0))); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang

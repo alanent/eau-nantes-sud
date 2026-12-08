@@ -212,3 +212,10 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - **`scripts/vue_3d.py`** : argument `plein` (caméra à 66°, focale 70 mm, réglable par `CAM_E`, `CAM_R`, `CAM_T`).
 - **`scripts/download_zones_humides.py`** : zones humides d'OpenStreetMap (221 polygones, 41 km²), complétées par les marais de la BD TOPO. Ce n'est pas l'inventaire réglementaire.
 - Deux essais : `out/nm_nm_milieux_uni_plein` (relief, eaux et milieux) et `out/nm_nm_ortho_uni_plein` (photo aérienne).
+
+## v24 · version « milieux » affinée
+
+- Naturel contre artificiel : sols revêtus (routes, parkings) en gris neutre, bâtiments en gris foncé ; forêts plus soutenues, prairies et cultures claires. L'écart se lit par la clarté, pas seulement par la teinte.
+- Zones humides complétées par l'occupation du sol 2022 de Nantes Métropole (marais, marécages, tourbières, roselières) : 49 km² avec OpenStreetMap, contre 41.
+- Noms des cours d'eau : plus gros et plus gras, cinq places candidates le long de chaque cours d'eau, emprise réelle du texte (tournée) pour éviter les chevauchements ; « Lac de Grand-Lieu » glissé à côté du cartouche.
+
