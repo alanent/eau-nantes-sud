@@ -92,6 +92,12 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 @media(min-width:761px){#strip{display:none}body.sim #strip,body.hi #strip{display:block}}
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
+#fiche{position:fixed;z-index:7;box-shadow:0 6px 20px rgba(0,0,0,.28);background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px;font-size:13.5px;width:310px;max-width:calc(100vw - 20px);max-height:min(70vh,520px);overflow:auto;line-height:1.45}
+#fiche h3{margin:0 30px 2px 0;font-size:16px}#fiche b{color:var(--core)}#fiche .adr{color:var(--dim);margin:0 0 8px}#fiche .dim{color:var(--dim);font-size:12.5px}
+#ficheX{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--txt);font-size:15px;cursor:pointer}#ficheX:hover,#ficheX:focus{background:var(--sel)}
+#fiche .liens{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}#fiche .liens a{font-size:13px;font-weight:600;padding:5px 9px;border:1px solid var(--line);border-radius:8px;color:var(--txt);text-decoration:none}#fiche .liens a:hover,#fiche .liens a:focus{background:var(--sel)}
+#fiche .nomF{display:flex;gap:6px;margin-top:6px}#fiche .nomF input{flex:1;min-width:0;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--txt)}#fiche .nomF button{font:inherit;font-size:13px;font-weight:600;padding:6px 9px;border:0;border-radius:8px;background:var(--w);color:var(--onw);cursor:pointer;white-space:nowrap}
+@media(max-width:759px){#fiche{left:10px;right:10px;bottom:78px;top:auto;width:auto;max-height:46vh}}
 #srch{position:fixed;left:452px;top:14px;width:300px;z-index:6}body.noL #srch{left:150px}
 #adr{width:100%;font:inherit;font-size:14px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:0 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}#adr:focus{outline:2px solid var(--w);outline-offset:1px}
 #adrL{list-style:none;margin:4px 0 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22)}#adrL button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;min-height:38px;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--txt);cursor:pointer}#adrL button:hover,#adrL button:focus{background:var(--sel)}#adrL .none{font-size:13px;color:var(--dim);padding:8px}
@@ -220,13 +226,14 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
 <div id="strip"><svg id="chart" role="img" aria-label="En haut, la pluie heure par heure ; en bas, le niveau de la Loire et de la Sèvre, jour par jour"></svg></div>
 <div id="tip"></div>
+<div id="fiche" hidden role="dialog" aria-label="Fiche du lieu sélectionné"><button id="ficheX" type="button" aria-label="Fermer la fiche">✕</button><div id="ficheB"></div></div>
 <div id="player" hidden role="dialog" aria-label="Film de la simulation"><div class="pbox"><canvas id="pcv" width="1280" height="720"></canvas>
  <div class="pbar"><button id="pre">▶ Rejouer</button><button id="pdl">⬇ Télécharger la vidéo</button><span id="pmsg" aria-live="polite"></span><button id="pclose">✕ Fermer</button></div></div></div>
 <script>
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=23";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=24";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -671,7 +678,7 @@ cv.addEventListener("pointermove", e => { if (!ptr.has(e.pointerId)) return; con
   return; }
  if (ptr.size === 1) { V.cx -= (e.clientX - ox) / V.s; V.cy += (e.clientY - oy) / V.s; moved += Math.abs(e.clientX - ox) + Math.abs(e.clientY - oy); clampV(); }
  else if (ptr.size === 2) { const [a, b] = [...ptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) zoomAt(d / pinch0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch0 = d; moved = 99; } });
-const up = e => { ptr.delete(e.pointerId); cv.classList.remove("drag"); if (ptr.size < 2) pinch0 = 0; if (e.type === "pointerup" && moved < 6 && !D3.on) probe(e.clientX, e.clientY); };
+const up = e => { ptr.delete(e.pointerId); cv.classList.remove("drag"); if (ptr.size < 2) pinch0 = 0; if (e.type === "pointerup" && moved < 6 && !D3.on) fiche(e.clientX, e.clientY); };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("contextmenu", e => { if (D3.on) e.preventDefault(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); if (D3.on) { D3.d = clip(D3.d * Math.exp(e.deltaY * 0.0015), 300, 70000); return; } zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
@@ -714,18 +721,87 @@ function hud() { const sc = $("scale"); sc.style.display = D3.on ? "none" : ""; 
  const m = 110 / V.s, p = 10 ** Math.floor(Math.log10(m)), n = ([5, 2, 1].find(q => q * p <= m) || 1) * p; $("scb").style.width = n * V.s + "px"; $("scl").textContent = n >= 1000 ? fmt(n / 1000, 0) + " km" : fmt(n, 0) + " m";
  const h = `#@${Math.round(V.cx)},${Math.round(V.cy)},${V.s.toFixed(3)}`; if (h !== hashV && performance.now() - hashT > 600) { hashV = h; hashT = performance.now(); if (location.hash !== "#debug") history.replaceState(null, "", h); } }
 $("zin").onclick = () => D3.on ? D3.d = clip(D3.d / 1.6, 300, 70000) : zoomSoft(1.6, innerWidth / 2, innerHeight / 2); $("zout").onclick = () => D3.on ? D3.d = clip(D3.d * 1.6, 300, 70000) : zoomSoft(1 / 1.6, innerWidth / 2, innerHeight / 2); $("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
-function probe(sx, sy) {
- const [x, y] = toW(sx, sy); const j = Math.floor((x - M.bbox[0]) / M.dx), i = Math.floor((M.bbox[3] - y) / M.dx); const tip = $("tip");
- if (j < 0 || i < 0 || j >= NW || i >= NH) { tip.style.display = "none"; return; }
- const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b);
- const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 8 ? "Erdre" : m & 4 ? "plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "quartier bâti" : "terrain";
- tip.innerHTML = ""; const add = (l, v) => { const d = document.createElement("div"); d.textContent = l; if (v !== undefined) { const bb = document.createElement("b"); bb.textContent = " " + v; d.append(bb); } tip.append(d); };
- add(lieu); add("Sol :", fmt(z[k], 1) + " m NGF");
- if (solCx) { const [vx0, , vx1, vy1] = M.view, cw = solCx.canvas.width, px = Math.floor((x - vx0) / (vx1 - vx0) * cw), py = Math.floor((vy1 - y) / (vx1 - vx0) * cw);
-  if (px >= 0 && py >= 0 && px < cw && py < solCx.canvas.height) add("Occupation :", ["sol nu", "route, parking", "bâti", "eau", "arbres", "herbe", "cultures"][Math.round(solCx.getImageData(px, py, 1, 1).data[0] / 36)] || "–"); } if (!(m & 5)) add("Sol imperméable :", fmt(attr[4 * k] / 255 * 100, 0) + " %"); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm"); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm");
- tip.style.left = Math.min(sx + 14, innerWidth - 250) + "px"; tip.style.top = Math.max(sy - 20, 10) + "px"; tip.style.display = "block";
- clearTimeout(probe.t); probe.t = setTimeout(() => tip.style.display = "none", 5000);
+// ------------------------------------------------------------------ clic sur la carte : sélection et fiche du lieu
+// Lambert-93 -> longitude, latitude (pour l'adresse et les liens vers d'autres cartes)
+function wgs(x, y) { const n = 0.7256077650532670, C = 11754255.426096, xs = 700000, ys = 12655612.049876, e = 0.0818191910428158;
+ const R = Math.hypot(x - xs, y - ys), g = Math.atan((x - xs) / (ys - y)), L = -Math.log(R / C) / n; let f = 2 * Math.atan(Math.exp(L)) - Math.PI / 2;
+ for (let k = 0; k < 6; k++) { const es = e * Math.sin(f); f = 2 * Math.atan(((1 + es) / (1 - es)) ** (e / 2) * Math.exp(L)) - Math.PI / 2; }
+ return [3 + g / n * 180 / Math.PI, f * 180 / Math.PI]; }
+const SEL = {v: 0, k: null}; let COURS = null, NOMS = {}, ficheN = 0, solCls = null, solVu = null;
+try { NOMS = JSON.parse(localStorage.getItem("noms") || "{}"); } catch (e) {}
+fetch("cours.json" + VER).then(r => r.json()).then(d => { COURS = d; }).catch(() => {});
+const setSel = k => { SEL.k = k; SEL.v++; };
+function ficheClose() { $("fiche").hidden = true; ficheN++; setSel(null); }
+// cours d'eau le plus proche du clic (à moins de 9 pixels)
+function coursAt(x, y) { if (!NET || !COURS || !$("lyS").checked) return -1; const tol = 9 / V.s; let best = tol * tol, bi = -1;
+ NET.s.forEach((l, i) => { const b = l.b, p = l.p; if (x < b[0] - tol || x > b[2] + tol || y < b[1] - tol || y > b[3] + tol) return;
+  for (let k = 0; k + 3 < p.length; k += 2) { const ax = p[k], ay = p[k + 1], dx = p[k + 2] - ax, dy = p[k + 3] - ay, t = clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2; if (d < best) { best = d; bi = i; } } });
+ return bi; }
+// zone d'occupation du sol d'un seul tenant autour du clic (remplissage de proche en proche sur la carte des sols)
+function zoneAt(x, y) { if (!solCx) return null; const cw = solCx.canvas.width, ch = solCx.canvas.height, [vx0, , vx1, vy1] = M.view, px = (vx1 - vx0) / cw;
+ if (!solCls) { const d = solCx.getImageData(0, 0, cw, ch).data; solCls = new Uint8Array(cw * ch); for (let i = 0; i < cw * ch; i++) solCls[i] = Math.round(d[4 * i] / 36); solVu = new Uint8Array(cw * ch); }
+ const j0 = Math.floor((x - vx0) / px), i0 = Math.floor((vy1 - y) / px); if (j0 < 0 || i0 < 0 || j0 >= cw || i0 >= ch) return null;
+ const c = solCls[i0 * cw + j0], MAXN = 400000, pile = new Int32Array(MAXN + 8), vus = []; let n = 0, top = 0, a0 = j0, a1 = j0, b0 = i0, b1 = i0;
+ pile[top++] = i0 * cw + j0; solVu[i0 * cw + j0] = 1;
+ while (top && n < MAXN) { const k = pile[--top]; vus.push(k); n++; const i = (k / cw) | 0, j = k - i * cw; if (j < a0) a0 = j; if (j > a1) a1 = j; if (i < b0) b0 = i; if (i > b1) b1 = i;
+  for (const q of [j > 0 ? k - 1 : -1, j < cw - 1 ? k + 1 : -1, i > 0 ? k - cw : -1, i < ch - 1 ? k + cw : -1]) if (q >= 0 && !solVu[q] && solCls[q] === c && top < MAXN) { solVu[q] = 1; pile[top++] = q; } }
+ const plein = top > 0; while (top) vus.push(pile[--top]);
+ const w = a1 - a0 + 1, h = b1 - b0 + 1, cv2 = document.createElement("canvas"); cv2.width = w; cv2.height = h; const cx2 = cv2.getContext("2d"), im = cx2.createImageData(w, h), o = im.data;
+ const dans = (i, j) => i >= 0 && j >= 0 && i < ch && j < cw && solVu[i * cw + j] === 1;
+ for (const k of vus) { const i = (k / cw) | 0, j = k - i * cw, t = 4 * ((i - b0) * w + (j - a0)), bord = n > 60 && !(dans(i - 1, j) && dans(i + 1, j) && dans(i, j - 1) && dans(i, j + 1)), ray = (i + j) % 6 < 2;
+  o[t] = bord ? 20 : 255; o[t + 1] = bord ? 20 : 212; o[t + 2] = bord ? 30 : 0; o[t + 3] = bord ? 255 : ray || n <= 60 ? 200 : 80; }      // contour sombre, intérieur jaune rayé : la zone se lit sans la couleur
+ cx2.putImageData(im, 0, 0); for (const k of vus) solVu[k] = 0;
+ return {c, ha: n * px * px / 1e4, plein, cv: cv2, x: vx0 + a0 * px, y: vy1 - b0 * px, px}; }
+const dansPoly = (x, y, r) => { let in_ = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) in_ = !in_; } return in_; };
+const wfs = (couche, x, y, d) => fetch(`https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:${couche}&OUTPUTFORMAT=application/json&COUNT=12&SRSNAME=EPSG:2154&BBOX=${Math.round(x - d)},${Math.round(y - d)},${Math.round(x + d)},${Math.round(y + d)},EPSG:2154`).then(r => r.json());
+function fiche(sx, sy) {
+ const [x, y] = toW(sx, sy); const j = Math.floor((x - M.bbox[0]) / M.dx), i = Math.floor((M.bbox[3] - y) / M.dx); const F = $("fiche"), B = $("ficheB");
+ if (j < 0 || i < 0 || j >= NW || i >= NH) { ficheClose(); return; }
+ const n = ++ficheN; B.innerHTML = ""; const el = (t, c, txt) => { const d = document.createElement(t); if (c) d.className = c; if (txt !== undefined) d.textContent = txt; return d; };
+ const add = (l, v, into) => { const d = el("div", "", l); if (v !== undefined) { const bb = el("b", "", " " + v); d.append(bb); } (into || B).append(d); return d; };
+ const titre = el("h3"), adr = el("div", "adr", "Recherche de l'adresse…"), corps = el("div"); B.append(titre, adr); B.append(corps);
+ const [lon, lat] = wgs(x, y), ll = lat.toFixed(6) + "," + lon.toFixed(6);
+ // ---- un cours d'eau sous le clic ?
+ const ci = coursAt(x, y);
+ if (ci >= 0) { const g = COURS.g[ci], nom = COURS.n[g], id = COURS.id[g], sg = NET.s[ci]; setSel({t: "cours", g});
+  const maj = () => { titre.textContent = nom || NOMS[id] || "Cours d'eau sans nom"; };
+  maj(); add("Nature :", ["cours d'eau permanent", "cours d'eau temporaire", "tronçon busé (enterré)"][sg.c], corps); add("Longueur dans la métropole :", fmt(COURS.km[g], COURS.km[g] < 10 ? 1 : 0) + " km", corps);
+  if (nom) add("Nom :", "relevé par l'IGN (BD TOPO)", corps);
+  else { const st = add(NOMS[id] ? "Nom proposé sur cet appareil." : "Ce cours d'eau n'a pas de nom dans la BD TOPO.", undefined, corps); st.className = "dim";
+   const f = el("form", "nomF"), inp = el("input"), ok = el("button", "", NOMS[id] ? "Modifier" : "Proposer un nom"); inp.type = "text"; inp.maxLength = 60; inp.placeholder = "Son nom, si tu le connais"; inp.value = NOMS[id] || ""; inp.setAttribute("aria-label", "Nom du cours d'eau"); ok.type = "submit";
+   f.append(inp, ok); corps.append(f);
+   f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, " "); if (v) NOMS[id] = v; else delete NOMS[id]; try { localStorage.setItem("noms", JSON.stringify(NOMS)); } catch (e2) {} maj(); st.textContent = v ? "Nom enregistré sur cet appareil." : "Nom retiré."; ok.textContent = v ? "Modifier" : "Proposer un nom"; SEL.v++; }; } }
+ else {
+  // ---- sinon le lieu : relief, sol, eau, puis la zone d'un seul tenant, le bâtiment et l'équipement s'il y en a
+  const b = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(j, i, 1, 1, gl.RGBA, gl.FLOAT, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const k = i * NW + j, m = attr[4 * k + 2]; const lieu = m & 1 ? "Loire" : m & 8 ? "Erdre" : m & 4 ? "Plan d'eau ou rivière" : attr[4 * k + 1] > 64 ? "Quartier bâti" : "Terrain";
+  titre.textContent = lieu; add("Sol :", fmt(z[k], 1) + " m NGF", corps);
+  let zr = null; const OCC = ["sol nu", "route, parking", "bâti", "eau", "arbres", "herbe", "cultures"], zn = zoneAt(x, y);
+  if (zn) { setSel({t: "zone", z: zn}); add("Occupation :", OCC[zn.c] || "–", corps); zr = add("Zone sélectionnée :", (zn.plein ? "plus de " : "") + (zn.ha < 1 ? fmt(zn.ha * 1e4, 0) + " m²" : fmt(zn.ha, zn.ha < 10 ? 1 : 0) + " ha") + " d'un seul tenant", corps); } else setSel(null);
+  if (!(m & 5)) add("Sol imperméable :", fmt(attr[4 * k] / 255 * 100, 0) + " %", corps); add("Eau maintenant :", (m & 5) ? "lit permanent" : fmt(b[0] * 100, 0) + " cm", corps); add("Maximum atteint :", (m & 5) ? "–" : fmt(b[2] * 100, 0) + " cm", corps);
+  const bat = el("div"), zai = el("div"); corps.append(bat, zai);
+  if (zn && zn.c === 2) wfs("batiment", x, y, 2).then(d => { if (n !== ficheN) return; const f = (d.features || []).find(f => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]).some(pg => dansPoly(x, y, pg[0]))); if (!f) return;
+    const p = f.properties; if (zr) zr.remove(); setSel({t: "poly", r: (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]).map(pg => pg[0])}); titre.textContent = "Bâtiment" + (p.nature && p.nature !== "Indifférenciée" ? " · " + p.nature.toLowerCase() : "");
+    const us = [p.usage_1, p.usage_2].filter(u => u && u !== "Indifférencié").join(", "); if (us) add("Usage :", us.toLowerCase(), bat); if (p.hauteur) add("Hauteur :", fmt(p.hauteur, 1) + " m", bat); if (p.nombre_d_etages) add("Étages :", p.nombre_d_etages, bat);
+    if (p.nombre_de_logements) add("Logements :", p.nombre_de_logements, bat); if (p.date_d_apparition) add("Construit vers :", String(p.date_d_apparition).slice(0, 4), bat); if (p.materiaux_des_murs) add("Murs (code fichiers fonciers) :", p.materiaux_des_murs, bat);
+    add("Source :", "IGN BD TOPO", bat).className = "dim"; }).catch(() => {});
+  wfs("zone_d_activite_ou_d_interet", x, y, 8).then(d => { if (n !== ficheN) return; const fs = (d.features || []).filter(f => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : f.geometry.type === "Polygon" ? [f.geometry.coordinates] : []).some(pg => dansPoly(x, y, pg[0])));
+    for (const f of fs.slice(0, 3)) { const p = f.properties; add((p.nature || p.categorie || "Équipement") + " :", p.toponyme || p.nature_detaillee || "sans nom", zai); } }).catch(() => {}); }
+ // ---- adresse la plus proche (Base adresse nationale) et liens
+ fetch(`https://data.geopf.fr/geocodage/reverse?lon=${lon.toFixed(6)}&lat=${lat.toFixed(6)}&limit=1&index=address`).then(r => r.json()).then(d => { if (n !== ficheN) return; const p = d.features && d.features[0] && d.features[0].properties;
+  adr.textContent = p ? p.label + (p.distance > 15 ? " (à " + fmt(p.distance, 0) + " m)" : "") : "Pas d'adresse à proximité"; }).catch(() => { if (n === ficheN) adr.textContent = "Adresse indisponible"; });
+ const liens = el("div", "liens"); for (const [t, u] of [["Google Maps", "https://www.google.com/maps/search/?api=1&query=" + ll], ["Street View", "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + ll], ["Géoportail", `https://www.geoportail.gouv.fr/carte?c=${lon.toFixed(6)},${lat.toFixed(6)}&z=18&l0=ORTHOIMAGERY.ORTHOPHOTOS::GEOPORTAIL:OGC:WMTS(1)&permalink=yes`]]) {
+  const a = el("a", "", t + " ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener"; liens.append(a); } B.append(liens);
+ F.hidden = false; const mob = innerWidth < 760; F.style.left = mob ? "" : Math.min(sx + 16, innerWidth - 330) + "px"; F.style.top = mob ? "" : clip(sy - 30, 10, Math.max(10, innerHeight - 380)) + "px";
 }
+// la sélection est dessinée sur le calque des tracés, en jaune cerné de sombre (et rayé pour les zones)
+function drawSel(zf) { const k = SEL.k; if (!k) return;
+ if (k.t === "cours") { nx.beginPath(); NET.s.forEach((l, i) => { if (COURS.g[i] !== k.g) return; const p = l.p; nx.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) nx.lineTo(p[q], p[q + 1]); });
+  nx.strokeStyle = "#11151c"; nx.lineWidth = 8.5 * zf; nx.stroke(); nx.strokeStyle = "#ffd400"; nx.lineWidth = 5 * zf; nx.stroke(); }
+ else if (k.t === "poly") { nx.beginPath(); for (const r of k.r) { r.forEach((c, q) => q ? nx.lineTo(c[0], c[1]) : nx.moveTo(c[0], c[1])); nx.closePath(); }
+  nx.fillStyle = "rgba(255,212,0,.4)"; nx.fill(); nx.strokeStyle = "#11151c"; nx.lineWidth = 5 * zf; nx.stroke(); nx.strokeStyle = "#ffd400"; nx.lineWidth = 2.4 * zf; nx.stroke(); }
+ else if (k.t === "zone") { const z_ = k.z; nx.save(); nx.translate(z_.x, z_.y); nx.scale(z_.px, -z_.px); nx.imageSmoothingEnabled = false; nx.drawImage(z_.cv, 0, 0); nx.restore(); } }
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("fiche").hidden) ficheClose(); }); $("ficheX").onclick = ficheClose;
 // ------------------------------------------------------------------ dessin
 function draw() {
  const dpr = Math.min(devicePixelRatio || 1, 2); const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
@@ -772,7 +848,7 @@ function drawNet() {
  if (!NET && RAW && M) decodeNet();
  if (!TB && RAWB && M) TB = decT(RAWB);
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
- const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv, D3.on ? [D3.yaw, D3.pitch, D3.d, D3.tx, D3.ty, $("exa").value].join() : ""].join();
+ const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv, SEL.v, D3.on ? [D3.yaw, D3.pitch, D3.d, D3.tx, D3.ty, $("exa").value].join() : ""].join();
  if (key === netKey) return; netKey = key;
  if (D3.on) { if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; } nx.setTransform(dpr, 0, 0, dpr, 0, 0); nx.clearRect(0, 0, innerWidth, innerHeight); if (NET && D3.M) net3d(Sv, Dv); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
@@ -796,6 +872,7 @@ function drawNet() {
   for (const [cs, col, dash, w] of [[[0, 1], "#F0E442", [], 1.7], [[2, 3], "#ff8fe0", [5, 3], 2]]) { nx.beginPath(); for (const l of OSM.l) if (cs.includes(l.c)) path(l);
    nx.setLineDash(dash.map(v => v * zf)); nx.strokeStyle = "rgba(0,0,0,.6)"; nx.lineWidth = (w + 1.6) * zf; nx.stroke(); nx.strokeStyle = col; nx.lineWidth = w * zf; nx.stroke(); nx.setLineDash([]); }
   const r = 4.5 * zf; for (const q of OSM.p) { if (q[0] < wx0 || q[0] > wx1 || q[1] < wy0 || q[1] > wy1) continue; nx.fillStyle = "#000"; nx.fillRect(q[0] - r * 1.35, q[1] - r * 1.35, r * 2.7, r * 2.7); nx.fillStyle = q[2] ? "#ff8fe0" : "#fff"; nx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); } }
+ drawSel(zf);
 }
 // En 3D, cours d'eau et drainage sont posés sur le relief (projetés point par point, sans masquage par les bâtiments).
 function net3d(Sv, Dv) { const [cx, cy] = CX(), m = D3.M, ex = +$("exa").value, iw = innerWidth, ih = innerHeight, far = D3.d * 5, x0 = M.bbox[0], y1 = M.bbox[3], dx = M.dx;

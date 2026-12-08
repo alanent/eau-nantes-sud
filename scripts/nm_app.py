@@ -140,7 +140,7 @@ if "bati" in what:
     open("app/bati.bin", "wb").write(struct.pack("<I", len(out)) + b"".join(out))
     print(len(out), "bâtiments", os.path.getsize("app/bati.bin") // 1024, "Ko", flush=True)
 
-if "reseau" in what:
+if "reseau" in what or "cours" in what:
     Q = 4.0; KMIN = float(os.environ.get("KMIN", 0)); mkg = np.asarray(Image.open("app/grille_b.png"))[..., 1]; LO = (mkg & 9) > 0
     def fleuve(g):                                      # dans le lit de la Loire ou de l'Erdre : pas un axe de ruissellement
         pts = [c for l in ([g] if g.geom_type == "LineString" else g.geoms) for c in l.coords]
@@ -158,13 +158,45 @@ if "reseau" in what:
                 p0 = q
             if len(a) >= 4: out.append(a)
         return out
-    S = []
-    for f in feats("troncons_hydro"):
+    S = []; SK = []; FT = [f for f in feats("troncons_hydro") if f["properties"]["nature"] not in ("Lac", "Marais", "Mare")]
+    # cours d'eau sélectionnables : les tronçons nommés sont regroupés par nom. Les tronçons sans nom sont regroupés par petits réseaux
+    # connexes (moins de 3 km en tout) ; au-delà (marais, fossés), par bief entre deux confluences. Chaque groupe sans nom porte
+    # un identifiant stable (le plus petit identifiant BD TOPO de ses tronçons), auquel les habitants peuvent attacher un nom.
+    import collections
+    par = list(range(len(FT)))
+    def trouve(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    topo = lambda f: (f["properties"].get("cpx_toponyme_de_cours_d_eau") or "").split("|")[0].split("/")[0].strip()
+    noeuds = collections.defaultdict(list)
+    for i, f in enumerate(FT):
+        for k in ("lien_vers_noeud_hydrographique_ini", "lien_vers_noeud_hydrographique_fin"):
+            if f["properties"].get(k): noeuds[f["properties"][k]].append(i)
+    def unir(bief):
+        for v in noeuds.values():
+            u = [i for i in v if not topo(FT[i])]
+            if len(u) >= 2 and (not bief or len(v) == 2):
+                for i in u[1:]: par[trouve(i)] = trouve(u[0])
+    unir(False); lg = collections.Counter()
+    for i, f in enumerate(FT):
+        if not topo(f): lg[trouve(i)] += shape(f["geometry"]).length
+    grands = {r for r, l in lg.items() if l > 3000}; r1 = [trouve(i) for i in range(len(FT))]; par = list(range(len(FT))); unir(True)
+    cle = {}
+    for i, f in enumerate(FT):
+        if topo(f): cle[i] = "n:" + topo(f)
+        else: cle[i] = ("b", trouve(i)) if r1[i] in grands else ("r", r1[i])
+    ident = collections.defaultdict(lambda: "~"); km = collections.Counter()
+    for i, f in enumerate(FT): ident[cle[i]] = min(ident[cle[i]], f["properties"]["cleabs"]); km[cle[i]] += shape(f["geometry"]).length / 1000
+    for i, f in enumerate(FT):
         p = f["properties"]; n = p["nature"]; g = shape(f["geometry"])
-        if n in ("Lac", "Marais", "Mare") or fleuve(g): continue
+        if fleuve(g): continue
         c = 2 if n == "Conduit buse" else 1 if p["persistance"] == "Intermittent" else 0
-        for a in enc(g, 3): S.append([c] + a)
-    for bat in (False, True):
+        for a in enc(g, 3): S.append([c] + a); SK.append(cle[i])
+    GI = {k: j for j, k in enumerate(dict.fromkeys(SK))}
+    json.dump({"g": [GI[k] for k in SK], "n": [k[2:] if isinstance(k, str) else 0 for k in GI], "id": ["" if isinstance(k, str) else ident[k].replace("TRON_EAU", "").lstrip("0") for k in GI],
+               "km": [round(km[k], 2) for k in GI]}, open("app/cours.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    print("app/cours.json", len(SK), "tronçons", len(GI), "cours d'eau dont", sum(1 for k in GI if not isinstance(k, str)), "sans nom", os.path.getsize("app/cours.json") // 1024, "Ko", flush=True)
+    for bat in ((False, True) if "reseau" in what else ()):
         T = []; E = []
         for f in json.load(open(f"{D}/talwegs_4m" + ("_bati" if bat else "") + ".geojson"))["features"]:
             g = shape(f["geometry"]); pr = f["properties"]

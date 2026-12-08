@@ -229,3 +229,9 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Le fleuve, les rivières et les plans d'eau étaient dessinés sur la grille de calcul (cases de 30 ou 60 m) : berges en escalier qui recouvraient quais et bâtiments. Nouveau fichier `eau.png` (10 m, surfaces BD TOPO), utilisé pour l'affichage en 2D et en 3D ; le calcul ne change pas.
 - Vue 3D : façades des bâtiments mouchetées (normale des murs qui changeait de signe d'un pixel à l'autre), corrigé.
 - Calque « fleuve, rivières et plans d'eau » : case pour l'afficher ou le masquer et curseur d'opacité (10 à 100 %), en 2D et en 3D.
+
+## v27 · application : éléments cliquables
+
+- Clic sur la carte (2D) : fiche du lieu avec l'adresse la plus proche (Base adresse nationale), des liens Google Maps, Street View et Géoportail, le relief, le sol, l'eau.
+- Sélection de la zone d'occupation du sol d'un seul tenant (remplissage de proche en proche, surface affichée) ; sur un bâtiment, son contour et ses attributs BD TOPO (usage, hauteur, étages, logements, année) et l'équipement s'il y en a un, demandés à l'IGN au moment du clic.
+- Cours d'eau sélectionnables : nouveau fichier `cours.json` (nm_app.py cours) qui regroupe les tronçons par nom, ou par petit réseau ou bief pour ceux qui n'en ont pas (8 895 groupes sans nom). Un nom peut être proposé ; il est pour l'instant gardé sur l'appareil.
