@@ -33,8 +33,11 @@ légende (grands bassins, « vers quelle mer ») restent celles de l'eau de la F
 
 ## La carte aux formats A (`carte.py`)
 
-Même mise en page en portrait pour les trois formats : le titre, la carte, puis une légende serrée en cinq colonnes (comment
-lire et la lumière, l'épaisseur du trait et les noms, l'occupation du sol, les grands bassins, un carton « vers quelle mer »). Les lettres gardent à peu près la même
+Même mise en page en portrait pour les trois formats : le titre, la carte, puis une légende serrée en cinq colonnes (un
+texte, « De la goutte à la mer », l'épaisseur du trait et les noms, l'occupation du sol, les grands bassins, un carton « vers
+quelle mer »). L'affiche ne porte que ce qui sert à la regarder : pas de méthode de calcul ni de consigne d'impression, que l'on
+trouve ici. Sous le titre, à gauche, le nombre de cours d'eau nommés et celui des ruisseaux de France (leurs sources, au seuil
+`SEUIL`). Les lettres gardent à peu près la même
 taille sur le papier quel que soit le format. Ce qui change, c'est le contenu : plus la feuille est grande, plus le réseau
 est fin et plus il y a de noms. L'échelle s'écrit sous le titre, à droite : l'échelle numérique, arrondie au millier, et une
 barre de 200 km à sa longueur exacte sur la page. Le premier tronçon de 50 km de la barre est coupé en cinq. Elle n'est juste
@@ -42,9 +45,11 @@ que si l'affiche est imprimée à 100 %, sans « ajuster à la page ».
 
 | Format | Échelle | Résolution | Un trait dès | Cours d'eau nommés | Villes | Plus petit nom |
 |---|---|---|---|---|---|---|
-| A3 | 1 : 4 160 000 | 600 ppp | 12 km² | ≈ 240 | 43 | 4,7 pt |
-| A2 | 1 : 2 920 000 | 450 ppp | 6 km² | ≈ 390 | 112 | 5,1 pt |
-| A1 | 1 : 2 056 000 | 400 ppp | 3 km² | 815 | 152 | 5,8 pt, en lettres étroites |
+| A3 | 1 : 4 160 000 | 600 ppp | 12 km² | ≈ 240 * | 43 | 4,6 pt |
+| A2 | 1 : 2 920 000 | 450 ppp | 6 km² | ≈ 390 * | 112 | 5,0 pt |
+| A1 | 1 : 2 056 000 | 400 ppp | 3 km² | 880 | 152 | 5,5 pt |
+
+\* comptés avant le passage des petits noms en lettres étroites : il y en a maintenant davantage.
 
 Sorties dans `france/out/` : `france_<FORMAT>.png` et `.pdf` (page exacte, à donner à l'imprimeur), un aperçu, des détails à
 taille réelle, et `essai_A4_<FORMAT>.pdf`. Cette feuille d'essai tient sur une page A4 : elle montre un extrait de la carte
@@ -59,7 +64,8 @@ de `PLAN` fois leur altitude, comme vus de biais ; 2 par défaut, 0 pour une vue
 lumière du ciel, qui assombrit le fond des vallées ; 0,38 par défaut), `SUFFIXE` (ajouté au nom des fichiers), `SUIVI` (noms dont
 on veut connaître les refus de placement, séparés par des virgules), `FILET` (épaisseur ajoutée à tous les traits, qui
 compte pour les capillaires et presque pas pour les fleuves ; 0,12 point par défaut), `NOMS_MAX` (1001 noms au plus, comme le
-titre), `MARGE_NOM` (le tracé doit dépasser le nom de 4 %). La vue inclinée est un essai : sa légende passe en trois
+titre), `MARGE_NOM` (le tracé doit dépasser le nom de 4 %), `LETTRES` (taille de tous les noms de cours d'eau, 0,94 par
+défaut : 6 % plus petits que les tailles de référence). La vue inclinée est un essai : sa légende passe en trois
 colonnes avec un grand carton « vers quelle mer ».
 
 ## Ce que montre la carte
@@ -71,8 +77,8 @@ colonnes avec un grand carton « vers quelle mer ».
   prolonge jusqu'à la mer tant que l'eau n'a pas d'autre nom (estuaires). Le nom s'écrit lettre à lettre le long de ce tracé.
   Au-dessus de `RUBAN_MIN`, le lit s'élargit en ruban bleu et le nom s'y inscrit en blanc. En dessous, il est écrit en bleu
   foncé à la place du trait. La taille suit le bassin versant, avec des seuils à 20 000, 5 000 et 1 000 km². Sous 1 000 km²,
-  le nom s'écrit en Avenir Next Condensed (tirée de la police du système au premier lancement) : à 4,9 points, ses lettres ont
-  la hauteur de l'Avenir de 4,7 points, et le nom est 18 % plus court, ce qui en place bien plus. L'« importance »
+  le nom s'écrit en Avenir Next Condensed (tirée de la police du système au premier lancement) : à taille égale, ses lettres
+  ont presque la hauteur de l'Avenir, et le nom est 21 % plus court, ce qui en place bien plus. L'« importance »
   de la BD TOPO n'est pas utilisée, car elle est trop inégale. Les canaux et les bras secondaires sont écartés. La Têt et le
   haut Doubs, que la BD TOPO ne permet pas d'accrocher, sont ajoutés à la main dans `noms.py`.
 - **Le fond** : la part de chaque milieu dans chaque cellule (forêts, landes, prairies, cultures, bâti, roches, neiges, eau,
@@ -106,8 +112,9 @@ colonnes avec un grand carton « vers quelle mer ».
 - Un nom ne s'écrit que si le cours d'eau est assez long et assez droit pour lui à l'échelle de la carte : à l'A3, il faut
   environ 40 km. À l'A1, la limite est là : un ruisseau de 50 km² mesure 5 à 7 mm sur le papier, à peu près la longueur de son
   nom ; c'est la raison de presque tous les refus (6 000 sur 7 600). Assouplir la courbure et l'écart entre les noms n'en
-  ajoute qu'une vingtaine. Pour atteindre 1001 noms, il faudrait des lettres plus petites que 5,5 points, trop petites pour
-  être lues confortablement à 50 cm.
+  ajoute qu'une vingtaine. La taille des lettres décide du reste : 815 noms avec les plus petits à 5,8 points, 880 à 5,5 points
+  (`LETTRES` 0,94, le choix retenu), 950 à 5,2 points (0,90). Pour atteindre 1001 noms, il faudrait descendre vers 5 points,
+  trop petit pour être lu confortablement à 50 cm.
 
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).

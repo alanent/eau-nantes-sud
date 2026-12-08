@@ -56,6 +56,7 @@ def vers(x, y, zd=0.0):                                           # Lambert-93 (
     v = (np.asarray(y, "f8") + zd - Y0) / HM; w = 1 + PF * v
     return X0 + WM * (0.5 + ((np.asarray(x, "f8") - X0) / WM - 0.5) / w), Y0 + HM * CI * (1 + PF) * v / w
 PAPIER, ENCRE, GRIS, ETRANGER, COURS, CLAIR, TEXTE = "#f6f3ec", "#1c2733", "#56606a", "#ebe8e1", "#1c58b5", "#4f83cf", "#0b3470"
+N = "\u00a0"; mille = lambda v: f"{v:,.0f}".replace(",", N)          # espace insécable ; 52 000
 MER_COTE, MER_LARGE, LAC, COTE, FRONTIERE = "#b4cfe4", "#dce8f1", "#b9d3e8", "#6b93b8", "#7b746b"
 FONDS = [(0, "#dbe9f3"), (200, "#c6dbeb"), (1000, "#a9c7e0"), (3000, "#93b6d5"), (5000, "#86abcd")]   # teinte de la mer selon la profondeur (m) ; PANACHE : l'eau douce
 PANACHE = "#f4f9f7"
@@ -256,7 +257,7 @@ def boite(o): return o.get_window_extent(REND).transformed(pg.transData.inverted
 def larg_mm(s, style, t): return mm(text_to_path.get_text_width_height_descent(s, police(style, t), False)[0])
 def coupe(s, style, t, l):                                         # coupe un paragraphe à la largeur l (mm de la maquette)
     lignes, cur = [], ""
-    for mot in s.split():
+    for mot in [m for m in s.split(" ") if m]:                     # une espace insécable (\u00a0) colle deux mots
         essai = (cur + " " + mot).strip()
         if cur and larg_mm(essai, style, t) > l: lignes.append(cur); cur = mot
         else: cur = essai
@@ -391,7 +392,8 @@ for p, a, n in sorted([(p, a, NL.get(f"{p.x:.0f},{p.y:.0f}")) for p, a in lacs_f
 
 # --- les noms des cours d'eau, des plus importants aux plus petits ---------------------------------------------------------------
 # styles par surface du bassin versant : (police, taille en points, espacement des lettres en em, distance en cm entre deux répétitions)
-STYLE = {1: ("demi_italique", 7.0, 0.10, 4.5), 2: ("demi_italique", 5.9, 0.05, 5.0), 3: ("demi_italique", 5.3, 0.03, 6.5), 4: ("etroit_italique", 4.9, 0.02, 9)}
+LETTRES = env("LETTRES", 0.94)                                     # toutes les lettres des noms un peu plus petites : 5,5 points pour les plus petites à l'A1
+STYLE = {1: ("demi_italique", 7.0 * LETTRES, 0.10, 4.5), 2: ("demi_italique", 5.9 * LETTRES, 0.05, 5.0), 3: ("demi_italique", 5.3 * LETTRES, 0.03, 6.5), 4: ("etroit_italique", 4.9 * LETTRES, 0.02, 9)}
 # les plus petits en lettres étroites : à 4,9 points, l'œil des lettres a la hauteur de l'Avenir de 4,7 points, et le nom est 18 % plus court
 NOMS_MAX = int(env("NOMS_MAX", 1001)); MARGE_NOM = env("MARGE_NOM", 1.04)   # 1001 cours d'eau nommés au plus, comme le titre ; le tracé dépasse le nom de 4 %
 BORNE = {1: 20000, 2: 5000, 3: 1000, 4: 0}; classe = lambda a: 1 if a >= 20000 else 2 if a >= 5000 else 3 if a >= 1000 else 4
@@ -463,6 +465,8 @@ TOUR = [(-1.79, 43.37, 0), (-1.3, 44.6, 0), (-1.2, 46.0, 0), (-2.2, 47.0, 0), (-
 BASSINS = [("Loire", -2.1, 47.28), ("Rhône", 4.85, 43.35), ("Garonne\nDordogne", -0.75, 45.3), ("Seine", 0.25, 49.43), ("Rhin", 8.2, 48.97), ("Adour", -1.52, 43.52), ("Moselle", 6.49, 49.65),
            ("Vilaine", -2.5, 47.5), ("Charente", -1.05, 45.95), ("Meuse", 4.83, 50.15), ("Somme", 1.6, 50.2), ("Escaut", 3.5, 50.45)]
 accF = np.load(f"france/data/acc_{RES}m.npy"); drF = np.load(f"france/data/dir_{RES}m.npy"); frG = fr[PN:PN + HG]   # la France seule (statistiques de la légende)
+m_ = (accF >= SEUIL) & (drF >= 0) & frG; i_, j_ = np.nonzero(m_); d_ = drF[i_, j_]; i_, j_ = i_ + DI[d_], j_ + DJ[d_]; k_ = (i_ >= 0) & (i_ < HG) & (j_ >= 0) & (j_ < W)
+amont = np.zeros((HG, W), bool); amont[i_[k_], j_[k_]] = True; n_sources = int((m_ & ~amont).sum()); del m_, i_, j_, d_, k_, amont   # sources des ruisseaux de France
 Q = 4; ex2 = exutoires(drF.ravel(), W, DI, DJ).reshape(HG, W)[::Q, ::Q]; del drF; fr2 = frG[::Q, ::Q]; u, inv = np.unique(ex2[fr2], return_inverse=True); ux = X0 + (u % W + 0.5) * RES; uy = Y1G - (u // W + 0.5) * RES
 tx, ty = L93(np.array([t_[0] for t_ in TOUR]), np.array([t_[1] for t_ in TOUR])); dmin = np.full(u.size, np.inf); mer_u = np.zeros(u.size, int)
 for k in range(len(TOUR) - 1):                                     # chaque exutoire prend la mer du segment du tour le plus proche
@@ -539,8 +543,7 @@ else:
     for q_, (a_, b_) in enumerate(zip(bornes[:-1], bornes[1:])):
         pg.add_patch(Rectangle((e0 + a_ / 200 * lg, ey), (b_ - a_) / 200 * lg, 1.1, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.35 * F, zorder=9))
     for v in (0, 50, 100, 150, 200): texte(e0 + v / 200 * lg, ey + 2.1, str(v), "regular", 6.2, ha="center")
-    texte(MX1, HAUT - 24.6, f"1 cm = {ECHELLE / 1e5:.1f} km".replace(".", ",") + f" sur l'{FORMAT} imprimé à 100 %", "regular", 8.2, GRIS, ha="right")
-texte(MX0, HAUT - 24.6, f"{n_noms:,} cours d'eau nommés · un trait dès que {SEUIL:g} km² de pluie se rassemblent · relief de l'IGN et de Copernicus au pas de 100 m".replace(",", " "), "regular", 8.2, GRIS)
+texte(MX0, HAUT - 24.6, f"{mille(n_noms)} cours d'eau nommés, et plus de {mille(n_sources // 1000 * 1000)} ruisseaux, trop petits ici pour porter leur nom", "regular", 8.2, GRIS)
 
 # --- légende : cinq colonnes serrées sous la carte, pour laisser le plus de place à l'image -----------------------------------------
 GOUT = 7.0; LY = MY0 - 6.6; NC = 5; CW = (MX1 - MX0 - (NC - 1) * GOUT) / NC; COL = [MX0 + k * (CW + GOUT) for k in range(NC)]; GI = (CW / 63) ** 0.7
@@ -548,13 +551,12 @@ T, TS, IL = 6.6, 6.2, 1.30                                         # corps du te
 def tete(k, y, s, t=7.4): texte(COL[k], y, s, "demi", t); return y - (4.6 if t > 7 else 3.9)
 def lp(k, y, s, t=T, coul=ENCRE): return para(COL[k], y, s, CW, "regular", t, coul, IL)
 # 1. comment lire ; le relief et la lumière
-y = tete(0, LY, "COMMENT LIRE CETTE CARTE")
-y = lp(0, y, "Chaque goutte de pluie descend la pente, toujours vers le voisin le plus bas, sur un relief découpé en carrés de 100 m. Les filets se rejoignent en "
-             "ruisseaux, en rivières puis en fleuves, jusqu'à la mer, où l'eau douce s'étale en panache clair. Aucun tracé n'est recopié d'une carte : seuls les noms en viennent.") - 1.8
-y = tete(0, y, "LE RELIEF ET LA LUMIÈRE", 6.8)
-y = lp(0, y, "Le soleil vient du nord-ouest : les montagnes portent leur ombre sur les vallées, et le fond des vallées reçoit moins de lumière du ciel"
-             + (", et les sommets sont un peu redressés vers le nord, comme vus de biais" if KOB > 0 and not INCLINE else "")
-             + (f". La France est basculée et vue depuis le sud, relief grossi {EXAG:g} fois" if INCLINE else "") + ". En mer, le bleu fonce avec la profondeur.")
+y = tete(0, LY, "DE LA GOUTTE À LA MER")
+y = lp(0, y, "Une goutte tombe sur le Massif central. Elle ne choisit pas son chemin : la pente choisit pour elle. Filet, ruisseau, rivière, fleuve : "
+             "des jours ou des siècles plus tard, selon qu'elle ruisselle ou s'infiltre, elle atteint la mer. Chaque trait bleu est l'un de ces chemins ; "
+             "aucun n'est dessiné à la main, tous naissent du relief, comme l'eau. Sur les crêtes, deux gouttes voisines se quittent pour toujours, "
+             "l'une vers l'Atlantique, l'autre vers la Méditerranée.") - 1.2
+y = lp(0, y, "Les noms viennent de plus loin que nous : Seine, Loire, Garonne se disaient déjà avant le latin.", T, GRIS)
 # 2. l'épaisseur du trait ; les noms
 y = tete(1, LY, "L'ÉPAISSEUR DU TRAIT")
 y = lp(1, y, f"grandit avec le bassin versant, toute la surface dont l'eau passe là. Un trait dès {SEUIL:g} km².") - 0.3
@@ -616,7 +618,7 @@ for nom_b, lon, lat in BASSINS:
     m = bid2[ii2, jj2] == k + 1; x_, y_ = dans(jj2[m].mean() / fr2.shape[1], 1 - ii2[m].mean() / fr2.shape[0])
     texte(x_, y_, nom_b, "medium", 5.0 * GI, ENCRE, ha="center", va="center", linespacing=1.0, path_effects=[pe.withStroke(linewidth=1.2 * F * GI, foreground="white", alpha=0.75)])
 loire = aire_u[grands[int(np.argmin(np.hypot((lon_u + 2.1) * 75, (lat_u - 47.28) * 111)))]] / france
-lp(4, IY / U - 3.9, f"Une couleur par mer. Traits sombres : partage des eaux ; traits blancs : grands bassins. La Loire draine {loire * 100:.0f} % du pays.", 6.0)
+lp(4, IY / U - 3.9, f"Une couleur par mer. Traits sombres{N}: partage des eaux{N}; traits blancs{N}: grands bassins. La Loire emporte à elle seule l'eau de {loire * 100:.0f}{N}% du pays.", 6.0)
 # 4. les grands bassins (surface drainée à la mer ou à la frontière, barres à la couleur de leur mer), puis l'échelle
 y = tete(3, LY, "LES GRANDS BASSINS"); lignes = []
 y = lp(3, y, "surface drainée à la mer ou à la frontière, en km²", TS, GRIS) - 0.4
@@ -634,9 +636,8 @@ print("vers quelle mer : " + " · ".join(f"{n_} {p_ * 100:.1f} %" for (n_, _), p
 EY = y - 3.0; km = 200; lg = km * 1000 / (X1 - X0) * (MX1 - MX0)   # la vue inclinée garde son échelle dans la légende (la vue droite l'a sous le titre)
 for q_ in range(4 if INCLINE else 0): pg.add_patch(Rectangle((COL[3] + q_ * lg / 4, EY), lg / 4, 0.9, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.4 * F, zorder=9))
 for q_, v in ((0, "0"), (1, "50"), (2, "100"), (4, "200 km")) if INCLINE else (): texte(COL[3] + q_ * lg / 4, EY + 1.9, v if q_ < 4 or not INCLINE else v + ", au premier plan", "regular", 5.6, ha="center" if q_ < 4 else "right")
-para(MX0, marge / U + 3.4, "Relief : IGN, RGE ALTI® (France) et Copernicus DEM GLO-90 (pays voisins) · Occupation du sol : ESA WorldCover 2021, CC BY 4.0 · Noms : IGN, BD TOPO® · "
-     "Fonds marins : EMODnet Bathymetry · Mer et lacs : Natural Earth · Eau venue de Suisse (tableau des bassins) : OFEV · Calcul des écoulements : comblement des cuvettes puis descente vers le voisin "
-     "le plus bas (D8), au pas de 100 m · Projection Lambert-93", MX1 - MX0, "regular", 5.2, GRIS, 1.3)
+para(MX0, marge / U + 3.4, "Relief : IGN, RGE ALTI® et Copernicus DEM GLO-90 · Noms : IGN, BD TOPO® · Occupation du sol : ESA WorldCover 2021, CC BY 4.0 · "
+     "Fonds marins : EMODnet Bathymetry · Mer et lacs : Natural Earth · Eau venue de Suisse : OFEV · Projection Lambert-93", MX1 - MX0, "regular", 5.2, GRIS, 1.3)
 
 # --- fichiers ----------------------------------------------------------------------------------------------------------------------
 fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/france_{FORMAT}{SUFFIXE}"
