@@ -1,0 +1,30 @@
+# Relève les prévisions de Vigicrues toutes les heures et les publie dans la branche « previsions » (un seul fichier, un seul commit).
+# L'application les lit à https://raw.githubusercontent.com/<dépôt>/previsions/previsions.json
+name: Prévisions Vigicrues
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: previsions
+  cancel-in-progress: true
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relever les prévisions
+        run: python3 scripts/previsions_vigicrues.py "$RUNNER_TEMP/previsions.json"
+      - name: Publier dans la branche previsions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/pub" && cd "$RUNNER_TEMP/pub"
+          cp ../previsions.json .
+          git init -q -b previsions
+          git add previsions.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Prévisions Vigicrues"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" previsions
