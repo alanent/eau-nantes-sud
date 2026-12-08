@@ -41,6 +41,7 @@ UNI = os.environ.get("TRAIT") == "uni"         # TRAIT=uni : un seul trait plein
 MILIEUX = bool(os.environ.get("MILIEUX")) and FOND == "papier"      # MILIEUX=1 : forêts, zones humides et sols perméables teintés dans le fond
 SUF = ("" if FOND == "papier" else "_" + FOND) + ("_milieux" if MILIEUX else "") + ("_uni" if UNI else ""); PHOTO = FOND == "ortho"
 FORET, HUMIDE, PERMEABLE = np.array([0.60, 0.80, 0.55], "f4"), np.array([0.66, 0.86, 0.88], "f4"), np.array([0.95, 0.96, 0.76], "f4")
+RUISS = bool(os.environ.get("RUISS"))          # RUISS=1 : eaux de ruissellement mises en avant (axes trois fois plus fins retenus, traits épaissis, liseré clair)
 REVETU = np.array([0.66, 0.65, 0.68], "f4")                 # routes, parkings, sols revêtus : gris neutre, nettement plus sombre que les milieux naturels
 if MILIEUX: BATI = np.array([0.43, 0.41, 0.44])             # bâtiments : gris foncé (naturel clair et coloré, artificiel gris et sombre : l'écart se lit aussi sans les teintes)
 if UNI: COURS = AXE = RIVE = EAU = "#0f4aa8"          # toute l'eau du même bleu soutenu, surfaces comprises
@@ -178,7 +179,8 @@ surf = [shape(f["geometry"]).buffer(0) for f in json.load(open(f"{D}/surfaces_hy
         if f["geometry"] and f["properties"].get("persistance") != "Intermittent" and shape(f["geometry"]).intersects(BB)]
 eau = unary_union(surf).intersection(BB) if surf else None
 tron = [f for f in json.load(open(f"{D}/troncons_hydro.geojson"))["features"] if f["geometry"] and shape(f["geometry"]).intersects(BB)]
-tal = [f for f in json.load(open(f"{D}/talwegs_4m.geojson"))["features"] if f["properties"]["km2"] >= Z["tal"] and shape(f["geometry"]).intersects(BB)]
+TAL = Z["tal"] / 3 if RUISS else Z["tal"]
+tal = [f for f in json.load(open(f"{D}/talwegs_4m.geojson"))["features"] if f["properties"]["km2"] >= TAL and shape(f["geometry"]).intersects(BB)]
 print(ZN, "surfaces", len(surf), "tronçons", len(tron), "axes", len(tal), flush=True)
 def lignes(g):
     if g.geom_type == "LineString": return [np.asarray(g.coords)[:, :2]]
@@ -190,9 +192,10 @@ ax.imshow(base, extent=(X0, X1, Y0, Y1), interpolation="lanczos", zorder=0); ax.
 # axes de ruissellement : plus ils drainent, plus ils sont épais
 seg, lw = [], []
 for f in tal:
-    for c in lignes(shape(f["geometry"])): seg.append(c); lw.append((0.28 + 0.42 * np.log10(f["properties"]["km2"] / Z["tal"])) * K * (1.35 if UNI else 1))
+    for c in lignes(shape(f["geometry"])): seg.append(c); lw.append((0.28 + 0.42 * np.log10(f["properties"]["km2"] / TAL)) * K * (1.35 if UNI else 1) * (1.7 if RUISS else 1))
 if PHOTO: ax.add_collection(LineCollection(seg, colors="#0b2545", linewidths=np.clip(lw, 0.25, 2.2) + 0.7, alpha=0.45, capstyle="round", zorder=2))
-ax.add_collection(LineCollection(seg, colors=AXE, linewidths=np.clip(lw, 0.25, 2.2), alpha=1 if UNI else 0.9, capstyle="round", zorder=2))
+if RUISS and not PHOTO: ax.add_collection(LineCollection(seg, colors=PAPIER, linewidths=np.clip(lw, 0.45, 3.4) + 0.9, alpha=0.75, capstyle="round", zorder=2))      # liseré clair : le trait se détache du gris de la ville comme du vert
+ax.add_collection(LineCollection(seg, colors=AXE, linewidths=np.clip(lw, 0.45, 3.4) if RUISS else np.clip(lw, 0.25, 2.2), alpha=1 if UNI else 0.9, capstyle="round", zorder=2))
 for perm in (False, True):
     seg, lw = [], []
     for f in tron:

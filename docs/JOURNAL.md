@@ -219,3 +219,7 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 - Zones humides complétées par l'occupation du sol 2022 de Nantes Métropole (marais, marécages, tourbières, roselières) : 49 km² avec OpenStreetMap, contre 41.
 - Noms des cours d'eau : plus gros et plus gras, cinq places candidates le long de chaque cours d'eau, emprise réelle du texte (tournée) pour éviter les chevauchements ; « Lac de Grand-Lieu » glissé à côté du cartouche.
 
+
+## v25 · ruissellement mis en avant
+
+- Option `RUISS=1` de `affiche_nm.py` : axes de ruissellement retenus dès 0,1 km² drainé (au lieu de 0,3), traits 1,7 fois plus épais, liseré clair pour les détacher du gris de la ville.
