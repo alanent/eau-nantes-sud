@@ -38,7 +38,7 @@ choisir le format du tirage.
 
 Variables : `DPI`, `SEUIL` (km² à partir desquels un trait commence), `RUBAN_MIN` (km² à partir desquels le nom s'écrit en
 blanc dans un ruban), `INCLINE` (0 par défaut : vue verticale ; 35 : la France est basculée de 35° et vue depuis le sud, le
-relief se dresse et cache ce qui coule derrière lui), `EXAG` (relief grossi dans la vue inclinée, 10 par défaut), `FUITE`
+relief se dresse et cache ce qui coule derrière lui), `EXAG` (relief grossi dans la vue inclinée, 7 par défaut), `FUITE`
 (rétrécissement du bord nord par la perspective, 0,12 par défaut), `SUFFIXE` (ajouté au nom des fichiers), `SUIVI` (noms dont
 on veut connaître les refus de placement, séparés par des virgules). La vue inclinée est un essai : sa légende passe en trois
 colonnes avec un grand carton « vers quelle mer ».
@@ -61,6 +61,8 @@ colonnes avec un grand carton « vers quelle mer ».
   de partage des eaux entre deux mers ; devant chaque embouchure, l'eau douce s'étale en panache clair, d'autant plus large que
   le fleuve est grand.
 - **La mer** : le bleu fonce avec la profondeur (EMODnet), et les fonds sont ombrés comme la terre, grossis 2,5 fois.
+- **Les ombres portées** : un soleil de nord-ouest, à 40° au-dessus de l'horizon, et un relief grossi 1,9 fois pour l'ombre :
+  les montagnes portent leur ombre sur les vallées (`OMBRES`, 0,26 par défaut ; 0 pour les retirer).
 - **Le carton « vers quelle mer »** : chaque cellule est rattachée à l'exutoire où son eau quitte le pays, et chaque exutoire
   à une mer d'après sa position sur le tour de la France.
 - **Mer et lacs** : Natural Earth. Le nom des lacs vient de la BD TOPO.

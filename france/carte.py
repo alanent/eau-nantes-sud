@@ -12,7 +12,8 @@ Le fond est composé pixel par pixel à la résolution d'impression : les textur
 
 Variables : DPI · SEUIL (km² à partir desquels un trait commence) · RUBAN_MIN (km² à partir desquels le nom s'écrit en blanc dans
 un ruban) · INCLINE (0 : vue verticale ; 35 : la France est basculée de 35° et vue depuis le sud, le relief se dresse) · EXAG (relief
-grossi autant de fois dans la vue inclinée) · FUITE (rétrécissement du bord nord par la perspective) · SUFFIXE du fichier.
+grossi autant de fois dans la vue inclinée) · FUITE (rétrécissement du bord nord par la perspective) · OMBRES (force des ombres portées, 0 pour
+les retirer) · SUFFIXE du fichier.
 """
 import json, os, sys, time
 import numpy as np
@@ -36,7 +37,7 @@ sys.path.insert(0, "france"); from shp import dbf, polygones
 FORMAT = os.environ.get("FORMAT", "A3").upper(); PAGE = {"A3": (297, 420), "A2": (420, 594), "A1": (594, 841)}[FORMAT]; F = PAGE[0] / 297
 env = lambda n, d: type(d)(os.environ.get(n, d))
 DPI = env("DPI", {"A3": 600, "A2": 450, "A1": 400}[FORMAT]); SEUIL = env("SEUIL", {"A3": 12.0, "A2": 6.0, "A1": 3.0}[FORMAT])
-RUBAN_MIN = env("RUBAN_MIN", {"A3": 5000.0, "A2": 5000.0, "A1": 1000.0}[FORMAT]); INCLINE = env("INCLINE", 0.0); EXAG = env("EXAG", 10.0); FUITE = env("FUITE", 0.12); SUFFIXE = os.environ.get("SUFFIXE", "")
+RUBAN_MIN = env("RUBAN_MIN", {"A3": 5000.0, "A2": 5000.0, "A1": 1000.0}[FORMAT]); INCLINE = env("INCLINE", 0.0); EXAG = env("EXAG", 7.0); FUITE = env("FUITE", 0.12); OMBRES = env("OMBRES", 0.26); SUFFIXE = os.environ.get("SUFFIXE", "")
 NIVEAU_VILLES = {"A3": 3, "A2": 4, "A1": 4}[FORMAT]; L_MAX = {"A3": 2.8, "A2": 3.6, "A1": 4.8}[FORMAT]; SUIVI = set(os.environ.get("SUIVI", "").split(","))
 RES = 100; X0, Y0, X1, Y1 = 96000, 6036000, 1248000, 7128000; W, H = (X1 - X0) // RES, (Y1 - Y0) // RES; t0 = time.time(); os.makedirs("france/out", exist_ok=True)
 # la page en pixels : marges, bandeau du titre, carte, légende
@@ -100,6 +101,18 @@ for zz, exa, pds in ((zr, ex, 0.62), (gaussian_filter(zr, 7), ex * 2.6, 0.38)): 
     for az, pa in ((315, 0.7), (270, 0.3)): hs += pds * pa * (np.sin(e) * np.sin(sl) + np.cos(e) * np.cos(sl) * np.cos(np.radians(360 - az + 90) - asp))
     del asp, sl
 del zz, zr; hs -= np.sin(e); hs = 0.42 * np.tanh(hs * 2.4 / 0.42)       # ombres fortes mais bornées : les Alpes restent lisibles sous les noms
+@njit(cache=True)
+def portees(z, monte, doux):                                       # ombres portées d'un soleil au nord-ouest : l'ombre s'allonge vers le sud-est, le long des diagonales
+    h, w = z.shape; o = np.zeros((h, w), np.uint8); r = np.full(w, -1e30, np.float32); rn = np.empty(w, np.float32)
+    for i in range(h):                                             # r[j] : le plus haut rayon venu du nord-ouest qui arrive en (i, j) ; il descend de `monte` m par pas
+        for j in range(w):
+            g = z[i, j] + monte * i; rm = r[j - 1] if j > 0 else -1e30; d = rm - g
+            if d > 0: o[i, j] = 255 if d >= doux else int(255 * d / doux)
+            rn[j] = max(rm, g)
+        r, rn = rn, r
+    return o
+# soleil à 40° au-dessus de l'horizon, relief grossi 1,9 fois pour l'ombre (pente du rayon : 24°) ; le bord de l'ombre s'adoucit sur 80 m de dénivelé
+omb = portees(zc, float(np.tan(np.radians(40)) / 1.9 * np.sqrt(2) * RES), 80.0) if OMBRES > 0 else None
 print(f"relief {time.time() - t0:.0f} s", flush=True)
 
 # --- vue inclinée : chaque point remonte vers le nord en proportion de son altitude ; ce qui est derrière une crête disparaît -------
@@ -136,7 +149,7 @@ def derriere(src):                                                 # ombre port�
             a = max(0.96 * a, min(s, 1.0)); o[r, j] = a
     return o
 SRC = ZD = VIS = OMBRE = None
-if INCLINE > 0: ZD = KOB * zc; dzc = ZD / RES; SRC = vue_oblique(dzc); VIS = visibles(dzc, 2500 / RES); OMBRE = derriere(SRC); del dzc
+if INCLINE > 0: ZD = KOB * gaussian_filter(zc, 2.0); dzc = ZD / RES; SRC = vue_oblique(dzc); VIS = visibles(dzc, 4000 / RES); OMBRE = derriere(SRC); del dzc
 del zc
 mw2, mh2 = (round(mw * (1 + PF)), round(mh * (1 + PF))) if PF else (mw, mh)                       # image intermédiaire, avant la mise en perspective
 PERSP = (mw2 * (1 + PF) / mw, 0.5 * mw2 * PF / mh, -0.5 * mw2 * PF, 0.0, mh2 * (1 + PF) / mh, 0.0, 0.0, PF / mh)
@@ -146,7 +159,7 @@ def sortie(a, filtre=Image.BILINEAR, vu=False):                   # champ de la 
     im = Image.fromarray(a).resize((mw2, mh2), filtre)
     if PF: im = im.transform((mw, mh), Image.PERSPECTIVE, PERSP, Image.BILINEAR)
     return np.asarray(im)
-hs_o = sortie(hs); del hs; fr_o = sortie(fr); terre_o = sortie(terre); lac_o = sortie(lac); prof_o = sortie(prof); del prof
+hs_o = sortie(hs); del hs; omb_o = sortie(omb) if omb is not None else None; del omb; fr_o = sortie(fr); terre_o = sortie(terre); lac_o = sortie(lac); prof_o = sortie(prof); del prof
 dans_o = sortie(np.ones((H, W), bool), vu=True); ombre_o = sortie(OMBRE, vu=True) if OMBRE is not None else None; del OMBRE
 occ = np.load(f"france/data/occsol_{RES}m.npz"); OCC = {m: sortie(occ[m]) for m in COUL}; del occ
 def semis(pas, r, graine, long=0.0):                              # points (tirets si long > 0) en quinconce un peu bousculée ; dimensions en points -> masque 0-1
@@ -186,6 +199,7 @@ for b in range(0, mh, 512):
     s = slice(b, min(b + 512, mh)); h = hs_o[s]; c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, h, {m: GRAIN[m][s] for m in GRAIN})
     f_ = (fr_o[s].astype("f4") / 255)[..., None]; t_ = (terre_o[s].astype("f4") / 255)[..., None]; l_ = (lac_o[s].astype("f4") / 255)[..., None]
     c = f_ * c + (1 - f_) * rgb(ETRANGER) * (1 + 0.50 * h[..., None])                    # pays voisins : le relief seul, en clair
+    if omb_o is not None: c *= 1 - (omb_o[s].astype("f4") / 255 * OMBRES)[..., None] * np.array([1.0, 0.92, 0.70], "f4")   # ombres portées, un peu bleutées
     k = (4 * fl[s] * (1 - fl[s]) * np.clip(2 * tl[s] - 1, 0, 1))[..., None] * 0.55; c = c * (1 - k) + rgb(FRONTIERE) * k
     pr = prof_o[s].astype("f4") / 255; mer = np.stack([np.interp(pr, FU, FC[:, b_]) for b_ in range(3)], -1) * (1 + 0.60 * h[..., None])   # la mer : teinte de la profondeur, fonds ombrés
     mer += (rgb(MER_COTE) - mer) * (0.50 * cote[s])[..., None]; k = (pl_o[s].astype("f4") / 255)[..., None] * 0.88; mer = mer * (1 - k) + rgb(PANACHE) * k
@@ -194,7 +208,7 @@ for b in range(0, mh, 512):
     k = (4 * tl[s] * (1 - tl[s]))[..., None] * 0.7; c = c * (1 - k) + rgb(COTE) * k
     k = (dans_o[s].astype("f4") / 255)[..., None]; c = k * c + (1 - k) * rgb(PAPIER)                  # hors du cadre incliné : le papier
     img[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
-del hs_o, fr_o, terre_o, lac_o, cote, tl, fl, OCC, prof_o, pl_o, dans_o, ombre_o
+del hs_o, fr_o, terre_o, lac_o, cote, tl, fl, OCC, prof_o, pl_o, dans_o, ombre_o, omb_o
 print(f"fond {time.time() - t0:.0f} s", flush=True)
 
 # --- la page -------------------------------------------------------------------------------------------------------------------
@@ -518,6 +532,7 @@ Y_BASSINS = y                                                      # le tableau 
 # 3. ce qui couvre le sol : échantillons peints comme la carte
 y = tete(KS, LY, "CE QUI COUVRE LE SOL")
 y = para(COL[KS], y, "Le fond dit ce que la pluie rencontre en tombant, vu par satellite. Le relief est ombré comme sous un soleil de nord-ouest"
+         + (", et les montagnes portent leur ombre sur les vallées" if OMBRES > 0 else "")
          + (f". La France est basculée : on la regarde depuis le sud, relief grossi {EXAG:g} fois, et ce qui coule derrière une montagne est caché" if INCLINE else "")
          + ". En mer, le bleu fonce avec la profondeur et les fonds sont ombrés comme la terre.", CW) - 0.2
 EW, EH = 8.5, 4.0; ew, eh = round(EW * U), round(EH * U)
