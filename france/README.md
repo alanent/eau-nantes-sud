@@ -44,7 +44,7 @@ que si l'affiche est imprimée à 100 %, sans « ajuster à la page ».
 |---|---|---|---|---|---|---|
 | A3 | 1 : 4 160 000 | 600 ppp | 12 km² | ≈ 240 | 43 | 4,7 pt |
 | A2 | 1 : 2 920 000 | 450 ppp | 6 km² | ≈ 390 | 112 | 5,1 pt |
-| A1 | 1 : 2 056 000 | 400 ppp | 3 km² | 675 | 152 | 5,6 pt |
+| A1 | 1 : 2 056 000 | 400 ppp | 3 km² | 815 | 152 | 5,8 pt, en lettres étroites |
 
 Sorties dans `france/out/` : `france_<FORMAT>.png` et `.pdf` (page exacte, à donner à l'imprimeur), un aperçu, des détails à
 taille réelle, et `essai_A4_<FORMAT>.pdf`. Cette feuille d'essai tient sur une page A4 : elle montre un extrait de la carte
@@ -57,17 +57,22 @@ relief se dresse et cache ce qui coule derrière lui), `EXAG` (relief grossi dan
 (rétrécissement du bord nord par la perspective, 0,12 par défaut), `PLAN` (vue droite : les sommets sont redressés vers le nord
 de `PLAN` fois leur altitude, comme vus de biais ; 2 par défaut, 0 pour une vue strictement verticale), `CIEL` (force de la
 lumière du ciel, qui assombrit le fond des vallées ; 0,38 par défaut), `SUFFIXE` (ajouté au nom des fichiers), `SUIVI` (noms dont
-on veut connaître les refus de placement, séparés par des virgules). La vue inclinée est un essai : sa légende passe en trois
+on veut connaître les refus de placement, séparés par des virgules), `FILET` (épaisseur ajoutée à tous les traits, qui
+compte pour les capillaires et presque pas pour les fleuves ; 0,12 point par défaut), `NOMS_MAX` (1001 noms au plus, comme le
+titre), `MARGE_NOM` (le tracé doit dépasser le nom de 4 %). La vue inclinée est un essai : sa légende passe en trois
 colonnes avec un grand carton « vers quelle mer ».
 
 ## Ce que montre la carte
 - **Les traits** : chaque cellule de 100 m qui draine plus de `SEUIL` km² est reliée à sa voisine la plus basse. L'épaisseur
-  suit une puissance du bassin versant, du filet de 0,2 point au fleuve de 3 à 5 points.
+  suit une puissance du bassin versant, du capillaire de 0,4 point au fleuve de 3 à 5 points. Les capillaires sont d'un
+  bleu soutenu : à 50 cm de l'affiche, on voit tout le chevelu, sous les rivières nommées.
 - **Les noms** : la couche « cours d'eau » de la BD TOPO ne garde que des fragments de tracé (98 km sur les 1 000 de la Loire).
   On s'en sert comme de jalons : on part du plus éloigné de l'embouchure et on suit l'eau calculée jusqu'au plus aval, puis on
   prolonge jusqu'à la mer tant que l'eau n'a pas d'autre nom (estuaires). Le nom s'écrit lettre à lettre le long de ce tracé.
   Au-dessus de `RUBAN_MIN`, le lit s'élargit en ruban bleu et le nom s'y inscrit en blanc. En dessous, il est écrit en bleu
-  foncé à la place du trait. La taille suit le bassin versant, avec des seuils à 20 000, 5 000 et 1 000 km². L'« importance »
+  foncé à la place du trait. La taille suit le bassin versant, avec des seuils à 20 000, 5 000 et 1 000 km². Sous 1 000 km²,
+  le nom s'écrit en Avenir Next Condensed (tirée de la police du système au premier lancement) : à 4,9 points, ses lettres ont
+  la hauteur de l'Avenir de 4,7 points, et le nom est 18 % plus court, ce qui en place bien plus. L'« importance »
   de la BD TOPO n'est pas utilisée, car elle est trop inégale. Les canaux et les bras secondaires sont écartés. La Têt et le
   haut Doubs, que la BD TOPO ne permet pas d'accrocher, sont ajoutés à la main dans `noms.py`.
 - **Le fond** : la part de chaque milieu dans chaque cellule (forêts, landes, prairies, cultures, bâti, roches, neiges, eau,
@@ -99,7 +104,10 @@ colonnes avec un grand carton « vers quelle mer ».
 - Les longueurs mesurées sur la grille sont plus courtes que les vraies : la Loire fait 902 km sur la grille contre 1 006 km
   en réalité, car les petits méandres sont coupés.
 - Un nom ne s'écrit que si le cours d'eau est assez long et assez droit pour lui à l'échelle de la carte : à l'A3, il faut
-  environ 40 km.
+  environ 40 km. À l'A1, la limite est là : un ruisseau de 50 km² mesure 5 à 7 mm sur le papier, à peu près la longueur de son
+  nom ; c'est la raison de presque tous les refus (6 000 sur 7 600). Assouplir la courbure et l'écart entre les noms n'en
+  ajoute qu'une vingtaine. Pour atteindre 1001 noms, il faudrait des lettres plus petites que 5,5 points, trop petites pour
+  être lues confortablement à 50 cm.
 
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).

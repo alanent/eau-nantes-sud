@@ -55,7 +55,7 @@ ECHELLE = (X1 - X0) / (mw / PX / 1000); WM, HM = X1 - X0, Y1 - Y0; YT = Y0 + HM 
 def vers(x, y, zd=0.0):                                           # Lambert-93 (et remontée zd due au relief) -> mètres de la carte affichée
     v = (np.asarray(y, "f8") + zd - Y0) / HM; w = 1 + PF * v
     return X0 + WM * (0.5 + ((np.asarray(x, "f8") - X0) / WM - 0.5) / w), Y0 + HM * CI * (1 + PF) * v / w
-PAPIER, ENCRE, GRIS, ETRANGER, COURS, CLAIR, TEXTE = "#f6f3ec", "#1c2733", "#56606a", "#ebe8e1", "#1c58b5", "#6593d6", "#0b3470"
+PAPIER, ENCRE, GRIS, ETRANGER, COURS, CLAIR, TEXTE = "#f6f3ec", "#1c2733", "#56606a", "#ebe8e1", "#1c58b5", "#4f83cf", "#0b3470"
 MER_COTE, MER_LARGE, LAC, COTE, FRONTIERE = "#b4cfe4", "#dce8f1", "#b9d3e8", "#6b93b8", "#7b746b"
 FONDS = [(0, "#dbe9f3"), (200, "#c6dbeb"), (1000, "#a9c7e0"), (3000, "#93b6d5"), (5000, "#86abcd")]   # teinte de la mer selon la profondeur (m) ; PANACHE : l'eau douce
 PANACHE = "#f4f9f7"
@@ -67,6 +67,8 @@ COUL = {m: rgb(c) for m, c in {"cultures": "#f4eed6", "prairies": "#dde7bf", "ar
 MOTIF = {"arbres": (rgb("#7aa46e"), 0.30, 0.60, 0.85), "landes": (rgb("#979d69"), 0.30, 0.60, 0.80), "humide": (rgb("#4f8fbd"), 0.25, 0.50, 0.90)}   # (encre, seuils, force)
 RELIEF = 0.85
 P = "france/data/polices/avenir_"; police = lambda s, t: FontProperties(fname=f"{P}{s}.ttf", size=t)
+if not os.path.exists(P + "etroit_italique.ttf"):                  # les petites rivières : Avenir Next Condensed Medium Italic, tirée de la police du système
+    from fontTools.ttLib import TTCollection; TTCollection("/System/Library/Fonts/Avenir Next Condensed.ttc").fonts[6].save(P + "etroit_italique.ttf")
 TR = from_origin(X0, Y1, RES, RES); L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; LL = Transformer.from_crs(2154, 4326, always_xy=True).transform
 CADRE_LL = (-8, 39.5, 12, 53); CADRE = sbox(*CADRE_LL)
 print(f"{FORMAT} · {pw}×{ph} px à {DPI} ppp · carte {mw}×{mh} px, 1 : {ECHELLE:,.0f} · {MPP:.0f} m par point".replace(",", " "), flush=True)
@@ -266,8 +268,8 @@ def para(x, y, s, l, style="regular", t=7.2, coul=ENCRE, inter=1.34):   # écrit
 # --- ce qui est montré, épaisseurs, grilles d'occupation -------------------------------------------------------------------------
 montre = (acc >= SEUIL) & (dr >= 0) & ~lac                        # l'eau de tout le cadre : pas de rupture à la frontière
 if VIS is not None: montre &= VIS                                  # vue inclinée : ce qui coule derrière une montagne ne se voit pas
-L_MIN = 0.22 * KT; EXPO = np.log(L_MAX / L_MIN) / np.log(117700 / SEUIL)
-def largeur(a): return L_MIN * (np.maximum(a, SEUIL) / SEUIL) ** EXPO          # points : du premier filet au fleuve
+L_MIN = 0.22 * KT; FILET = env("FILET", 0.12) * KT; EXPO = np.log((L_MAX - FILET) / L_MIN) / np.log(117700 / SEUIL)
+def largeur(a): return FILET + L_MIN * (np.maximum(a, SEUIL) / SEUIL) ** EXPO  # points : du premier filet (FILET + L_MIN) au fleuve ; FILET épaissit les capillaires
 def couleur(a): u = np.clip(np.log10(np.maximum(a, SEUIL) / SEUIL) / np.log10(1500 / SEUIL), 0, 1); return rgb(CLAIR) * (1 - u) + rgb(COURS) * u   # les filets en bleu plus clair
 DI = np.array([-1, -1, 0, 1, 1, 1, 0, -1]); DJ = np.array([0, 1, 1, 1, 0, -1, -1, -1])
 def decal(i, j): return ZD[i, j] if ZD is not None else 0.0          # remontée vers le nord (vue inclinée), en mètres
@@ -389,7 +391,9 @@ for p, a, n in sorted([(p, a, NL.get(f"{p.x:.0f},{p.y:.0f}")) for p, a in lacs_f
 
 # --- les noms des cours d'eau, des plus importants aux plus petits ---------------------------------------------------------------
 # styles par surface du bassin versant : (police, taille en points, espacement des lettres en em, distance en cm entre deux répétitions)
-STYLE = {1: ("demi_italique", 7.0, 0.10, 4.5), 2: ("demi_italique", 5.9, 0.05, 5.0), 3: ("demi_italique", 5.3, 0.03, 6.5), 4: ("medium_italique", 4.7, 0.02, 9)}
+STYLE = {1: ("demi_italique", 7.0, 0.10, 4.5), 2: ("demi_italique", 5.9, 0.05, 5.0), 3: ("demi_italique", 5.3, 0.03, 6.5), 4: ("etroit_italique", 4.9, 0.02, 9)}
+# les plus petits en lettres étroites : à 4,9 points, l'œil des lettres a la hauteur de l'Avenir de 4,7 points, et le nom est 18 % plus court
+NOMS_MAX = int(env("NOMS_MAX", 1001)); MARGE_NOM = env("MARGE_NOM", 1.04)   # 1001 cours d'eau nommés au plus, comme le titre ; le tracé dépasse le nom de 4 %
 BORNE = {1: 20000, 2: 5000, 3: 1000, 4: 0}; classe = lambda a: 1 if a >= 20000 else 2 if a >= 5000 else 3 if a >= 1000 else 4
 RUBAN = 1.12                                                      # au-dessus de RUBAN_MIN, le lit s'élargit en ruban bleu (RUBAN × taille des lettres) et le nom s'y écrit en blanc
 rubans = []; refus = {}
@@ -403,7 +407,7 @@ def essaie(nom, c, x, y, ok, cl, ruban):                           # pose le nom
     sig = max(2.0, 0.8 * t * MPP / RES); xs = gaussian_filter1d(x, sig, mode="nearest"); ys = gaussian_filter1d(y, sig, mode="nearest")
     xa = gaussian_filter1d(x, sig * 1.8, mode="nearest"); ya = gaussian_filter1d(y, sig * 1.8, mode="nearest"); dxa, dya = np.gradient(xa), np.gradient(ya)
     s = np.r_[0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))]; S = s[-1]
-    if S < Lm * 1.08: non("trop court"); return 0
+    if S < Lm * MARGE_NOM: non("trop court"); return 0
     mauvais = np.r_[0, np.cumsum(~ok)]; bons = np.nonzero(ok)[0]; milieu = (s[bons[0]] + s[bons[-1]]) / 2 if bons.size else S / 2
     debuts = np.arange(0, S - Lm, max(Lm / 6, 2 * RES)); debuts = debuts[np.argsort(np.abs(debuts + Lm / 2 - milieu))]
     places = []; nmax = 1 + int(S / rep_m); r = int(np.ceil(((RUBAN / 2 if ruban else 0.5) * t + 0.5) / GR)); pad = 0.45 * t * MPP
@@ -430,6 +434,7 @@ def essaie(nom, c, x, y, ok, cl, ruban):                           # pose le nom
         places.append(s0); deja.setdefault(nom, []).append((cx.mean(), cy.mean()))
     return len(places)
 for k in np.lexsort((-np.diff(OFF), -BV)):                         # du plus grand bassin au plus petit ; à bassin égal, le plus long d'abord
+    if n_noms >= NOMS_MAX: break
     c = CEL[OFF[k]:OFF[k + 1]]; i, j = np.divmod(c, W); x, y = carte_ij(i, j); ok = montre.flat[c] & ~pris[c]; pris[c] = True
     if not ok.any() or (BV[k] >= 400 and NOMS[k].startswith(("Ruisseau", "Ravin", "Riou", "Rec ", "Còrrec", "Rau "))): continue   # un « ruisseau » de 400 km² : c'est le tracé d'un autre
     for cl in range(classe(BV[k]), 5):                              # un grand cours d'eau trop court ou trop sinueux pour son nom : on réessaie en plus petit
