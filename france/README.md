@@ -97,6 +97,11 @@ colonnes avec un grand carton « vers quelle mer ».
   les montagnes portent leur ombre sur les vallées (`OMBRES`, 0,26 par défaut ; 0 pour les retirer).
 - **Le carton « vers quelle mer »** : chaque cellule est rattachée à l'exutoire où son eau quitte le pays, et chaque exutoire
   à une mer d'après sa position sur le tour de la France.
+- **Les lacs** : du bleu des cours d'eau, en aplat sans ombre ni relief, pour qu'une rivière ne soit pas coupée par son lac. Le
+  contour vient de Natural Earth, posé par-dessus les traits pour un bord net ; un « lac » que l'occupation du sol voit surtout
+  en marais (la Brière) n'est pas peint. L'eau vue par WorldCover (retenues, gravières, rivières larges) prend le même bleu ; à
+  moins de 6 km de la mer (lagunes, salins, estuaires), elle garde le bleu clair de la mer. Un petit filet qui traverse un lac
+  n'est pas tracé : c'est le lac qu'on voit. Le nom s'écrit en blanc quand il tient dans le lac.
 - **Mer et lacs** : Natural Earth. Le nom des lacs vient de la BD TOPO.
 
 ## Limites connues

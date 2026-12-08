@@ -31,6 +31,7 @@ from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_dilation, binary_opening, distance_transform_edt, label, maximum_filter, uniform_filter
 from shapely.geometry import box as sbox, shape
+from shapely.geometry.polygon import orient
 from shapely.ops import transform as stransform, unary_union
 sys.path.insert(0, "france"); from shp import dbf, polygones
 
@@ -57,14 +58,14 @@ def vers(x, y, zd=0.0):                                           # Lambert-93 (
     return X0 + WM * (0.5 + ((np.asarray(x, "f8") - X0) / WM - 0.5) / w), Y0 + HM * CI * (1 + PF) * v / w
 PAPIER, ENCRE, GRIS, ETRANGER, COURS, CLAIR, TEXTE = "#f6f3ec", "#1c2733", "#56606a", "#ebe8e1", "#1c58b5", "#4f83cf", "#0b3470"
 N = "\u00a0"; mille = lambda v: f"{v:,.0f}".replace(",", N)          # espace insécable ; 52 000
-MER_COTE, MER_LARGE, LAC, COTE, FRONTIERE = "#b4cfe4", "#dce8f1", "#b9d3e8", "#6b93b8", "#7b746b"
+MER_COTE, MER_LARGE, LAC, LAGUNE, COTE, FRONTIERE = "#b4cfe4", "#dce8f1", COURS, "#b9d3e8", "#6b93b8", "#7b746b"   # les lacs du bleu des cours d'eau : une rivière n'est pas coupée par son lac
 FONDS = [(0, "#dbe9f3"), (200, "#c6dbeb"), (1000, "#a9c7e0"), (3000, "#93b6d5"), (5000, "#86abcd")]   # teinte de la mer selon la profondeur (m) ; PANACHE : l'eau douce
 PANACHE = "#f4f9f7"
 rgb = lambda c: np.array(matplotlib.colors.to_rgb(c), "f4")
 # l'occupation du sol : une teinte par milieu, claire pour laisser l'eau au premier plan ; la valeur (clair-foncé) et la texture
 # distinguent les milieux autant que la couleur, pour rester lisible par un œil daltonien
 COUL = {m: rgb(c) for m, c in {"cultures": "#f4eed6", "prairies": "#dde7bf", "arbres": "#b7d1a1", "landes": "#d3d7ab", "bati": "#6f6968", "nu": "#d8d4cb",
-                                "neige": "#fcfdfe", "eau": "#b9d3e8", "humide": "#cfe3da"}.items()}
+                                "neige": "#fcfdfe", "eau": COURS, "humide": "#cfe3da"}.items()}
 MOTIF = {"arbres": (rgb("#7aa46e"), 0.30, 0.60, 0.85), "landes": (rgb("#979d69"), 0.30, 0.60, 0.80), "humide": (rgb("#4f8fbd"), 0.25, 0.50, 0.90)}   # (encre, seuils, force)
 RELIEF = 0.85
 P = "france/data/polices/avenir_"; police = lambda s, t: FontProperties(fname=f"{P}{s}.ttf", size=t)
@@ -101,7 +102,9 @@ for g, _, a in lacs:
     pt = g.representative_point(); lo, la = LL(pt.x, pt.y); k = min(range(len(LACS_ETR)), key=lambda q: abs(LACS_ETR[q][1] - lo) + abs(LACS_ETR[q][2] - la))
     if abs(LACS_ETR[k][1] - lo) + abs(LACS_ETR[k][2] - la) < 0.25 and not any(q[1] == LACS_ETR[k][0] and q[2] >= a for q in lacs_etr):
         lacs_etr = [q for q in lacs_etr if q[1] != LACS_ETR[k][0]] + [(pt, LACS_ETR[k][0], a)]
-lac = rasterize([(g, 1) for g, _, _ in lacs], out_shape=(H, W), transform=TR, dtype="uint8").astype(bool)
+lac = rasterize([(g, k + 1) for k, (g, _, _) in enumerate(lacs)], out_shape=(H, W), transform=TR, dtype="int32")   # un « lac » vu surtout en marais (la Brière) : pas d'aplat
+sel = lac > 0; ouvert = np.bincount(lac[sel], weights=np.load(f"france/data/occsol_{RES}m.npz")["eau"][sel] >= 128, minlength=len(lacs) + 1) / np.maximum(np.bincount(lac[sel], minlength=len(lacs) + 1), 1) >= 0.5
+ouvert[0] = False; lac = ouvert[lac]; lacs_ouverts = [l for k, l in enumerate(lacs) if ouvert[k + 1]]; del sel
 print(f"masques {time.time() - t0:.0f} s", flush=True)
 
 # --- relief complet (IGN en France, Copernicus ailleurs, raccord en biseau sur 400 m) et ombrage ---------------------------------
@@ -196,6 +199,8 @@ def sortie(a, filtre=Image.BILINEAR, vu=False):                   # champ de la 
 hs_o = sortie(hs); del hs; omb_o = sortie(omb) if omb is not None else None; del omb; cie_o = sortie(cie) if cie is not None else None; del cie; terre_o = sortie(terre); lac_o = sortie(lac); prof_o = sortie(prof); del prof
 dans_o = sortie(np.ones((H, W), bool), vu=True); ombre_o = sortie(OMBRE, vu=True) if OMBRE is not None else None; del OMBRE
 occ = np.load(f"france/data/occsol_{RES}m.npz"); OCC = {m: sortie(occ[m]) for m in COUL}; del occ
+# l'eau du littoral (lagunes, salins, estuaires, à moins de 6 km de la mer) garde le bleu clair de la mer ; l'eau de l'intérieur prend celui des rivières
+cotier = np.repeat(np.repeat(distance_transform_edt(terre[::4, ::4]) * 4 * RES < 6000, 4, 0), 4, 1)[:H, :W]; cotier_o = sortie(cotier)
 def semis(pas, r, graine, long=0.0):                              # points (tirets si long > 0) en quinconce un peu bousculée ; dimensions en points -> masque 0-1
     p, r_, l_ = pas * PT, r * PT, long * PT; dy = p * (0.55 if long else 0.866); ny, nx = int(mh / dy) + 2, int(mw / p) + 2; g = np.random.default_rng(graine)
     cx = ((np.arange(nx)[None] + 0.5 * (np.arange(ny)[:, None] % 2) + g.uniform(-0.3, 0.3, (ny, nx))) * p).ravel()
@@ -237,7 +242,8 @@ for b in range(0, mh, 512):
     if omb_o is not None: c *= 1 - (omb_o[s].astype("f4") / 255 * OMBRES)[..., None] * np.array([1.0, 0.92, 0.70], "f4")   # ombres portées, un peu bleutées
     pr = prof_o[s].astype("f4") / 255; mer = np.stack([np.interp(pr, FU, FC[:, b_]) for b_ in range(3)], -1) * (1 + 0.60 * h[..., None])   # la mer : teinte de la profondeur, fonds ombrés
     mer += (rgb(MER_COTE) - mer) * (0.50 * cote[s])[..., None]; k = (pl_o[s].astype("f4") / 255)[..., None] * 0.88; mer = mer * (1 - k) + rgb(PANACHE) * k
-    c = t_ * c + (1 - t_) * mer; c = l_ * rgb(LAC) + (1 - l_) * c
+    e_ = t_ * (OCC["eau"][s].astype("f4") / 255)[..., None]; k = (cotier_o[s].astype("f4") / 255)[..., None]   # l'eau vue d'avion : un aplat, sans ombre ni relief
+    c = t_ * c + (1 - t_) * mer; c = c * (1 - e_) + e_ * (k * rgb(LAGUNE) + (1 - k) * rgb(LAC)); c = l_ * rgb(LAC) + (1 - l_) * c
     if ombre_o is not None: c *= 1 - 0.30 * ombre_o[s][..., None]
     k = (4 * tl[s] * (1 - tl[s]))[..., None] * 0.7; c = c * (1 - k) + rgb(COTE) * k
     k = (dans_o[s].astype("f4") / 255)[..., None]; c = k * c + (1 - k) * rgb(PAPIER)                  # hors du cadre incliné : le papier
@@ -268,6 +274,7 @@ def para(x, y, s, l, style="regular", t=7.2, coul=ENCRE, inter=1.34):   # écrit
 
 # --- ce qui est montré, épaisseurs, grilles d'occupation -------------------------------------------------------------------------
 montre = (acc >= SEUIL) & (dr >= 0) & ~lac                        # l'eau de tout le cadre : pas de rupture à la frontière
+sur_lac = (np.load(f"france/data/occsol_{RES}m.npz")["eau"] >= 200) & (acc < 1500) & ~cotier   # un petit filet sur l'eau d'un lac : c'est le lac qu'on voit, pas un ruisseau (non tracé, mais le nom peut y passer)
 if VIS is not None: montre &= VIS                                  # vue inclinée : ce qui coule derrière une montagne ne se voit pas
 L_MIN = 0.22 * KT; FILET = env("FILET", 0.12) * KT; EXPO = np.log((L_MAX - FILET) / L_MIN) / np.log(117700 / SEUIL)
 def largeur(a): return FILET + L_MIN * (np.maximum(a, SEUIL) / SEUIL) ** EXPO  # points : du premier filet (FILET + L_MIN) au fleuve ; FILET épaissit les capillaires
@@ -388,7 +395,9 @@ for p, a, n in sorted([(p, a, NL.get(f"{p.x:.0f},{p.y:.0f}")) for p, a in lacs_f
     if not (X0 < p.x < X1 and Y0 < p.y < Y1): continue
     n = n.split(" (")[0]; t = (5.4 if a > 100 else 4.7) * KT; cx, cy, adv = a_plat(n, "medium_italique", t, *vers(p.x, p.y, decal(*ij(p.x, p.y))), 0.02)
     gx, gy = g_xy(cx, cy); r = int((0.5 * t + 0.6) / GR)
-    if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(n, "medium_italique", t, cx, cy, np.zeros(len(n)), adv, "eau", 0.30 * t); n_lacs += 1
+    px_ = np.r_[cx, cx, cx[0] - 0.45 * t * MPP, cx[-1] + 0.45 * t * MPP]; py_ = np.r_[cy - 0.42 * t * MPP, cy + 0.42 * t * MPP, cy[0], cy[-1]]   # le nom tient-il dans le lac ?
+    blanc = not INCLINE and bool(lac[np.clip(((Y1 - py_) / RES).astype(int), 0, H - 1), np.clip(((px_ - X0) / RES).astype(int), 0, W - 1)].all())
+    if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(n, "medium_italique", t, cx, cy, np.zeros(len(n)), adv, "blanc" if blanc else "eau", 0.0 if blanc else 0.30 * t); n_lacs += 1   # en blanc dans le lac, comme dans un ruban
 
 # --- les noms des cours d'eau, des plus importants aux plus petits ---------------------------------------------------------------
 # styles par surface du bassin versant : (police, taille en points, espacement des lettres en em, distance en cm entre deux répétitions)
@@ -511,7 +520,7 @@ for niveau in (0.26, 0.42, 0.60, 0.80):                           # une onde dè
 ax.add_collection(LineCollection(ondes, colors="white", linewidths=0.42 * KT, alpha=0.95, capstyle="round", zorder=2.5))
 
 # --- l'eau qui coule ---------------------------------------------------------------------------------------------------------
-m = ~(sok & trou[np.clip(sgy, 0, GH - 1), np.clip(sgx, 0, GW - 1)]); i2 = si[m] + DI[sd[m]]; j2 = sj[m] + DJ[sd[m]]; a = sa[m]
+m = ~(sok & trou[np.clip(sgy, 0, GH - 1), np.clip(sgx, 0, GW - 1)]) & ~sur_lac[si, sj]; i2 = si[m] + DI[sd[m]]; j2 = sj[m] + DJ[sd[m]]; a = sa[m]
 seg = np.stack([np.stack([sx[m], sy[m]], 1), np.stack(carte_ij(i2, j2), 1)], 1).astype("f4")
 cl = np.clip(np.floor(np.log10(np.maximum(a, 1)) * 6), 0, 40).astype(int)
 for q in np.unique(cl):
@@ -519,6 +528,11 @@ for q in np.unique(cl):
 print(f"{len(seg):,} segments, {time.time() - t0:.0f} s".replace(",", " "), flush=True); del seg
 def dessine(ps, z_, **kw):
     for q in range(0, len(ps), 300): ax.add_patch(PathPatch(Path.make_compound_path(*ps[q:q + 300]), zorder=z_, **kw))
+eaux = []                                                         # les lacs en aplat par-dessus les filets : un bord net, pas de rayures de ruisseaux sur l'eau calme
+for g, _, _ in lacs_ouverts:
+    for p_ in getattr(g, "geoms", [g]):
+        p_ = orient(p_, 1.0); eaux.append(Path.make_compound_path(*[Path(np.c_[vers(*np.asarray(r_.coords).T)], closed=True) for r_ in (p_.exterior, *p_.interiors)]))
+dessine(eaux, 3.2, facecolor=LAC, edgecolor=LAC, lw=0.2 * KT, joinstyle="round")
 for sorte, coul in (("mer", "#3d6588"),): dessine([p for p, s_, _ in glyphes if s_ == sorte], 4, facecolor=coul, edgecolor="none")
 if rubans: ax.add_collection(LineCollection([r_ for r_, _ in rubans], linewidths=[w_ for _, w_ in rubans], colors=COURS, capstyle="round", joinstyle="round", zorder=5))
 dessine([p for p, s_, _ in glyphes if s_ == "blanc"], 7, facecolor="white", edgecolor="none")
