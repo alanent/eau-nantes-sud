@@ -442,6 +442,10 @@ Pour la métropole entière (compter plusieurs gigaoctets de téléchargement) :
 .venv/bin/python scripts/loire_modele.py                 # app/loire.json et bilan du calage
 .venv/bin/python scripts/nm_app.py                       # grille, fond et couches de l'application
 python3 -m http.server 8765 -d app                       # l'application sur http://localhost:8765
+python3 scripts/serveur_local.py                         # la même sur http://localhost:8766, qui peut écrire ses fichiers calculés :
+#   http://localhost:8766/?ecrire-repos      app/repos_*.bin : les rivières déjà en eau au départ
+#   http://localhost:8766/?ecrire-resultats  app/resultats/*.bin : les scénarios connus calculés d'avance
+#   (chacun une fois en calcul précis, une fois en calcul rapide ; à refaire quand le modèle change, avec MODELE augmenté)
 FOND=mixte TRAIT=uni .venv/bin/python scripts/affiche_nm.py sevre   # une affiche (nm, loire, sevre, erdre)
 ```
 

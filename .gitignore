@@ -8,6 +8,8 @@ __pycache__/
 .DS_Store
 .claude/
 .firebase/
+# résultats des scénarios connus : calculés par l'application elle-même (voir README), publiés avec elle
+app/resultats/
 
 # clés de compte de service (Firestore)
 cle-service*.json
