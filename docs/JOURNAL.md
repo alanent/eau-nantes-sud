@@ -223,3 +223,8 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 ## v25 · ruissellement mis en avant
 
 - Option `RUISS=1` de `affiche_nm.py` : axes de ruissellement retenus dès 0,1 km² drainé (au lieu de 0,3), traits 1,7 fois plus épais, liseré clair pour les détacher du gris de la ville.
+
+## v26 · application : masque fin de l'eau permanente
+
+- Le fleuve, les rivières et les plans d'eau étaient dessinés sur la grille de calcul (cases de 30 ou 60 m) : berges en escalier qui recouvraient quais et bâtiments. Nouveau fichier `eau.png` (10 m, surfaces BD TOPO), utilisé pour l'affichage en 2D et en 3D ; le calcul ne change pas.
+- Vue 3D : façades des bâtiments mouchetées (normale des murs qui changeait de signe d'un pixel à l'autre), corrigé.

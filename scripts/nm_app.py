@@ -25,11 +25,20 @@ from rasterio.transform import from_origin
 Image.MAX_IMAGE_PIXELS = None
 D = "data/nm"; X0, Y0, X1, Y1 = json.load(open(f"{D}/meta.json"))["bbox_l93"]
 DX = 30.0; W, H = int((X1 - X0) / DX), int((Y1 - Y0) / DX); TR = from_origin(X0, Y1, DX, DX); DOM = box(X0, Y0, X1, Y1)
-what = sys.argv[1:] or ["grille", "fond", "sol", "bati", "reseau"]
+what = sys.argv[1:] or ["grille", "eau", "fond", "sol", "bati", "reseau"]
 t93 = Transformer.from_crs(4326, 2154, always_xy=True)
 def feats(n): return [f for f in json.load(open(f"{D}/{n}.geojson"))["features"] if f["geometry"]]
 def nom(f, mot):
     p = f["properties"]; return any(mot in str(p.get(k)) for k in ("cpx_toponyme_de_cours_d_eau", "cpx_toponyme_d_entite_de_transition", "cpx_toponyme_de_plan_d_eau", "toponyme"))
+
+if "eau" in what:
+    # masque fin de l'eau permanente (10 m), réservé à l'affichage : la grille de calcul (30 ou 60 m) dessine des berges en escalier
+    # qui débordent sur les quais et les bâtiments. Surfaces BD TOPO non intermittentes, tramées à 5 m puis moyennées (bords adoucis).
+    S = feats("surfaces_hydro"); PE = 5.0; we, he = int((X1 - X0) / PE), int((Y1 - Y0) / PE)
+    g = unary_union([shape(f["geometry"]).buffer(0) for f in S if f["properties"].get("persistance") != "Intermittent" or f["properties"]["nature"] in ("Ecoulement naturel", "Canal")]).intersection(DOM)
+    m = rf.rasterize([(g, 255)], out_shape=(he, we), transform=from_origin(X0, Y1, PE, PE), fill=0, dtype="uint8")
+    m = m.reshape(he // 2, 2, we // 2, 2).mean((1, 3)).astype("u1"); Image.fromarray(m, "L").save("app/eau.png", optimize=True)
+    print("eau.png", m.shape, os.path.getsize("app/eau.png") // 1024, "ko", "· %.1f km²" % (g.area / 1e6), flush=True)
 
 if "grille" in what:
     k = int(DX / 2); m2 = np.load(f"{D}/mnt_2m.npy", mmap_mode="r"); z = np.empty((H, W), "f4"); zmin = np.empty((H, W), "f4")
