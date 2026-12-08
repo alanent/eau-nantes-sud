@@ -92,7 +92,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 @media(min-width:761px){#strip{display:none}body.sim #strip,body.hi #strip{display:block}}
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
-#vigi{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}#vigi summary{cursor:pointer;font-size:13.5px}#vigi summary span{color:var(--dim)}#vigi .vg{margin-top:10px}#vigi .t{display:block;font-size:12.5px;margin-bottom:2px}#vigi svg{display:block;width:100%;height:auto}#vigi .cap{font-size:12px;color:var(--dim);margin:3px 0 0}#vigi a{color:var(--core)}
+#vigi{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}#vigi summary{cursor:pointer;font-size:13.5px}#vigi summary span{color:var(--dim)}#vigi .vg{margin-top:10px}#vigi .t{display:block;font-size:12.5px;margin-bottom:2px}#vigi svg{display:block;width:100%;height:auto}#vigi .cap{font-size:12px;color:var(--dim);margin:3px 0 0}#vigi a{color:var(--core)}#vgGo{margin-top:10px;width:100%;font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border:0;border-radius:9px;background:var(--w);color:var(--onw);cursor:pointer}#vgGo:disabled{opacity:.5;cursor:default}
 #fiche{position:fixed;z-index:7;box-shadow:0 6px 20px rgba(0,0,0,.28);background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px;font-size:13.5px;width:310px;max-width:calc(100vw - 20px);max-height:min(70vh,520px);overflow:auto;line-height:1.45}
 #fiche h3{margin:0 30px 2px 0;font-size:16px}#fiche b{color:var(--core)}#fiche .adr{color:var(--dim);margin:0 0 8px}#fiche .dim{color:var(--dim);font-size:12.5px}
 #ficheX{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--txt);font-size:15px;cursor:pointer}#ficheX:hover,#ficheX:focus{background:var(--sel)}
@@ -159,6 +159,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
  <details id="vigi" hidden><summary><b>En direct</b> <span id="vgS">chargement…</span></summary>
   <div class="vg"><b class="t">Loire à Nantes · altitude de l'eau (m NGF)</b><div id="vgN"></div><p class="cap" id="vgNc"></p></div>
   <div class="vg"><b class="t">Loire à Montjean · débit (m³/s)</b><div id="vgM"></div><p class="cap" id="vgMc"></p></div>
+  <button id="vgGo" type="button" disabled>▶ Simuler les 3 jours qui viennent</button><p class="cap" id="vgGc">La Loire suit la prévision de Vigicrues, puis la marée calculée. Sans pluie : aucune prévision de pluie n'est branchée.</p>
   <p class="cap">Trait plein : mesuré (Hub'Eau). Tirets : prévu par <a href="https://www.vigicrues.gouv.fr/" target="_blank" rel="noopener">Vigicrues</a>, avec la fourchette où la valeur a 80 % de chances de se trouver.</p>
  </details>
  <h2 class="st"><b>1</b>Que se passe-t-il ?</h2>
@@ -239,7 +240,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=27";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=28";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -748,13 +749,27 @@ function vigiGraph(obs, prv, f, dec) {      // obs : [minute, valeur] · prv : [
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesures des deux derniers jours et prévision">${g}</svg>`; }
 function vigiDraw() { const z0 = LO ? LO.zero : -3.21, st = VG.prev && VG.prev.stations || {}, vide = {pts: [], prod: null};
  const pn = (st.M800001010 || {}).H || vide, pm = (st.M530001010 || {}).Q || vide, on = VG.obs.n || [], om = VG.obs.m || []; if (!on.length && !om.length && !pn.pts.length && !pm.pts.length) return;
- $("vigi").hidden = false; const dern = a => a.length ? a[a.length - 1] : null, ln = dern(on), lm = dern(om);
+ $("vigi").hidden = false; $("vgGo").disabled = !(pm.pts.length && pn.pts.length); const dern = a => a.length ? a[a.length - 1] : null, ln = dern(on), lm = dern(om);
  $("vgS").textContent = [ln ? "Nantes " + fmt(ln[1] + z0, 2) + " m" : "", lm ? "Montjean " + fmt(lm[1], 0) + " m³/s" : ""].filter(Boolean).join(" · ") || "prévisions Vigicrues";
  $("vgN").innerHTML = vigiGraph(on, pn.pts, v => v + z0, 1); $("vgM").innerHTML = vigiGraph(om, pm.pts, v => v, 0);
  const leg = (l, p, f, dec, u) => { let t = l ? "Dernière mesure : " + fmt(f(l[1]), dec) + " " + u + ", " + hm(l[0]) + ". " : ""; if (p.pts.length) { const mx = p.pts.reduce((a, b) => b[2] > a[2] ? b : a); t += "Maximum prévu : " + fmt(f(mx[2]), dec) + " " + u + " (" + fmt(f(mx[1]), dec) + " à " + fmt(f(mx[3]), dec) + "), " + hm(mx[0]) + ". Prévision du " + hm(Date.parse(p.prod) / 6e4) + "."; } else t += "Pas de prévision publiée en ce moment."; return t; };
  $("vgNc").textContent = leg(ln, pn, v => v + z0, 2, "m"); $("vgMc").textContent = leg(lm, pm, v => v, 0, "m³/s"); }
 function vigiLoad() { fetch(PREV_URL).then(r => r.json()).then(d => { VG.prev = d; vigiDraw(); }).catch(() => {});
- hubeau("M800001010", "H").then(a => { VG.obs.n = a; vigiDraw(); }).catch(() => {}); hubeau("M530001010", "Q").then(a => { VG.obs.m = a; vigiDraw(); }).catch(() => {}); }
+ hubeau("M800001010", "H").then(a => { VG.obs.n = a; vigiDraw(); }).catch(() => {}); hubeau("M530001010", "Q").then(a => { VG.obs.m = a; vigiDraw(); }).catch(() => {}); hubeau("M750242010", "Q").then(a => { VG.obs.v = a; }).catch(() => {}); }
+// Simuler la prévision : débit prévu à Montjean jour par jour dans le modèle de la Loire (niveau moyen + marée astronomique), puis, pour chaque
+// jour couvert par la prévision de hauteur à Nantes, l'écart entre le plus haut prévu par Vigicrues et celui du modèle est ajouté (comme pour les dates réelles).
+function vigiSim() { if (!LO || !M || !VG.prev) return; const st = VG.prev.stations, pq = st.M530001010.Q.pts, ph = st.M800001010.H.pts, om = VG.obs.m || [], ov = VG.obs.v || [];
+ const t0 = Math.floor(Date.now() / 864e5) * 864e5, m0 = t0 / 6e4, N = 3, dernQ = om.length ? om[om.length - 1][1] : 400; setDur(N);
+ let q = dernQ; const qJ = []; for (let j = 0; j < N; j++) { const a = pq.filter(x => x[0] >= m0 + j * 1440 && x[0] < m0 + (j + 1) * 1440); if (a.length) q = a.reduce((u, x) => u + x[2], 0) / a.length; else if (j === 0 && pq.length) q = pq[0][2]; qJ.push(q); }
+ const sv = clip(ov.length ? ov[ov.length - 1][1] : 20, 3, 3000);
+ P = {id: "prev", nom: "Prévision Vigicrues", pic: Math.max(...qJ.map(loZm)), amort: 0.8, sur: 0, sev: Math.max(sv, 20), pluie: Array(N).fill(0), sat: false, tot: 0, mer: 0, orage: 0, qJ, t0, svJ: Array(N).fill(sv)}; profil = Array(N).fill(1 / N);
+ let r = 0; P.resJ = Array(N).fill(0); const res = []; for (let j = 0; j < N; j++) { const a = ph.filter(x => x[0] >= m0 + j * 1440 && x[0] < m0 + (j + 1) * 1440);
+  if (a.length > 6) { const mx = a.reduce((u, x) => x[2] > u[2] ? x : u), mod = Math.max(...a.map(x => niveau((x[0] - m0) / 60))); r = mx[2] + LO.zero - mod; } res.push(r); } P.resJ = res;      // jour sans prévision de hauteur : on garde le dernier écart connu
+ if (hSel >= 0) { hSel = -1; $("hDate").value = ""; $("hInfo").innerHTML = ""; for (const bt of document.querySelectorAll("#hEv button")) bt.setAttribute("aria-pressed", false); histChart(); yearChart(); }
+ let hmax = -9; for (let tt = 0; tt <= DUR; tt += 1 / 6) hmax = Math.max(hmax, niveau(tt));
+ $("vgGc").textContent = "Simulation de 3 jours à partir d'aujourd'hui 0 h (temps universel) : Loire à " + qJ.map(v => fmt(v, 0)).join(", ") + " m³/s à Montjean, " + fmt(hmax, 2) + " m au plus haut à Nantes, Sèvre à " + fmt(sv, 0) + " m³/s. Sans pluie : aucune prévision de pluie n'est branchée.";
+ showCtl(); reset(); $("play").click(); }
+$("vgGo").onclick = vigiSim;
 vigiLoad(); setInterval(vigiLoad, 6e5);
 // ------------------------------------------------------------------ clic sur la carte : sélection et fiche du lieu
 // Lambert-93 -> longitude, latitude (pour l'adresse et les liens vers d'autres cartes)

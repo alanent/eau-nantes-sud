@@ -242,3 +242,4 @@ Même langage que « La circulation de l'eau » (papier crème, bleu outremer), 
 
 - Bloc « En direct » en tête du panneau : altitude de la Loire à Nantes et débit à Montjean, mesures des deux derniers jours (Hub'Eau, lues par le navigateur) et prévision Vigicrues avec sa fourchette à 80 %.
 - Vigicrues ne se lit pas depuis une autre page web : `scripts/previsions_vigicrues.py` est lancé chaque heure par `.github/workflows/previsions.yml` et publie `previsions.json` dans la branche `previsions` (un seul commit, réécrit à chaque passage).
+- Bouton « Simuler les 3 jours qui viennent » : débit prévu à Montjean dans le modèle de la Loire, recalé chaque jour sur le plus haut niveau prévu par Vigicrues à Nantes ; Sèvre au dernier débit mesuré, sans pluie.
