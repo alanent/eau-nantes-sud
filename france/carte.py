@@ -509,15 +509,6 @@ for l in contour_generator(z=etr.astype("f4")).lines(0.5):         # la France o
 LF = 0.65 * KT
 ax.add_collection(LineCollection(bord_fr, colors=PAPIER, linewidths=2.4 * LF, alpha=0.75, capstyle="round", joinstyle="round", zorder=2.7))
 ax.add_collection(LineCollection(bord_fr, colors="#4a4350", linewidths=LF, linestyles=[(0, (7, 2.2, 1.2, 2.2))], capstyle="butt", joinstyle="round", zorder=2.8))
-# les ondes des panaches : quelques courbes blanches autour de chaque embouchure, en mer seulement
-ondes = []
-for niveau in (0.26, 0.42, 0.60, 0.80):                           # une onde dès 2 000 km² de bassin, quatre pour les plus grands fleuves
-    for l in contour_generator(z=pan).lines(niveau):
-        ci_, cj_ = (l[:, 1] + 0.5) * QP, (l[:, 0] + 0.5) * QP; en_mer = ~terre[np.clip(ci_.astype(int), 0, H - 1), np.clip(cj_.astype(int), 0, W - 1)]
-        xo, yo = vers(X0 + cj_ * RES, Y1 - ci_ * RES); coupes = np.flatnonzero(np.diff(en_mer.astype("i1")) != 0) + 1
-        for a_, b_ in zip(np.r_[0, coupes], np.r_[coupes, len(l)]):
-            if en_mer[a_] and b_ - a_ >= 3: ondes.append(np.c_[xo[a_:b_], yo[a_:b_]])
-ax.add_collection(LineCollection(ondes, colors="white", linewidths=0.42 * KT, alpha=0.95, capstyle="round", zorder=2.5))
 
 # --- l'eau qui coule ---------------------------------------------------------------------------------------------------------
 m = ~(sok & trou[np.clip(sgy, 0, GH - 1), np.clip(sgx, 0, GW - 1)]) & ~sur_lac[si, sj]; i2 = si[m] + DI[sd[m]]; j2 = sj[m] + DJ[sd[m]]; a = sa[m]
