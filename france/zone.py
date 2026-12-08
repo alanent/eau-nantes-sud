@@ -163,8 +163,36 @@ def ajoute(acc, dr, i, j, v, DI, DJ):                              # l'eau venue
 def propre(n):                                                     # « Fleuve la Loire » -> « la Loire » ; « Ruisseau la Goulaine » -> « la Goulaine »
     n = unicodedata.normalize("NFC", n).split("/")[0].strip(); n = re.sub(r"^(Fleuve|Rivière|Ruisseau|Torrent) (?=(la |le |les |l'))", "", n)
     return re.sub(r"^((?:la |le |les |l').+) (Canalisée?|Rivière)$", r"\1", n)
-ECARTES = re.compile(r"^(Conduite|Rigole|Aqueduc|Galerie|Fossé|Bras |Contre|Dérivation|Coupure|Chenal|Ancien |Vieux |Vieille )")
+ECARTES = re.compile(r"^(Conduite|Aqueduc|Galerie)")               # des tuyaux, pas des cours d'eau
 RAYON = {"Entre 15 et 50 m": 60, "Plus de 50 m": 200, "Entre 250 et 1250 m": 400, "Entre 5 et 15 m": 24}   # rayon de recherche du lit selon la largeur, m
+OSM = "france/data/osm/waterways_nm.json"                          # les cours d'eau nommés d'OpenStreetMap (france/osm_cours_d_eau.py)
+OSM_EAU = ("river", "stream", "canal", "ditch", "drain", "brook", "tidal_channel")
+def cle(n):                                                        # pour reconnaître un même cours d'eau sous deux graphies
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
+    return " ".join(m for m in re.sub(r"[^a-z0-9]", " ", n).split() if m not in {"la", "le", "les", "l", "du", "de", "des", "d", "ruisseau", "riviere", "fleuve", "rau"})
+def nom_osm(n):                                                    # « La Loire - Bras de Pirmil » -> « Bras de Pirmil » ; « Le Gourdeau » -> « le Gourdeau », comme la BD TOPO
+    n = re.sub(r"^La Loire - ", "", unicodedata.normalize("NFC", n).replace("’", "'").strip()); n = re.sub(r"^(?:Le|La|Les) (Ruisseau|Canal|Étier|Boire|Douve) ", r"\1 ", n)
+    return re.sub(r"^(La|Le|Les) ", lambda m: m.group(1).lower() + " ", re.sub(r"^L'", "l'", n))
+def inventaire():                                                  # tous les cours d'eau nommés du cadre : ceux de la BD TOPO, et ceux qu'OpenStreetMap est seul à nommer
+    B = sbox(XA - 500, YA - 500, XB + 500, YB + 500); inv = defaultdict(list); topo = defaultdict(list); vus = {}
+    for f in json.load(open("data/nm/troncons_hydro.geojson"))["features"]:
+        n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
+        if not n or not f["geometry"]: continue
+        n = propre(n); g = shapely.force_2d(shape(f["geometry"]))
+        if ECARTES.match(n) or not g.intersects(B): continue
+        inv[n].append((g, RAYON.get(f["properties"].get("classe_de_largeur"), 12), False)); topo[cle(n)].append(g)
+    topo = {k: unary_union(v) for k, v in topo.items()}
+    if not os.path.exists(OSM): print(f"pas de {OSM} : les noms d'OpenStreetMap manqueront (python france/osm_cours_d_eau.py)", flush=True); return inv
+    for e in json.load(open(OSM))["elements"]:
+        t_ = e.get("tags", {}); n = t_.get("name")
+        if not n or t_.get("waterway", "river") not in OSM_EAU: continue
+        n = nom_osm(n); k = cle(n); n = vus.setdefault(k, n)        # « l'Hocmard » et « Ruisseau de l'Hocmard » : un seul nom
+        for l in ([e.get("geometry")] if e["type"] == "way" else [m.get("geometry") for m in e.get("members", []) if m.get("type") == "way"]):
+            if not l or len(l) < 2: continue
+            g = shapely.LineString([L93(q["lon"], q["lat"]) for q in l])
+            if g.intersects(B) and not (k in topo and g.distance(topo[k]) < 1000): inv[n].append((g, 24 if t_.get("waterway") in ("river", "canal") else 12, True))
+    return inv
+INV = inventaire()
 
 CACHE = f"france/data/zone_{ZONE}.npz"
 if os.path.exists(CACHE) and not os.environ.get("REFAIRE"):
@@ -174,7 +202,8 @@ if os.path.exists(CACHE) and not os.environ.get("REFAIRE"):
 else:
     ze = releve(RE); TRE = from_origin(XA, YB, RE, RE)
     TRONCONS = json.load(open("data/nm/troncons_hydro.geojson"))["features"]
-    grave = rasterize([(shapely.force_2d(shape(f["geometry"])), 1) for f in TRONCONS if f["geometry"]], out_shape=(HE, WE), transform=TRE, all_touched=True, dtype="uint8").astype(bool)
+    grave = rasterize([(shapely.force_2d(shape(f["geometry"])), 1) for f in TRONCONS if f["geometry"]] + [(g, 1) for v in INV.values() for g, _, o in v if o],
+                      out_shape=(HE, WE), transform=TRE, all_touched=True, dtype="uint8").astype(bool)   # le réseau de la BD TOPO, et les ruisseaux qu'OSM est seul à tracer
     bat = batiments()[C4]; ok_ = np.isfinite(ze)
     ze[bat & ~grave & ok_] += 4.0; ze[grave & ok_] -= 2.0; del bat   # les bâtiments : des obstacles que l'eau contourne ; le réseau : gravé de 2 m
     # l'eau venue d'ailleurs : les cellules de 100 m hors du cadre qui se déversent dedans (modèle de la France, france/ecoulements.py)
@@ -219,15 +248,11 @@ else:
     RIV = ndimage.binary_dilation(grave, np.ones((3, 3), bool)); en_aval(dr, ordre, RIV, DI, DJ); del grave, ordre   # les vrais cours d'eau
     # les noms de la BD TOPO accrochés au tracé calculé (comme france/noms.py) ; le lit est cherché d'autant plus loin que le cours d'eau est large
     groupes = defaultdict(list)
-    for f in TRONCONS:
-        n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
-        if not n or not f["geometry"]: continue
-        n = propre(n)
-        if ECARTES.match(n): continue
-        g = shapely.force_2d(shape(f["geometry"])); r_ = RAYON.get(f["properties"].get("classe_de_largeur"), 12)
-        for k, (g2, r2) in enumerate(groupes[n]):
-            if g.distance(g2) < 2000: groupes[n][k] = (g2.union(g), max(r2, r_)); break
-        else: groupes[n].append((g, r_))
+    for n, v in INV.items():
+        for g, r_, _ in v:
+            for k, (g2, r2) in enumerate(groupes[n]):
+                if g.distance(g2) < 2000: groupes[n][k] = (g2.union(g), max(r2, r_)); break
+            else: groupes[n].append((g, r_))
     del TRONCONS
     def jalons(g, r_):
         g = shapely.segmentize(g, max(RE, r_ / 2)); xy = np.concatenate([np.asarray(l.coords)[:, :2] for l in getattr(g, "geoms", [g])])
@@ -501,28 +526,62 @@ for nl, g in sorted(lacs.items(), key=lambda l: -l[1].area):
     gb = g.buffer(0); dedans_ = all(gb.contains(shapely.Point(a_, b_)) for a_, b_ in zip(np.r_[cx[0] - 0.45 * t * MPP, cx[-1] + 0.45 * t * MPP], np.r_[cy[0], cy[-1]]))
     if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(nl, "medium_italique", t, cx, cy, np.zeros(len(nl)), adv, "blanc" if dedans_ else "eau", 0.0 if dedans_ else 0.30 * t); n_lacs += 1
 STYLE = {1: ("demi_italique", 12.0 * SV, 0.12, 13), 2: ("demi_italique", 9.0 * SV, 0.06, 10), 3: ("demi_italique", 7.0 * SV, 0.03, 9),
-         4: ("etroit_italique", 6.4 * SV, 0.02, 10), 5: ("etroit_italique", 5.8 * SV, 0.01, 12)}   # 5 : le dernier recours, 5,8 points (5,3 à l'A4)
+         4: ("etroit_italique", 6.4 * SV, 0.02, 10), 5: ("etroit_italique", 5.8 * SV, 0.01, 12),   # 5 : 5,8 points (5,3 à l'A4)
+         6: ("etroit_italique", 5.0 * SV, 0.0, 14)}                  # 6 : le tout dernier recours d'un nom qui ne trouve pas de place, 5 points (4,6 à l'A4)
 classe = lambda a: 1 if a >= 20000 else 2 if a >= 300 else 3 if a >= 10 else 4; MARGE_NOM = 1.0
+CHENAL = re.compile(r"^(la |le |les )?(Ancien |Anc\. )?(Bras|Boire|Canal|Chenal|Étier|Ét\.|Douve|Rade|Percée|Charreau)(?=\s)")   # un bras ou un canal est lui-même de l'eau : son nom peut s'y écrire
+LIGNE = {n: (unary_union([g for g, _, _ in v]), max(r_ for _, r_, _ in v) + 4 * RE) for n, v in INV.items()}   # la ligne de chaque nom, et jusqu'où le tracé calculé peut s'en écarter
+for g_, _ in LIGNE.values(): shapely.prepare(g_)
+VISIBLE = sbox(XA, YA, XB, YB).difference(sbox(XA + (IX - MX0 - 1.5) * MPM, YA + (IY - MY0 - 1.5) * MPM, XA + (IX - MX0 + IW + 1.5) * MPM, YA + (IY - MY0 + IH + 1.5) * MPM))   # le cadre, moins l'encart
+VISIBLE_50 = VISIBLE.intersection(sbox(XA + 50, YA + 50, XB - 50, YB - 50))
 refus = defaultdict(int); deja = {}; nommes = set(); n_poses = 0; n_plat = 0; pris = np.zeros(HE * WE, bool)
 BV = np.array([acc.flat[CEL[OFF[k + 1] - 1]] for k in range(len(NOMS))]); BVMAX = defaultdict(float)
 for k in range(len(NOMS)): BVMAX[NOMS[k]] = max(BVMAX[NOMS[k]], BV[k])
-def court(nom): return re.sub(r"^Ruisseau ", "Rau ", re.sub(r"^Étier ", "Ét. ", nom))     # l'abréviation des cartes de l'IGN, quand le nom entier ne tient pas
+def grand(nom): return bool(CHENAL.match(nom)) or nom == "la Loire" or 10 <= BVMAX.get(nom, 0.0) < 20000   # assez d'eau pour que son nom s'écrive en blanc dedans
+def court(nom): return re.sub(r"^Ancien ", "Anc. ", re.sub(r"^Ruisseau ", "Rau ", re.sub(r"^Étier ", "Ét. ", nom)))     # l'abréviation des cartes de l'IGN, quand le nom entier ne tient pas
 shapely.prepare(EAU); EAU_IN = {}
 def eau_dedans(t):                                                 # le plan d'eau, rétréci pour qu'un nom de t points y tienne
     if t not in EAU_IN: EAU_IN[t] = EAU.buffer(-0.4 * t * MPP); shapely.prepare(EAU_IN[t])
     return EAU_IN[t]
 def sur_eau(px_, py_, nx, ny, t):                                  # un nom écrit à côté de l'eau ne doit pas mordre sur un plan d'eau (le pied, le milieu ou le haut des lettres)
     h_ = 0.45 * t * MPP; return any(shapely.contains_xy(EAU, px_ + s_ * h_ * nx, py_ + s_ * h_ * ny).any() for s_ in (-1, 0, 1))
-def a_plat_pres(nom, c, x, y, ok):                                 # le dernier recours d'un ruisseau trop court pour son nom : à l'horizontale, juste à côté de lui
-    style, t, esp, _ = STYLE[5]; bons = np.nonzero(ok)[0]; amax = acc.flat[c].max(); r = int(np.ceil((0.5 * t + 0.4) / GR))
+def a_plat_pres(nom, c, x, y, ok, tailles=(5,)):                   # le dernier recours d'un ruisseau trop court pour son nom : à l'horizontale, juste à côté de lui
+    bons = np.nonzero(ok)[0]; amax = acc.flat[c].max(); pourquoi = defaultdict(int)
     if not bons.size: return 0
-    k = bons[len(bons) // 2]
-    for n_ in dict.fromkeys((nom, court(nom))):
-        L_ = larg_mm(n_, style, t) / 25.4 * 72
-        for dx, dy in ((0, 0.8 * t), (0, -0.8 * t), (L_ / 2 + 0.7 * t, 0), (-L_ / 2 - 0.7 * t, 0)):
-            cx, cy, adv = a_plat(n_, style, t, x[k] + dx * MPP, y[k] + dy * MPP, esp); gx, gy = g_xy(cx, cy)
-            if not libre(gx, gy, r) or sur_eau(cx, cy, 0.0, 1.0, t) or dessous(cx, cy, 0.38 * t) > max(0.3 * amax, 6 * SEUIL): continue
-            marque(occupe, gx, gy, r); pose(n_, style, t, cx, cy, np.zeros(len(n_)), adv, "eau", 0.26 * t); return 1
+    s = np.r_[0, np.cumsum(np.hypot(np.diff(x[bons]), np.diff(y[bons])))]; pas = max(1, int(len(bons) * 1.5 * MPM / max(s[-1], 1.0)), -(-len(bons) // 40))   # un essai tous les 1,5 mm le long du trait, 40 au plus
+    ks = bons[np.argsort(np.abs(np.arange(len(bons)) - len(bons) / 2))][::pas][:40]
+    for cl in tailles:
+        style, t, esp, _ = STYLE[cl]; r = int(np.ceil((0.5 * t + (0.4 if cl < 6 else 0.25)) / GR))
+        for n_ in dict.fromkeys((nom, court(nom))):
+            L_ = larg_mm(n_, style, t) / 25.4 * 72; h, d = 0.8 * t, L_ / 2 + 0.6 * t; cx0, cy0, adv = a_plat(n_, style, t, 0.0, 0.0, esp)
+            for k in ks:
+                for dx, dy in (((0, h), (0, -h), (d, 0), (-d, 0), (d, h), (-d, h), (d, -h), (-d, -h), (0, 2 * h), (0, -2 * h), (d, 2 * h), (-d, 2 * h), (d, -2 * h), (-d, -2 * h))
+                               + (((0, 3 * h), (0, -3 * h), (d, 3 * h), (-d, 3 * h), (d, -3 * h), (-d, -3 * h), (0, 4 * h), (0, -4 * h)) if cl == 6 else ())):
+                    cx, cy = cx0 + x[k] + dx * MPP, cy0 + y[k] + dy * MPP; gx, gy = g_xy(cx, cy)
+                    if not libre(gx, gy, r): pourquoi["place"] += 1; continue
+                    if sur_eau(cx, cy, 0.0, 1.0, t) and not (cl == 6 and grand(nom)): pourquoi["eau"] += 1; continue   # un bras, une douve ou une rivière peut, en dernier recours, s'écrire sur son eau
+                    if dessous(cx, cy, 0.38 * t) > max(0.3 * amax, 20 * SEUIL) and not (cl == 6 and CHENAL.match(nom)): pourquoi["rivière"] += 1; continue   # et une douve croiser un canal
+                    marque(occupe, gx, gy, r); pose(n_, style, t, cx, cy, np.zeros(len(n_)), adv, "eau", 0.26 * t); return 1
+    if os.environ.get("BAVARD") and len(tailles) > 1: print(f"  à plat impossible : {nom} ({len(ks)} points) " + ", ".join(f"{q} {v}" for q, v in pourquoi.items()), flush=True)
+    return 0
+def le_long(nom, morceaux):                                        # un nom que le tracé calculé n'a pas porté : posé le long de sa ligne de la BD TOPO ou d'OSM
+    g = unary_union([m for m, _, _ in morceaux]).intersection(VISIBLE_50)   # la partie visible : ni au ras du cadre, ni sous l'encart
+    if not grand(nom):                                             # un ruisseau s'écrit sur la terre, pas dans la Loire où finit sa ligne
+        terre = g.difference(EAU)
+        if terre.length >= 100: g = terre
+    traits = [r for q in getattr(g, "geoms", [g]) for r in getattr(q, "geoms", [q]) if r.geom_type == "LineString"]   # les traits seuls, sans les points d'une découpe
+    g = shapely.line_merge(shapely.MultiLineString(traits)) if traits else g
+    parts = sorted([q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > 2 * RE], key=lambda q: -q.length)[:6]; lignes = []
+    for q in parts:
+        xy = np.asarray(shapely.segmentize(q, RE).coords)[:, :2]; x, y = xy[:, 0], xy[:, 1]
+        c = np.clip(((YB - y) / RE).astype(int), 0, HE - 1) * WE + np.clip(((x - XA) / RE).astype(int), 0, WE - 1); lignes.append((c, x, y, np.ones(c.size, bool)))
+    for c, x, y, ok in lignes:
+        a = float(np.percentile(acc.flat[c], 80))                  # la taille du cours d'eau, pas celle de la rivière qu'il croise ou rejoint
+        for cl in range(classe(a) if a < 20000 else 3, 7):
+            n_ = essaie(nom, c, x, y, ok, cl) or (court(nom) != nom and cl >= 4 and essaie(court(nom), c, x, y, ok, cl))
+            if n_: return n_
+    for c, x, y, ok in lignes:
+        if a_plat_pres(nom, c, x, y, ok, (5, 6)): return 1
     return 0
 def essaie(nom, c, x, y, ok, cl):                                  # un nom posé le long de son cours d'eau : dans l'eau s'il est large, sinon à côté, sinon sur un petit trait
     style, t, esp, rep = STYLE[cl]; rep_m = rep / 2.54 * 72 * MPP
@@ -547,10 +606,10 @@ def essaie(nom, c, x, y, ok, cl):                                  # un nom pos�
         if any(np.hypot(cx.mean() - a_, cy.mean() - b_) < 0.6 * rep_m for a_, b_ in deja.get(nom, [])): refus["déjà nommé à côté"] += 1; continue
         amax = acc.flat[c[k0:k1 + 1]].max(); lw = float(largeur(amax)) if RIV.flat[c[k0:k1 + 1]].mean() > 0.5 else LW_RUIS
         nx, ny = -np.sin(ang), np.cos(ang); choix = None             # le haut des lettres
-        for mode in (("dans",) if t >= 7 else ()) + ("dessus", "dessous") + (("sur",) if lw <= 1.2 else ()):
+        for mode in ("dans", "dessus", "dessous") + (("sur",) if lw <= 1.2 else ()):
             if mode in ("dans", "sur"): px_, py_ = cx, cy
             else: sg = 1 if mode == "dessus" else -1; d_ = (lw / 2 + 0.8 + (0.45 if sg > 0 else 0.47) * t) * MPP; px_, py_ = cx + sg * d_ * nx, cy + sg * d_ * ny
-            if mode == "dans" and not shapely.contains_xy(eau_dedans(t), px_, py_).all(): continue
+            if mode == "dans" and (not grand(nom) or not shapely.contains_xy(eau_dedans(t), px_, py_).all()): continue
             gx, gy = g_xy(px_, py_)
             if not libre(gx, gy, r): continue
             if mode in ("dessus", "dessous") and (sur_eau(px_, py_, nx, ny, t) or dessous(px_, py_, 0.38 * t) > max(0.3 * amax, 6 * SEUIL)): continue
@@ -564,8 +623,12 @@ def essaie(nom, c, x, y, ok, cl):                                  # un nom pos�
         places.append(s0); deja.setdefault(nom, []).append((cx.mean(), cy.mean()))
     return len(places)
 for k in np.lexsort((-np.diff(OFF), -BV)):
-    c = CEL[OFF[k]:OFF[k + 1]]; i, j = np.divmod(c, WE); x, y = XA + (j + 0.5) * RE, YB - (i + 0.5) * RE; ok = montre.flat[c] & ~pris[c]; pris[c] = True
+    c = CEL[OFF[k]:OFF[k + 1]]; i, j = np.divmod(c, WE); x, y = XA + (j + 0.5) * RE, YB - (i + 0.5) * RE; G_ = LIGNE.get(NOMS[k])
+    pres_ = shapely.dwithin(G_[0], shapely.points(x, y), G_[1]) if G_ else np.ones(c.size, bool)   # le nom ne s'écrit que là où le tracé calculé suit sa vraie ligne
+    if not grand(NOMS[k]): pres_ &= ~shapely.contains_xy(EAU, x, y)   # un ruisseau ne se nomme pas dans la Loire qu'il rejoint
+    ok = montre.flat[c] & ~pris[c] & pres_; pris[c[pres_]] = True
     if not ok.any() or BV[k] < SEUIL or (BVMAX[NOMS[k]] >= 100 and BV[k] < 0.02 * BVMAX[NOMS[k]]): continue   # un fossé du lit majeur qui porte le nom du fleuve
+    if BV[k] >= 20000 and NOMS[k] != "la Loire" and not CHENAL.match(NOMS[k]): continue   # un ruisseau dont le tracé a filé dans la Loire
     avant = dict(refus)
     for cl in range(classe(BV[k]) if BV[k] < 20000 or NOMS[k] == "la Loire" else 3, 6):   # un bras qui porte l'eau de la Loire reste un bras                              # trop court ou trop sinueux pour son nom : on réessaie plus petit, puis abrégé
         n_ = essaie(NOMS[k], c, x, y, ok, cl) or (court(NOMS[k]) != NOMS[k] and cl >= 4 and essaie(court(NOMS[k]), c, x, y, ok, cl))
@@ -575,6 +638,19 @@ for k in np.lexsort((-np.diff(OFF), -BV)):
         if n_: nommes.add(NOMS[k]); n_poses += n_; n_plat += 1
     if os.environ.get("BAVARD") and not n_ and NOMS[k] not in nommes and BV[k] >= 1:
         print(f"  sans nom : {NOMS[k]} ({BV[k]:.0f} km², {c.size * RE / 1000:.1f} km) " + ", ".join(f"{q} {v - avant.get(q, 0)}" for q, v in refus.items() if v > avant.get(q, 0)), flush=True)
+oublies = []; n_secours = 0; caches = []; embouchures = []
+for nom, v in sorted(INV.items(), key=lambda q: -sum(g.length for g, _, _ in q[1])):   # aucun nom oublié : ceux que le tracé calculé n'a pas portés, le long de leur ligne
+    if nom in nommes: continue
+    vu_ = LIGNE[nom][0].intersection(VISIBLE); dedans_ = vu_.length
+    if not grand(nom) and dedans_ > 0 and vu_.difference(EAU).length < 100: embouchures.append(nom); continue   # seule son embouchure, dans la Loire, est dans le cadre
+    if dedans_ < 100:                                              # un bout de fossé de quelques mètres au bord du cadre ne compte pas ; une ligne sous l'encart non plus
+        if LIGNE[nom][0].intersection(sbox(XA, YA, XB, YB)).length >= 100: caches.append(nom)
+        continue
+    n_ = le_long(nom, v)
+    if n_: nommes.add(nom); n_poses += n_; n_secours += 1
+    else: oublies.append(nom)
+print(f"{len(nommes)} noms de cours d'eau posés sur {len(nommes) + len(oublies)} dans le cadre ({n_secours} le long de leur ligne)"
+      + (f" ; oubliés : {', '.join(oublies)}" if oublies else " ; aucun oublié") + (f" ; sous l'encart : {', '.join(caches)}" if caches else "") + (f" ; embouchure seule : {', '.join(embouchures)}" if embouchures else ""), flush=True)
 n_noms = len(nommes)
 NM = {unicodedata.normalize("NFC", f["properties"]["nom"]) for f in json.load(open("data/nm_communes.geojson"))["features"]}
 COMMUNES = [(unicodedata.normalize("NFC", c["nom"]), *L93(*(c.get("mairie") or c["centre"])["coordinates"]), c.get("population", 0)) for c in json.load(open("france/data/geo_api/communes_44.json"))]
@@ -586,7 +662,7 @@ for nom, x, y, pop in sorted(COMMUNES, key=lambda c: -c[3]):     # les communes,
     for oy in (0, 1.3 * t, -1.3 * t, 2.4 * t, -2.4 * t, 3.5 * t, -3.5 * t):
         cx, cy, adv = a_plat(s_, st, t, x, y + oy * MPP, esp); gx, gy = g_xy(cx, cy); r = int(np.ceil((0.5 * t + 0.6) / GR))
         if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(s_, st, t, cx, cy, np.zeros(len(s_)), adv, "ville" if (nom in NM or ZONE != "nm") else "village", 0.34 * t); n_villes += 1; break
-print(f"{n_noms} cours d'eau nommés ({n_poses} étiquettes, dont {n_plat} à l'horizontale) sur {len(set(NOMS))} noms de la BD TOPO, {n_lacs} plans d'eau, {n_villes} communes · refus : "
+print(f"{n_noms} cours d'eau nommés ({n_poses} étiquettes, dont {n_plat} à l'horizontale) sur {len(set(NOMS))} noms tracés, {n_lacs} plans d'eau, {n_villes} communes · refus : "
       + ", ".join(f"{q} {v}" for q, v in sorted(refus.items(), key=lambda q: -q[1])) + f" · {time.time() - t0:.0f} s", flush=True)
 
 # --- dessin ----------------------------------------------------------------------------------------------------------------------
@@ -648,7 +724,7 @@ for q_, (a_, b_) in enumerate(zip(bornes[:-1], bornes[1:])):
 for v_ in (bornes if km == 5 else (0, 1, 2)): texte(x0 + v_ / km * lg, ey + 1.9, f"{v_:g}", "regular", TT[2], ha="center")
 texte(x0 + lg + 1.6, ey + 0.05, "km", "regular", TT[2]); texte(IX + IW - PAD, ey + 0.05, f"1 : {round(ECHELLE, -3):,.0f}".replace(",", " "), "medium", TT[1] + 0.6, ha="right")
 para(MX0, MY0 - 4.2, "Relief : IGN, LiDAR HD · Réseau, noms, plans d'eau et bâtiments : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA · Communes : geo.api.gouv.fr · "
-     "Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93", mw_mm, "regular", 5.2, GRIS, 1.4)
+     "Noms complétés : © les contributeurs d'OpenStreetMap (ODbL) · Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93", mw_mm, "regular", 5.2, GRIS, 1.4)
 
 # --- fichiers ----------------------------------------------------------------------------------------------------------------------
 fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/{Z['fichier']}_{FORMAT}"

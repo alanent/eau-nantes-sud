@@ -130,6 +130,9 @@ Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le READ
 | La Sèvre nantaise, de la Haie-Fouassière à la Loire, A4 paysage, 1 : 69 000 | `ZONE=sevre python france/zone.py` | ≈ 1 min |
 | L'Erdre, de Sucé à la Loire, A4 portrait, 1 : 72 000 | `ZONE=erdre python france/zone.py` | ≈ 1 min |
 
+Avant le premier rendu : `python france/osm_cours_d_eau.py` (les cours d'eau nommés d'OpenStreetMap sur la métropole,
+gardés dans `france/data/osm/`).
+
 - **Le relief** : LiDAR HD de l'IGN à 2 m, moyenné à 4 m (métropole) ou gardé à 2 m (Sèvre, Erdre). Ombrage, ombres portées et
   lumière du ciel comme pour la France, réglés pour un relief de quelques dizaines de mètres (`EXAG`, 2 par défaut).
 - **L'eau** : calculée sur ce relief à 4 m. Le réseau de la BD TOPO est gravé de 2 m pour que l'eau suive les buses et les
@@ -150,18 +153,36 @@ Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le READ
 - **Le fond** : l'occupation du sol CoSIA de l'IGN à 4 m (bâti, voirie, sol nu, eau, arbres, herbe, cultures), et les zones
   humides de `data/nm`. Les plans d'eau permanents de la BD TOPO sont posés du bleu des cours d'eau ; l'eau que CoSIA voit
   ailleurs (prés inondés, marais de Goulaine) reste d'un bleu clair.
-- **Les noms** : ceux de la BD TOPO, accrochés au tracé calculé comme pour la France ; le lit est cherché d'autant plus
+- **Aucun nom oublié** : tous les cours d'eau nommés du cadre, ceux de la BD TOPO et ceux qu'OpenStreetMap est seul à
+  nommer (de petits ruisseaux souvent temporaires, comme le Ruisseau du Jaunais ou la Jaunaie, l'Hocmard, le Petit Don ; les
+  bras de la Loire à Nantes, Bras de la Madeleine et Bras de Pirmil ; le Canal Saint-Félix…). Un nom d'OSM est le même
+  cours d'eau qu'un nom de la BD TOPO s'il s'écrit pareil aux articles près (« Ruisseau de l'Hocmard » = « l'Hocmard ») et
+  passe à moins d'un kilomètre ; sinon il s'ajoute, et sa ligne est gravée et tracée comme celles de la BD TOPO. Seuls les
+  tuyaux (conduites, aqueducs, galeries) sont laissés de côté. Le rendu dit combien de noms il a posés sur combien,
+  lesquels il n'a pas pu poser, et ceux dont la ligne passe toute entière sous l'encart.
+- **Les noms** : accrochés au tracé calculé comme pour la France ; le lit est cherché d'autant plus
   loin que le cours d'eau est large (jusqu'à 400 m pour la Loire), et un tracé va jusqu'au bout de la rivière à 2 % près
   de ce qu'elle gagne en chemin. Une grande rivière que la BD TOPO ne nomme qu'en aval (l'Erdre, décrite en surfaces), ou
   un ruisseau qu'elle fait naître un peu bas, reçoit son nom en remontant le bras principal. Un fossé du lit majeur qui
   porte le nom du fleuve n'est pas nommé, et un bras qui porte l'eau de la Loire (une boire) garde la taille d'un bras.
+  Un nom ne s'écrit que là où le tracé calculé suit sa vraie ligne (à la largeur du lit près, plus 16 m) : un tracé qui
+  s'en écarte ou file dans la Loire ne porte pas le nom d'un ruisseau.
 - **Où s'écrit un nom** : en blanc dans l'eau quand le plan d'eau est assez large pour lui (la Loire, l'Erdre) ; sinon à
   côté du trait, au-dessus ou au-dessous, sans mordre sur l'eau ni sur une rivière plus grande ; sur le trait lui-même pour
   un petit ruisseau (moins de 1,2 point d'épaisseur), le trait s'interrompant sous le nom. L'eau passe d'abord : les noms des
   cours d'eau sont posés avant ceux des communes, le plus possible ; un nom trop long pour son tracé est réessayé plus petit
   (jusqu'à 5,8 points à l'A3), puis abrégé comme sur les cartes de l'IGN (« Rau » pour « Ruisseau »), et en dernier recours
-  écrit à l'horizontale juste à côté du ruisseau. Les communes viennent ensuite, en petites capitales grises, sur leur
-  mairie (`geo.api.gouv.fr`, gardé dans `france/data/geo_api/`).
+  écrit à l'horizontale juste à côté du ruisseau. Un nom que le tracé calculé n'a pas porté est posé le long de sa ligne
+  de la BD TOPO ou d'OSM, avec les mêmes règles : sur la partie à terre pour un ruisseau (pas dans la rivière où il finit),
+  sur toute la ligne pour un bras, une boire, un canal, un étier, une douve ou une rivière d'au moins 10 km², seuls à
+  pouvoir s'écrire en blanc dans l'eau ; sa taille est celle du ruisseau lui-même (le débit le plus courant le
+  long de sa ligne, pas celui de la rivière qu'il rejoint). S'il ne tient toujours pas, il
+  est cherché à l'horizontale tous les 1,5 mm le long du trait, à 5,8 puis 5 points (4,6 à l'A4), un peu plus loin du
+  trait à 5 points ; à cette taille, le nom d'un bras, d'une rade, d'une percée, d'une douve, d'un charreau ou d'une rivière peut
+  s'écrire sur son eau, détaché par son liseré, et celui d'un bras ou d'une douve croiser un canal du marais (« Anc. »
+  pour « Ancien », comme à l'IGN). Un ruisseau dont seule l'embouchure, dans la Loire, entre dans le cadre
+  n'y est pas nommé, ni un bout de ligne de moins de 100 m au bord du cadre. Les communes viennent ensuite, en petites
+  capitales grises, sur leur mairie (`geo.api.gouv.fr`, gardé dans `france/data/geo_api/`).
 - **L'encart** : posé sur la carte, dans le coin du bas où passe le moins d'eau (traits et plans d'eau, l'eau du bassin de
   la rivière comptant triple) ; titre, quelques lignes, échelle graphique et numérique. Les sources sont sous la carte.
 - **La Sèvre et l'Erdre** : le bassin de la rivière dans le cadre (tout ce qui s'écoule par sa confluence avec la Loire)
@@ -170,4 +191,5 @@ Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le READ
 
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
-Noms : IGN, BD TOPO®. Mer et lacs : Natural Earth. Apports suisses : OFEV.
+Noms : IGN, BD TOPO® ; pour les cartes de Nantes Métropole, de la Sèvre et de l'Erdre, complétés par OpenStreetMap
+(© les contributeurs d'OpenStreetMap, ODbL). Mer et lacs : Natural Earth. Apports suisses : OFEV.
