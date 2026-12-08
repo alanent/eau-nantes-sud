@@ -233,7 +233,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 {
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
-const VER = "?v=25";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
+const VER = "?v=26";   // à augmenter quand les fichiers de données changent : le navigateur les garde une heure
 let DUR = 120, ND = 5;                                            // durée simulée : 5 jours pour les scénarios, 5 à 12 pour une date réelle
 const setDur = n => { ND = n; DUR = 24 * n; };
 const LT = () => !document.body.classList.contains("dark");   // thème de l'interface
@@ -843,7 +843,7 @@ $("oal").oninput = () => { $("oav").textContent = $("oal").value + " %"; }; $("o
 $("lyO").onchange = () => { if ($("lyO").checked) loadBati(); if ($("lyO").checked && !solT && !solLoad) { solLoad = true; img("sol.png").then(im => { const c = document.createElement("canvas"), k = Math.min(1, 4096 / im.width); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); solCx = c.getContext("2d", {willReadFrequently: true}); solCx.imageSmoothingEnabled = false; solCx.drawImage(im, 0, 0, c.width, c.height); const fit = im.width <= Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), innerWidth < 760 ? 4096 : 16384); solT = fit ? tex(im.width, im.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im) : tex(c.width, c.height, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); }).catch(() => { solLoad = false; $("lyO").checked = false; }); } };
 // la variante « l'eau contourne les bâtiments » (par défaut) n'est chargée que lorsque les axes sont affichés
 const needB = () => { netKey = ""; if ($("lyT").checked && tvBati() && !RAWB && !bLoad) { bLoad = true; fetch("reseau_bati.json" + VER).then(r => r.json()).then(d => { RAWB = d; netKey = ""; }).catch(() => { bLoad = false; }); } };
-document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = needB); $("lyT").onchange = needB;
+document.querySelectorAll('input[name="tv"]').forEach(r => r.onchange = needB); $("lyT").onchange = needB; needB();      // au démarrage aussi : sinon les axes « l'eau contourne les bâtiments » n'apparaissent qu'après avoir touché à un réglage
 const decT = (d) => { const dec = a => { const o = new Float32Array(a.length - 1); let x = 0, y = 0; for (let i = 1; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i - 1] = M.bbox[0] + x * d.q; o[i] = M.bbox[1] + y * d.q; } return o; };
  const bb = p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } return [x0, y0, x1, y1]; };
  return d.t.map((a, i) => { const p = dec(a); return {k: a[0], e: d.e ? d.e[i] : a[0], p, b: bb(p)}; }).sort((a, b) => a.k - b.k); };
@@ -860,7 +860,7 @@ function drawNet() {
  const bt = tvBati(), TL = bt ? TB : NET && NET.t;
  const pond = twPond(), T = $("lyT").checked && !!TL, Sv = $("lyS").checked, Dv = $("lyD").checked && !!OSM, lt = LTM(), key = [V.cx, V.cy, V.s, W, H, T, Sv, !!NET, bt, pond, lt, Dv, SEL.v, D3.on ? [D3.yaw, D3.pitch, D3.d, D3.tx, D3.ty, $("exa").value].join() : ""].join();
  if (key === netKey) return; netKey = key;
- if (D3.on) { if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; } nx.setTransform(dpr, 0, 0, dpr, 0, 0); nx.clearRect(0, 0, innerWidth, innerHeight); if (NET && D3.M) net3d(Sv, Dv); return; }
+ if (D3.on) { if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; } nx.setTransform(dpr, 0, 0, dpr, 0, 0); nx.clearRect(0, 0, innerWidth, innerHeight); if (NET && D3.M) net3d(Sv, Dv, T ? TL : null, pond); return; }
  if (NC.width !== W || NC.height !== H) { NC.width = W; NC.height = H; }
  nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, W, H); if (!NET) return;
  nx.setTransform(dpr * V.s, 0, 0, -dpr * V.s, dpr * (innerWidth / 2 - V.cx * V.s), dpr * (innerHeight / 2 + V.cy * V.s));
@@ -885,7 +885,7 @@ function drawNet() {
  drawSel(zf);
 }
 // En 3D, cours d'eau et drainage sont posés sur le relief (projetés point par point, sans masquage par les bâtiments).
-function net3d(Sv, Dv) { const [cx, cy] = CX(), m = D3.M, ex = +$("exa").value, iw = innerWidth, ih = innerHeight, far = D3.d * 5, x0 = M.bbox[0], y1 = M.bbox[3], dx = M.dx;
+function net3d(Sv, Dv, TL, pond) { const [cx, cy] = CX(), m = D3.M, ex = +$("exa").value, iw = innerWidth, ih = innerHeight, far = D3.d * 5, x0 = M.bbox[0], y1 = M.bbox[3], dx = M.dx;
  const line = p => { let pen = false; for (let k = 0; k < p.length; k += 2) { const x = p[k], y = p[k + 1], j = clip(((x - x0) / dx) | 0, 0, NW - 1), i = clip(((y1 - y) / dx) | 0, 0, NH - 1), zz = (z[i * NW + j] + 2) * ex, lx = x - cx, ly = y - cy, w = m[3] * lx + m[7] * ly + m[11] * zz + m[15];
    if (w <= 1 || w > far) { pen = false; continue; }
    const sx = ((m[0] * lx + m[4] * ly + m[8] * zz + m[12]) / w * .5 + .5) * iw, sy = (1 - ((m[1] * lx + m[5] * ly + m[9] * zz + m[13]) / w * .5 + .5)) * ih;
@@ -893,6 +893,12 @@ function net3d(Sv, Dv) { const [cx, cy] = CX(), m = D3.M, ex = +$("exa").value, 
    pen ? nx.lineTo(sx, sy) : nx.moveTo(sx, sy); pen = true; } };
  const trace = (ls, ok, col, dash, w) => { nx.beginPath(); for (const l of ls) if (ok(l)) line(l.p); nx.setLineDash(dash); nx.strokeStyle = "rgba(0,0,0,.55)"; nx.lineWidth = w + 1.6; nx.stroke(); nx.strokeStyle = col; nx.lineWidth = w; nx.stroke(); nx.setLineDash([]); };
  nx.lineCap = nx.lineJoin = "round";
+ // axes de ruissellement : mêmes seuils qu'en 2D selon l'éloignement, et seulement autour du point regardé (62 000 axes à projeter sinon)
+ if (TL) { const vs = innerWidth * .9 / D3.d, thr = vs < 0.07 ? 0.1 : vs < 0.15 ? 0.02 : vs < 0.35 ? 0.004 : 0, gx = D3.tx + cx, gy = D3.ty + cy, R = D3.d * 2.5;
+  for (let b = 0; b < 11; b++) { const lo = 0.001 * 3 ** b, hi = b === 10 ? 1e9 : lo * 3; if (!pond && hi < thr) continue; const g = Math.min(b / 10, 1), lo0 = b === 0 ? -1 : lo;
+   nx.beginPath(); for (const l of TL) { if (l.k < thr) continue; const val = pond ? l.e / 0.3 : l.k; if (val < lo0 || val >= hi) continue; const bb = l.b; if (bb[2] < gx - R || bb[0] > gx + R || bb[3] < gy - R || bb[1] > gy + R) continue; line(l.p); }
+   const w = 0.5 + 0.34 * b; nx.strokeStyle = `rgba(0,0,0,${0.35 + 0.2 * g})`; nx.lineWidth = w + 1.2; nx.stroke();
+   nx.strokeStyle = `rgba(${Math.round(150 - 90 * g)},${Math.round(210 - 60 * g)},255,${0.6 + 0.4 * g})`; nx.lineWidth = w; nx.stroke(); } }
  if (Sv) for (const [c, col, dash, w] of [[2, "#b8c2c8", [1.5, 3], 1.3], [1, "#8fd0ff", [6, 4], 1.5], [0, "#3d9bff", [], 2]]) trace(NET.s, l => l.c === c, col, dash, w);
  if (Dv) for (const [cs, col, dash, w] of [[[0, 1], "#F0E442", [], 1.5], [[2, 3], "#ff8fe0", [5, 3], 1.8]]) trace(OSM.l, l => cs.includes(l.c), col, dash, w); }
 // ------------------------------------------------------------------ vue 3D
