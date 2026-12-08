@@ -121,6 +121,53 @@ colonnes avec un grand carton « vers quelle mer ».
   (`LETTRES` 0,94, le choix retenu), 950 à 5,2 points (0,90). Pour atteindre 1001 noms, il faudrait descendre vers 5 points,
   trop petit pour être lu confortablement à 50 cm.
 
+## Nantes Métropole, la Sèvre et l'Erdre (`zone.py`)
+Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le README principal) :
+
+| Carte | Commande | Durée |
+|---|---|---|
+| Nantes Métropole, A3 paysage, 1 : 108 000 | `ZONE=nm python france/zone.py` | ≈ 3 min |
+| La Sèvre nantaise, de la Haie-Fouassière à la Loire, A4 paysage, 1 : 69 000 | `ZONE=sevre python france/zone.py` | ≈ 1 min |
+| L'Erdre, de Sucé à la Loire, A4 portrait, 1 : 72 000 | `ZONE=erdre python france/zone.py` | ≈ 1 min |
+
+- **Le relief** : LiDAR HD de l'IGN à 2 m, moyenné à 4 m (métropole) ou gardé à 2 m (Sèvre, Erdre). Ombrage, ombres portées et
+  lumière du ciel comme pour la France, réglés pour un relief de quelques dizaines de mètres (`EXAG`, 2 par défaut).
+- **L'eau** : calculée sur ce relief à 4 m. Le réseau de la BD TOPO est gravé de 2 m pour que l'eau suive les buses et les
+  fossés de la ville ; les bâtiments de la BD TOPO sont des obstacles de 4 m, que l'eau contourne (comme
+  `BATI=1 scripts/nm_talwegs.py` ; leurs emprises sont gardées dans `france/data/bati_nm_4m.npz`). L'eau venue d'ailleurs
+  est reprise du modèle de la France à 100 m : chaque cellule de 100 m qui se déverse dans le cadre apporte sa surface
+  drainée ; il est posé sur le lit le plus bas parmi ceux qui traversent le cadre, puis ajouté tout le long de l'aval (la
+  Loire entre avec 111 600 km², la Sèvre, la Maine, l'Erdre, l'Acheneau…).
+- **La bordure du cadre** est un mur, sauf là où l'eau en sort à l'échelle de la France : sans cela, une rivière presque
+  plate comme l'Erdre ressortait par le nord, par où elle arrive. Et une sortie qui viderait bien plus d'eau que le modèle
+  de la France n'en fait sortir à cet endroit (plus de dix fois, et plus de 5 km²) est murée à son tour, puis l'eau est
+  recalculée : dans le cadre de la Sèvre, la Loire, dont le LiDAR voit l'eau à hauteur des quais, remontait sinon vers un
+  marais de Basse-Goulaine. Les tracés sont lissés sur
+  quelques cellules pour effacer l'escalier de la grille. Le calcul est gardé dans `france/data/zone_<ZONE>.npz`
+  (`REFAIRE=1` pour le refaire).
+- **Deux sortes de traits** : les cours d'eau (le réseau de la BD TOPO, et tout ce qui coule en aval) s'épaississent avec
+  leur bassin ; le ruissellement calculé ailleurs sur le relief reste un filet fin (0,24 point) d'un bleu plus clair.
+- **Le fond** : l'occupation du sol CoSIA de l'IGN à 4 m (bâti, voirie, sol nu, eau, arbres, herbe, cultures), et les zones
+  humides de `data/nm`. Les plans d'eau permanents de la BD TOPO sont posés du bleu des cours d'eau ; l'eau que CoSIA voit
+  ailleurs (prés inondés, marais de Goulaine) reste d'un bleu clair.
+- **Les noms** : ceux de la BD TOPO, accrochés au tracé calculé comme pour la France ; le lit est cherché d'autant plus
+  loin que le cours d'eau est large (jusqu'à 400 m pour la Loire), et un tracé va jusqu'au bout de la rivière à 2 % près
+  de ce qu'elle gagne en chemin. Une grande rivière que la BD TOPO ne nomme qu'en aval (l'Erdre, décrite en surfaces), ou
+  un ruisseau qu'elle fait naître un peu bas, reçoit son nom en remontant le bras principal. Un fossé du lit majeur qui
+  porte le nom du fleuve n'est pas nommé, et un bras qui porte l'eau de la Loire (une boire) garde la taille d'un bras.
+- **Où s'écrit un nom** : en blanc dans l'eau quand le plan d'eau est assez large pour lui (la Loire, l'Erdre) ; sinon à
+  côté du trait, au-dessus ou au-dessous, sans mordre sur l'eau ni sur une rivière plus grande ; sur le trait lui-même pour
+  un petit ruisseau (moins de 1,2 point d'épaisseur), le trait s'interrompant sous le nom. L'eau passe d'abord : les noms des
+  cours d'eau sont posés avant ceux des communes, le plus possible ; un nom trop long pour son tracé est réessayé plus petit
+  (jusqu'à 5,8 points à l'A3), puis abrégé comme sur les cartes de l'IGN (« Rau » pour « Ruisseau »), et en dernier recours
+  écrit à l'horizontale juste à côté du ruisseau. Les communes viennent ensuite, en petites capitales grises, sur leur
+  mairie (`geo.api.gouv.fr`, gardé dans `france/data/geo_api/`).
+- **L'encart** : posé sur la carte, dans le coin du bas où passe le moins d'eau (traits et plans d'eau, l'eau du bassin de
+  la rivière comptant triple) ; titre, quelques lignes, échelle graphique et numérique. Les sources sont sous la carte.
+- **La Sèvre et l'Erdre** : le bassin de la rivière dans le cadre (tout ce qui s'écoule par sa confluence avec la Loire)
+  garde ses couleurs ; le reste pâlit, et un pointillé suit la ligne de partage des eaux. Le modèle fin ne couvre que la
+  métropole : la carte montre la Sèvre sur ses 20 derniers kilomètres, et l'Erdre de Sucé à la Loire.
+
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
 Noms : IGN, BD TOPO®. Mer et lacs : Natural Earth. Apports suisses : OFEV.
