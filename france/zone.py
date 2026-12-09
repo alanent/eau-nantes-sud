@@ -816,6 +816,12 @@ for f in json.load(open(f"{DON}/surfaces_hydro.geojson"))["features"]:          
         if nl not in lacs or g.area > lacs[nl].area: lacs[nl] = g
 EAU = unary_union(eaux); del eaux
 if FOND_COURS:                                                     # les cours d'eau de la carte, pour les vues 3D : l'habillage (france/vue3d_ville.py) les trace
+    t_ = np.asarray(Image.open(os.environ["FOND"])).copy()         # et les plans d'eau de la BD TOPO sur la texture, comme sur la carte : CoSIA ne voit pas tous les étangs
+    e_ = rasterize([(g, 1) for g in getattr(EAU, "geoms", [EAU]) if not g.is_empty], out_shape=t_.shape[:2], transform=from_origin(XA, YB, (XB - XA) / t_.shape[1], (YB - YA) / t_.shape[0]),
+                   dtype="uint8").astype(bool)
+    k_ = ((1 - fade_o.astype("f4") / 255) * PALE)[..., None] if BASSIN is not None and fade_o.shape == t_.shape[:2] else 0.0
+    t_[e_] = np.clip((COUL["eau"] * (1 - k_) + rgb(PAPIER) * k_)[e_] * 255 + 0.5 if np.ndim(k_) else COUL["eau"] * 255 + 0.5, 0, 255).astype("u1")
+    Image.fromarray(t_).save(os.environ["FOND"]); print(f"plans d'eau de la BD TOPO : {100 * float(e_.mean()):.2f} % de la texture", flush=True); del t_, e_
     if FR: riv = np.ones_like(riv)                                 # par-dessus l'image, comme les noms, sinon les arbres les cachent
     u_ = np.clip(np.log10(np.maximum(sa[riv], SEUIL) / SEUIL) / np.log10(60 if FR else 500), 0, 1)[:, None]
     c_ = rgb(CLAIR) * (1 - u_) + rgb(COURS) * u_; c_ = np.where(dans[riv][:, None], c_, c_ * (1 - PALE) + rgb(PAPIER) * PALE)

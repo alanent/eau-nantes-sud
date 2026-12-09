@@ -149,6 +149,11 @@ if "lidar" in QUOI:                                                 # le relief 
         m.flush(); del m
 if "batiments" in QUOI:
     wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit"))
+if "lieux" in QUOI:                                                 # les lieux-dits habités de la BD TOPO (bourgs, hameaux, quartiers) : un nom et un point, pour les vues 3D
+    f = wfs("BDTOPO_V3:zone_d_habitation", f"{OUT}/lieux_dits.geojson", garde=("toponyme", "nature", "importance"))
+    from shapely.geometry import mapping, shape as forme
+    json.dump({"type": "FeatureCollection", "features": [dict(type="Feature", properties=x["properties"], geometry=mapping(forme(x["geometry"]).representative_point()))
+                                                         for x in f if x["geometry"]]}, open(f"{OUT}/lieux_dits.geojson", "w"))
 if "ortho" in QUOI:                                                 # la photo, pour la vue en 3D (france/vue3d_lf.py) : la mosaïque satellite SPOT 2025 de l'IGN,
     # d'une seule teinte sur tout le cadre (la BD ORTHO, département par département et année par année, fait des escaliers de dalles de 1 km)
     m = mosaique("ortho_5m", os.environ.get("ORTHO", "ORTHOIMAGERY.ORTHO-SAT.SPOT.2025"), "image/jpeg", 5, "u1", photo, bandes=3)

@@ -9,7 +9,7 @@ En deux temps :
        VILLE = dict(zone="vertou", sol=3.0, haut=2.0); exec(open("<dépôt>/france/vue3d_ville.py").read())
      sol : l'exagération du relief ; haut : celle des bâtiments et des arbres, en plus de celle du relief sous eux.
 """
-import json, os, re, time
+import json, os, re, time, unicodedata
 import numpy as np
 
 ZONES = {"vertou": dict(bbox=(359600, 6680800, 363800, 6683768)),      # la Sèvre à Vertou, 4,2 × 3 km (les cadres de zone.py, du même nom)
@@ -26,11 +26,13 @@ ZONES = {"vertou": dict(bbox=(359600, 6680800, 363800, 6683768)),      # la Sèv
          "quimper": dict(bbox=(167100, 6787900, 174500, 6793130), maillage=4, ortho=True, vd="data/quimper/vue3d",
                          mnt=("data/quimper_ville/mnt_2m.npy", 167100, 6793130), mns=[("data/quimper_ville/mns_2m.npy", 167100, 6793130)],
                          sol=("data/quimper/cosia_5m.npy", 153500, 6810400, 5.0), eau=5, resineux=7, bati="data/quimper_ville/batiments.geojson",
-                         hydro="data/quimper", communes="data/quimper/communes.json", contours=None)}
+                         hydro="data/quimper", communes="data/quimper/communes.json", contours=None, toits="#5d6470", murs="#efe9df",   # ardoise et murs blancs
+                       lieux_dits="data/quimper_ville/lieux_dits.geojson", hameaux_max=5)}
 ZONES["vernet"] = dict(bbox=(733200, 6481000, 743800, 6488500), maillage=4, ortho=True, vd="data/vernet_ville/vue3d",    # le cadre de la carte A3 du Vernet-la-Varenne
                        mnt=("data/vernet_ville/mnt_2m.npy", 733200, 6488500), mns=[("data/vernet_ville/mns_2m.npy", 733200, 6488500)],
                        sol=("data/lf/cosia_5m.npy", 709800, 6549900, 5.0), eau=5, resineux=7, bati="data/vernet_ville/batiments.geojson",
-                       hydro="data/lf", communes="data/lf/communes.json", contours=None)
+                       hydro="data/lf", communes="data/lf/communes.json", contours=None, toits="#9a5444", murs="#ece4d6",
+                       lieux_dits="data/vernet_ville/lieux_dits.geojson", hameaux_max=6)   # tuiles et crépi : les maisons ressortent
 VD = lambda zone: ZONES.get(zone, {}).get("vd", "data/nm/vue3d")   # où vivent la texture, les données et la caméra d'un cadre
 P = 2.0                                                            # le pas du relief et du LiDAR, en mètres
 try:
@@ -179,7 +181,14 @@ def scene(V):
     me = bpy.data.meshes.new(f"{zone}_batiments"); me.from_pydata(co, [], faces); me.validate(clean_customdata=False); me.update()
     dans_b = np.repeat(d["bat_dans"] if "bat_dans" in d else np.ones(len(h), "f4"), n_)
     if len(me.vertices) == 2 * N: me.attributes.new("dans", "FLOAT", "POINT").data.foreach_set("value", np.r_[dans_b, dans_b].astype("f4"))
-    m_bat, b = matiere(f"{zone}_bati", V.get("coul_bati", "#c4b8ab"), 0.8); pale(m_bat, b, "GEOMETRY"); objet(f"{zone}_batiments", me, m_bat)
+    Zz = ZONES.get(zone, {}); m_bat, b = matiere(f"{zone}_bati", V.get("coul_bati", Zz.get("murs", "#c4b8ab")), 0.8)
+    if Zz.get("toits"):                                             # le toit (face tournée vers le ciel) plus sombre que les murs : la maison se lit par sa valeur
+        nt = m_bat.node_tree; ge = nt.nodes.new("ShaderNodeNewGeometry"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); gt = nt.nodes.new("ShaderNodeMath")
+        gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0.5; mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        mx.inputs[6].default_value = rgb_lin(Zz.get("murs", "#c4b8ab")); mx.inputs[7].default_value = rgb_lin(Zz["toits"])
+        nt.links.new(ge.outputs["Normal"], sp.inputs[0]); nt.links.new(sp.outputs["Z"], gt.inputs[0]); nt.links.new(gt.outputs[0], mx.inputs[0])
+        nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+    pale(m_bat, b, "GEOMETRY"); objet(f"{zone}_batiments", me, m_bat)
 
     # les arbres : un nuage de points (le centre de chaque houppier), une boule posée sur chacun par les nœuds de géométrie
     a_xy, g, ha, r = d["arb_xy"], d["arb_sol"], d["arb_h"], d["arb_r"]
@@ -268,7 +277,8 @@ TEXTES = {                                                         # le titre, l
     "erdre": dict(titre="L'ERDRE", coin="bas_droite", riviere="l'Erdre",
                   chapeau="Née en Anjou, elle s'étale entre Sucé et Nantes en un long plan d'eau tranquille, y reçoit le Gesvres puis le Cens, et rejoint "
                           "la Loire à Nantes. À moins de 100 m de l'eau, les arbres couvrent {pres} % du sol, contre {loin} % plus loin."),
-    "vernet": dict(titre="LE VERNET-LA-VARENNE", coin="bas_droite",
+    "vernet": dict(titre="LE VERNET-LA-VARENNE", coin="bas_droite", renomme={"Le Vernet-Chaméane": "Le Vernet-la-Varenne"},   # le bourg, chef-lieu de la commune nouvelle
+                   hameaux=[("Lozemond", 736944, 6485091)],
                    chapeau="Sur les hauteurs du Livradois, entre {z_bas} et {z_haut} m d'altitude : le bourg du Vernet-la-Varenne (aujourd'hui dans la commune du Vernet-Chaméane), "
                            "Sainte-Catherine et, à l'est, "
                            "Saint-Germain-l'Herm. Ici, les ruisseaux naissent, entre prés et forêts de sapins. Au bord de l'eau, les prés l'emportent : à moins de "
@@ -387,7 +397,8 @@ def habille(zone):                                                 # le rendu (b
         LEG = [("arbre", "Feuillus (LiDAR)" if n_con else "Arbres (LiDAR)")] + ([("cone", "Résineux (LiDAR)")] if n_con else []) + [("bati", "Bâtiments (BD TOPO)")]
         LEG += [((c_, k_), l_) for m_, c_, l_, k_ in LEG_SOL if m_ not in T.get("sans", ())]   # sans : les classes trop rares dans le cadre
     nl_ = (len(LEG) + 1) // 2
-    src = coupe(SOURCES.replace("Occupation du sol : IGN, CoSIA · ", "Occupation du sol : IGN, CoSIA ; ASP, RPG · ") if rpg_ else SOURCES, "regular", 7.5, li)
+    LD_ = Zz.get("lieux_dits", f"{Zz.get('hydro', 'data/nm')}/lieux_dits.geojson"); LD_ = LD_ if os.path.exists(LD_) else None
+    src = coupe((SOURCES.replace("cours d'eau et plans d'eau : IGN", "cours d'eau, plans d'eau et lieux-dits : IGN") if LD_ else SOURCES).replace("Occupation du sol : IGN, CoSIA · ", "Occupation du sol : IGN, CoSIA ; ASP, RPG · ") if rpg_ else SOURCES, "regular", 7.5, li)
     h_ = sum(len(l_) * t * PT * e for l_, _, t, _, e in BLOCS) + 2 * 4.5 * MM + nl_ * 8.5 * MM + 3 * MM + len(src) * 7.5 * PT * 1.35 + 2 * pad
     m_ = 14 * MM; cx = m_ if T["coin"].endswith("gauche") else W - m_ - Lg; cy = H - m_ - h_ if T["coin"].startswith("bas") else m_
     ax.add_patch(Rectangle((cx, cy), Lg, h_, facecolor=PAPIER, alpha=0.94, edgecolor=ENCRE, lw=0.6, zorder=8)); pris.append(box(cx - 4 * MM, cy - 4 * MM, cx + Lg + 4 * MM, cy + h_ + 4 * MM))
@@ -408,8 +419,8 @@ def habille(zone):                                                 # le rendu (b
             if sorte[1]:
                 for q_, dx_ in ((-1.1, 0.0), (0.3, 1.2), (1.6, 0.4)): ax.plot([x + (1.0 + dx_) * MM, x + (3.4 + dx_) * MM], [c_ + q_ * MM] * 2, color=sorte[1], lw=0.9, zorder=10)
         elif sorte == "bati":
-            ax.add_patch(Rectangle((x + 0.8 * MM, c_ - 1.2 * MM), 4.4 * MM, 3.4 * MM, facecolor="#b3a698", edgecolor="#7d7266", lw=0.5, zorder=9))
-            ax.add_patch(Rectangle((x + 0.8 * MM, c_ - 2.6 * MM), 4.4 * MM, 1.4 * MM, facecolor="#d6ccc1", edgecolor="#7d7266", lw=0.5, zorder=9))
+            ax.add_patch(Rectangle((x + 0.8 * MM, c_ - 1.2 * MM), 4.4 * MM, 3.4 * MM, facecolor=Zz.get("murs", "#b3a698"), edgecolor="#7d7266", lw=0.5, zorder=9))   # le mur
+            ax.add_patch(Rectangle((x + 0.8 * MM, c_ - 2.6 * MM), 4.4 * MM, 1.4 * MM, facecolor=Zz.get("toits", "#d6ccc1"), edgecolor="#7d7266", lw=0.5, zorder=9))   # le toit
         else:
             ax.add_patch(Rectangle((x, c_ - 2.2 * MM), 6 * MM, 4.4 * MM, facecolor="#cfe3da" if sorte == "humide" else sorte, edgecolor="#b5aea4", lw=0.5, zorder=9))
             if sorte == "humide":
@@ -444,10 +455,10 @@ def habille(zone):                                                 # le rendu (b
         CAND[nom] = [(c_.x, c_.y), tuple(g.representative_point().coords[0])]
     n_com = 0
     for nom, pts in sorted(CAND.items(), key=lambda q: -pop.get(q[0], 0)):
-        t = (24 if nom == "Nantes" else 14) if grand else 22 if nom == T["titre"].title() else 17
+        nom_ = T.get("renomme", {}).get(nom, nom); t = (24 if nom == "Nantes" or nom_.upper() == T["titre"] else 14) if grand else 22 if nom_.upper() == T["titre"] else 17
         for px_, py_ in pts:
             u, v = page(np.array([px_]), np.array([py_]), 30.0)
-            if any(place(nom.upper(), "demi", t, u[0], v[0] + dv * MM, 0, ENCRE) for dv in (0, -9, 9, -18, 18)): n_com += 1; break
+            if any(place(nom_.upper(), "demi", t, u[0], v[0] + dv * MM, 0, ENCRE) for dv in (0, -9, 9, -18, 18)): n_com += 1; break
 
     for nom, x_, y_ in T.get("lieux", []):                         # les lieux nommés du texte (une colline) : en italique, au sommet
         u, v = page(np.array([x_]), np.array([y_]), 15.0); any(place(nom, "demi_italique", 17, u[0], v[0] + dv * MM, 0, "#5a4632") for dv in (0, 6, 12, -6))
@@ -505,10 +516,27 @@ def habille(zone):                                                 # le rendu (b
             c_ = g.representative_point(); u, v = page(np.array([c_.x]), np.array([c_.y]), 3.0)
             any(place(n, "italique", 12, u[0], v[0] + dv * MM, 0, TEXTE) for dv in (0, -7, 7))
 
+    # les hameaux (lieux-dits habités de la BD TOPO) : un point et leur nom, après l'eau, là où il reste de la place ; les plus importants d'abord
+    n_ham = 0
+    if LD_:
+        deja = {c["nom"].lower() for c in C44} | {n.lower() for n in T.get("renomme", {}).values()}
+        HAM = [(0, n, x_, y_) for n, x_, y_ in T.get("hameaux", [])]; vus = {h[1].lower() for h in HAM}
+        for f in json.load(open(LD_))["features"]:
+            p_ = f["properties"]; n = unicodedata.normalize("NFC", p_.get("toponyme") or ""); x_, y_ = f["geometry"]["coordinates"][:2]
+            if (n and p_.get("nature") in ("Lieu-dit habité", "Quartier") and not n.startswith("Commune d") and n.lower() not in deja | vus
+                    and int(p_.get("importance") or 9) <= Zz.get("hameaux_max", 3) and x0 + 150 < x_ < x1 - 150 and y0 + 150 < y_ < y1 - 150):
+                HAM.append((int(p_.get("importance") or 9), n, x_, y_)); vus.add(n.lower())
+        for rang, n, x_, y_ in sorted(HAM):
+            u, v = page(np.array([x_]), np.array([y_]), 8.0); u, v = float(u[0]), float(v[0]); r_ = 0.75 * MM
+            pt_ = shapely.Point(u, v).buffer(r_ + 0.6 * MM)
+            if not (8 * MM < u < W - 8 * MM and 8 * MM < v < H - 8 * MM) or any(pt_.intersects(q) for q in pris): continue
+            t = (12 if rang <= 2 else 10.5) if grand else (14 if rang <= 2 else 12.5); w, hh = large(n, "medium", t), 0.95 * t * PT / 2
+            if any(place(n, "medium", t, u + du, v + dv, 0, "#3f3a35") for du, dv in ((w / 2 + 1.8 * MM, 0), (-w / 2 - 1.8 * MM, 0), (0, -hh - 1.6 * MM), (0, hh + 1.6 * MM))):
+                ax.add_patch(Circle((u, v), r_, facecolor="#3f3a35", edgecolor=PAPIER, lw=1.0, zorder=7)); pris.append(pt_); n_ham += 1   # à droite, à gauche, dessus, dessous
     nom = f"france/out/{zone}_3d_{FEUILLE}"; fig.canvas.draw(); out = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig)
     out.save(nom + ".png", dpi=(DPI_F, DPI_F)); out.save(nom + ".pdf", resolution=DPI_F, quality=94, subsampling=0, title=T["titre"].title() + " en 3D")
     out.thumbnail((2400, 2400)); out.save(nom + "_apercu.jpg", quality=88)
-    print(f"ok {nom}.png ({W}×{H}, {DPI_F:.0f} ppp en {FEUILLE}) · {n_com} communes, {n_riv} cours d'eau nommés · {time.time() - t0:.0f} s", flush=True)
+    print(f"ok {nom}.png ({W}×{H}, {DPI_F:.0f} ppp en {FEUILLE}) · {n_com} communes, {n_ham} hameaux, {n_riv} cours d'eau nommés · {time.time() - t0:.0f} s", flush=True)
 
 
 if bpy is not None and "VILLE" in globals():

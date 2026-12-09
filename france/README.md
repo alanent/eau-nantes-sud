@@ -322,6 +322,15 @@ d'un plan d'eau ou coupe un marais), ni pour les ruisseaux au bord d'un plan d'e
 d'amont en aval), et les morceaux isolés de moins de 400 m tombent : ni pointillés sous les ponts, ni bouts de trait dans les
 marais. Le nom de la rivière principale, si elle serpente, suit moins bien son lit plutôt que de manquer.
 
+La texture reçoit aussi les plans d'eau de la BD TOPO (le même tri que la carte à plat) : CoSIA ne voit pas tous les étangs,
+comme celui de Fangonnet au Vernet. Au Vernet et à Quimper, les toits sont plus sombres que les murs (`toits`, `murs` dans
+`ZONES`) : tuiles et crépi dans le Livradois, ardoise et murs blancs en Bretagne. Les maisons s'y lisent par leur valeur,
+sans compter sur la couleur. Les hameaux sont nommés d'après les lieux-dits habités de la BD TOPO
+(`ZONE=<nm|quimper_ville|vernet_ville> python france/donnees_lf.py lieux`, un nom et un point, < 1 Mo) : un point et leur
+nom, posés après l'eau là où il reste de la place, les plus importants d'abord (`hameaux_max` : jusqu'à l'importance 6 au
+Vernet, 5 à Quimper, 3 sur les grands cadres de Nantes). `renomme` garde au bourg le nom de la carte à plat (le
+Vernet-la-Varenne, chef-lieu du Vernet-Chaméane) ; `hameaux` en ajoute ou en fait passer d'abord (Lozemond).
+
 ## Le Livradois-Forez (`zone.py`, `ZONE=lf`)
 Le même rendu, sur tout le Parc naturel régional Livradois-Forez (3 238 km²), en vue de relief : une carte qui se lit à plat,
 mais où la montagne a du volume.
