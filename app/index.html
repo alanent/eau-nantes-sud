@@ -86,12 +86,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .po{display:none;position:fixed;top:14px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);color:var(--txt);font:inherit;font-size:14px;cursor:pointer;z-index:5}
 #oL{left:14px}#oR{right:14px}
 body.noL #panel,body.noR #carte{display:none}body.noL #oL,body.noR #oR{display:block}
-body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
+body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 #panel{position:fixed}
 #panel,#carte,#strip,.po,#zoom button{box-shadow:0 2px 12px rgba(16,32,46,.14)}
 #strip{position:fixed;left:438px;right:14px;bottom:14px;height:190px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:4}
 #strip svg{position:absolute;inset:0;width:100%;height:100%}
-@media(min-width:761px){#strip{display:none}body.sim #strip,body.hi #strip{display:block}}
+#chart.seek{cursor:ew-resize;touch-action:none;-webkit-user-select:none;user-select:none}#chart:focus{outline:none}#chart:focus-visible{outline:2px solid var(--w);outline-offset:-3px;border-radius:14px}
+@media(min-width:761px){#strip{display:none}body.sim #strip,body.hi #strip{display:block}body.noL #strip{display:none}}   /* la frise se replie avec le panneau de simulation */
 #tip{position:fixed;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);background:var(--tipbg);border:1px solid var(--w);border-radius:9px;padding:8px 10px;font-size:13px;display:none;max-width:240px}
 #tip b{color:var(--core)}
 #vigi{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}#vigi summary{cursor:pointer;font-size:13.5px}#vigi summary span{color:var(--dim)}#vigi .vg{margin-top:10px}#vigi .t{display:block;font-size:12.5px;margin-bottom:2px}#vigi svg{display:block;width:100%;height:auto}#vigi .cap{font-size:12px;color:var(--dim);margin:3px 0 0}#vigi a{color:var(--core)}#vgGo{margin-top:10px;width:100%;font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border:0;border-radius:9px;background:var(--w);color:var(--onw);cursor:pointer}#vgGo:disabled{opacity:.5;cursor:default}
@@ -233,7 +234,7 @@ body.noL #strip{left:14px}body.noR #zoom{right:14px;top:68px}body.noR #scale{rig
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>
 <button class="po" id="oR" aria-label="Ouvrir le panneau de la carte">Carte ‹</button>
-<div id="strip"><svg id="chart" role="img" aria-label="En haut, la pluie heure par heure ; en bas, le niveau de la Loire et de la Sèvre, jour par jour"></svg></div>
+<div id="strip"><svg id="chart" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" aria-disabled="true" aria-label="Moment affiché, sur la frise de l'épisode : en haut la pluie heure par heure, en bas le niveau de la Loire et de la Sèvre"></svg></div>
 <div id="tip"></div>
 <div id="fiche" hidden role="dialog" aria-label="Fiche du lieu sélectionné"><button id="ficheX" type="button" aria-label="Fermer la fiche">✕</button><div id="ficheB"></div></div>
 <div id="player" hidden role="dialog" aria-label="Film de la simulation"><div class="pbox"><canvas id="pcv" width="1280" height="720"></canvas>
@@ -664,7 +665,7 @@ function recFrame(force) {
  const ta = tAff(); if (!force) { if (REC.done || !(running || LEC.jeu || (ta >= DUR && REC.n)) || (ta < REC.next && ta < DUR)) return; }
  { const rs = DUR / 240; REC.next = (Math.floor(ta / rs + 1e-6) + 1) * rs; } const fin = ta >= DUR; if (fin) REC.done = true;
  // cadrage : la partie de la carte visible entre les panneaux et au-dessus de la frise, centrée dans l'image 16:9
- const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob ? 0 : 218;
+ const mob = innerWidth < 760, bc = document.body.classList, L = mob || bc.contains("noL") ? 0 : 438, R = mob || bc.contains("noR") ? 0 : 334, B = mob || bc.contains("noL") ? 0 : 218;
  const rw = innerWidth - L - R, rh = innerHeight - B, k = Math.min(1280 / rw, 720 / rh), dw = innerWidth * k, dh = innerHeight * k, ox = 640 - (L + rw / 2) * k, oy = 360 - (rh / 2) * k;
  rx.fillStyle = LT() ? "#e9edf0" : "#070d18"; rx.fillRect(0, 0, 1280, 720); rx.drawImage(cv, ox, oy, dw, dh); if (NC.width) rx.drawImage(NC, ox, oy, dw, dh);
  rx.textAlign = "center"; rx.textBaseline = "middle"; rx.lineJoin = "round";
@@ -780,7 +781,7 @@ function aller(k) {       // affiche l'image k
  stats(true);
 }
 function lecture(now) {   // lecture des images, puis reprise du calcul s'il n'est pas fini
- if (!LEC.jeu) return; const k = Math.min(LEC.k0 + Math.floor((now - LEC.t0) * FPSL / 1000), LEC.n - 1); if (k !== LEC.k) aller(k);
+ if (!LEC.jeu) return; const k = Math.min(LEC.k0 + Math.floor((now - LEC.t0) * FPSL / 1000), LEC.n - 1); if (k !== LEC.k) { aller(k); chart(); }   // le trait de la frise suit chaque image
  if (k >= LEC.n - 1) { LEC.jeu = false; if (k < nImg() && t < DUR && !LEC.pre) { LEC.k = null; running = true; stats(true); } bouton(); chart(); }
 }
 function joue(k) { aller(k); LEC.jeu = true; LEC.t0 = performance.now(); LEC.k0 = LEC.k; }
@@ -832,7 +833,7 @@ async function precalcul() {      // ?ecrire-resultats : calcule tous les scéna
 }
 // ------------------------------------------------------------------ vue (pan / zoom)
 let V = {cx: 0, cy: 0, s: 1}; const DEPART_3D = [355234, 6689051, 6370, 10, 37];   // la vue de départ sur ordinateur : x, y visés, distance (m), cap, inclinaison (°);
-function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 70 : (bc.contains('sim') || bc.contains('hi') ? 218 : 14), T = mob ? (bc.contains("sim") ? 182 : 60) : 10;
+function home() { const [x0, y0, x1, y1] = M.view; const mob = innerWidth < 760; const bc = document.body.classList, L = mob || bc.contains('noL') ? 0 : 438, R = mob || bc.contains('noR') ? 0 : 334, B = mob ? 70 : ((bc.contains('sim') || bc.contains('hi')) && !bc.contains('noL') ? 218 : 14), T = mob ? (bc.contains("sim") ? 182 : 60) : 10;
  const W = innerWidth - L - R - 10, H = innerHeight - B - T; V.s = mob ? Math.max(W / (x1 - x0), H / (y1 - y0)) : Math.min(W / (x1 - x0), H / (y1 - y0)); clampV();   // téléphone : la carte remplit l'écran, centrée sur Nantes
  V.cx = mob ? clip(354500, x0 + innerWidth / 2 / V.s, x1 - innerWidth / 2 / V.s) : (x0 + x1) / 2 - ((L - R) / 2 - 5) / V.s; V.cy = (y0 + y1) / 2 - ((B - T) / 2) / V.s; }
 function clampV() { const [x0, y0, x1, y1] = M.view; const smin = Math.min(innerWidth / (x1 - x0), innerHeight / (y1 - y0)) * 0.6; V.s = clip(V.s, smin, 8); V.cx = clip(V.cx, x0 - 6000, x1); V.cy = clip(V.cy, y0 - 4000, y1); }
@@ -1202,12 +1203,17 @@ function labels() {
 }
 function clock() { const ta = tAff(), j = Math.min(Math.floor(ta / 24) + 1, ND), h = Math.floor(ta % 24); const c = $("clock"), tx = (P.i0 != null && HI ? hFmt(hDay(P.i0 + j - 1)) + " · jour" : "Jour") + ` ${j} sur ${ND} · ${String(h).padStart(2, "0")} h`; c.firstChild.textContent = tx;
  $("prog").style.width = clip((LEC.n - 1) / nImg() * 100, 0, 100) + "%";      // la barre : ce qui est déjà calculé ; le rond : le moment affiché
- const l = $("lec"), v = Math.round(ta / PAS); if (+l.max !== nImg()) l.max = nImg(); if (+l.value !== v) { l.value = v; l.setAttribute("aria-valuetext", tx); } l.disabled = LEC.n < 2;
+ const l = $("lec"), f = $("chart"), v = Math.round(ta / PAS), no = LEC.n < 2; if (+l.max !== nImg()) { l.max = nImg(); f.setAttribute("aria-valuemax", nImg()); }
+ if (+l.value !== v || l.getAttribute("aria-valuetext") !== tx) { l.value = v; l.setAttribute("aria-valuetext", tx); f.setAttribute("aria-valuenow", v); f.setAttribute("aria-valuetext", tx); }
+ if (l.disabled !== no) { l.disabled = no; f.setAttribute("aria-disabled", no); }
  c.lastChild.textContent = ta <= 0 ? (LEC.pre ? "avant l'épisode · déjà calculé" : "avant l'épisode") : ta >= DUR ? "fin des " + ND + " jours" : (p => p < 0.05 ? "pas de pluie" : p < 1 ? "pluie faible" : p < 4 ? "il pleut" : "forte pluie")(pluie(ta)); }
 // ------------------------------------------------------------------ frise des forçages
+// le trait orange est le moment affiché : on le tire, on clique sur la frise ou on utilise les flèches pour aller à une heure précise
+const CHL = 48, CHR = 14, GLI = {on: false, hx: null};      // marges de la frise ; glissement en cours, heure survolée
+const quand = ta => { const j = Math.min(Math.floor(ta / 24) + 1, ND), h = String(Math.floor(ta % 24)).padStart(2, "0") + " h"; return (P.i0 != null && HI ? hFmt(hDay(P.i0 + j - 1)) : "jour " + j) + " · " + h; };
 function chart() {
  const s = $("chart"), W = s.clientWidth, H = s.clientHeight; if (!W || !M) return;
- const l = 48, r = 14, X = x => l + x / DUR * (W - l - r), bw = Math.max(X(0.5) - X(0) - 0.6, 1);
+ const l = CHL, r = CHR, X = x => l + x / DUR * (W - l - r), bw = Math.max(X(0.5) - X(0) - 0.6, 1), va = LEC.n >= 2;   // va : il y a des images où aller
  const ts = Array.from({length: DUR * 2}, (_, i) => i / 2), lo = ts.map(niveau), pl = ts.map(pluie);
  const lt = LT(), cT = lt ? "#10202e" : "#e8f1f5", cS = lt ? "#0b63c4" : "#00ffd6", cP = lt ? "#2f7fe0" : "#6fb6ff", cG = lt ? "16,32,46" : "232,241,245";
  // bande du haut : la pluie, en millimètres par heure ; bande du bas : les niveaux de l'eau
@@ -1216,6 +1222,7 @@ function chart() {
  const n0 = 96, n1 = H - 22, vs = vser.map(p => p[1]), er = M.erdre_z ? ts.map(erdre) : [], ob = P.obs ? [...P.obs.h, ...P.obs.v].filter(v => v != null) : [], y0 = Math.floor(Math.min(...lo, ...vs, ...ob, 0) - 0.5), y1 = Math.ceil(Math.max(...lo, ...vs, ...er, ...ob, 4) + 0.5), Y = v => n0 + (1 - (v - y0) / (y1 - y0)) * (n1 - n0);
  const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || `rgba(${cG},.72)`}" font-size="${o.s || 11.5}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}">${t}</text>`;
  let g = "";
+ if (va && LEC.n <= nImg()) g += `<rect x="${X((LEC.n - 1) * PAS)}" y="${p0 - 4}" width="${Math.max(W - r - X((LEC.n - 1) * PAS), 0)}" height="${n1 - p0 + 4}" fill="rgba(${cG},.07)"/>`;   // pas encore calculé : on ne peut pas y aller
  const dat = P.i0 != null && HI, pas = Math.ceil(ND * (dat ? 50 : 44) / (W - l - r));   // dates réelles : on écrit le jour du calendrier
  for (let d = 0; d <= ND; d++) g += `<line x1="${X(d * 24)}" x2="${X(d * 24)}" y1="${p0}" y2="${n1}" stroke="rgba(${cG},.13)"/>` + (d < ND && d % pas === 0 ? tx(X(d * 24 + 12), H - 6, dat ? hFmt(hDay(P.i0 + d)) : "jour " + (d + 1), {a: "middle", s: 12}) : "");
  const nar = W < 700;
@@ -1232,9 +1239,27 @@ function chart() {
  if (er.length) g += `<polyline fill="none" stroke="${cT}" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round" points="${ts.map((x, i) => X(x) + "," + Y(er[i])).join(" ")}"/>`;
  if (vser.length > 1) g += `<polyline fill="none" stroke="${cS}" stroke-width="2.6" stroke-dasharray="6 3" points="${vser.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
  if (P.obs) for (let j = 0; j < P.obs.h.length; j++) for (const [v, c] of [[P.obs.h[j], cT], [P.obs.v[j], cS]]) if (v != null) { const cx = X(j * 24 + 12), cy = Y(v); g += `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${lt ? "#fff" : "#07101c"}" stroke="${c}" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/>`; }
- g += `<line x1="${X(ta)}" x2="${X(ta)}" y1="${p0 - 4}" y2="${n1}" stroke="${lt ? "#b85300" : "#ff9e40"}" stroke-width="2"/>`;
- s.innerHTML = g;
+ const cC = lt ? "#b85300" : "#ff9e40", bg = lt ? "#fff" : "#07101c";
+ if (va && !GLI.on && GLI.hx != null) g += `<line x1="${X(GLI.hx)}" x2="${X(GLI.hx)}" y1="${p0 - 4}" y2="${n1}" stroke="rgba(${cG},.55)" stroke-width="1.5" stroke-dasharray="3 3"/>`;   // là où un clic mènerait
+ g += `<line x1="${X(ta)}" x2="${X(ta)}" y1="${p0 - 4}" y2="${n1}" stroke="${cC}" stroke-width="2"/>`;
+ if (va) g += `<circle cx="${X(ta)}" cy="${n1}" r="6.5" fill="${bg}" stroke="${cC}" stroke-width="3"/>`;      // la poignée
+ const tp = !va ? null : GLI.on || document.activeElement === s ? ta : GLI.hx;      // l'heure écrite en haut, pendant qu'on cherche un moment
+ if (tp != null) { const q = quand(tp), w = q.length * 6.6 + 14, x = clip(X(tp) - w / 2, l, W - r - w);
+  g += `<rect x="${x}" y="1" width="${w}" height="19" rx="5" fill="${bg}" stroke="${tp === ta ? cC : `rgba(${cG},.5)`}" stroke-width="1.5"/>` + tx(x + w / 2, 14.5, q, {a: "middle", c: cT, w: 700, s: 12}); }
+ s.innerHTML = g; s.classList.toggle("seek", va);
 }
+const tFrise = e => { const s = $("chart"), b = s.getBoundingClientRect(); return clip((e.clientX - b.left - CHL) / (b.width - CHL - CHR) * DUR, 0, Math.max(LEC.n - 1, 0) * PAS); };
+function voir(k) {        // affiche l'image k et met en pause (curseur du panneau, frise)
+ if (LEC.n < 2) return; k = clip(Math.round(k), 0, LEC.n - 1); running = false; LEC.jeu = false; document.body.classList.add("sim");
+ if (k !== LEC.k) aller(k); bouton(); chart(); }
+{ const s = $("chart");
+ s.onpointerdown = e => { if (LEC.n < 2 || e.button > 0) return; GLI.on = true; GLI.hx = null; s.setPointerCapture(e.pointerId); voir(tFrise(e) / PAS); e.preventDefault(); };
+ s.onpointermove = e => { if (GLI.on) voir(tFrise(e) / PAS); else if (e.pointerType === "mouse" && LEC.n >= 2) { GLI.hx = Math.round(tFrise(e) / PAS) * PAS; chart(); } };
+ s.onpointerup = s.onpointercancel = () => { GLI.on = false; chart(); };
+ s.onpointerleave = () => { if (GLI.hx != null) { GLI.hx = null; chart(); } };
+ s.onfocus = s.onblur = () => chart();
+ s.onkeydown = e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -24, PageUp: 24}[e.key], k = Math.round(tAff() / PAS);
+  if (e.key === "Home") voir(0); else if (e.key === "End") voir(LEC.n - 1); else if (d) voir(k + d / PAS); else return; e.preventDefault(); e.stopPropagation(); }; }
 new ResizeObserver(chart).observe($("chart"));
 // ------------------------------------------------------------------ boucle
 let last = performance.now(), lastChart = 0;
@@ -1258,7 +1283,7 @@ $("play").onclick = () => {
   if (tAff() >= DUR || (tout && LEC.k == null && t === 0)) { if (tout) aller(0); else reset(); }
   if (LEC.k != null) joue(LEC.k); else running = true; }
  document.body.classList.add("sim"); bouton(); chart(); };
-$("lec").oninput = e => { if (LEC.n < 2) return; running = false; LEC.jeu = false; document.body.classList.add("sim"); aller(+e.target.value); bouton(); chart(); };
+$("lec").oninput = e => voir(+e.target.value);
 $("reset").onclick = reset;
 $("vplay").onclick = $("pre").onclick = () => playFilm(false); $("vdl").onclick = $("pdl").onclick = () => playFilm(true);
 $("pclose").onclick = () => { REC.stop = true; $("player").hidden = true; };
