@@ -70,6 +70,9 @@ ZONES["vernet"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc"
 ZONES["dore"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud")},
                      bbox=(718900, 6462000, 778900, 6548000), seuil=0.2, fichier="dore", riviere="la Dore", nom_min=3, nature=1)
 ZONES["dore_cadre"] = dict(ZONES["dore"], bbox=ZONES["lf"]["bbox"], fichier="dore_cadre", cache="lf")   # la texture de la vue 3D de la Dore (FOND) : tout le cadre du parc
+ZONES["vertou"] = dict({k: v for k, v in ZONES["sevre"].items() if k != "riviere"}, bbox=(359600, 6680800, 363800, 6683768), fichier="vertou")   # la texture de la vue 3D de Vertou (france/vue3d_ville.py)
+ZONES["erdre_nantes"] = dict({k: v for k, v in ZONES["erdre"].items() if k != "riviere"}, bbox=(355000, 6690400, 357968, 6694600), fichier="erdre_nantes")   # l'Erdre dans Nantes, en 3D
+ZONES["erdre_chapelle"] = dict(ZONES["erdre_nantes"], bbox=(356300, 6697200, 359268, 6701400), fichier="erdre_chapelle")   # l'Erdre large, entre La Chapelle et Carquefou
 LF = ZONE in ("lf", "vernet", "dore", "dore_cadre")                              # la montagne : les données et les couleurs du parc
 Z = dict(ZONES[ZONE], **json.loads(os.environ.get("REGLAGES", "{}")))   # REGLAGES='{"exag": 2, "fichier": "essai"}' : un réglage de la zone changé pour un essai
 XA, YA, XB, YB = Z["bbox"]; RR, RE = Z["rel"], Z["eau"]; SEUIL = env("SEUIL", Z["seuil"]); FORMAT = Z["fmt"]; DON = Z["don"]
@@ -541,12 +544,14 @@ if BASSIN is not None: fade_o = taille(np.round(gaussian_filter(BASSIN.astype("f
 
 if os.environ.get("FOND"):                                         # le fond seul, à plat : ni relief, ni ombre, ni vue de biais. La texture de la vue en 3D (france/vue3d_lf.py)
     f_ = np.empty((mh, mw, 3), "u1")
+    if os.environ.get("FOND_BATI"): COUL["bati"] = rgb(os.environ["FOND_BATI"])   # en 3D, les vrais bâtiments sont montés : le bâti de CoSIA (serres, hangars, cours) s'éclaircit
     for b in range(0, mh, 512):
         s = slice(b, min(b + 512, mh)); c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, np.zeros((s.stop - s.start, mw), "f4"), {m: GRAIN[m][s] for m in GRAIN})
         e_ = (OCC["eau"][s].astype("f4") / 255)[..., None]; c = c * (1 - e_) + e_ * COUL["eau"]
         if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
         f_[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
-    Image.fromarray(f_).save(os.environ["FOND"]); print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True); sys.exit()
+    Image.fromarray(f_).save(os.environ["FOND"]); json.dump({"bbox": [XA, YA, XB, YB]}, open(os.path.splitext(os.environ["FOND"])[0] + ".json", "w"))   # l'emprise, pour caler la texture
+    print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True); sys.exit()
 # --- le fond, pixel par pixel ------------------------------------------------------------------------------------------------------
 img = np.empty((mh, mw, 3), "u1")
 for b in range(0, mh, 512):

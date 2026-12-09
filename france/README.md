@@ -256,6 +256,28 @@ gardés dans `france/data/osm/`).
   garde ses couleurs ; le reste pâlit, et un pointillé suit la ligne de partage des eaux. Le modèle fin ne couvre que la
   métropole : la carte montre la Sèvre sur ses 20 derniers kilomètres, et l'Erdre de Sucé à la Loire.
 
+### Un quartier en 3D : bâtiments et arbres (`vue3d_ville.py`)
+La Sèvre à Vertou (4,2 × 3 km, `ZONE=vertou`), en maquette : le relief LiDAR à 4 m, la carte à plat posée dessus, les
+bâtiments de la BD TOPO montés à leur hauteur depuis le point le plus bas du relief sous eux, et les arbres tirés du LiDAR
+(surface moins relief, hors bâtiments et eau : un arbre par sommet local du houppier, une boule de 0,3 H au sommet sur un tronc).
+Relief ×3, bâtiments et arbres ×2, houppiers élargis de 20 % : les bois, les haies et les ripisylves se lisent d'un coup d'œil.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| texture | `ZONE=vertou FOND=data/nm/vue3d/vertou_fond.png FOND_BATI="#e7e2d9" python france/zone.py` | ≈ 8 s |
+| données | `ZONE=vertou python france/vue3d_ville.py` → `data/nm/vue3d/vertou.npz` | ≈ 2 s |
+| scène | dans Blender : `VILLE = dict(zone="vertou", sol=3.0, haut=2.0, racine="<dépôt>"); exec(open("<dépôt>/france/vue3d_ville.py").read())` | ≈ 1 s |
+| rendu | EEVEE, 3000 × 2000, 64 échantillons | ≈ 7 s |
+
+Deux autres cadres, en hauteur (3 × 4,2 km, `px=(2000, 3000)`) : `erdre_nantes`, l'Erdre dans Nantes, des Facultés à la
+Jonelière (16 239 bâtiments, 20 932 arbres), et `erdre_chapelle`, l'Erdre large entre La Chapelle-sur-Erdre et Carquefou
+(3 720 bâtiments, 19 124 arbres). Ce dernier sort du LiDAR de la grande vue : son modèle de surface se télécharge à part,
+`python scripts/download_mns.py erdre_chapelle` (2 tuiles, ≈ 18 Mo, 7 s).
+
+Chaque cadre se construit dans sa propre scène Blender (« vertou 3D », « erdre_nantes 3D »…), sans toucher aux autres. `FOND_BATI` éclaircit le bâti de
+CoSIA sur la texture (serres et hangars des maraîchers, cours) : les vrais bâtiments sont en volume. Réglages de `VILLE` :
+`sol`, `haut`, `houppier` (élargissement), `plongee`, `distance`, `nord`, `focale`, `azimut` et `hauteur_soleil`, `px`.
+
 ## Le Livradois-Forez (`zone.py`, `ZONE=lf`)
 Le même rendu, sur tout le Parc naturel régional Livradois-Forez (3 238 km²), en vue de relief : une carte qui se lit à plat,
 mais où la montagne a du volume.
