@@ -15,6 +15,8 @@ cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relie
 | Écoulements sur tout le cadre, frontières comprises | `RES=100 CADRE=1 python france/ecoulements.py` | ≈ 1 min 30, 5 Go |
 | Noms sur tout le cadre, rivières des voisins comprises | `RES=100 CADRE=1 python france/noms.py` | ≈ 1 min 40 |
 | **Carte aux formats A3, A2, A1** | `FORMAT=A3 python france/carte.py` | ≈ 1 min 30 à 2 min 15, 8 Go |
+| **Cartes muettes à imprimer** (jeu, trois niveaux) | `NIVEAU=1 python france/muette.py` | ≈ 5 à 10 s, 2 Go |
+| **Jeu de cartes des confluences** (54 cartes, en A4) | `python france/cartes.py` | ≈ 5 s, 2 Go |
 | Affiche carrée de 100 cm (première version, sans occupation du sol) | `RES=100 SEUIL=1 LARG=100 DPI=300 python france/affiche.py` | ≈ 2 min 20, 6,3 Go |
 
 Les données téléchargées et calculées (`france/data/`, environ 1,9 Go) ne sont pas versionnées, pas plus que les cartes produites
@@ -120,6 +122,69 @@ colonnes avec un grand carton « vers quelle mer ».
   ajoute qu'une vingtaine. La taille des lettres décide du reste : 815 noms avec les plus petits à 5,8 points, 880 à 5,5 points
   (`LETTRES` 0,94, le choix retenu), 950 à 5,2 points (0,90). Pour atteindre 1001 noms, il faudrait descendre vers 5 points,
   trop petit pour être lu confortablement à 50 cm.
+
+## La carte muette, un jeu à imprimer (`muette.py`)
+La France sans le nom de ses cours d'eau : sur chacun de ceux du jeu, un ruban blanc où écrire le nom à la main. Le dessin est
+épuré, pour s'imprimer partout et laisser la place à l'écriture : la France, ses voisins et la mer en trois aplats clairs, sans
+relief ni occupation du sol ; les cours d'eau du jeu en bleu soutenu, de leur source à la mer, les autres en bleu pâle.
+
+| Niveau | Cours d'eau | Format | Ruban | Un trait dès | Villes |
+|---|---|---|---|---|---|
+| 1 | 10 fleuves | A3 (ou A4) | 7 mm | 400 km² | 11 |
+| 2 | 50 fleuves et rivières | A3 | 5 mm | 200 km² | 43 |
+| 3 | 200 cours d'eau | A2 (ou A1, plus aéré) | 4 mm | 80 km² | 43 |
+
+Sorties dans `france/out/` : `muette_N<niveau>_<FORMAT>.pdf` (à remplir), `…_corrige.pdf` (la même page, les noms écrits dans les
+rubans) et un aperçu de chacun. Les PDF sont vectoriels, de 1 à 3 Mo. La hauteur des rubans est celle du papier : on imprime
+à 100 %.
+
+- **Les cours d'eau du jeu** : au niveau 1, dix fleuves choisis (`FLEUVES` : la Loire, la Seine, la Garonne, le Rhône, le Rhin, la
+  Meuse, l'Adour, la Charente, la Vilaine, la Somme). Aux niveaux 2 et 3, on y ajoute les plus grands bassins versants, mesurés
+  au bout du lit propre de chaque cours d'eau en France (pour qu'un ruisseau qui se jette dans l'Isère ne compte pas le bassin
+  de l'Isère), parmi ceux qui coulent au moins 30 km en France. Un canal et six ruisseaux dont le tracé calculé emprunte le lit
+  d'un autre sont écartés à la main (`HORS_JEU`). La liste est à relire avant de l'utiliser en classe : elle sort des données,
+  avec leurs défauts (la Conie, un ruisseau de Beauce au grand bassin sans eau, s'y trouve).
+- **Le ruban** : sa longueur suit celle du nom (0,42 hauteur de ruban par lettre, une lettre de marge à chaque bout) : c'est un
+  indice. Il est couché dans le lit, le long du tracé lissé, si le cours d'eau est assez long (le ruban n'en cache pas plus de
+  la moitié) et assez droit. Sinon il est posé à plat, à côté, et relié au lit par un trait terminé par un point : on essaie neuf
+  points d'attache le long du lit et 98 places autour de chacun, et l'on garde celle qui cache le moins d'eau, reste près du
+  lit et ne passe sous aucun autre ruban. En dernier recours, le ruban rétrécit (88 % dans le lit, 85 % puis 72 % à côté).
+- **Le format** : au niveau 3, les 200 rubans tiennent en A1 (90 dans le lit) et en A2 (47 dans le lit) ; en A3, 171. Au niveau 2,
+  50 sur 50 en A3 et 47 en A4. Le rendu dit combien de rubans sont posés, et lesquels manquent ; le titre compte ceux de la page.
+- **Les indices** : les villes (celles de l'affiche, en France seulement), le nom des mers et des pays voisins, les autres cours
+  d'eau en bleu pâle, et sous la carte la liste des noms à placer, par ordre alphabétique, avec une case à cocher (`AIDE=0`
+  pour une carte sans liste).
+- **Les traits** : les cellules tracées sont enchaînées en lignes d'une confluence à l'autre, lissées à la mesure de l'épaisseur
+  du trait (les méandres plus étroits que le trait s'effacent) et allégées à un point sur trois.
+
+Variables : `NIVEAU`, `FORMAT` (A4 à A1), `H_RUBAN` (hauteur du ruban, en mm), `SEUIL` (km² à partir desquels un cours d'eau
+est tracé), `AIDE`, `SUFFIXE`.
+
+## De la goutte à la mer, le jeu de cartes des confluences (`cartes.py`)
+Un jeu de 54 cartes de 63 × 88 mm, au même dessin épuré que la carte muette : 4 mers et 50 cours d'eau. On pose chaque carte contre
+celle où le cours d'eau se jette, et l'on reconstruit les chaînes : le Loir, la Sarthe, la Maine, la Loire, l'océan Atlantique.
+
+Sortie : `france/out/cartes_confluences.pdf`, huit pages A4 (la règle du jeu, six planches de neuf cartes avec leurs traits de coupe,
+le dos des cartes pour un recto verso) et trois aperçus. On imprime à 100 %, sur du papier épais.
+
+- **Les cours d'eau** : ceux du niveau 2 de la carte muette, soit les dix fleuves puis les plus grands bassins en France. La Maine
+  est ajoutée à la main (`AJOUTS`) : avec ses 11 km elle est trop courte pour le choix automatique, mais sans elle la Sarthe et la
+  Mayenne se jetteraient dans la Loire. Elle prend la place du dernier de la liste.
+- **Où il se jette** : on suit l'eau en aval du lit propre de chaque cours d'eau, jusqu'au premier autre cours d'eau du jeu ; s'il
+  n'y en a pas, c'est un fleuve, et sa carte se pose contre sa mer. La mer vient du point où l'eau quitte le cadre : mer du Nord
+  au bord nord du cadre ou au nord de Calais, Manche au nord de 48,45° N, Atlantique à l'ouest de 1° E, Méditerranée sinon.
+  Le jeu compte 12 fleuves et 38 rivières ; la chaîne la plus longue a cinq cartes, mer comprise.
+- **La carte** : un bandeau à la teinte de la mer (celles des versants de l'affiche), le nom, une petite France où le cours d'eau
+  est en bleu foncé, son chemin jusqu'à la mer en bleu moyen et les autres cours d'eau du jeu en bleu pâle ; un rond là où il se
+  jette, une flèche s'il quitte la carte avant la mer (le Rhin, la Meuse). En bas, où il se jette, et son bassin versant à trois
+  chiffres significatifs (à la frontière pour ceux qui quittent la France).
+- **Les cas à part** (`SORTE`, `NOTE`, `NOM`) : la Dordogne rejoint la Garonne dans l'estuaire de la Gironde ; sa carte dit
+  « rivière » mais se pose contre l'océan. Une ligne en italique précise les embouchures hors de France. Les gaves prennent
+  l'article (« le gave de Pau »).
+- **La règle** : mise en place, tour de jeu et trois variantes, sur la première page. Elle n'a pas été testée en partie réelle ;
+  l'âge et la durée annoncés sont une estimation.
+
+Variables : `N` (nombre de cours d'eau ; avec les 4 mers, un multiple de 9 remplit les planches), `SUFFIXE`.
 
 ## Nantes Métropole, la Sèvre et l'Erdre (`zone.py`)
 Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le README principal) :
