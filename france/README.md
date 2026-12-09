@@ -191,6 +191,103 @@ gardés dans `france/data/osm/`).
   garde ses couleurs ; le reste pâlit, et un pointillé suit la ligne de partage des eaux. Le modèle fin ne couvre que la
   métropole : la carte montre la Sèvre sur ses 20 derniers kilomètres, et l'Erdre de Sucé à la Loire.
 
+## Le Livradois-Forez (`zone.py`, `ZONE=lf`)
+Le même rendu, sur tout le Parc naturel régional Livradois-Forez (3 238 km²), en vue de relief : une carte qui se lit à plat,
+mais où la montagne a du volume.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Données du parc (relief, CoSIA, BD TOPO, RPG, OpenStreetMap, communes, limite du parc) | `python france/donnees_lf.py` | ≈ 12 min, 1,9 Go dans `data/lf/` |
+| Relief ombré par Blender (facultatif) | `Blender -b --factory-startup --python france/relief_blender.py -- data/lf/mnt_5m.npy $PWD/data/lf/relief_blender.png 7087 9988` | ≈ 5 min sur la carte graphique |
+| Carte A2 portrait, 1 : 185 000 | `ZONE=lf python france/zone.py` | ≈ 4 min la première fois (l'eau est gardée ensuite), puis ≈ 2 min |
+
+- **Le cadre** : 74 × 104,3 km autour du parc, de Thiers à La Chaise-Dieu, de la plaine de l'Allier (Issoire, Brioude) aux
+  monts du Forez. Hors du parc, la carte pâlit ; la limite du parc est une bande verte transparente bordée d'un trait.
+- **Le relief** : LiDAR HD de l'IGN au pas de 5 m, moyenné à 10 m. Là où le LiDAR manque, et au bord de ces trous, où le
+  service de l'IGN mêle « sans donnée » et altitude (des cases à plus de 30 m de leurs voisines, jusqu'à une case à 141 m au
+  milieu de cases à 1 480 m sous Pierre-sur-Haute), le RGE ALTI prend le relais : 1 820 cases sur 62 millions.
+- **L'ombrage par Blender** (`relief_blender.py`) : le terrain en 3D (maillage de 20 m, relief grossi 3 fois), un plâtre blanc
+  mat, un soleil au nord-ouest à 30° et la lumière du ciel, rendus par Cycles avec une caméra orthographique : chaque pixel
+  tombe à sa place sur la carte. Les ombres portées et les creux que le ciel éclaire peu viennent du rendu lui-même. `zone.py`
+  le relit (`blender` dans la zone ; `BLENDER=0` pour revenir à l'ombrage calculé), le ramène au contraste de l'ombrage calculé
+  (`bl_gain` pour le forcer) et pose les couleurs du sol dessus. Sans Blender, l'ombrage, les ombres portées et la lumière du
+  ciel sont calculés comme à Nantes, avec le même relief grossi 2 fois pour l'ombrage. Seules les ombres portées sont moins
+  longues et plus douces (relief ×1,5, bord de 6 m, soleil à 34°, contre ×2,5 et 2,5 m à Nantes) : avec le réglage de Nantes,
+  les gorges du Livradois tombaient dans de grandes plaques sombres ; sans relief grossi (le premier réglage du parc), la
+  montagne paraissait plus plate que les coteaux de Nantes. Le détail est lissé sur 20 m, les grandes formes sur 500 m.
+  `REGLAGES='{"exag": 1.0, "fichier": "essai"}'` change un réglage de la zone pour un essai, sans toucher au fichier.
+- **La vue en relief** (`PLAN`, 2,5 par défaut) : chaque point remonte vers le nord de `PLAN` mètres par mètre d'altitude, comme
+  vu de biais depuis le sud : les sommets du Forez se dressent jusqu'à 17 mm, les vallées restent en place. La carte se lit
+  toujours à plat, nord en haut, et l'échelle d'est en ouest reste juste. Le décalage suit un relief lissé sur 300 m
+  (`plan_lisse`) et s'éteint sur les 8 derniers kilomètres du sud du cadre (`plan_sud`), faute de terrain à montrer au-delà.
+  Les rivières, les lacs, les noms, la limite du parc et la ligne de partage des eaux remontent avec le terrain ; un nom suit
+  son cours d'eau. Un voile léger (`VOILE`) éclaircit le fond des vallées, pour la profondeur, une ombre douce marque le pied
+  des crêtes du côté caché, et un liseré clair détache les cours d'eau des versants ombrés. Le rendu dit quelle part des cours
+  d'eau une crête cache : aucune. Lissé sur 150 m seulement, le relief en cacherait dès `PLAN` = 3 ; lissé sur 300 m, pas
+  avant 4.
+- **L'eau** : calculée sur le relief à 10 m, réseau de la BD TOPO gravé de 2 m (sans bâtiments : à cette échelle, ils ne
+  détournent pas l'eau). L'eau venue d'ailleurs (l'Allier par le sud, l'Alagnon et les Couzes par l'ouest, la Loire au sud-est)
+  est reprise du modèle de la France à 100 m. Un trait dès `SEUIL` = 0,25 km².
+- **Vers l'Allier ou vers la Loire** : l'eau de chaque cellule est suivie jusqu'à sa sortie du cadre, puis, sur le modèle de la
+  France, jusqu'à Vichy (l'Allier) ou jusqu'à Roanne (la Loire). La ligne de partage des eaux entre les deux est en pointillé,
+  et l'encart donne les parts du parc : 81 % vers l'Allier, dont 51 % par la Dore, 19 % vers la Loire.
+- **Le fond** : CoSIA (17 classes) regroupée en bâti, routes, sol nu, eau, feuillus, résineux, prairies, landes, cultures et
+  coupes forestières. CoSIA range presque toutes les prairies de fauche et les pâtures en « culture » : le registre parcellaire
+  graphique (RPG, ASP) les départage. Une parcelle déclarée en prairie (permanente ou temporaire), en fourrage ou en gel est
+  une prairie, une estive ou une lande est une lande, le reste est une culture. Hors du registre, ce que CoSIA appelle culture
+  est compté en prairie (`hors_rpg`). Des prairies et cultures de CoSIA, 49 % sont des prairies déclarées, 29 % des cultures,
+  1 % des landes, 21 % hors du registre. Feuillus et résineux se distinguent par la valeur (les résineux plus sombres) et
+  par la densité du semis de points ; les landes portent de courts tirets, les zones humides (OpenStreetMap) de longs tirets.
+- **Les noms** : à cette échelle, seuls les cours d'eau qui drainent au moins 5 km² ont leur nom (`nom_min`, ou `NOM_MIN=`),
+  soit environ 430 sur les 1 250 noms tracés. Les communes : toutes celles du parc, et hors du parc celles de plus de 2 000
+  habitants (`communes_hors`), en trois tailles selon la population (plus de 8 000 habitants, plus de 2 500, les autres).
+
+### Deux découpes du parc : la vallée de la Dore, le Vernet-la-Varenne
+Le même modèle, découpé et dessiné à plat, nord en haut, comme la Sèvre et l'Erdre : sans vue de biais, sans le relief de
+Blender (l'ombrage est calculé), sans limite du parc. Les couleurs, la légende et les données sont celles du parc.
+
+| Carte | Commande | Durée |
+|---|---|---|
+| La vallée de la Dore, de sa source à l'Allier, A2 portrait, 1 : 150 000 | `ZONE=dore python france/zone.py` | ≈ 2 min la première fois, puis ≈ 1 min 15 |
+| Le Vernet-la-Varenne, Lozemond, Sainte-Catherine et Saint-Germain-l'Herm, A3 paysage, 1 : 26 000 | `ZONE=vernet python france/zone.py` | ≈ 30 s la première fois, puis ≈ 15 s |
+| Le parc ou la Dore en A1 : la mise en page de l'A2, rendue pour s'imprimer en A1 à 300 ppp (textes et traits agrandis d'autant, l'échelle écrite corrigée) | `FEUILLE=A1 ZONE=lf python france/zone.py` (ou `ZONE=dore`) | `france/out/<fichier>_A1.png` et `.pdf` |
+
+- **La Dore** : le cadre (60 × 86 km) suit tout son bassin, 1 707 km², de sa source près de Saint-Bonnet-le-Bourg (930 m) à
+  l'Allier, au nord de Puy-Guillaume (265 m). Comme pour la Sèvre et l'Erdre, le bassin garde ses couleurs, le reste pâlit et
+  un pointillé suit la ligne de partage des eaux. Eau et relief à 10 m, un trait dès 0,2 km², un nom dès 3 km² drainés.
+- **Le Vernet-la-Varenne** : 10,6 × 7,5 km, relief et eau à 5 m, un trait de ruissellement dès 0,03 km², tous les cours d'eau
+  nommés. Le bourg porte son nom plutôt que celui de la commune nouvelle (le Vernet-Chaméane), et Lozemond, un hameau, est
+  nommé comme une commune (`renomme` et `lieux` dans la zone). La barre d'échelle prend la plus grande longueur (1, 2, 5 ou
+  10 km) qui tient dans l'encart.
+
+### Deux variantes : « 1001 cours d'eau » et les milieux naturels
+- `STYLE=1001` dessine la carte comme « 1001 cours d'eau en France » (`carte.py`) : tout ce qui draine plus de `SEUIL` est un
+  cours d'eau, du même bleu soutenu, plus épais vers l'aval (capillaires de 0,5 point, au lieu du filet de ruissellement clair) ;
+  au-delà de `RUBAN_MIN` km² (`ruban_min` dans la zone, 200 par défaut, 10 au Vernet), le lit s'élargit en ruban bleu et le
+  nom s'y écrit en blanc ; les autres noms ont un halo blanc plus large. Sortie : `<fichier>_1001_<format>.png`.
+- `nature` dans la zone (ou `NATURE=1`), réglé pour la Dore : bois, landes et zones humides plus soutenus et plus marqués
+  (semis de points et tirets plus foncés), cultures et prairies pâlies. Les milieux naturels se lisent à la valeur et à la
+  texture, pas seulement à la teinte.
+
+### Les vues 3D en A1, en deux étapes
+Les vues en 3D (`vue3d_lf.py` pour le parc et la Dore, `vue3d_lieu.py` pour le Vernet) se préparent en A1 en deux temps, pour
+agrandir le rendu de Blender entre les deux, par exemple avec un outil de super-résolution :
+
+| Étape | Commande | Sortie |
+|---|---|---|
+| 1. Le rendu brut de Blender, sans brume, eau ni noms | `FORMAT=A1 DPI=75 BRUT_SEUL=1 python france/vue3d_lf.py` | `france/out/super_resolution/<nom>_A1_brut_2483x1754.png`, à agrandir ×4 (`DPI=150` : 4 967 × 3 508, ×2) |
+| 2. L'habillage, sur l'image agrandie | `FORMAT=A1 BRUT=<l'image agrandie> python france/vue3d_lf.py` | `france/out/<nom>_A1.png` et `.pdf`, 9 933 × 7 016 px (A1 paysage à 300 ppp) |
+
+- `CADRE=dore` cadre le bassin de la Dore plutôt que le parc (son fond de carte : `ZONE=dore_cadre FOND=data/lf/vue3d/fond_carte_dore.png
+  python france/zone.py`, le bassin en couleur sur tout le cadre du parc, l'eau reprise de celle du parc) ; la ligne de partage des
+  eaux y est en pointillé, à la place de la limite du parc.
+- `TEXTURE=photo` pose l'image satellite de l'IGN (mosaïque SPOT 2025 à 5 m, ramenée à 6,4 m pour la carte graphique) à la
+  place du fond de la carte. Plus sombre et plus jaune que la BD ORTHO (luminosité médiane 0,22 contre 0,35), elle est ramenée à
+  ses teintes, canal par canal, d'après les dalles de la BD ORTHO du Vernet ; hors du parc ou du bassin, elle est pâlie (`PALE_PHOTO`, 0,35).
+- L'A1 reprend la mise en page de l'A2, agrandie : les textes et les traits grandissent avec la feuille. L'image agrandie est
+  remise à la taille exacte de la page si besoin ; le ciel est là où aucun rayon ne touche le relief.
+- Le Vernet : la même chose avec `vue3d_lieu.py` (`france/out/super_resolution/vernet_la_varenne_A1_brut_*.png`).
+
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
 Noms : IGN, BD TOPO® ; pour les cartes de Nantes Métropole, de la Sèvre et de l'Erdre, complétés par OpenStreetMap

@@ -1,0 +1,176 @@
+"""Les données du Parc naturel régional Livradois-Forez, pour la carte de france/zone.py (ZONE=lf) :
+
+    python france/donnees_lf.py [parc mnt trous cosia wfs rpg osm communes ortho large]      ->  data/lf/
+
+  parc.geojson              limite du parc (PatriNat, MNHN, couche patrinat_pnr:pnr de la Géoplateforme)
+  mnt_5m.npy                relief LiDAR HD de l'IGN, pas de 5 m (float32, m NGF) ; « trous » : RGE ALTI là où le LiDAR manque
+  cosia_5m.npy              occupation du sol CoSIA de l'IGN, pas de 5 m : le numéro de la classe de légende (0 à 16, 255 = rien)
+  troncons_hydro.geojson, surfaces_hydro.geojson    BD TOPO (réseau, noms, plans d'eau)
+  rpg.geojson               Registre parcellaire graphique (dernière année) : le groupe de culture de chaque parcelle,
+                            pour séparer les prairies des cultures, que CoSIA confond
+  zones_humides.geojson     OpenStreetMap, natural=wetland (tourbières, prairies humides)
+  ortho_5m.jpg              mosaïque satellite SPOT 2025 de l'IGN, pixels de 5 m, pour la vue en 3D (« ortho », à demander)
+  ortho_large_30m.jpg       la même autour du cadre (180 × 225 km, pixels de 30 m) : le lointain de la vue en 3D (« large », à demander)
+  communes.json             geo.api.gouv.fr : nom, mairie, population des communes du Puy-de-Dôme, de la Haute-Loire, de la Loire et de l'Allier
+et france/data/osm/waterways_lf.json (les cours d'eau nommés d'OpenStreetMap).
+
+Le cadre (74 × 104,3 km en Lambert-93) contient le parc, à 1 : 185 000 sur une feuille A2 en portrait. Les tuiles WMS sont écrites
+au fil de l'eau dans le fichier final ; une reprise ne refait que les tuiles qui manquent (data/lf/<couche>_fait.json).
+Données : IGN (Licence Ouverte Etalab 2.0), PatriNat, ASP, © les contributeurs d'OpenStreetMap (ODbL).
+"""
+import io, json, os, sys, time
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np, requests
+from PIL import Image
+from pyproj import Transformer
+
+XA, YA, XB, YB = CADRE_LF = 709800, 6445600, 783800, 6549900      # le cadre, Lambert-93 (comme ZONES["lf"] dans france/zone.py)
+LARGE = 700000, 6385000, 880000, 6610000                           # autour, jusqu'aux monts du Lyonnais : le lointain de la vue en 3D
+OUT = "data/lf"; os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
+WMS, WFS = "https://data.geopf.fr/wms-r", "https://data.geopf.fr/wfs/ows"
+S = requests.Session(); S.headers["User-Agent"] = "etude-hydrologie-opendata"
+QUOI = sys.argv[1:] or ["parc", "mnt", "cosia", "wfs", "rpg", "osm", "communes"]
+t0 = time.time(); json.dump({"bbox_l93": [XA, YA, XB, YB]}, open(f"{OUT}/meta.json", "w"))
+
+def essais(f, n=8, attente=20):
+    for k in range(n):
+        try: return f()
+        except Exception as e: print(f"  nouvel essai {k + 1} : {type(e).__name__} {str(e)[:120]}", flush=True); time.sleep(attente)
+    raise RuntimeError("service indisponible")
+
+def getmap(layer, fmt, bb, w, h):
+    def un():
+        r = S.get(WMS, params=dict(SERVICE="WMS", VERSION="1.3.0", REQUEST="GetMap", LAYERS=layer, STYLES="", CRS="EPSG:2154",
+                                   BBOX=",".join(map(str, bb)), WIDTH=w, HEIGHT=h, FORMAT=fmt), timeout=300)
+        r.raise_for_status()
+        if "xml" in r.headers.get("content-type", ""): raise RuntimeError(r.text[:300])
+        return r.content
+    return essais(un)
+
+def mosaique(nom, layer, fmt, res, dtype, decode, tuile=2000, bandes=1, cadre=None):
+    """Assemble les tuiles WMS dans data/lf/<nom>.npy (ligne 0 = nord), quatre à la fois ; reprend là où il s'était arrêté."""
+    XA, YA, XB, YB = cadre or CADRE_LF
+    H, W = round((YB - YA) / res), round((XB - XA) / res); f = f"{OUT}/{nom}.npy"; fj = f"{OUT}/{nom}_fait.json"
+    fait = set(map(tuple, json.load(open(fj)))) if os.path.exists(fj) and os.path.exists(f) else set()
+    m = np.lib.format.open_memmap(f, "r+" if fait else "w+", dtype, (H, W) if bandes == 1 else (H, W, bandes))
+    L = [(i, j) for i in range(0, H, tuile) for j in range(0, W, tuile) if (i, j) not in fait]
+    print(f"{nom} : {W} × {H} cases de {res} m, {len(L)} tuiles à faire", flush=True)
+    def une(ij):
+        i, j = ij; h, w = min(tuile, H - i), min(tuile, W - j)
+        bb = (XA + j * res, YB - (i + tuile) * res, XA + (j + tuile) * res, YB - i * res)      # une tuile entière, rognée ensuite
+        return ij, decode(getmap(layer, fmt, bb, tuile, tuile), tuile)[:h, :w]
+    with ThreadPoolExecutor(4) as ex:
+        for k, ((i, j), a) in enumerate(ex.map(une, L)):
+            m[i:i + a.shape[0], j:j + a.shape[1]] = a; fait.add((i, j))
+            if k % 4 == 3 or k == len(L) - 1: m.flush(); json.dump(sorted(fait), open(fj, "w"))
+            print(f"  {nom} {k + 1}/{len(L)} · {time.time() - t0:.0f} s", flush=True)
+    m.flush(); return m
+
+bil = lambda b, n: np.frombuffer(b, "<f4").reshape(n, n)
+# la légende CoSIA, dans l'ordre (couleurs relevées sur la légende de la Géoplateforme) ; une tuile rééchantillonnée mêle deux teintes
+# au bord des objets : chaque pixel prend la classe de la teinte la plus proche (table de 32 × 32 × 32 teintes)
+COSIA = [("Bâtiment", (206, 112, 121)), ("Zone perméable", (152, 119, 82)), ("Zone imperméable", (166, 170, 183)), ("Piscine", (98, 208, 255)),
+         ("Sol nu", (187, 176, 150)), ("Surface eau", (51, 117, 161)), ("Neige", (233, 239, 254)), ("Conifère", (18, 100, 33)),
+         ("Feuillu", (76, 145, 41)), ("Broussaille", (181, 195, 53)), ("Vigne", (176, 130, 144)), ("Pelouse", (140, 215, 106)),
+         ("Culture", (222, 207, 85)), ("Terre labourée", (208, 163, 73)), ("Serre", (185, 226, 212)), ("Coupe", (223, 139, 82)), ("Autre", (34, 34, 34))]
+_q = (np.arange(32) * 8 + 4).astype("i4"); _g = np.stack(np.meshgrid(_q, _q, _q, indexing="ij"), -1).reshape(-1, 3)
+TABLE = np.abs(_g[:, None, :] - np.array([c for _, c in COSIA], "i4")[None]).sum(-1).argmin(-1).astype("u1"); del _g
+def cosia(b, n):
+    a = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")); q = (a[..., :3] >> 3).astype("i4")
+    return np.where(a[..., 3] > 127, TABLE[(q[..., 0] << 10) | (q[..., 1] << 5) | q[..., 2]], 255).astype("u1")
+
+photo = lambda b, n: np.asarray(Image.open(io.BytesIO(b)).convert("RGB"))
+
+def wfs(typename, out, garde=None, nmax=5000):
+    feats, start = [], 0
+    while True:
+        def page():
+            r = S.get(WFS, params=dict(SERVICE="WFS", VERSION="2.0.0", REQUEST="GetFeature", TYPENAMES=typename, SRSNAME="EPSG:2154",
+                                       BBOX=f"{XA},{YA},{XB},{YB},EPSG:2154", OUTPUTFORMAT="application/json", COUNT=nmax, STARTINDEX=start), timeout=300)
+            r.raise_for_status(); return r.json()["features"]
+        f = essais(page)
+        if garde: f = [dict(type="Feature", properties={k: x["properties"].get(k) for k in garde}, geometry=x["geometry"]) for x in f]
+        feats += f; print(f"  {typename} : {len(feats)} · {time.time() - t0:.0f} s", flush=True)
+        if len(f) < nmax: break
+        start += nmax
+    json.dump({"type": "FeatureCollection", "features": feats}, open(out, "w")); return feats
+
+def overpass(q, out):
+    for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter") * 3:
+        try:
+            r = S.post(url, data={"data": q}, timeout=400); r.raise_for_status(); n = len(r.json()["elements"])
+            open(out, "w").write(r.text); return n
+        except Exception as ex: print("  Overpass, nouvel essai :", url, str(ex)[:80], flush=True); time.sleep(10)
+    raise RuntimeError("Overpass ne répond pas")
+
+to84 = Transformer.from_crs(2154, 4326, always_xy=True)
+pts = [to84.transform(x, y) for x in (XA, XB) for y in (YA, YB)]
+BB84 = f"{min(p[1] for p in pts) - .01:.4f},{min(p[0] for p in pts) - .01:.4f},{max(p[1] for p in pts) + .01:.4f},{max(p[0] for p in pts) + .01:.4f}"
+
+if "parc" in QUOI:
+    f = [x for x in wfs("patrinat_pnr:pnr", f"{OUT}/parc.geojson") if x["properties"].get("nom_site") == "Livradois-Forez"]
+    json.dump({"type": "FeatureCollection", "features": f}, open(f"{OUT}/parc.geojson", "w")); print("parc :", len(f), "contour", flush=True)
+if "mnt" in QUOI:
+    m = mosaique("mnt_5m", "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", 5, "f4", bil); del m
+if "mnt" in QUOI or "trous" in QUOI:                               # là où le LiDAR manque (quelques taches) : le RGE ALTI, tuile par tuile
+    from scipy.ndimage import binary_dilation, median_filter
+    m = np.load(f"{OUT}/mnt_5m.npy", mmap_mode="r+"); T = 2000; n0 = 0
+    for i in range(0, m.shape[0], T):
+        for j in range(0, m.shape[1], T):
+            b = np.asarray(m[i:i + T, j:j + T])                    # au bord d'un trou, le service mêle « sans donnée » et altitude : des cases aberrantes,
+            t_ = binary_dilation((b < -1000) | (np.abs(b - median_filter(b, 5)) > 30), iterations=2)   # à plus de 30 m de leurs voisines ; on les remplace avec leur bordure
+            if not t_.any(): continue
+            r = bil(getmap("ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "image/x-bil;bits=32", (XA + j * 5, YB - (i + T) * 5, XA + (j + T) * 5, YB - i * 5), T, T), T)[:b.shape[0], :b.shape[1]]
+            m[i:i + T, j:j + T] = np.where(t_ & (r > -1000), r, b); n0 += int(t_.sum())
+    m.flush(); v = np.asarray(m[::10, ::10])
+    print(f"relief : {n0} cases sans LiDAR ou aberrantes remplacées par le RGE ALTI ; {v.min():.0f} à {v.max():.0f} m ; reste {int((np.asarray(m) < -1000).sum())} cases sans donnée", flush=True); del m
+if "ortho" in QUOI:                                                 # la photo, pour la vue en 3D (france/vue3d_lf.py) : la mosaïque satellite SPOT 2025 de l'IGN,
+    # d'une seule teinte sur tout le cadre (la BD ORTHO, département par département et année par année, fait des escaliers de dalles de 1 km)
+    m = mosaique("ortho_5m", os.environ.get("ORTHO", "ORTHOIMAGERY.ORTHO-SAT.SPOT.2025"), "image/jpeg", 5, "u1", photo, bandes=3)
+    Image.MAX_IMAGE_PIXELS = None; Image.fromarray(np.asarray(m)).save(f"{OUT}/ortho_5m.jpg", quality=92, subsampling=0); del m
+    os.remove(f"{OUT}/ortho_5m.npy"); os.remove(f"{OUT}/ortho_5m_fait.json")
+    print(f"orthophoto : {OUT}/ortho_5m.jpg, {os.path.getsize(f'{OUT}/ortho_5m.jpg') / 1e6:.0f} Mo", flush=True)
+if "large" in QUOI:                                                 # la même image autour du cadre, pixels de 30 m : le lointain de la vue en 3D
+    m = mosaique("ortho_large_30m", os.environ.get("ORTHO", "ORTHOIMAGERY.ORTHO-SAT.SPOT.2025"), "image/jpeg", 30, "u1", photo, bandes=3, cadre=LARGE)
+    Image.MAX_IMAGE_PIXELS = None; Image.fromarray(np.asarray(m)).save(f"{OUT}/ortho_large_30m.jpg", quality=92, subsampling=0); del m
+    os.remove(f"{OUT}/ortho_large_30m.npy"); os.remove(f"{OUT}/ortho_large_30m_fait.json")
+    print(f"image du lointain : {OUT}/ortho_large_30m.jpg, {os.path.getsize(f'{OUT}/ortho_large_30m.jpg') / 1e6:.0f} Mo", flush=True)
+if "cosia" in QUOI:
+    m = mosaique("cosia_5m", "IGNF_COSIA_2024-2026", "image/png", 5, "u1", cosia)
+    h = np.bincount(np.asarray(m[::4, ::4]).ravel(), minlength=256); h = h / h.sum()
+    print("CoSIA : " + ", ".join(f"{n} {100 * h[k]:.1f} %" for k, (n, _) in enumerate(COSIA) if h[k] >= 0.001) + f", rien {100 * h[255]:.2f} %", flush=True); del m
+if "wfs" in QUOI:
+    wfs("BDTOPO_V3:troncon_hydrographique", f"{OUT}/troncons_hydro.geojson")
+    wfs("BDTOPO_V3:surface_hydrographique", f"{OUT}/surfaces_hydro.geojson")
+if "rpg" in QUOI:
+    wfs("RPG.LATEST:parcelles_graphiques", f"{OUT}/rpg.geojson", garde=("code_group", "code_cultu"))
+if "osm" in QUOI:
+    n = overpass(f'[out:json][timeout:300];(way["waterway"]["name"]({BB84});relation["type"="waterway"]["name"]({BB84}););out tags geom;', "france/data/osm/waterways_lf.json")
+    print(f"OpenStreetMap : {n} cours d'eau nommés", flush=True)
+    from shapely.geometry import LineString, Polygon, box, mapping
+    from shapely.ops import polygonize, unary_union
+    to93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; xy = lambda g: [to93(p["lon"], p["lat"]) for p in g]
+    tmp = f"{OUT}/_wetland.json"; overpass(f'[out:json][timeout:300];(way["natural"="wetland"]({BB84});relation["natural"="wetland"]({BB84}););out tags geom;', tmp)
+    F, CADRE = [], box(XA, YA, XB, YB)
+    for el in json.load(open(tmp))["elements"]:
+        t = el.get("tags", {})
+        if el["type"] == "way":
+            c = xy(el.get("geometry", [])); g = Polygon(c) if len(c) >= 4 else None
+        else:                                                           # multipolygone : contours extérieurs moins les trous
+            ext = [LineString(xy(m_["geometry"])) for m_ in el.get("members", []) if m_.get("role") != "inner" and len(m_.get("geometry", [])) >= 2]
+            inn = [LineString(xy(m_["geometry"])) for m_ in el.get("members", []) if m_.get("role") == "inner" and len(m_.get("geometry", [])) >= 2]
+            g = unary_union(list(polygonize(unary_union(ext)))) if ext else None
+            if g is not None and inn: g = g.difference(unary_union(list(polygonize(unary_union(inn)))))
+        if g is None: continue
+        g = g.buffer(0).intersection(CADRE)
+        if not g.is_empty and g.area > 500: F.append(dict(type="Feature", properties=dict(nature=t.get("wetland", ""), nom=t.get("name", "")), geometry=mapping(g)))
+    json.dump(dict(type="FeatureCollection", features=F), open(f"{OUT}/zones_humides.geojson", "w")); os.remove(tmp)
+    from shapely.geometry import shape
+    print(f"zones humides : {len(F)}, {sum(shape(f['geometry']).area for f in F) / 1e6:.1f} km²", flush=True)
+if "communes" in QUOI:
+    C = []
+    for dep in ("63", "43", "42", "03"):
+        r = essais(lambda: S.get(f"https://geo.api.gouv.fr/departements/{dep}/communes", params=dict(fields="nom,code,population,centre,mairie", format="json"), timeout=120))
+        r.raise_for_status(); C += r.json()
+    json.dump(C, open(f"{OUT}/communes.json", "w")); print(f"communes : {len(C)}", flush=True)
+print(f"LF_TELECHARGE {time.time() - t0:.0f} s", flush=True)

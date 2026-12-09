@@ -3,6 +3,12 @@
     ZONE=nm python france/zone.py       ->  france/out/nantes_metropole_A3.png et .pdf   (A3 paysage, toute la métropole)
     ZONE=sevre python france/zone.py    ->  france/out/sevre_A4.png et .pdf              (A4 paysage : la Sèvre, de la Haie-Fouassière à la Loire)
     ZONE=erdre python france/zone.py    ->  france/out/erdre_A4.png et .pdf              (A4 portrait : l'Erdre, de Sucé à la Loire)
+    ZONE=vernet python france/zone.py   ->  france/out/vernet_la_varenne_A3.png et .pdf (A3 paysage : le Vernet-la-Varenne, Sainte-Catherine, Saint-Germain-l'Herm)
+    ZONE=dore python france/zone.py     ->  france/out/dore_A2.png et .pdf (A2 portrait : le bassin de la Dore, de sa source à l'Allier)
+    ZONE=lf python france/zone.py       ->  france/out/livradois_forez_A2.png et .pdf    (A2 portrait : le Parc naturel régional Livradois-Forez,
+                                            données de france/donnees_lf.py ; relief LiDAR à 10 m, eau à 10 m ; relief ombré
+                                            par Blender si data/lf/relief_blender.png existe (france/relief_blender.py) ;
+                                            vue en relief : les sommets remontent vers le nord, PLAN mètres par mètre d'altitude)
 
 Les mêmes ingrédients que la carte de France, à l'échelle d'une agglomération :
 - le relief LiDAR HD (data/nm/mnt_2m.npy), ombré, avec ombres portées et lumière du ciel ;
@@ -17,7 +23,9 @@ Les mêmes ingrédients que la carte de France, à l'échelle d'une agglomérati
   (la Loire, l'Erdre), à côté du trait sinon, sur le trait pour un petit ruisseau ; les communes ensuite, en petit ;
 - les plans d'eau de la BD TOPO, du bleu des cours d'eau.
 Un encart discret, posé sur la carte dans le coin du bas le moins chargé en eau, porte le titre, quelques lignes, la légende des sols et l'échelle.
-Le calcul de l'eau est gardé dans france/data/zone_<ZONE>.npz (REFAIRE=1 pour le refaire). Variables : DPI, SEUIL, EXAG, OMBRES, CIEL.
+Le calcul de l'eau est gardé dans france/data/zone_<ZONE>.npz (REFAIRE=1 pour le refaire). Variables : DPI, SEUIL, EXAG, OMBRES, CIEL, PLAN, VOILE,
+NOM_MIN (km² drainés pour qu'un cours d'eau ait son nom), BLENDER=0 (l'ombrage calculé plutôt que celui de Blender),
+FOND=fichier.png (n'écrit que le fond à plat, sans relief : la texture de france/vue3d_lf.py).
 """
 import json, os, re, sys, time, unicodedata
 from collections import defaultdict
@@ -41,20 +49,41 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 t0 = time.time(); env = lambda n, d: type(d)(os.environ.get(n, d)); ZONE = os.environ.get("ZONE", "nm")
-ZONES = {"nm": dict(bbox=(328000, 6676200, 371200, 6705000), page=(420, 297), fmt="A3", rel=4, seuil=0.05, fichier="nantes_metropole"),
-         "sevre": dict(bbox=(352000, 6677000, 371200, 6690400), page=(297, 210), fmt="A4", rel=2, seuil=0.02, fichier="sevre", riviere="la Sèvre Nantaise"),
-         "erdre": dict(bbox=(351200, 6686000, 364800, 6705000), page=(210, 297), fmt="A4", rel=2, seuil=0.02, fichier="erdre", riviere="l'Erdre")}
-Z = ZONES[ZONE]; XA, YA, XB, YB = Z["bbox"]; RR, RE = Z["rel"], 4; SEUIL = env("SEUIL", Z["seuil"]); FORMAT = Z["fmt"]
-NX0, NY1, NH, NW = 328000, 6705000, 7200, 10800                    # data/nm : la grille du modèle fin (relief à 2 m, CoSIA à 4 m)
-HE, WE = (YB - YA) // RE, (XB - XA) // RE                          # la grille de l'eau, 4 m
-C4 = (slice((NY1 - YB) // 4, (NY1 - YA) // 4), slice((XA - NX0) // 4, (XB - NX0) // 4))   # la zone dans les grilles de 4 m de data/nm
+NM_ = dict(don="data/nm", grille=(328000, 6705000), pas_mnt=2, pas_sol=4, eau=4, bati=True, osm="france/data/osm/waterways_nm.json", amax=117700)   # data/nm : le modèle fin de Nantes Métropole
+ZONES = {"nm": dict(NM_, bbox=(328000, 6676200, 371200, 6705000), page=(420, 297), fmt="A3", rel=4, seuil=0.05, fichier="nantes_metropole"),
+         "sevre": dict(NM_, bbox=(352000, 6677000, 371200, 6690400), page=(297, 210), fmt="A4", rel=2, seuil=0.02, fichier="sevre", riviere="la Sèvre Nantaise"),
+         "erdre": dict(NM_, bbox=(351200, 6686000, 364800, 6705000), page=(210, 297), fmt="A4", rel=2, seuil=0.02, fichier="erdre", riviere="l'Erdre"),
+         # le Livradois-Forez (france/donnees_lf.py) : la grille de data/lf est le cadre lui-même ; le relief grossi 2 fois pour l'ombrage, comme
+         # à Nantes, mais les ombres portées moins longues et plus douces (relief ×1,5, bord de 6 m), pour ne pas noyer les gorges ; grandes formes plus larges
+         "lf": dict(don="data/lf", grille=(709800, 6549900), pas_mnt=5, pas_sol=5, eau=10, bati=False, osm="france/data/osm/waterways_lf.json",
+                    bbox=(709800, 6445600, 783800, 6549900), page=(420, 594), fmt="A2", rel=10, seuil=0.25, fichier="livradois_forez",
+                    parc="data/lf/parc.geojson", exag=2.0, formes=500, ombre=(34, 1.5, 6.0), ciel=(14, 1.5, 4.0), plan=2.5, plan_lisse=300, plan_sud=8000, lisere=0.6, blender="data/lf/relief_blender.png", bl_gain=1.0, communes_hors=2000,
+                    detail=20, poids=(0.65, 0.35), nom_min=5,
+                    versants={"l'Allier": (3.4253, 46.1278), "la Loire": (4.0784, 46.0353)})}    # l'eau de chaque sortie du cadre passe par Vichy ou par Roanne
+# le Vernet-la-Varenne, Lozemond, Sainte-Catherine et Saint-Germain-l'Herm : le même modèle que le parc, découpé et vu de plus près, comme la Sèvre et
+# l'Erdre (relief à 5 m, eau à 5 m, carte à plat)
+ZONES["vernet"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud")},
+                       bbox=(733200, 6481000, 743800, 6488500), page=(420, 297), fmt="A3", rel=5, eau=5, seuil=0.03, fichier="vernet_la_varenne",
+                       formes=200, detail=0, nom_min=0.0, communes_hors=0, ruban_min=10.0,
+                       renomme={"Le Vernet-Chaméane": "Le Vernet-la-Varenne"}, lieux=[("Lozemond", 736944, 6485091)])   # le bourg, chef-lieu de la commune nouvelle ; un hameau
+# la vallée de la Dore, de sa source à l'Allier : son bassin garde ses couleurs, le reste pâlit, comme pour la Sèvre et l'Erdre
+ZONES["dore"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud")},
+                     bbox=(718900, 6462000, 778900, 6548000), seuil=0.2, fichier="dore", riviere="la Dore", nom_min=3, nature=1)
+ZONES["dore_cadre"] = dict(ZONES["dore"], bbox=ZONES["lf"]["bbox"], fichier="dore_cadre", cache="lf")   # la texture de la vue 3D de la Dore (FOND) : tout le cadre du parc
+LF = ZONE in ("lf", "vernet", "dore", "dore_cadre")                              # la montagne : les données et les couleurs du parc
+Z = dict(ZONES[ZONE], **json.loads(os.environ.get("REGLAGES", "{}")))   # REGLAGES='{"exag": 2, "fichier": "essai"}' : un réglage de la zone changé pour un essai
+XA, YA, XB, YB = Z["bbox"]; RR, RE = Z["rel"], Z["eau"]; SEUIL = env("SEUIL", Z["seuil"]); FORMAT = Z["fmt"]; DON = Z["don"]
+(NX0, NY1), SM, SS = Z["grille"], Z["pas_mnt"], Z["pas_sol"]       # la grille des données : coin nord-ouest, pas du relief et de l'occupation du sol
+NH, NW = 7200, 10800                                               # data/nm : la grille des bâtiments, 4 m
+HE, WE = (YB - YA) // RE, (XB - XA) // RE                          # la grille de l'eau
+C4 = (slice((NY1 - YB) // SS, (NY1 - YA) // SS), slice((XA - NX0) // SS, (XB - NX0) // SS))   # la zone dans la grille de l'occupation du sol
 L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 DI = np.array([-1, -1, 0, 1, 1, 1, 0, -1]); DJ = np.array([0, 1, 1, 1, 0, -1, -1, -1]); DL = np.array([1, 2 ** .5] * 4)
 os.makedirs("france/out", exist_ok=True)
 
 def releve(res):                                                   # le relief de la zone, moyenné par blocs de res m ; trous intérieurs comblés
-    m = np.load("data/nm/mnt_2m.npy", mmap_mode="r"); k = res // 2
-    a = np.asarray(m[(NY1 - YB) // 2:(NY1 - YA) // 2, (XA - NX0) // 2:(XB - NX0) // 2], "f4"); ok = a > -100
+    m = np.load(f"{DON}/mnt_{SM}m.npy", mmap_mode="r"); k = res // SM
+    a = np.asarray(m[(NY1 - YB) // SM:(NY1 - YA) // SM, (XA - NX0) // SM:(XB - NX0) // SM], "f4"); ok = a > -100
     a = np.where(ok, np.maximum(a, -2.0), 0).astype("f4")         # quelques creux aberrants sous -2 m : relevés
     h, w = a.shape[0] // k, a.shape[1] // k
     s = a[:h * k, :w * k].reshape(h, k, w, k).sum((1, 3)); n = ok[:h * k, :w * k].reshape(h, k, w, k).sum((1, 3)); del a, ok
@@ -165,7 +194,7 @@ def propre(n):                                                     # « Fleuve l
     return re.sub(r"^((?:la |le |les |l').+) (Canalisée?|Rivière)$", r"\1", n)
 ECARTES = re.compile(r"^(Conduite|Aqueduc|Galerie)")               # des tuyaux, pas des cours d'eau
 RAYON = {"Entre 15 et 50 m": 60, "Plus de 50 m": 200, "Entre 250 et 1250 m": 400, "Entre 5 et 15 m": 24}   # rayon de recherche du lit selon la largeur, m
-OSM = "france/data/osm/waterways_nm.json"                          # les cours d'eau nommés d'OpenStreetMap (france/osm_cours_d_eau.py)
+OSM = Z["osm"]                                                     # les cours d'eau nommés d'OpenStreetMap (france/osm_cours_d_eau.py, france/donnees_lf.py)
 OSM_EAU = ("river", "stream", "canal", "ditch", "drain", "brook", "tidal_channel")
 def cle(n):                                                        # pour reconnaître un même cours d'eau sous deux graphies
     n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
@@ -175,7 +204,7 @@ def nom_osm(n):                                                    # « La Loire
     return re.sub(r"^(La|Le|Les) ", lambda m: m.group(1).lower() + " ", re.sub(r"^L'", "l'", n))
 def inventaire():                                                  # tous les cours d'eau nommés du cadre : ceux de la BD TOPO, et ceux qu'OpenStreetMap est seul à nommer
     B = sbox(XA - 500, YA - 500, XB + 500, YB + 500); inv = defaultdict(list); topo = defaultdict(list); vus = {}
-    for f in json.load(open("data/nm/troncons_hydro.geojson"))["features"]:
+    for f in json.load(open(f"{DON}/troncons_hydro.geojson"))["features"]:
         n = f["properties"].get("cpx_toponyme_de_cours_d_eau")
         if not n or not f["geometry"]: continue
         n = propre(n); g = shapely.force_2d(shape(f["geometry"]))
@@ -194,18 +223,19 @@ def inventaire():                                                  # tous les co
     return inv
 INV = inventaire()
 
-CACHE = f"france/data/zone_{ZONE}.npz"
+CACHE = f"france/data/zone_{Z.get('cache', ZONE)}.npz"                 # dore_cadre : le même cadre et la même eau que le parc
 if os.path.exists(CACHE) and not os.environ.get("REFAIRE"):
     d = np.load(CACHE); acc, dr, NOMS, OFF, CEL, ENTREES = d["acc"], d["dr"], [str(n) for n in d["noms"]], d["off"], d["cel"], d["entrees"]
     RIV = np.unpackbits(d["riv"])[:HE * WE].reshape(HE, WE).astype(bool); del d
     print(f"eau reprise de {CACHE}", flush=True)
 else:
     ze = releve(RE); TRE = from_origin(XA, YB, RE, RE)
-    TRONCONS = json.load(open("data/nm/troncons_hydro.geojson"))["features"]
+    TRONCONS = json.load(open(f"{DON}/troncons_hydro.geojson"))["features"]
     grave = rasterize([(shapely.force_2d(shape(f["geometry"])), 1) for f in TRONCONS if f["geometry"]] + [(g, 1) for v in INV.values() for g, _, o in v if o],
                       out_shape=(HE, WE), transform=TRE, all_touched=True, dtype="uint8").astype(bool)   # le réseau de la BD TOPO, et les ruisseaux qu'OSM est seul à tracer
-    bat = batiments()[C4]; ok_ = np.isfinite(ze)
-    ze[bat & ~grave & ok_] += 4.0; ze[grave & ok_] -= 2.0; del bat   # les bâtiments : des obstacles que l'eau contourne ; le réseau : gravé de 2 m
+    ok_ = np.isfinite(ze)
+    if Z["bati"]: bat = batiments()[(slice((NY1 - YB) // 4, (NY1 - YA) // 4), slice((XA - NX0) // 4, (XB - NX0) // 4))]; ze[bat & ~grave & ok_] += 4.0; del bat   # les bâtiments : des obstacles que l'eau contourne
+    ze[grave & ok_] -= 2.0                                         # le réseau : gravé de 2 m
     # l'eau venue d'ailleurs : les cellules de 100 m hors du cadre qui se déversent dedans (modèle de la France, france/ecoulements.py)
     FX0, FY1 = 96000, 7128000; aF = np.load("france/data/acc_100m.npy", mmap_mode="r"); dF = np.load("france/data/dir_100m.npy", mmap_mode="r")
     i0, i1, j0, j1 = (FY1 - YB) // 100 - 3, (FY1 - YA) // 100 + 3, (XA - FX0) // 100 - 3, (XB - FX0) // 100 + 3
@@ -323,7 +353,9 @@ else:
     print(f"{len(NOMS)} tracés nommés, {time.time() - t0:.0f} s", flush=True)
 
 # --- la page -------------------------------------------------------------------------------------------------------------------
-PAGE = Z["page"]; DPI = env("DPI", 600); PX = DPI / 25.4; PT = DPI / 72; MARGE = 10.0
+AGRANDI = os.environ.get("FEUILLE") == "A1" and FORMAT == "A2"      # FEUILLE=A1 : la mise en page de l'A2, rendue pour s'imprimer en A1 (textes et traits agrandis d'autant)
+PAGE = Z["page"]; DPI_F = env("DPI", 300 if AGRANDI else 450 if FORMAT in ("A2", "A1") else 600); DPI = DPI_F * (841 / 594 if AGRANDI else 1.0)   # DPI_F : sur la feuille
+PX = DPI / 25.4; PT = DPI / 72; MARGE = 10.0
 MPM = (XB - XA) / (PAGE[0] - 2 * MARGE); mw_mm, mh_mm = (XB - XA) / MPM, (YB - YA) / MPM     # mètres de terrain par millimètre de papier
 pw, ph = round(PAGE[0] * PX), round(PAGE[1] * PX); mw, mh = round(mw_mm * PX), round(mh_mm * PX); marge = round(MARGE * PX); bas = (ph - mh) // 2
 MPP = MPM * 25.4 / 72; ECHELLE = MPM * 1000; MX0, MY0 = marge / PX, bas / PX                # mètres par point ; coin bas gauche de la carte en mm
@@ -334,14 +366,28 @@ N = " "; mille = lambda v: f"{v:,.0f}".replace(",", N); rgb = lambda c: np.arra
 COUL = {m: rgb(c) for m, c in {"cultures": "#f4eed6", "prairies": "#dde7bf", "arbres": "#b7d1a1", "humide": "#cfe3da", "nu": "#e2ddd1", "route": "#d8d2c8",
                                 "bati": "#a2998f", "eau": "#aac9e6"}.items()}       # eau vue d'avion hors des plans d'eau (prés inondés, marais) : bleu clair
 MOTIF = {"arbres": (rgb("#7aa46e"), 0.30, 0.60, 0.85), "humide": (rgb("#4f8fbd"), 0.25, 0.50, 0.90)}
-RELIEF = 0.85; CIEL = env("CIEL", 0.30); OMBRES = env("OMBRES", 0.22); EXAG = env("EXAG", 2.0); PALE = 0.42
+SEMIS = {"arbres": (1.5, 0.32, 0.0, 1), "humide": (2.6, 0.16, 1.3, 3)}   # pas, rayon, longueur des tirets (points), graine
+if LF:                                                             # la montagne : feuillus et résineux, landes des hautes chaumes, coupes ; les prairies plus vertes que les cultures
+    COUL = {m: rgb(c) for m, c in {"cultures": "#f5efd3", "prairies": "#d6e3b0", "landes": "#e0d6a6", "coupes": "#e6dccb", "feuillus": "#b9d39c", "resineux": "#9cbf8e",
+                                    "humide": "#cfe3da", "nu": "#e2ddd1", "route": "#d8d2c8", "bati": "#a2998f", "eau": "#aac9e6"}.items()}
+    MOTIF = {"feuillus": (rgb("#76a463"), 0.30, 0.60, 0.80), "resineux": (rgb("#3f6f45"), 0.30, 0.60, 0.85), "landes": (rgb("#9b8f4e"), 0.30, 0.60, 0.70),
+             "humide": (rgb("#4f8fbd"), 0.25, 0.50, 0.90)}
+    SEMIS = {"feuillus": (1.6, 0.34, 0.0, 1), "resineux": (1.15, 0.27, 0.0, 2), "landes": (2.2, 0.15, 0.55, 4), "humide": (2.6, 0.16, 1.3, 3)}
+    if env("NATURE", float(Z.get("nature", 0))) > 0:               # les milieux naturels ressortent : bois, landes et zones humides plus soutenus et plus marqués,
+        for m_, c_ in {"cultures": "#f6f3e8", "prairies": "#e9eed8", "coupes": "#ece5d7", "landes": "#d9c27c", "feuillus": "#93c27b", "resineux": "#5d9962", "humide": "#9cd2c4"}.items():
+            COUL[m_] = rgb(c_)                                     # cultures et prairies pâlies : l'écart se lit à la valeur et au semis, pas seulement à la teinte
+        MOTIF.update(feuillus=(rgb("#4b8840"), 0.30, 0.60, 0.92), resineux=(rgb("#214c29"), 0.30, 0.60, 0.95), landes=(rgb("#86722c"), 0.30, 0.60, 0.85),
+                     humide=(rgb("#1d6ca6"), 0.25, 0.50, 1.0))
+FR = os.environ.get("STYLE", Z.get("style", "")) == "1001"           # STYLE=1001 : comme « 1001 cours d'eau en France » (france/carte.py) : tout le chevelu en bleu, rubans, halos
+RUBAN_MIN, RUBAN, rubans = env("RUBAN_MIN", float(Z.get("ruban_min", 200.0))), 1.12, []   # km² ; au-delà, le lit s'élargit en ruban (RUBAN × la taille des lettres), le nom s'y écrit en blanc
+RELIEF = env("RELIEF", 0.85); CIEL = env("CIEL", 0.30); OMBRES = env("OMBRES", 0.22); EXAG = env("EXAG", Z.get("exag", 2.0)); PALE = 0.42; VOILE = env("VOILE", 0.16)
 P = "france/data/polices/avenir_"; police = lambda s, t: FontProperties(fname=f"{P}{s}.ttf", size=t)
 def taille(a, filtre=Image.BILINEAR): return np.asarray(Image.fromarray(a).resize((mw, mh), filtre))   # grille de la zone -> pixels de la carte
 
 # --- relief ombré -----------------------------------------------------------------------------------------------------------------
 zr = releve(RR); zr[np.isnan(zr)] = np.nanmin(zr)
-e = np.radians(45); hs = np.zeros_like(zr)
-for zz, exa, pds in ((zr, EXAG, 0.72), (gaussian_filter(zr, 120 / RR), EXAG * 1.3, 0.28)):   # le détail (talus, digues, coteaux), puis les grandes formes
+e = np.radians(45); hs = np.zeros_like(zr); (p1, p2), d1 = Z.get("poids", (0.72, 0.28)), Z.get("detail", 0)   # d1 : à petite échelle, le détail est un peu lissé (m)
+for zz, exa, pds in ((gaussian_filter(zr, d1 / RR) if d1 else zr, EXAG, p1), (gaussian_filter(zr, Z.get("formes", 120) / RR), EXAG * 1.3, p2)):   # le détail (talus, digues, coteaux), puis les grandes formes
     gy, gx = np.gradient(zz * exa, RR); asp = np.arctan2(-gy, gx).astype("f4"); sl = (np.pi / 2 - np.arctan(np.hypot(gx, gy))).astype("f4"); del gx, gy
     for az, pa in ((315, 0.7), (270, 0.3)): hs += pds * pa * (np.sin(e) * np.sin(sl) + np.cos(e) * np.cos(sl) * np.cos(np.radians(360 - az + 90) - asp))
     del asp, sl
@@ -356,21 +402,62 @@ def masque(z, dj, monte, doux):                                    # ombre d'une
             rn[j] = max(rm, g)
         r, rn = rn, r
     return o
-omb = masque(zr, 1, float(np.tan(np.radians(32)) / 2.5 * np.sqrt(2) * RR), 2.5)   # ombres portées d'un soleil au nord-ouest, relief grossi 2,5 fois
-tot = np.zeros(zr.shape, "f4"); pente = np.tan(np.radians(12)) / 2.0             # lumière du ciel : part du ciel cachée sur huit directions
+(oa, og, od), (ca, cg, cd) = Z.get("ombre", (32, 2.5, 2.5)), Z.get("ciel", (12, 2.0, 1.5))   # hauteur du soleil, relief grossi, flou du bord (m) ; idem pour le ciel
+omb = masque(zr, 1, float(np.tan(np.radians(oa)) / og * np.sqrt(2) * RR), od)   # ombres portées d'un soleil au nord-ouest
+tot = np.zeros(zr.shape, "f4"); pente = np.tan(np.radians(ca)) / cg             # lumière du ciel : part du ciel cachée sur huit directions
 for zz, defait in ((zr, lambda a: a), (zr[::-1], lambda a: a[::-1])):
-    for dj in (-1, 0, 1): tot += defait(masque(zz, dj, float(pente * RR * (2 ** 0.5 if dj else 1)), 1.5))
+    for dj in (-1, 0, 1): tot += defait(masque(zz, dj, float(pente * RR * (2 ** 0.5 if dj else 1)), cd))
 zt = np.ascontiguousarray(zr.T)
-for zz, defait in ((zt, lambda a: a.T), (zt[::-1], lambda a: a[::-1].T)): tot += defait(masque(zz, 0, float(pente * RR), 1.5))
-cie = np.round(gaussian_filter(tot / 8, 1.0)).astype("u1"); del zt, tot, zz, zr
+for zz, defait in ((zt, lambda a: a.T), (zt[::-1], lambda a: a[::-1].T)): tot += defait(masque(zz, 0, float(pente * RR), cd))
+cie = np.round(gaussian_filter(tot / 8, 1.0)).astype("u1"); del zt, tot, zz
 hs_o = taille(hs.astype("f4")); omb_o = taille(omb); cie_o = taille(cie); del hs, omb, cie
+BL = Z.get("blender", "")                                          # le relief rendu par Blender (france/relief_blender.py), s'il est là : il remplace ombrage, ombres et ciel
+if BL and os.path.exists(BL) and env("BLENDER", 1.0) > 0:
+    L = np.asarray(Image.open(BL)).astype("f4")
+    if L.shape != (mh, mw): L = np.array(Image.fromarray(L).resize((mw, mh), Image.BILINEAR))   # une copie modifiable
+    gy, gx = np.gradient(gaussian_filter(zr, 2.0), RR); plat = taille((np.hypot(gx, gy) < 0.015).astype("u1"), Image.NEAREST) > 0; del gy, gx
+    L /= float(np.median(L[plat])); del plat                          # 1 : un terrain plat ; moins : un versant à l'ombre, un creux que le ciel éclaire peu
+    s_ = (slice(None, None, 4), slice(None, None, 4))                 # même contraste que l'ombrage calculé (ombrage, ciel, ombres portées réunis)
+    lp = (1 + RELIEF * hs_o[s_]) * (1 - CIEL * cie_o[s_] / 255) * (1 - OMBRES * omb_o[s_] / 255)
+    g_ = float(lp.std() / (RELIEF * L[s_].std())) * Z.get("bl_gain", 1.0)
+    hs_o = (0.55 * np.tanh((L - 1) * g_ / 0.55)).astype("f4"); omb_o = np.zeros_like(omb_o); cie_o = np.zeros_like(cie_o); del L, lp
+    print(f"relief rendu par Blender ({BL}), contraste ×{g_:.2f}", flush=True)
+
+# --- la vue en relief (PLAN) : chaque point remonte vers le nord de PLAN fois son altitude, comme vu de biais depuis le sud ; la carte
+# se lit toujours à plat (nord en haut, échelle juste d'est en ouest). Le décalage suit un relief lissé (les grandes formes, pas chaque
+# talus), et s'éteint sur les 6 derniers kilomètres du sud, où le cadre n'a rien à montrer au-delà. Plus bas, plus de voile : la profondeur.
+PLAN = env("PLAN", Z.get("plan", 0.0)); Z0 = float(np.percentile(zr, 1)); ZMAX = float(zr.max())
+if PLAN > 0:
+    ZS = gaussian_filter(zr, Z.get("plan_lisse", 150) / RR); ZS -= Z0; np.maximum(ZS, 0, out=ZS)
+    ZS *= np.clip((YB - (np.arange(zr.shape[0])[:, None] + 0.5) * RR - YA) / Z.get("plan_sud", 6000.0), 0, 1) ** 0.7 * PLAN    # décalage vers le nord, m
+    def decal(x, y):                                               # décalage (m) aux points (x, y), lu sur le relief lissé
+        i = np.clip(((YB - np.asarray(y)) / RR).astype(int), 0, ZS.shape[0] - 1); j = np.clip(((np.asarray(x) - XA) / RR).astype(int), 0, ZS.shape[1] - 1); return ZS[i, j]
+else:
+    def decal(x, y): return np.zeros(np.shape(x))
+voile_o = taille(np.clip((ZMAX - zr) / max(ZMAX - Z0, 1.0), 0, 1).astype("f4")) if PLAN > 0 else None   # 1 au plus bas, 0 au sommet
+del zr
 print(f"relief {time.time() - t0:.0f} s", flush=True)
 
 # --- occupation du sol (CoSIA, 4 m) et zones humides ---------------------------------------------------------------------------------
-cos = np.asarray(np.load("data/nm/cosia_4m.npy", mmap_mode="r")[C4]); TR4 = from_origin(XA, YB, 4, 4)
-zh = [shapely.force_2d(shape(f["geometry"])) for f in json.load(open("data/nm/zones_humides.geojson"))["features"] if f["geometry"]]
+cos = np.asarray(np.load(f"{DON}/cosia_{SS}m.npy", mmap_mode="r")[C4]); TR4 = from_origin(XA, YB, SS, SS)
+zh = [shapely.force_2d(shape(f["geometry"])) for f in json.load(open(f"{DON}/zones_humides.geojson"))["features"] if f["geometry"]]
 humide = rasterize([(g, 1) for g in zh], out_shape=cos.shape, transform=TR4, dtype="uint8").astype(bool) if zh else np.zeros(cos.shape, bool)
-CLS = {0: "nu", 1: "route", 2: "bati", 3: "eau", 4: "arbres", 5: "prairies", 6: "cultures"}; mou = humide & np.isin(cos, (0, 5, 6))
+CLS = {0: "nu", 1: "route", 2: "bati", 3: "eau", 4: "arbres", 5: "prairies", 6: "cultures"}; MOUS = (0, 5, 6)
+if LF:                                                             # les 17 classes de CoSIA regroupées ; prairies et cultures d'après le registre parcellaire (RPG)
+    LF_CLS = ["nu", "route", "bati", "eau", "feuillus", "resineux", "prairies", "landes", "cultures", "coupes"]
+    T_ = np.full(256, 255, "u1"); T_[:17] = [2, 0, 1, 1, 0, 3, 0, 5, 4, 7, 8, 6, 8, 8, 2, 9, 0]   # bâtiment, zone perméable, imperméable, piscine, sol nu, eau, neige,
+    sol = T_[cos]; del cos                                         # conifère, feuillu, broussaille, vigne, pelouse, culture, terre labourée, serre, coupe, autre
+    PRES = {"16", "17", "18", "19", "11", "28"}                    # fourrage, estives et landes, prairies permanentes, prairies temporaires, gel, divers
+    rpg = rasterize(((shape(f["geometry"]), 3 if f["properties"]["code_group"] == "17" else 1 if f["properties"]["code_group"] in PRES else 2)
+                     for f in json.load(open(f"{DON}/rpg.geojson"))["features"] if f["geometry"] and f["properties"].get("code_group")),
+                    out_shape=sol.shape, transform=TR4, dtype="uint8")   # 1 : prairie, 2 : culture, 3 : estive ou lande
+    herbe = (sol == 6) | (sol == 8)
+    print("RPG : " + ", ".join(f"{n} {100 * float(((rpg == k) & herbe).sum()) / max(int(herbe.sum()), 1):.0f} %" for k, n in ((1, "prairies"), (2, "cultures"), (3, "landes"), (0, "hors RPG")))
+          + " des prairies et cultures de CoSIA", flush=True)
+    sol[herbe & (rpg == 1)] = 6; sol[herbe & (rpg == 2)] = 8; sol[herbe & (rpg == 3)] = 7
+    sol[herbe & (rpg == 0) & (sol == 8)] = Z.get("hors_rpg", 6); del rpg, herbe     # hors du registre : de l'herbe en montagne, le plus souvent (voir le README)
+    cos = sol; CLS = dict(enumerate(LF_CLS)); MOUS = (0, 6, 7, 8)
+mou = humide & np.isin(cos, MOUS)
 OCC = {m: taille(np.round(gaussian_filter(((cos == k) & ~mou).astype("f4"), 0.6) * 255).astype("u1")) for k, m in CLS.items()}
 OCC["humide"] = taille(np.round(gaussian_filter(mou.astype("f4"), 0.6) * 255).astype("u1")); del cos, humide, mou
 def semis(pas, r, graine, long=0.0):                              # points (tirets si long > 0) en quinconce un peu bousculée ; dimensions en points -> masque 0-1
@@ -383,7 +470,7 @@ def semis(pas, r, graine, long=0.0):                              # points (tire
             x, y = ix + ox, iy + oy; v = np.clip(r_ + 0.5 - np.hypot(np.maximum(np.abs(x - cx) - l_ / 2, 0), y - cy), 0, 1).astype("f4")
             ok = (v > 0) & (x >= 0) & (x < mw) & (y >= 0) & (y < mh); m[y[ok], x[ok]] = np.maximum(m[y[ok], x[ok]], v[ok])
     return m
-GRAIN = {"arbres": semis(1.5, 0.32, 1), "humide": semis(2.6, 0.16, 3, long=1.3)}
+GRAIN = {m: semis(p_, r_, g_, long=l_) for m, (p_, r_, l_, g_) in SEMIS.items()}
 def peint(f, h, grain):
     tot = sum(f.values())[..., None]; c = sum(f[m][..., None] * COUL[m] for m in f) / np.maximum(tot, 0.05); c = np.where(tot > 0.05, c, rgb(PAPIER))
     for m, (encre, a0, a1, force) in MOTIF.items():
@@ -404,13 +491,62 @@ def vers_cible(d1, w, di, dj, cible):                             # 1 pour chaqu
         r = out[c] if out[c] >= 0 else 0
         for k in range(n): out[pile[k]] = r
     return out
-BASSIN = None; A_RIV = 0.0
+BASSIN = None; A_RIV = 0.0; LPE = None; PARC_G = None; PART = {}     # BASSIN : ce qui garde ses couleurs ; LPE : le champ dont la ligne 0,5 est la ligne de partage des eaux
 if "riviere" in Z:                                                 # le bassin de la rivière de la carte : le reste pâlit
     k = max((k for k in range(len(NOMS)) if NOMS[k] == Z["riviere"]), key=lambda k: acc.flat[CEL[OFF[k + 1] - 1]]); fin = CEL[OFF[k + 1] - 1]
-    A_RIV = float(acc.flat[fin]); BASSIN = (vers_cible(dr.ravel(), WE, DI, DJ, fin).reshape(HE, WE) == 1)
-    print(f"{Z['riviere']} arrive à la Loire avec {A_RIV:,.0f} km² ; son bassin couvre {BASSIN.mean() * 100:.0f} % du cadre".replace(",", " "), flush=True)
-    fade_o = taille(np.round(gaussian_filter(BASSIN.astype("f4"), 1.0) * 255).astype("u1"))
+    A_RIV = float(acc.flat[fin]); BASSIN = (vers_cible(dr.ravel(), WE, DI, DJ, fin).reshape(HE, WE) == 1); LPE = BASSIN
+    print(f"{Z['riviere']} finit avec {A_RIV:,.0f} km² ; son bassin couvre {BASSIN.mean() * 100:.0f} % du cadre".replace(",", " "), flush=True)
+@nb.njit(cache=True)
+def aboutit(dF, i, j, ci, cj, r2, di, dj, nmax):                  # suit l'eau du modèle de la France jusqu'à la première cible approchée à moins de r cellules
+    H, W = dF.shape
+    for _ in range(nmax):
+        for k in range(ci.size):
+            if (i - ci[k]) ** 2 + (j - cj[k]) ** 2 <= r2: return k
+        d = dF[i, j]
+        if d < 0: return -1
+        i += di[d]; j += dj[d]
+        if i < 0 or j < 0 or i >= H or j >= W: return -1
+    return -1
+@nb.njit(cache=True)
+def sorties(d1, w, di, dj, lab):                                   # chaque cellule prend l'étiquette de la cellule par où son eau quitte le cadre
+    out = lab.copy(); pile = np.empty(d1.size, np.int64)
+    for c0 in range(d1.size):
+        if out[c0] != -9: continue
+        c = c0; n = 0
+        while out[c] == -9:
+            pile[n] = c; n += 1; d = d1[c]
+            if d < 0: break
+            c = c + di[d] * w + dj[d]
+        for k in range(n): out[pile[k]] = out[c]
+    return out
+if "parc" in Z:                                                    # le parc garde ses couleurs, le reste du cadre pâlit
+    PARC_G = unary_union([shapely.force_2d(shape(f["geometry"])) for f in json.load(open(Z["parc"]))["features"]])
+    BASSIN = rasterize([(PARC_G, 1)], out_shape=(HE, WE), transform=from_origin(XA, YB, RE, RE), dtype="uint8").astype(bool)
+if "versants" in Z:                                                # vers quelle rivière part l'eau de chaque cellule : on suit le modèle de la France depuis sa sortie du cadre
+    FX0, FY1 = 96000, 7128000; dF = np.ascontiguousarray(np.load("france/data/dir_100m.npy", mmap_mode="r")); VN = list(Z["versants"])
+    cib = np.array([L93(*p) for p in Z["versants"].values()]); ci, cj = ((FY1 - cib[:, 1]) // 100).astype(np.int64), ((cib[:, 0] - FX0) // 100).astype(np.int64)
+    term = np.flatnonzero(dr.ravel() < 0); ti, tj = np.divmod(term, WE)
+    fi = ((FY1 - (YB - (ti + 0.5) * RE)) // 100).astype(np.int64); fj = (((XA + (tj + 0.5) * RE) - FX0) // 100).astype(np.int64)
+    u, inv_ = np.unique(fi * 100000 + fj, return_inverse=True); vu_ = np.array([aboutit(dF, int(q // 100000), int(q % 100000), ci, cj, 25 * 25, DI, DJ, 20000) for q in u], "i1")
+    lab = np.full(HE * WE, -9, "i1"); lab[term] = vu_[inv_]; del dF
+    VERS = sorties(dr.ravel(), WE, DI, DJ, lab).reshape(HE, WE); del lab
+    LPE = VERS == 1; dedans_p = BASSIN if BASSIN is not None else np.ones((HE, WE), bool)
+    for k, n in enumerate(VN): PART[n] = float((VERS[dedans_p] == k).mean())
+    if "la Dore" in NOMS:                                          # la Dore, à sa sortie du cadre ou à l'Allier
+        k = max((k for k in range(len(NOMS)) if NOMS[k] == "la Dore"), key=lambda k: acc.flat[CEL[OFF[k + 1] - 1]]); fin = CEL[OFF[k + 1] - 1]
+        PART["la Dore"] = float((vers_cible(dr.ravel(), WE, DI, DJ, fin).reshape(HE, WE) == 1)[dedans_p].mean())
+    print("l'eau du parc : " + ", ".join(f"{100 * v:.0f} % {n}" for n, v in PART.items()) + f", inconnue {100 * float((VERS[dedans_p] < 0).mean()):.1f} %", flush=True)
+    del VERS
+if BASSIN is not None: fade_o = taille(np.round(gaussian_filter(BASSIN.astype("f4"), 1.0) * 255).astype("u1"))
 
+if os.environ.get("FOND"):                                         # le fond seul, à plat : ni relief, ni ombre, ni vue de biais. La texture de la vue en 3D (france/vue3d_lf.py)
+    f_ = np.empty((mh, mw, 3), "u1")
+    for b in range(0, mh, 512):
+        s = slice(b, min(b + 512, mh)); c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, np.zeros((s.stop - s.start, mw), "f4"), {m: GRAIN[m][s] for m in GRAIN})
+        e_ = (OCC["eau"][s].astype("f4") / 255)[..., None]; c = c * (1 - e_) + e_ * COUL["eau"]
+        if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
+        f_[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
+    Image.fromarray(f_).save(os.environ["FOND"]); print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True); sys.exit()
 # --- le fond, pixel par pixel ------------------------------------------------------------------------------------------------------
 img = np.empty((mh, mw, 3), "u1")
 for b in range(0, mh, 512):
@@ -418,9 +554,47 @@ for b in range(0, mh, 512):
     c *= 1 - (cie_o[s].astype("f4") / 255 * CIEL)[..., None] * np.array([1.0, 0.94, 0.80], "f4")      # creux moins éclairés par le ciel
     c *= 1 - (omb_o[s].astype("f4") / 255 * OMBRES)[..., None] * np.array([1.0, 0.92, 0.70], "f4")    # ombres portées, un peu bleutées
     e_ = (OCC["eau"][s].astype("f4") / 255)[..., None]; c = c * (1 - e_) + e_ * COUL["eau"]            # l'eau : un aplat, sans ombre ni relief
+    if voile_o is not None: v_ = (voile_o[s] ** 1.6 * VOILE)[..., None]; c = c * (1 - v_) + rgb("#e3e9ee") * v_   # un voile léger au fond des vallées
     if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
     img[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
-del hs_o, omb_o, cie_o, OCC, GRAIN
+del hs_o, omb_o, cie_o, OCC, GRAIN, voile_o
+if PLAN > 0:                                                       # la vue en relief : chaque pixel montre le point du terrain qui s'y projette
+    @nb.njit(parallel=True, cache=True)
+    def vue_oblique(dz):                                           # dz : remontée en pixels -> pour chaque pixel affiché, la ligne du terrain que l'on y voit
+        h, w = dz.shape; src = np.empty((h, w), np.int32)
+        for j in nb.prange(w):
+            haut = h                                               # on remonte du sud (premier plan) vers le nord : `haut` est la limite déjà peinte
+            for i in range(h - 1, -1, -1):
+                t = int(np.floor(i - dz[i, j] + 0.5))
+                if t < 0: t = 0
+                if t < haut:
+                    for r in range(t, haut): src[r, j] = i
+                    haut = t
+            for r in range(haut): src[r, j] = 0
+        return src
+    @nb.njit(parallel=True, cache=True)
+    def derriere(src, n):                                          # au pied d'une crête, du côté caché, une ombre douce qui détache les plans
+        h, w = src.shape; o = np.zeros((h, w), np.float32)
+        for j in nb.prange(w):
+            a = 0.0
+            for r in range(h - 2, -1, -1):
+                a = max(0.97 * a, min((src[r + 1, j] - src[r, j] - 1) / n, 1.0)); o[r, j] = a
+        return o
+    @nb.njit(parallel=True, cache=True)
+    def visibles(dz, tol):                                         # une cellule est cachée si une autre, plus au sud, se projette plus au nord qu'elle
+        h, w = dz.shape; v = np.zeros((h, w), np.bool_)
+        for j in nb.prange(w):
+            m = 1e9
+            for i in range(h - 1, -1, -1):
+                t = i - dz[i, j]
+                if t <= m + tol: v[i, j] = True
+                if t < m: m = t
+        return v
+    vu = visibles((ZS / RR).astype("f4"), 0.5); eau_ = (acc >= SEUIL) & RIV
+    print(f"vue en relief : {PLAN:g} m vers le nord par mètre d'altitude, jusqu'à {ZS.max() / MPM:.1f} mm ; cours d'eau cachés derrière une crête : "
+          f"{100 * float((~vu & eau_).sum()) / max(int(eau_.sum()), 1):.2f} %", flush=True); del vu, eau_
+    SRC = vue_oblique(taille(ZS.astype("f4")) * (PX / MPM)); img = img[SRC, np.arange(mw)[None, :]]
+    o_ = derriere(SRC, 40.0); img = (img * (1 - 0.22 * o_[..., None])).astype("u1"); del SRC, o_
 print(f"fond {time.time() - t0:.0f} s", flush=True)
 fig = plt.figure(figsize=(pw / DPI, ph / DPI), dpi=DPI, facecolor=PAPIER)
 ax = fig.add_axes([marge / pw, bas / ph, mw / pw, mh / ph]); ax.set_axis_off(); ax.set_xlim(XA, XB); ax.set_ylim(YA, YB)
@@ -448,9 +622,10 @@ upi = np.where(up >= 0, up, np.arange(n)); dni = np.where(dk >= 0, dk, np.arange
 S = np.c_[XA + (sj + 0.5) * RE, YB - (si + 0.5) * RE]; Q = np.c_[XA + (j2 + 0.5) * RE, YB - (i2 + 0.5) * RE]
 for _ in range(4): S = 0.25 * S[upi] + 0.5 * S + 0.25 * S[dni]
 E = np.where((dk >= 0)[:, None], S[np.maximum(dk, 0)], Q); sx, sy = S[:, 0], S[:, 1]; riv = RIV.flat[idx]
-L_MIN, FILET, L_MAX = 0.26, 0.14, {"A3": 4.6, "A4": 5.4}[FORMAT]; EXPO = np.log((L_MAX - FILET) / L_MIN) / np.log(117700 / SEUIL)
+L_MIN, FILET, L_MAX = 0.26, 0.14, {"A2": 4.4, "A3": 4.6, "A4": 5.4}[FORMAT]; EXPO = np.log((L_MAX - FILET) / L_MIN) / np.log(Z.get("amax", float(acc.max())) / SEUIL)   # le plus gros trait : la Loire à Nantes, ou la plus grande rivière du cadre
+if FR: L_MIN, FILET = 0.30, 0.22; EXPO = np.log((L_MAX - FILET) / L_MIN) / np.log(Z.get("amax", float(acc.max())) / SEUIL)   # 1001 : des capillaires plus épais et plus bleus
 def largeur(a): return FILET + L_MIN * (np.maximum(a, SEUIL) / SEUIL) ** EXPO
-def couleur(a): u = np.clip(np.log10(np.maximum(a, SEUIL) / SEUIL) / np.log10(500), 0, 1); return rgb(CLAIR) * (1 - u) + rgb(COURS) * u
+def couleur(a): u = np.clip(np.log10(np.maximum(a, SEUIL) / SEUIL) / np.log10(60 if FR else 500), 0, 1); return rgb(CLAIR) * (1 - u) + rgb(COURS) * u
 LW_RUIS = 0.24                                                     # le ruissellement : un filet de 0,24 point, plus fin que le plus petit cours d'eau
 dans = BASSIN.flat[idx] if BASSIN is not None else np.ones(n, bool)
 GR = 0.5; GW, GH = int(mw / PT / GR) + 1, int(mh / PT / GR) + 1; occupe = np.zeros((GH, GW), bool); trou = np.zeros((GH, GW), bool); AMAX = np.zeros((GH, GW), "f4")
@@ -459,7 +634,7 @@ sgx, sgy = g_xy(sx, sy); sok = (sgx >= 0) & (sgx < GW) & (sgy >= 0) & (sgy < GH)
 
 # --- les plans d'eau de la BD TOPO --------------------------------------------------------------------------------------------------
 CADRE = sbox(XA - 200, YA - 200, XB + 200, YB + 200); eaux = []; lacs = {}
-for f in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]:
+for f in json.load(open(f"{DON}/surfaces_hydro.geojson"))["features"]:          # ceux de la zone : à Nantes, ceux de data/nm ; au parc, ceux de data/lf
     p_ = f["properties"]; nat = p_.get("nature") or ""
     if not f["geometry"] or nat.startswith(("Réservoir", "Marais")) or (p_.get("persistance") != "Permanent" and nat not in ("Ecoulement naturel", "Canal", "Lac")): continue
     g = shapely.force_2d(shape(f["geometry"])).intersection(CADRE)
@@ -471,8 +646,8 @@ for f in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]:
 EAU = unary_union(eaux); del eaux
 
 # --- l'encart : dans le coin du bas où passe le moins d'eau ----------------------------------------------------------------------------
-IW, IH = {"A3": (112, 50), "A4": (92, 44)}[FORMAT]; IO = 6.0                       # taille de l'encart et retrait depuis le bord de la carte, mm
-TT = {"A3": (19.0, 8.0, 6.3), "A4": (15.5, 7.2, 5.8)}[FORMAT]; PAD = 4.6
+IW, IH = {"A2": (134, 60), "A3": (112, 50), "A4": (92, 44)}[FORMAT]; IO = 6.0      # taille de l'encart et retrait depuis le bord de la carte, mm
+TT = {"A2": (24.0, 8.6, 6.5), "A3": (19.0, 8.0, 6.3), "A4": (15.5, 7.2, 5.8)}[FORMAT]; PAD = 4.6 if FORMAT != "A2" else 5.4
 def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                                       "Ici, toute l'eau va à la Loire. Qu'une goutte tombe sur Orvault ou sur Vertou, la pente la confie au Cens, à l'Erdre ou à la Sèvre, qui la rendent au fleuve, puis à la mer.",
                                       f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments."),
@@ -481,15 +656,41 @@ def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                                       f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de la Sèvre, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
                             "erdre": ("L'ERDRE",
                                       f"Née en Anjou, elle s'étale entre Sucé et Nantes en un long plan d'eau tranquille. Elle y reçoit le Gesvres puis le Cens, passe sous la ville par un tunnel et confie à la Loire l'eau de {mille(round(A_RIV, -1))}{N}km².",
-                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments. Hors du bassin de l'Erdre, la carte pâlit ; le pointillé suit la ligne de partage des eaux.")}[ZONE]
+                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief, autour des bâtiments. Hors du bassin de l'Erdre, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
+                            "vernet": ("LE VERNET-LA-VARENNE",
+                                       f"Sur les hauteurs du Livradois, entre {mille(round(Z0, -1))} et {mille(round(ZMAX, -1))}{N}m d'altitude : le bourg "
+                                       "du Vernet-la-Varenne, Lozemond, Sainte-Catherine et, à l'est, Saint-Germain-l'Herm. Ici, les ruisseaux naissent : la carte les suit de leur source.",
+                                       f"{n_noms} cours d'eau nommés. Traits pleins : les cours d'eau ; traits fins : le ruissellement calculé sur le relief. Carte à plat, le nord en haut."),
+                            "dore": ("LA DORE",
+                                     "Elle naît à 930 m, près de Saint-Bonnet-le-Bourg, file vers Dore-l'Église, puis remonte vers le nord entre le Livradois et le Forez, "
+                                     f"par Arlanc, Ambert, Olliergues et Courpière. Au nord de Puy-Guillaume, à 265 m, elle confie à l'Allier l'eau de {mille(round(A_RIV, -1))}{N}km².",
+                                     f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de la Dore, la carte pâlit ; "
+                                     "le pointillé suit la ligne de partage des eaux."),
+                            "lf": ("LIVRADOIS-FOREZ", texte_lf(),
+                                   f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Le relief est vu de biais, depuis le sud : "
+                                   "les sommets remontent vers le nord. Hors du parc, la carte pâlit.")}[ZONE]
+def texte_lf():                                                    # les parts viennent du calcul : l'eau de chaque cellule du parc, suivie jusqu'à Vichy ou jusqu'à Roanne
+    pd, pa, pl = (round(100 * PART.get(n, 0.0)) for n in ("la Dore", "l'Allier", "la Loire"))
+    return ("Entre la plaine de l'Allier et celle de la Loire, deux montagnes : le Livradois à l'ouest, le Forez à l'est, qui culmine à Pierre-sur-Haute "
+            f"(1{N}634 m). La Dore coule entre les deux, du sud au nord, et emporte vers l'Allier l'eau de {pd} % du parc ; "
+            f"{pa - pd} % gagne l'Allier par d'autres rivières, {pl} % part vers la Loire, au-delà de la ligne de partage des eaux.")
 LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("arbres", "Arbres"),
            ("humide", "Zones humides"), ("eau", "Marais, prés inondés"), ("cours", "Rivières, plans d'eau")]   # les couleurs du sol, chacune avec son nom
-SW, SH, SG, SE, RANG = {"A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
+if LF: LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("landes", "Landes, estives"),
+                            ("coupes", "Coupes"), ("feuillus", "Feuillus"), ("resineux", "Résineux"), ("humide", "Zones humides"), ("cours", "Rivières, plans d'eau"),
+                            ("parc", "Limite du parc"), ("lpe", "Partage des eaux Allier · Loire")][:None if ZONE == "lf" else -2]   # le Vernet : ni limite du parc ni partage des eaux dans le cadre
+SW, SH, SG, SE, RANG = {"A2": (4.8, 2.9, 1.4, 3.8, 4.6), "A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
 LEG = [[]]; x_ = 0.0
 for m_, s_ in LEGENDE:
     w_ = SW + SG + larg_mm(s_, "regular", TT[2])
     if LEG[-1] and x_ + w_ > IW - 2 * PAD: LEG.append([]); x_ = 0.0
     LEG[-1].append((m_, s_, x_)); x_ += w_ + SE
+if FR:                                                             # 1001 : la dernière ligne dit ce que sont les traits bleus et les rubans
+    textes_0 = textes
+    def textes(n_noms):
+        a_, b_, c_ = textes_0(n_noms); reste = c_.split(". ", 2)
+        return a_, b_, (f"{n_noms} cours d'eau nommés. Chaque trait bleu suit l'eau calculée sur le relief, dès {SEUIL:g} km² drainés, et s'épaissit vers l'aval ; "
+                        f"au-delà de {mille(RUBAN_MIN)}{N}km², la rivière s'élargit en ruban et son nom s'y écrit en blanc." + (" " + reste[2] if len(reste) == 3 else ""))
 T_ = textes(len(INV)); n1, n2 = (len(coupe(T_[q], "regular", TT[q], IW - 2 * PAD)) for q in (1, 2))   # la hauteur juste : titre, textes, légende, échelle
 IH = PAD + mm(TT[0]) * 0.72 + mm(TT[1]) * (1.9 + 1.32 * n1) + mm(TT[2]) * (0.35 + 1.3 * (n2 - 1)) + 3.0 + PAD + 6.2 + (len(LEG) - 1) * RANG + SH
 encre = np.where(riv, largeur(sa), LW_RUIS) * np.hypot(*(E - S).T) * np.where(dans, 3.0, 1.0); cmx, cmy = (S[:, 0] + E[:, 0]) / 2, (S[:, 1] + E[:, 1]) / 2
@@ -500,6 +701,7 @@ gauche, droite = charge(XA + IO * MPM), charge(XB - (IO + IW) * MPM); COIN = "g"
 IX = MX0 + IO if COIN == "g" else MX0 + mw_mm - IO - IW; IY = MY0 + IO
 print(f"encart en bas à {'gauche' if COIN == 'g' else 'droite'} (eau : {gauche:,.0f} à gauche, {droite:,.0f} à droite)".replace(",", " "), flush=True)
 gx0, gx1 = int((IX - MX0 - 1.5) / 25.4 * 72 / GR), int((IX - MX0 + IW + 1.5) / 25.4 * 72 / GR); gy1 = GH - int((IY - MY0 - 1.5) / 25.4 * 72 / GR); gy0 = GH - int((IY - MY0 + IH + 1.5) / 25.4 * 72 / GR)
+if PLAN > 0: gy1 = GH                                              # vue en relief : ce qui est sous l'encart remonte vers lui ; pas de nom au-dessous
 occupe[max(gy0, 0):max(gy1, 0), max(gx0, 0):max(gx1, 0)] = True
 
 # --- textes posés lettre par lettre ------------------------------------------------------------------------------------------------
@@ -530,25 +732,27 @@ def avances(s, style, t):
     fp = police(style, t); w = [text_to_path.get_text_width_height_descent(s[:k], fp, ismath=False)[0] if k else 0 for k in range(len(s) + 1)]
     return np.array(w[:-1]), np.diff(w)
 glyphes = []
-def pose(s, style, t, cx, cy, ang, adv, sorte, halo=0.0):
-    for ch, x, y, a, av in zip(s, cx, cy, ang, adv):
+def pose(s, style, t, cx, cy, ang, adv, sorte, halo=0.0, ancre=None):   # ancre : les points dont le nom suit la remontée (vue en relief) ; par défaut, chaque lettre la sienne
+    dz = np.broadcast_to(decal(*(ancre if ancre is not None else (cx, cy))), np.shape(cx))
+    for ch, x, y, a, av, d in zip(s, cx, cy, ang, adv, dz):
         if ch == " ": continue
         g = glyphe(ch, style, t); v_ = g.vertices - [av / 2, 0.33 * t]; c, si_ = np.cos(a), np.sin(a)
-        glyphes.append((Path(np.c_[v_[:, 0] * c - v_[:, 1] * si_, v_[:, 0] * si_ + v_[:, 1] * c] * MPP + [x, y], g.codes), sorte, halo))
+        glyphes.append((Path(np.c_[v_[:, 0] * c - v_[:, 1] * si_, v_[:, 0] * si_ + v_[:, 1] * c] * MPP + [x, y + d], g.codes), sorte, halo))
+un = lambda s, x, y: (np.full(len(s), float(x)), np.full(len(s), float(y)))   # un nom posé d'un bloc : la remontée de son point d'attache
 def a_plat(s, style, t, x, y, esp=0.0, ancre="c", angle=0.0):
     pen, adv = avances(s, style, t); pen = pen + esp * t * np.arange(len(s)); L = pen[-1] + adv[-1]; o_ = (pen + adv / 2 - {"g": 0, "c": L / 2, "d": L}[ancre]) * MPP
     return x + o_ * np.cos(angle), y + o_ * np.sin(angle), adv
 
 # --- les noms : d'abord l'eau (plans d'eau, puis cours d'eau du plus grand au plus petit), le plus possible ; les communes ensuite ----------
-SV = 1.0 if FORMAT == "A3" else 0.92; n_lacs = 0
+SV = 0.92 if FORMAT == "A4" else 1.0; n_lacs = 0
 for nl, g in sorted(lacs.items(), key=lambda l: -l[1].area):
     p_ = g.representative_point(); t = 6.0 * SV; cx, cy, adv = a_plat(nl, "medium_italique", t, p_.x, p_.y, 0.02); gx, gy = g_xy(cx, cy); r = int((0.5 * t + 0.6) / GR)
     gb = g.buffer(0); dedans_ = all(gb.contains(shapely.Point(a_, b_)) for a_, b_ in zip(np.r_[cx[0] - 0.45 * t * MPP, cx[-1] + 0.45 * t * MPP], np.r_[cy[0], cy[-1]]))
-    if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(nl, "medium_italique", t, cx, cy, np.zeros(len(nl)), adv, "blanc" if dedans_ else "eau", 0.0 if dedans_ else 0.30 * t); n_lacs += 1
+    if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(nl, "medium_italique", t, cx, cy, np.zeros(len(nl)), adv, "blanc" if dedans_ else "eau", 0.0 if dedans_ else 0.30 * t, un(nl, p_.x, p_.y)); n_lacs += 1
 STYLE = {1: ("demi_italique", 12.0 * SV, 0.12, 13), 2: ("demi_italique", 9.0 * SV, 0.06, 10), 3: ("demi_italique", 7.0 * SV, 0.03, 9),
          4: ("etroit_italique", 6.4 * SV, 0.02, 10), 5: ("etroit_italique", 5.8 * SV, 0.01, 12),   # 5 : 5,8 points (5,3 à l'A4)
          6: ("etroit_italique", 5.0 * SV, 0.0, 14)}                  # 6 : le tout dernier recours d'un nom qui ne trouve pas de place, 5 points (4,6 à l'A4)
-classe = lambda a: 1 if a >= 20000 else 2 if a >= 300 else 3 if a >= 10 else 4; MARGE_NOM = 1.0
+classe = lambda a: 1 if a >= 20000 else 2 if a >= 300 else 3 if a >= 10 else 4; MARGE_NOM = 1.0; NOM_MIN = env("NOM_MIN", Z.get("nom_min", 0.0))
 CHENAL = re.compile(r"^(la |le |les )?(Ancien |Anc\. )?(Bras|Boire|Canal|Chenal|Étier|Ét\.|Douve|Rade|Percée|Charreau)(?=\s)")   # un bras ou un canal est lui-même de l'eau : son nom peut s'y écrire
 LIGNE = {n: (unary_union([g for g, _, _ in v]), max(r_ for _, r_, _ in v) + 4 * RE) for n, v in INV.items()}   # la ligne de chaque nom, et jusqu'où le tracé calculé peut s'en écarter
 for g_, _ in LIGNE.values(): shapely.prepare(g_)
@@ -581,7 +785,7 @@ def a_plat_pres(nom, c, x, y, ok, tailles=(5,)):                   # le dernier 
                     if not libre(gx, gy, r): pourquoi["place"] += 1; continue
                     if sur_eau(cx, cy, 0.0, 1.0, t) and not (cl == 6 and grand(nom)): pourquoi["eau"] += 1; continue   # un bras, une douve ou une rivière peut, en dernier recours, s'écrire sur son eau
                     if dessous(cx, cy, 0.38 * t) > max(0.3 * amax, 20 * SEUIL) and not (cl == 6 and CHENAL.match(nom)): pourquoi["rivière"] += 1; continue   # et une douve croiser un canal
-                    marque(occupe, gx, gy, r); pose(n_, style, t, cx, cy, np.zeros(len(n_)), adv, "eau", 0.26 * t); return 1
+                    marque(occupe, gx, gy, r); pose(n_, style, t, cx, cy, np.zeros(len(n_)), adv, "eau", 0.26 * t, un(n_, x[k], y[k])); return 1
     if os.environ.get("BAVARD") and len(tailles) > 1: print(f"  à plat impossible : {nom} ({len(ks)} points) " + ", ".join(f"{q} {v}" for q, v in pourquoi.items()), flush=True)
     return 0
 def le_long(nom, morceaux):                                        # un nom que le tracé calculé n'a pas porté : posé le long de sa ligne de la BD TOPO ou d'OSM
@@ -589,7 +793,7 @@ def le_long(nom, morceaux):                                        # un nom que 
     if not grand(nom):                                             # un ruisseau s'écrit sur la terre, pas dans la Loire où finit sa ligne
         terre = g.difference(EAU)
         if terre.length >= 100: g = terre
-    traits = [r for q in getattr(g, "geoms", [g]) for r in getattr(q, "geoms", [q]) if r.geom_type == "LineString"]   # les traits seuls, sans les points d'une découpe
+    traits = [r for q in getattr(g, "geoms", [g]) for r in getattr(q, "geoms", [q]) if r.geom_type == "LineString" and not r.is_empty]   # les traits seuls, sans les points d'une découpe
     g = shapely.line_merge(shapely.MultiLineString(traits)) if traits else g
     parts = sorted([q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > 2 * RE], key=lambda q: -q.length)[:6]; lignes = []
     for q in parts:
@@ -612,7 +816,7 @@ def essaie(nom, c, x, y, ok, cl):                                  # un nom pos�
     if S_ < Lm * MARGE_NOM: refus["trop court"] += 1; return 0
     mauvais = np.r_[0, np.cumsum(~ok)]; bons = np.nonzero(ok)[0]; milieu = (s[bons[0]] + s[bons[-1]]) / 2 if bons.size else S_ / 2
     debuts = np.arange(0, S_ - Lm, max(Lm / 8, 2 * RE)); debuts = debuts[np.argsort(np.abs(debuts + Lm / 2 - milieu))]
-    places = []; nmax = 1 + int(S_ / rep_m); r = int(np.ceil((0.5 * t + 0.4) / GR))
+    places = []; nmax = 1 + int(S_ / rep_m); r = int(np.ceil((0.5 * t + 0.4) / GR)); rr = int(np.ceil((RUBAN / 2 * t + 0.5) / GR)); pad = 0.45 * t * MPP
     for s0 in debuts:
         if len(places) >= nmax: break
         if any(abs(s0 - q_) < rep_m for q_ in places): continue
@@ -626,8 +830,13 @@ def essaie(nom, c, x, y, ok, cl):                                  # un nom pos�
         if any(np.hypot(cx.mean() - a_, cy.mean() - b_) < 0.6 * rep_m for a_, b_ in deja.get(nom, [])): refus["déjà nommé à côté"] += 1; continue
         amax = acc.flat[c[k0:k1 + 1]].max(); lw = float(largeur(amax)) if RIV.flat[c[k0:k1 + 1]].mean() > 0.5 else LW_RUIS
         nx, ny = -np.sin(ang), np.cos(ang); choix = None             # le haut des lettres
-        for mode in ("dans", "dessus", "dessous") + (("sur",) if lw <= 1.2 else ()):
-            if mode in ("dans", "sur"): px_, py_ = cx, cy
+        for mode in (("ruban",) if FR and BVMAX[nom] >= RUBAN_MIN else ()) + ("dans", "dessus", "dessous") + (("sur",) if lw <= 1.2 else ()):
+            if mode in ("dans", "sur", "ruban"): px_, py_ = cx, cy
+            if mode == "ruban":                                    # le ruban suit la même courbe que les lettres, un peu au-delà des deux bouts
+                ss = np.linspace(max(s0 - pad, 0), min(s0 + Lm + pad, S_), max(10, int((Lm + 2 * pad) / (0.7 * MPP)))); rx, ry = np.interp(ss, s, xs), np.interp(ss, s, ys)
+                gx, gy = g_xy(rx, ry)
+                if libre(gx, gy, rr): choix = mode; break
+                continue
             else: sg = 1 if mode == "dessus" else -1; d_ = (lw / 2 + 0.8 + (0.45 if sg > 0 else 0.47) * t) * MPP; px_, py_ = cx + sg * d_ * nx, cy + sg * d_ * ny
             if mode == "dans" and (not grand(nom) or not shapely.contains_xy(eau_dedans(t), px_, py_).all()): continue
             gx, gy = g_xy(px_, py_)
@@ -636,9 +845,10 @@ def essaie(nom, c, x, y, ok, cl):                                  # un nom pos�
             if mode == "sur" and dessous(cx, cy, 0.55 * t) > max(1.6 * amax, amax + 10 * SEUIL): continue
             choix = mode; break
         if choix is None: refus["place prise"] += 1; continue
-        marque(occupe, gx, gy, r)
-        if choix == "dans": pose(nom, style, t, px_, py_, ang, adv, "blanc")
-        else: pose(nom, style, t, px_, py_, ang, adv, "eau", (0.34 if choix == "sur" else 0.26) * t)
+        marque(occupe, gx, gy, rr if choix == "ruban" else r)
+        if choix == "ruban": rubans.append((np.c_[rx, ry], RUBAN * t)); pose(nom, style, t, px_, py_, ang, adv, "blanc")
+        elif choix == "dans": pose(nom, style, t, px_, py_, ang, adv, "blanc")
+        else: pose(nom, style, t, px_, py_, ang, adv, "eau", (0.34 if choix == "sur" else 0.26) * t * (1.5 if FR else 1.0), (cx, cy))   # le nom suit son cours d'eau
         if choix == "sur": marque(trou, gx, gy, int(np.ceil((0.5 * t + 0.5) / GR)))
         places.append(s0); deja.setdefault(nom, []).append((cx.mean(), cy.mean()))
     return len(places)
@@ -648,6 +858,7 @@ for k in np.lexsort((-np.diff(OFF), -BV)):
     if not grand(NOMS[k]): pres_ &= ~shapely.contains_xy(EAU, x, y)   # un ruisseau ne se nomme pas dans la Loire qu'il rejoint
     ok = montre.flat[c] & ~pris[c] & pres_; pris[c[pres_]] = True
     if not ok.any() or BV[k] < SEUIL or (BVMAX[NOMS[k]] >= 100 and BV[k] < 0.02 * BVMAX[NOMS[k]]): continue   # un fossé du lit majeur qui porte le nom du fleuve
+    if BVMAX[NOMS[k]] < NOM_MIN: continue                          # à petite échelle, seuls les cours d'eau qui drainent assez de terrain ont leur nom
     if BV[k] >= 20000 and NOMS[k] != "la Loire" and not CHENAL.match(NOMS[k]): continue   # un ruisseau dont le tracé a filé dans la Loire
     avant = dict(refus)
     for cl in range(classe(BV[k]) if BV[k] < 20000 or NOMS[k] == "la Loire" else 3, 6):   # un bras qui porte l'eau de la Loire reste un bras                              # trop court ou trop sinueux pour son nom : on réessaie plus petit, puis abrégé
@@ -660,7 +871,7 @@ for k in np.lexsort((-np.diff(OFF), -BV)):
         print(f"  sans nom : {NOMS[k]} ({BV[k]:.0f} km², {c.size * RE / 1000:.1f} km) " + ", ".join(f"{q} {v - avant.get(q, 0)}" for q, v in refus.items() if v > avant.get(q, 0)), flush=True)
 oublies = []; n_secours = 0; caches = []; embouchures = []
 for nom, v in sorted(INV.items(), key=lambda q: -sum(g.length for g, _, _ in q[1])):   # aucun nom oublié : ceux que le tracé calculé n'a pas portés, le long de leur ligne
-    if nom in nommes: continue
+    if nom in nommes or BVMAX.get(nom, 0.0) < NOM_MIN: continue
     vu_ = LIGNE[nom][0].intersection(VISIBLE); dedans_ = vu_.length
     if not grand(nom) and dedans_ > 0 and vu_.difference(EAU).length < 100: embouchures.append(nom); continue   # seule son embouchure, dans la Loire, est dans le cadre
     if dedans_ < 100:                                              # un bout de fossé de quelques mètres au bord du cadre ne compte pas ; une ligne sous l'encart non plus
@@ -673,21 +884,35 @@ print(f"{len(nommes)} noms de cours d'eau posés sur {len(nommes) + len(oublies)
       + (f" ; oubliés : {', '.join(oublies)}" if oublies else " ; aucun oublié") + (f" ; sous l'encart : {', '.join(caches)}" if caches else "") + (f" ; embouchure seule : {', '.join(embouchures)}" if embouchures else ""), flush=True)
 n_noms = len(nommes)
 NM = {unicodedata.normalize("NFC", f["properties"]["nom"]) for f in json.load(open("data/nm_communes.geojson"))["features"]}
-COMMUNES = [(unicodedata.normalize("NFC", c["nom"]), *L93(*(c.get("mairie") or c["centre"])["coordinates"]), c.get("population", 0)) for c in json.load(open("france/data/geo_api/communes_44.json"))]
+COMMUNES = [(unicodedata.normalize("NFC", c["nom"]), *L93(*(c.get("mairie") or c["centre"])["coordinates"]), c.get("population", 0) or 0)
+            for c in json.load(open(f"{DON}/communes.json" if LF else "france/data/geo_api/communes_44.json"))]
+COMMUNES = [(Z.get("renomme", {}).get(n, n), x, y, p) for n, x, y, p in COMMUNES] + [(n, x, y, 0) for n, x, y in Z.get("lieux", [])]
 n_villes = 0
+def style_commune(nom, pop):                                       # Nantes en grand ; au Livradois-Forez, trois tailles selon la population
+    if not LF: return (("demi", 8.0, 0.18) if nom == "Nantes" else ("medium", 5.4, 0.12) if (nom in NM or ZONE != "nm") else ("regular", 5.0, 0.10)), nom in NM or ZONE != "nm"
+    return (("demi", 7.4, 0.16) if pop >= 8000 else ("medium", 6.0, 0.13) if pop >= 2500 else ("medium", 5.0, 0.10)), pop >= 800
 for nom, x, y, pop in sorted(COMMUNES, key=lambda c: -c[3]):     # les communes, en petites capitales grises, là où l'eau laisse de la place
     if not (XA + 700 < x < XB - 700 and YA + 500 < y < YB - 500): continue
-    st, t, esp = ("demi", 8.0, 0.18) if nom == "Nantes" else ("medium", 5.4, 0.12) if (nom in NM or ZONE != "nm") else ("regular", 5.0, 0.10)
+    if PARC_G is not None and pop < Z.get("communes_hors", 0) and not PARC_G.contains(shapely.Point(x, y)): continue   # hors du parc, les plus grandes seulement
+    (st, t, esp), fonce = style_commune(nom, pop)
     t *= SV; s_ = nom.upper()
     for oy in (0, 1.3 * t, -1.3 * t, 2.4 * t, -2.4 * t, 3.5 * t, -3.5 * t):
         cx, cy, adv = a_plat(s_, st, t, x, y + oy * MPP, esp); gx, gy = g_xy(cx, cy); r = int(np.ceil((0.5 * t + 0.6) / GR))
-        if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(s_, st, t, cx, cy, np.zeros(len(s_)), adv, "ville" if (nom in NM or ZONE != "nm") else "village", 0.34 * t); n_villes += 1; break
+        if libre(gx, gy, r): marque(occupe, gx, gy, r); pose(s_, st, t, cx, cy, np.zeros(len(s_)), adv, "ville" if fonce else "village", 0.34 * t, un(s_, x, y)); n_villes += 1; break
 print(f"{n_noms} cours d'eau nommés ({n_poses} étiquettes, dont {n_plat} à l'horizontale) sur {len(set(NOMS))} noms tracés, {n_lacs} plans d'eau, {n_villes} communes · refus : "
       + ", ".join(f"{q} {v}" for q, v in sorted(refus.items(), key=lambda q: -q[1])) + f" · {time.time() - t0:.0f} s", flush=True)
 
 # --- dessin ----------------------------------------------------------------------------------------------------------------------
-m = ~(sok & trou[np.clip(sgy, 0, GH - 1), np.clip(sgx, 0, GW - 1)]); seg = np.stack([S, E], 1).astype("f4")
+m = ~(sok & trou[np.clip(sgy, 0, GH - 1), np.clip(sgx, 0, GW - 1)])
+leve = lambda P_: np.c_[P_[:, 0], P_[:, 1] + decal(P_[:, 0], P_[:, 1])]   # vue en relief : chaque point remonte vers le nord avec le terrain
+seg = np.stack([leve(S), leve(E)], 1).astype("f4")
 pale = lambda c_: c_ * (1 - PALE) + rgb(PAPIER) * PALE
+if FR: riv = np.ones_like(riv)                                     # 1001 : tout ce qui draine plus de SEUIL est un cours d'eau, du même bleu
+LISERE = 0.0 if FR else Z.get("lisere", 0.0)                       # un liseré clair sous les cours d'eau : ils se détachent des versants ombrés
+if LISERE:
+    for q in np.unique(np.clip(np.floor(np.log10(np.maximum(sa, SEUIL) / SEUIL) * 6), 0, 60).astype(int)[m & riv & dans]):
+        sel = m & riv & dans & (np.clip(np.floor(np.log10(np.maximum(sa, SEUIL) / SEUIL) * 6), 0, 60).astype(int) == q)
+        ax.add_collection(LineCollection(seg[sel], colors=[rgb(PAPIER)], alpha=0.55, linewidths=float(largeur(SEUIL * 10 ** ((q + 0.5) / 6))) + LISERE, capstyle="round", joinstyle="round", zorder=2.95))
 for dd in (True, False):                                           # le ruissellement : un filet fin et clair, sous les cours d'eau
     sel = m & ~riv & (dans == dd)
     if sel.any(): ax.add_collection(LineCollection(seg[sel], colors=[rgb(RUISSELLE) if dd else pale(rgb(RUISSELLE))], linewidths=LW_RUIS, capstyle="round", joinstyle="round", zorder=2.9))
@@ -706,15 +931,23 @@ def chemins(g):
         if p_.geom_type != "Polygon" or p_.area < 1: continue
         p_ = orient(p_, 1.0); out.append(Path.make_compound_path(*[Path(np.asarray(r_.coords)[:, :2], closed=True) for r_ in (p_.exterior, *p_.interiors)]))
     return out
-dessine(chemins(EAU), 3.2, facecolor=COURS, edgecolor=COURS, lw=0.15, joinstyle="round")
-if BASSIN is not None:                                             # la ligne de partage des eaux autour du bassin de la rivière : un pointillé
+dessine(chemins(shapely.transform(EAU, leve) if PLAN > 0 else EAU), 3.2, facecolor=COURS, edgecolor=COURS, lw=0.15, joinstyle="round")
+TRAIT_LPE = [("#2f3a44", 1.1, (0, (0.01 / 1.1, 2.4 / 1.1)), 1.0)]                # couleur, épaisseur, tirets, opacité
+TRAIT_PARC = [("#5d7d52", 3.2, "solid", 0.30), ("#3d5636", 0.7, "solid", 1.0)]   # la limite du parc : une bande verte transparente et un trait fin
+if LPE is not None:                                                # la ligne de partage des eaux : un pointillé
     from contourpy import contour_generator
-    lp = [np.c_[XA + (l[:, 0] + 0.5) * RE, YB - (l[:, 1] + 0.5) * RE] for l in contour_generator(z=gaussian_filter(BASSIN.astype("f4"), 2.0)).lines(0.5) if len(l) > 20]
-    ax.add_collection(LineCollection(lp, colors="#2f3a44", linewidths=1.1, linestyles=[(0, (0.01 / 1.1, 2.4 / 1.1))], capstyle="round", zorder=3.4))
+    lp = [leve(np.c_[XA + (l[:, 0] + 0.5) * RE, YB - (l[:, 1] + 0.5) * RE]) for l in contour_generator(z=gaussian_filter(LPE.astype("f4"), 2.0)).lines(0.5) if len(l) > 20]
+    for c_, lw_, ls_, al_ in TRAIT_LPE: ax.add_collection(LineCollection(lp, colors=c_, linewidths=lw_, linestyles=[ls_], alpha=al_, capstyle="round", zorder=3.4))
+if PARC_G is not None:                                             # la limite du parc, qui suit le relief
+    lp = [leve(np.asarray(shapely.segmentize(r_, 50).coords)[:, :2]) for p_ in getattr(PARC_G, "geoms", [PARC_G]) for r_ in (p_.exterior, *p_.interiors)]
+    for c_, lw_, ls_, al_ in TRAIT_PARC: ax.add_collection(LineCollection(lp, colors=c_, linewidths=lw_, linestyles=[ls_], alpha=al_, capstyle="round", joinstyle="round", zorder=3.3))
+def hors_bassin(xy_): return BASSIN is not None and not BASSIN[int(np.clip((YB - xy_[:, 1].mean()) / RE, 0, HE - 1)), int(np.clip((xy_[:, 0].mean() - XA) / RE, 0, WE - 1))]
+if rubans: ax.add_collection(LineCollection([leve(r_) for r_, _ in rubans], linewidths=[w_ for _, w_ in rubans], colors=[pale(rgb(COURS)) if hors_bassin(r_) else rgb(COURS) for r_, _ in rubans],
+                                            capstyle="round", joinstyle="round", zorder=5))
 dessine([p for p, s_, _ in glyphes if s_ == "blanc"], 7, facecolor="white", edgecolor="none")
 for sorte, coul in (("village", "#7a756e"), ("ville", "#4d4741"), ("eau", TEXTE)):
     lot = [(p, h_) for p, s_, h_ in glyphes if s_ == sorte]
-    for hw in sorted({h_ for _, h_ in lot}): dessine([p for p, h_ in lot if h_ == hw], 6, facecolor="none", edgecolor=PAPIER, lw=hw, joinstyle="round")
+    for hw in sorted({h_ for _, h_ in lot}): dessine([p for p, h_ in lot if h_ == hw], 6, facecolor="none", edgecolor="white" if FR and sorte == "eau" else PAPIER, lw=hw, joinstyle="round")
     dessine([p for p, _ in lot], 7, facecolor=coul, edgecolor="none")
 pg.add_patch(Rectangle((MX0, MY0), mw_mm, mh_mm, fill=False, edgecolor=ENCRE, lw=0.5, zorder=20))
 
@@ -733,27 +966,40 @@ yl = IY + PAD + 6.2                                                # la légende
 for k_, rang in enumerate(LEG):
     yk = yl + (len(LEG) - 1 - k_) * RANG
     for m_, s_, xo in rang:
+        if m_ in ("parc", "lpe"):                                  # deux lignes : la limite du parc, la ligne de partage des eaux
+            seg_ = [[(x0 + xo, yk + SH / 2), (x0 + xo + SW, yk + SH / 2)]]
+            for c_, lw_, ls_, al_ in (TRAIT_PARC if m_ == "parc" else TRAIT_LPE): pg.add_collection(LineCollection(seg_, colors=[c_], linewidths=lw_, linestyles=[ls_], alpha=al_, capstyle="round", zorder=9.5))
+            texte(x0 + xo + SW + SG, yk + SH / 2 - 0.85, s_, "regular", TT[2]); continue
         fond_ = rgb(COURS) if m_ == "cours" else COUL[m_]
         pg.add_patch(Rectangle((x0 + xo, yk), SW, SH, facecolor=fond_, edgecolor=GRIS, lw=0.3, zorder=9))
         if m_ in MOTIF:
-            ink, _, _, force = MOTIF[m_]; pas, r, long = {"arbres": (1.5, 0.32, 0.0), "humide": (2.6, 0.16, 1.3)}[m_]
+            ink, _, _, force = MOTIF[m_]; pas, r, long, _ = SEMIS[m_]
             motif(x0 + xo, yk, SW, SH, mm(pas), mm(r), mm(long), fond_ * (1 - force) + ink * force)
         texte(x0 + xo + SW + SG, yk + SH / 2 - 0.85, s_, "regular", TT[2])
-km = {"A3": 5, "A4": 2}[FORMAT]; lg = km * 1000 / MPM; ey = IY + PAD + 0.2; bornes = (0, 1, 2, 3, 4, 5) if km == 5 else (0, 0.5, 1, 1.5, 2)
+km = max((k for k in (1, 2, 5, 10) if k * 1000 / MPM <= IW - 2 * PAD - 26), default=1); lg = km * 1000 / MPM; ey = IY + PAD + 0.2   # la plus longue qui laisse la place au 1 : …
+bornes = (0, 0.5, 1, 1.5, 2) if km == 2 else tuple(k_ * km / 5 for k_ in range(6))
 for q_, (a_, b_) in enumerate(zip(bornes[:-1], bornes[1:])):
     pg.add_patch(Rectangle((x0 + a_ / km * lg, ey), (b_ - a_) / km * lg, 1.0, facecolor=ENCRE if q_ % 2 == 0 else PAPIER, edgecolor=ENCRE, lw=0.35, zorder=9))
-for v_ in (bornes if km == 5 else (0, 1, 2)): texte(x0 + v_ / km * lg, ey + 1.9, f"{v_:g}", "regular", TT[2], ha="center")
-texte(x0 + lg + 1.6, ey + 0.05, "km", "regular", TT[2]); texte(IX + IW - PAD, ey + 0.05, f"1 : {round(ECHELLE, -3):,.0f}".replace(",", " "), "medium", TT[1] + 0.6, ha="right")
-para(MX0, MY0 - 4.2, "Relief : IGN, LiDAR HD · Réseau, noms, plans d'eau et bâtiments : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA · Communes : geo.api.gouv.fr · "
-     "Noms complétés : © les contributeurs d'OpenStreetMap (ODbL) · Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93", mw_mm, "regular", 5.2, GRIS, 1.4)
+for v_ in (bornes if km != 2 else (0, 1, 2)): texte(x0 + v_ / km * lg, ey + 1.9, f"{v_:g}", "regular", TT[2], ha="center")
+texte(x0 + lg + 1.6, ey + 0.05, "km", "regular", TT[2]); texte(IX + IW - PAD, ey + 0.05, f"1 : {round(ECHELLE / (841 / 594 if AGRANDI else 1), -3):,.0f}".replace(",", " "), "medium", TT[1] + 0.6, ha="right")
+SOURCES = ("Relief : IGN, LiDAR HD · Réseau, noms, plans d'eau et bâtiments : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA · Communes : geo.api.gouv.fr · "
+           "Noms complétés : © les contributeurs d'OpenStreetMap (ODbL) · Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93")
+if LF: SOURCES = ("Relief : IGN, LiDAR HD" + (", ombré avec Blender (Cycles)" if BL and os.path.exists(BL) and env("BLENDER", 1.0) > 0 else "") + " · Réseau, noms et plans d'eau : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA ; prairies et cultures : registre parcellaire "
+                            "graphique (ASP, IGN) · " + ("Limite du parc : PatriNat (OFB, MNHN) · " if ZONE == "lf" else "") + "Zones humides et noms complétés : © les contributeurs d'OpenStreetMap (ODbL) · "
+                            "Communes : geo.api.gouv.fr · Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93")
+para(MX0, MY0 - 4.2, SOURCES, mw_mm, "regular", 5.2, GRIS, 1.4)
 
 # --- fichiers ----------------------------------------------------------------------------------------------------------------------
-fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/{Z['fichier']}_{FORMAT}"
-im.save(nom + ".png", dpi=(DPI, DPI)); im.save(nom + ".pdf", resolution=DPI, quality=94, subsampling=0, title=TXT[0].capitalize())
+fig.canvas.draw(); im = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()); plt.close(fig); nom = f"france/out/{Z['fichier']}{'_1001' if FR else ''}_{'A1' if AGRANDI else FORMAT}"
+im.save(nom + ".png", dpi=(DPI_F, DPI_F)); im.save(nom + ".pdf", resolution=DPI_F, quality=94, subsampling=0, title=TXT[0].capitalize())
 cote_px = round(75 * PX)
 DETAILS = {"nm": {"erdre": (355800, 6691500), "loire_ouest": (338000, 6684000), "sevre": (360500, 6683500)}, "sevre": {"confluence": (356500, 6687300), "vertou": (362000, 6682500)},
-           "erdre": {"suce": (359800, 6701500), "chapelle": (357500, 6695500), "nantes": (355800, 6690000)}}[ZONE]
+           "erdre": {"suce": (359800, 6701500), "chapelle": (357500, 6695500), "nantes": (355800, 6690000)},
+           "vernet": {"bourg": (735277, 6486028), "sainte_catherine": (737096, 6483568), "saint_germain": (742314, 6484539)},
+           "dore": {"source": (747369, 6483367), "ambert": (757989, 6494674), "courpiere": (741854, 6517320), "allier": (736645, 6545655)},
+           "lf": {"thiers": (742500, 6528600), "ambert": (757800, 6494700), "vernet": (735100, 6486200), "pierre_sur_haute": (764000, 6505500), "chaise_dieu": (754600, 6469400)}}[ZONE]
 for nm_, (x, y) in DETAILS.items():
+    y = y + float(decal(np.array([x]), np.array([y]))[0])        # vue en relief : là où le point s'affiche
     X = marge + int((x - XA) / MPM * PX); Yp = ph - bas - int((y - YA) / MPM * PX); im.crop((X - cote_px // 2, Yp - cote_px // 2, X + cote_px // 2, Yp + cote_px // 2)).save(f"{nom}_detail_{nm_}.jpg", quality=90)
 X = marge + int((IX - MX0) * PX); im.crop((max(X - 40, 0), ph - bas - int((IO + IH) * PX) - 40, X + int(IW * PX) + 40, ph - bas - int(IO * PX) + 40)).save(f"{nom}_detail_encart.jpg", quality=90)
 im.thumbnail((2400, 2400)); im.save(nom + "_apercu.jpg", quality=88)
