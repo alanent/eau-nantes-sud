@@ -73,11 +73,13 @@ ZONES["dore_cadre"] = dict(ZONES["dore"], bbox=ZONES["lf"]["bbox"], fichier="dor
 ZONES["vertou"] = dict({k: v for k, v in ZONES["sevre"].items() if k != "riviere"}, bbox=(359600, 6680800, 363800, 6683768), fichier="vertou")   # la texture de la vue 3D de Vertou (france/vue3d_ville.py)
 ZONES["erdre_nantes"] = dict({k: v for k, v in ZONES["erdre"].items() if k != "riviere"}, bbox=(355000, 6690400, 357968, 6694600), fichier="erdre_nantes")   # l'Erdre dans Nantes, en 3D
 ZONES["erdre_chapelle"] = dict(ZONES["erdre_nantes"], bbox=(356300, 6697200, 359268, 6701400), fichier="erdre_chapelle")   # l'Erdre large, entre La Chapelle et Carquefou
-# Quimper et le bassin de l'Odet, des Montagnes Noires à la mer (ZONE=quimper python france/donnees_lf.py ...) : les données et les couleurs du parc ;
-# la mer, là où le LiDAR s'arrête ; en « 1001 cours d'eau », le reste du cadre pâli hors du bassin
+# Quimper et le bassin de l'Odet, des Montagnes Noires à la mer (ZONE=quimper python france/donnees_lf.py ...) : le rendu du Livradois-Forez, ses données
+# et ses couleurs, le relief vu de biais (plus poussé : les Montagnes Noires culminent vers 320 m), la mer en plus ; le reste du cadre pâli hors du bassin.
+# La variante « 1001 cours d'eau », à plat : STYLE=1001 NATURE=1 PLAN=0
 ZONES["quimper"] = dict(don="data/quimper", grille=(153500, 6810400), pas_mnt=5, pas_sol=5, eau=10, bati=False, osm="france/data/osm/waterways_quimper.json",
                         bbox=(153500, 6772800, 207500, 6810400), page=(594, 420), fmt="A2", rel=5, seuil=0.1, fichier="quimper", riviere="l'Odet",
-                        style="1001", nature=1, formes=300, detail=10, nom_min=1.0, mer=True, ville="Quimper", landes="Landes",
+                        exag=2.0, formes=300, detail=10, ombre=(34, 1.5, 6.0), ciel=(14, 1.5, 4.0), plan=4.0, plan_lisse=300, plan_sud=4000, lisere=0.6,
+                        poids=(0.65, 0.35), nom_min=1.0, mer=True, ville="Quimper", landes="Landes",
                         embouchure=(168800, 6776500))                  # l'Odet à Bénodet, dans le modèle de la France à 100 m : la ria et ses ruisseaux sont de son bassin
 LF = ZONES[ZONE]["don"] != "data/nm"                               # hors de Nantes Métropole : les données de france/donnees_lf.py (CoSIA en 17 classes, RPG) et les couleurs du parc
 Z = dict(ZONES[ZONE], **json.loads(os.environ.get("REGLAGES", "{}")))   # REGLAGES='{"exag": 2, "fichier": "essai"}' : un réglage de la zone changé pour un essai
@@ -633,7 +635,7 @@ if PLAN > 0:                                                       # la vue en r
                 if t <= m + tol: v[i, j] = True
                 if t < m: m = t
         return v
-    vu = visibles((ZS / RR).astype("f4"), 0.5); eau_ = (acc >= SEUIL) & RIV
+    k_ = max(RE // RR, 1); vu = visibles((ZS / RR).astype("f4"), 0.5)[k_ // 2::k_, k_ // 2::k_][:HE, :WE]; eau_ = (acc >= SEUIL) & RIV   # vu au pas de l'eau
     print(f"vue en relief : {PLAN:g} m vers le nord par mètre d'altitude, jusqu'à {ZS.max() / MPM:.1f} mm ; cours d'eau cachés derrière une crête : "
           f"{100 * float((~vu & eau_).sum()) / max(int(eau_.sum()), 1):.2f} %", flush=True); del vu, eau_
     SRC = vue_oblique(taille(ZS.astype("f4")) * (PX / MPM)); img = img[SRC, np.arange(mw)[None, :]]
@@ -712,8 +714,9 @@ def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                             "quimper": ("QUIMPER",
                                         "Kemper, en breton : le confluent. Née dans les Montagnes Noires, l'Odet reçoit le Jet aux portes de la ville, puis le Steir "
                                         f"en son cœur, où la marée remonte jusqu'aux quais. Son estuaire mène à la mer, à Bénodet, l'eau de {mille(round(A_RIV, -1))}{N}km².",
-                                        f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de l'Odet, la carte pâlit ; "
-                                        "le pointillé suit la ligne de partage des eaux."),
+                                        f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. "
+                                        + ("Le relief est vu de biais, depuis le sud : les sommets remontent vers le nord. " if PLAN > 0 else "")
+                                        + "Hors du bassin de l'Odet, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
                             "lf": ("LIVRADOIS-FOREZ", texte_lf(),
                                    f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Le relief est vu de biais, depuis le sud : "
                                    "les sommets remontent vers le nord. Hors du parc, la carte pâlit.")}[ZONE]
