@@ -268,11 +268,27 @@ Relief ×3, bâtiments et arbres ×2, houppiers élargis de 20 % : les bois, les
 | données | `ZONE=vertou python france/vue3d_ville.py` → `data/nm/vue3d/vertou.npz` | ≈ 2 s |
 | scène | dans Blender : `VILLE = dict(zone="vertou", sol=3.0, haut=2.0, racine="<dépôt>"); exec(open("<dépôt>/france/vue3d_ville.py").read())` | ≈ 1 s |
 | rendu | EEVEE, 3000 × 2000, 64 échantillons | ≈ 7 s |
+| brut A1 | la même scène en 4967 × 3508 (3508 × 4967 à la française) → `france/out/super_resolution/<zone>_3d_A1_brut_<l>x<h>.png`, à agrandir ×2 | ≈ 19 s |
+| habillage | `HABILLE=1 ZONE=vertou [BRUT=<l'image agrandie>] python france/vue3d_ville.py` → `france/out/<zone>_3d_A1.png`, `.pdf`, `_apercu.jpg` | ≈ 5 s |
+
+L'habillage pose sur le rendu (le brut, ou l'image agrandie) un encart papier : le titre, un chapeau chiffré (le couvert des
+arbres à moins de 100 m de l'eau et plus loin, calculé par `prepare`), le détail des exagérations, la légende et les sources ;
+le nord, et les noms des communes (à leur mairie, sinon au cœur de leur part du cadre) et des cours d'eau de la BD TOPO, le
+long de leur tracé là où il est assez droit, sur le lit en eau pour les rivières larges. Il reprend la caméra de la scène
+(`data/nm/vue3d/<zone>_camera.json`, écrit par Blender) : la scène doit avoir été construite avec les mêmes réglages que le rendu.
 
 Deux autres cadres, en hauteur (3 × 4,2 km, `px=(2000, 3000)`) : `erdre_nantes`, l'Erdre dans Nantes, des Facultés à la
 Jonelière (16 239 bâtiments, 20 932 arbres), et `erdre_chapelle`, l'Erdre large entre La Chapelle-sur-Erdre et Carquefou
 (3 720 bâtiments, 19 124 arbres). Ce dernier sort du LiDAR de la grande vue : son modèle de surface se télécharge à part,
 `python scripts/download_mns.py erdre_chapelle` (2 tuiles, ≈ 18 Mo, 7 s).
+
+Les cadres entiers des cartes à plat, `sevre` (19,2 × 13,4 km : de Nantes et Rezé à Monnières, 134 560 bâtiments, 324 005 arbres)
+et `erdre` (13,6 × 19 km : de la Loire à la plaine de Mazerolles, 169 130 bâtiments, 367 394 arbres), sont vus de biais sans
+perspective (caméra orthographique, `ortho`) : tout le cadre, à la même échelle partout, le papier autour. Leur relief est maillé
+à 8 m, leur texture est la carte à plat à 900 ppp (`DPI=900`, 2 m par pixel), et arbres et bâtiments pâlissent hors du bassin
+comme la carte (`FOND` écrit aussi `<fond>_bassin.png`). Leur LiDAR de surface : la grande vue, complétée par
+`python scripts/download_mns.py sevre_est` (≈ 60 Mo, 36 s) et `erdre_nord` (≈ 150 Mo, 1 min). Préparation ≈ 20 s (4,5 Go de
+mémoire), scène ≈ 7 s, brut A1 ≈ 25 s.
 
 Chaque cadre se construit dans sa propre scène Blender (« vertou 3D », « erdre_nantes 3D »…), sans toucher aux autres. `FOND_BATI` éclaircit le bâti de
 CoSIA sur la texture (serres et hangars des maraîchers, cours) : les vrais bâtiments sont en volume. Réglages de `VILLE` :

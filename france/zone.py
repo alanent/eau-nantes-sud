@@ -551,6 +551,7 @@ if os.environ.get("FOND"):                                         # le fond seu
         if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
         f_[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
     Image.fromarray(f_).save(os.environ["FOND"]); json.dump({"bbox": [XA, YA, XB, YB]}, open(os.path.splitext(os.environ["FOND"])[0] + ".json", "w"))   # l'emprise, pour caler la texture
+    if BASSIN is not None: Image.fromarray(fade_o).save(os.path.splitext(os.environ["FOND"])[0] + "_bassin.png")   # le bassin (255 dedans) : en 3D, arbres et bâtiments pâlissent aussi hors de lui
     print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True); sys.exit()
 # --- le fond, pixel par pixel ------------------------------------------------------------------------------------------------------
 img = np.empty((mh, mw, 3), "u1")
