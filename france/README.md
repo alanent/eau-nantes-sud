@@ -294,6 +294,34 @@ Chaque cadre se construit dans sa propre scène Blender (« vertou 3D », « erd
 CoSIA sur la texture (serres et hangars des maraîchers, cours) : les vrais bâtiments sont en volume. Réglages de `VILLE` :
 `sol`, `haut`, `houppier` (élargissement), `plongee`, `distance`, `nord`, `focale`, `azimut` et `hauteur_soleil`, `px`.
 
+**En A3, avec l'occupation du sol.** `SOL3D=1` peint la texture aux couleurs vives de l'occupation du sol (cultures hachurées,
+prairies, landes, coupes, zones humides, vignes), sans les bois ni les arbres : ceux du LiDAR sont en volume par-dessus.
+`FOND` écrit avec elle sa légende (`<fond>.json`), que l'habillage reprend, et les cours d'eau de la carte à plat
+(`<fond>_cours.npz` : segments, épaisseurs, couleurs ; `FOND_COURS=0` pour ne pas les garder). À Nantes aussi, le registre
+parcellaire (`ZONE=nm python france/donnees_lf.py rpg`, ≈ 9 Mo) sépare les prairies des cultures, que CoSIA confond ; ses
+vignes (groupe 21), que CoSIA en 7 classes n'a pas, deviennent une classe à part. Puis le rendu, dans un Blender sans fenêtre
+(`blender -b --factory-startup --python <script>` qui fixe `VILLE` puis lance le rendu de la scène), en 4961 × 3508
+(3508 × 4961 à la française), et `HABILLE=1 FEUILLE=A3 ZONE=<zone>` : la mise en page de l'A1, ses textes grossis d'un quart.
+
+| Cadre | Texture | Rendu |
+|---|---|---|
+| `erdre`, `sevre` | `ZONE=<zone> SOL3D=1 DPI=900 FOND=data/nm/vue3d/<zone>_fond.png FOND_BATI="#e7e2d9"` | relief ×3 |
+| `quimper` (7,4 × 5,2 km : la ville et ses collines) | `ZONE=quimper_ville SOL3D=1 DPI=300 FOND=data/quimper/vue3d/quimper_fond.png` | relief ×3 |
+| `vernet` (10,6 × 7,5 km : le cadre de la carte A3) | `ZONE=vernet SOL3D=1 DPI=340 FOND=data/vernet_ville/vue3d/vernet_fond.png` | relief ×1,5 |
+
+Leurs données : `ZONE=quimper_ville python france/donnees_lf.py lidar batiments` (LiDAR à 2 m et bâtiments, ≈ 100 Mo) ; au
+Vernet, `ZONE=vernet_ville ... batiments` (2 930 bâtiments, 1,7 Mo), le relief du parc à 5 m interpolé à 2 m et le LiDAR de
+surface des dalles de `vue3d_lieu.py` (`data/lf/dalles/surface_2m`), complétées de 5 dalles. Là où CoSIA voit des conifères,
+les arbres sont des cônes.
+
+Les cours d'eau sont tracés par l'habillage, par-dessus l'image comme les noms : sous les arbres, ils restent visibles. Ce sont
+ceux de la carte à plat, de 0,75 à 2,4 pt sur la feuille, cachés derrière les crêtes (le relief seul, colonne par colonne). Un
+trait n'est pas tracé là où l'eau se voit déjà (une rivière large, à découvert : du bleu clair tout autour dans le rendu), ni,
+pour les rivières de plus de 20 km², à plus de 40 m de leur tracé de la BD TOPO (le calcul sur le relief longe parfois la rive
+d'un plan d'eau ou coupe un marais), ni pour les ruisseaux au bord d'un plan d'eau. Ces choix se font par tronçon (lissés
+d'amont en aval), et les morceaux isolés de moins de 400 m tombent : ni pointillés sous les ponts, ni bouts de trait dans les
+marais. Le nom de la rivière principale, si elle serpente, suit moins bien son lit plutôt que de manquer.
+
 ## Le Livradois-Forez (`zone.py`, `ZONE=lf`)
 Le même rendu, sur tout le Parc naturel régional Livradois-Forez (3 238 km²), en vue de relief : une carte qui se lit à plat,
 mais où la montagne a du volume.
@@ -368,6 +396,23 @@ Blender (l'ombrage est calculé), sans limite du parc. Les couleurs, la légende
   cours d'eau, du même bleu soutenu, plus épais vers l'aval (capillaires de 0,5 point, au lieu du filet de ruissellement clair) ;
   au-delà de `RUBAN_MIN` km² (`ruban_min` dans la zone, 200 par défaut, 10 au Vernet), le lit s'élargit en ruban bleu et le
   nom s'y écrit en blanc ; les autres noms ont un halo blanc plus large. Sortie : `<fichier>_1001_<format>.png`.
+- `ARBRES=1` (ou `arbres` dans la zone) plante les forêts de petits arbres debout, dessinés en volume : une boule pour les
+  feuillus, un cône à trois étages pour les résineux, éclairés du nord-ouest comme le relief, chacun avec son ombre couchée
+  vers le sud-est. Chaque arbre figure un bout de forêt : à 1 : 185 000, un vrai arbre ferait 0,05 mm. Ils prennent la place
+  du semis de points, sur une quinconce bousculée (`arbres_pas`, 1,75 point par défaut) : un arbre là où la forêt l'emporte
+  d'après CoSIA, plus rares dans les bois clairs. Chacun prend la lumière de son versant, pâlit hors du parc ou du bassin, et se
+  pose au pied de sa ligne dans la vue de biais, s'il n'est pas caché derrière une crête ; ils sont dessinés du nord au sud, les
+  plus proches devant. Au parc, `STYLE=1001 ARBRES=1 ZONE=lf` : 272 499 arbres (151 111 feuillus, 121 388 résineux), ≈ 2 min,
+  `france/out/livradois_forez_1001_arbres_A2.png`.
+- `PHOTO=1` (ou `photo` dans la zone) met en fond l'image satellite de l'IGN (`data/lf/ortho_5m.jpg`, mosaïque SPOT 2025
+  à 5 m), ses teintes ramenées à celles de la BD ORTHO et un peu éclaircies (`GAMMA_PHOTO`, 0,80), le relief ajouté à moitié.
+  Pour que la photo garde la place, la carte s'allège : traits dès 10 km² drainés (`SEUIL_TRAIT`), noms des rivières qui
+  drainent 80 km² (`NOM_MIN`), villes de 4 000 habitants (`COMMUNES_MIN`), grands lacs seulement, limite du parc sur une bande
+  claire. Au parc, `STYLE=1001 PHOTO=1 ZONE=lf` : 44 rivières nommées, ≈ 2 min 30, `france/out/livradois_forez_1001_photo_A2.png`.
+  À 600 ppp (`DPI=600`), le rendu demande plus de mémoire que la machine n'en a de libre : macOS agrandit son fichier
+  d'échange jusqu'à remplir le disque. Il faut une dizaine de Go libres sur le disque.
+- `PALE` (ou `pale` dans la zone) : combien la carte pâlit hors du parc ou du bassin (0,42 par défaut ; 0 au Livradois-Forez,
+  que la limite du parc borde déjà).
 - `nature` dans la zone (ou `NATURE=1`), réglé pour la Dore : bois, landes et zones humides plus soutenus et plus marqués
   (semis de points et tirets plus foncés), cultures et prairies pâlies. Les milieux naturels se lisent à la valeur et à la
   texture, pas seulement à la teinte.

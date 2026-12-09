@@ -2,6 +2,7 @@
 
     python france/donnees_lf.py [parc mnt trous cosia wfs rpg osm communes ortho large]      ->  data/lf/
     ZONE=quimper python france/donnees_lf.py mnt cosia wfs rpg osm communes                 ->  data/quimper/ (le bassin de l'Odet)
+    ZONE=quimper_ville python france/donnees_lf.py lidar batiments                           ->  data/quimper_ville/ (la ville en 3D, france/vue3d_ville.py)
 
   parc.geojson              limite du parc (PatriNat, MNHN, couche patrinat_pnr:pnr de la Géoplateforme)
   mnt_5m.npy                relief LiDAR HD de l'IGN, pas de 5 m (float32, m NGF) ; « trous » : RGE ALTI là où le LiDAR manque
@@ -12,6 +13,8 @@
   zones_humides.geojson     OpenStreetMap, natural=wetland (tourbières, prairies humides)
   ortho_5m.jpg              mosaïque satellite SPOT 2025 de l'IGN, pixels de 5 m, pour la vue en 3D (« ortho », à demander)
   ortho_large_30m.jpg       la même autour du cadre (180 × 225 km, pixels de 30 m) : le lointain de la vue en 3D (« large », à demander)
+  mnt_2m.npy, mns_2m.npy    (« lidar ») le relief et la surface LiDAR HD de l'IGN au pas de 2 m (bâti, arbres), pour une vue en 3D
+  batiments.geojson         (« batiments ») les bâtiments de la BD TOPO : nature, hauteur, étages, altitudes du sol et du toit
   communes.json             geo.api.gouv.fr : nom, mairie, population des communes du Puy-de-Dôme, de la Haute-Loire, de la Loire et de l'Allier
 et france/data/osm/waterways_lf.json (les cours d'eau nommés d'OpenStreetMap).
 
@@ -27,15 +30,20 @@ from pyproj import Transformer
 
 # ZONE=quimper : les mêmes données pour un autre cadre (le bassin de l'Odet, de Quimper à la mer), dans data/<zone>/
 LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", "42", "03")),
-         "quimper": dict(cadre=(153500, 6772800, 207500, 6810400), deps=("29",))}
+         "quimper": dict(cadre=(153500, 6772800, 207500, 6810400), deps=("29",)),
+         "quimper_ville": dict(cadre=(167100, 6787900, 174500, 6793130), deps=("29",)),   # Quimper et ses collines, 7,4 × 5,2 km, pour la vue en 3D
+         "vernet_ville": dict(cadre=(733200, 6481000, 743800, 6488500), deps=("63",)),   # le Vernet-la-Varenne, le cadre de sa carte A3, pour la vue en 3D
+         "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
+                                                                    # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
 LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]
 XA, YA, XB, YB = CADRE_LF = LIEUX[LIEU]["cadre"]                  # le cadre, Lambert-93 (comme ZONES[...] dans france/zone.py)
 LARGE = 700000, 6385000, 880000, 6610000                           # autour, jusqu'aux monts du Lyonnais : le lointain de la vue en 3D
-OUT = f"data/{LIEU}"; os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
+OUT = LIEUX[LIEU].get("out", f"data/{LIEU}"); os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
 WMS, WFS = "https://data.geopf.fr/wms-r", "https://data.geopf.fr/wfs/ows"
 S = requests.Session(); S.headers["User-Agent"] = "etude-hydrologie-opendata"
 QUOI = sys.argv[1:] or ["parc", "mnt", "cosia", "wfs", "rpg", "osm", "communes"]
-t0 = time.time(); json.dump({"bbox_l93": [XA, YA, XB, YB]}, open(f"{OUT}/meta.json", "w"))
+t0 = time.time()
+if LIEUX[LIEU].get("meta", True): json.dump({"bbox_l93": [XA, YA, XB, YB]}, open(f"{OUT}/meta.json", "w"))
 
 def essais(f, n=8, attente=20):
     for k in range(n):
@@ -129,6 +137,18 @@ if "mnt" in QUOI or "trous" in QUOI:                               # là où le 
             m[i:i + T, j:j + T] = np.where(t_ & (r > -1000), r, b); n0 += int(t_.sum())
     m.flush(); v = np.asarray(m[::10, ::10])
     print(f"relief : {n0} cases sans LiDAR ou aberrantes remplacées par le RGE ALTI ; {v.min():.0f} à {v.max():.0f} m ; reste {int((np.asarray(m) < -1000).sum())} cases sans donnée", flush=True); del m
+if "lidar" in QUOI:                                                 # le relief et la surface LiDAR HD au pas de 2 m ; là où ils manquent, le RGE ALTI, puis le relief
+    for nom_, couche_ in (("mnt_2m", "MNT"), ("mns_2m", "MNS")):
+        m = mosaique(nom_, f"IGNF_LIDAR-HD_{couche_}_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", 2, "f4", bil, tuile=1400)
+        t_ = np.asarray(m) < -1000; print(f"{nom_} : {100 * t_.mean():.2f} % sans LiDAR ; {float(np.asarray(m)[~t_].min()):.1f} à {float(np.asarray(m)[~t_].max()):.1f} m", flush=True)
+        if t_.any() and couche_ == "MNT":
+            from scipy.ndimage import distance_transform_edt
+            r_ = mosaique("rgealti_2m", "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "image/x-bil;bits=32", 2, "f4", bil, tuile=1400)
+            m[:] = np.where(t_ & (np.asarray(r_) > -1000), r_, m); del r_; os.remove(f"{OUT}/rgealti_2m.npy"); os.remove(f"{OUT}/rgealti_2m_fait.json")
+        if t_.any() and couche_ == "MNS": m[:] = np.where(t_, np.load(f"{OUT}/mnt_2m.npy"), m)
+        m.flush(); del m
+if "batiments" in QUOI:
+    wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit"))
 if "ortho" in QUOI:                                                 # la photo, pour la vue en 3D (france/vue3d_lf.py) : la mosaïque satellite SPOT 2025 de l'IGN,
     # d'une seule teinte sur tout le cadre (la BD ORTHO, département par département et année par année, fait des escaliers de dalles de 1 km)
     m = mosaique("ortho_5m", os.environ.get("ORTHO", "ORTHOIMAGERY.ORTHO-SAT.SPOT.2025"), "image/jpeg", 5, "u1", photo, bandes=3)
