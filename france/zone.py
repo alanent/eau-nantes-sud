@@ -73,7 +73,13 @@ ZONES["dore_cadre"] = dict(ZONES["dore"], bbox=ZONES["lf"]["bbox"], fichier="dor
 ZONES["vertou"] = dict({k: v for k, v in ZONES["sevre"].items() if k != "riviere"}, bbox=(359600, 6680800, 363800, 6683768), fichier="vertou")   # la texture de la vue 3D de Vertou (france/vue3d_ville.py)
 ZONES["erdre_nantes"] = dict({k: v for k, v in ZONES["erdre"].items() if k != "riviere"}, bbox=(355000, 6690400, 357968, 6694600), fichier="erdre_nantes")   # l'Erdre dans Nantes, en 3D
 ZONES["erdre_chapelle"] = dict(ZONES["erdre_nantes"], bbox=(356300, 6697200, 359268, 6701400), fichier="erdre_chapelle")   # l'Erdre large, entre La Chapelle et Carquefou
-LF = ZONE in ("lf", "vernet", "dore", "dore_cadre")                              # la montagne : les données et les couleurs du parc
+# Quimper et le bassin de l'Odet, des Montagnes Noires à la mer (ZONE=quimper python france/donnees_lf.py ...) : les données et les couleurs du parc ;
+# la mer, là où le LiDAR s'arrête ; en « 1001 cours d'eau », le reste du cadre pâli hors du bassin
+ZONES["quimper"] = dict(don="data/quimper", grille=(153500, 6810400), pas_mnt=5, pas_sol=5, eau=10, bati=False, osm="france/data/osm/waterways_quimper.json",
+                        bbox=(153500, 6772800, 207500, 6810400), page=(594, 420), fmt="A2", rel=5, seuil=0.1, fichier="quimper", riviere="l'Odet",
+                        style="1001", nature=1, formes=300, detail=10, nom_min=1.0, mer=True, ville="Quimper", landes="Landes",
+                        embouchure=(168800, 6776500))                  # l'Odet à Bénodet, dans le modèle de la France à 100 m : la ria et ses ruisseaux sont de son bassin
+LF = ZONES[ZONE]["don"] != "data/nm"                               # hors de Nantes Métropole : les données de france/donnees_lf.py (CoSIA en 17 classes, RPG) et les couleurs du parc
 Z = dict(ZONES[ZONE], **json.loads(os.environ.get("REGLAGES", "{}")))   # REGLAGES='{"exag": 2, "fichier": "essai"}' : un réglage de la zone changé pour un essai
 XA, YA, XB, YB = Z["bbox"]; RR, RE = Z["rel"], Z["eau"]; SEUIL = env("SEUIL", Z["seuil"]); FORMAT = Z["fmt"]; DON = Z["don"]
 (NX0, NY1), SM, SS = Z["grille"], Z["pas_mnt"], Z["pas_sol"]       # la grille des données : coin nord-ouest, pas du relief et de l'occupation du sol
@@ -84,9 +90,18 @@ L93 = Transformer.from_crs(4326, 2154, always_xy=True).transform
 DI = np.array([-1, -1, 0, 1, 1, 1, 0, -1]); DJ = np.array([0, 1, 1, 1, 0, -1, -1, -1]); DL = np.array([1, 2 ** .5] * 4)
 os.makedirs("france/out", exist_ok=True)
 
+def mer_grille():                                                  # la mer au pas du relief : ce que CoSIA ne couvre pas (ni, souvent, le LiDAR), d'un seul tenant avec le
+    f = f"{DON}/mer_{SM}m.npy"                                     # bord du cadre ; la ria de l'Odet en est, jusqu'à Quimper où la marée s'arrête (gardée en cache)
+    if not os.path.exists(f):
+        c = np.load(f"{DON}/cosia_{SS}m.npy", mmap_mode="r"); assert SS == SM
+        v = (np.asarray(np.load(f"{DON}/mnt_{SM}m.npy", mmap_mode="r")) < -100) | (np.asarray(c) == 255)
+        lab, _ = ndimage.label(v, np.ones((3, 3), bool)); del v; b_ = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
+        np.save(f, np.isin(lab, b_[b_ > 0])); del lab
+    return np.load(f, mmap_mode="r")
 def releve(res):                                                   # le relief de la zone, moyenné par blocs de res m ; trous intérieurs comblés
-    m = np.load(f"{DON}/mnt_{SM}m.npy", mmap_mode="r"); k = res // SM
-    a = np.asarray(m[(NY1 - YB) // SM:(NY1 - YA) // SM, (XA - NX0) // SM:(XB - NX0) // SM], "f4"); ok = a > -100
+    m = np.load(f"{DON}/mnt_{SM}m.npy", mmap_mode="r"); k = res // SM; sl_ = (slice((NY1 - YB) // SM, (NY1 - YA) // SM), slice((XA - NX0) // SM, (XB - NX0) // SM))
+    a = np.asarray(m[sl_], "f4"); ok = a > -100
+    if Z.get("mer"): ok &= ~np.asarray(mer_grille()[sl_])          # la mer : sans relief, l'eau y sort
     a = np.where(ok, np.maximum(a, -2.0), 0).astype("f4")         # quelques creux aberrants sous -2 m : relevés
     h, w = a.shape[0] // k, a.shape[1] // k
     s = a[:h * k, :w * k].reshape(h, k, w, k).sum((1, 3)); n = ok[:h * k, :w * k].reshape(h, k, w, k).sum((1, 3)); del a, ok
@@ -388,7 +403,7 @@ P = "france/data/polices/avenir_"; police = lambda s, t: FontProperties(fname=f"
 def taille(a, filtre=Image.BILINEAR): return np.asarray(Image.fromarray(a).resize((mw, mh), filtre))   # grille de la zone -> pixels de la carte
 
 # --- relief ombré -----------------------------------------------------------------------------------------------------------------
-zr = releve(RR); zr[np.isnan(zr)] = np.nanmin(zr)
+zr = releve(RR); MER_R = np.isnan(zr) if Z.get("mer") else None; zr[np.isnan(zr)] = np.nanmin(zr)   # la mer : ce qui reste sans relief, touchant le bord du cadre
 e = np.radians(45); hs = np.zeros_like(zr); (p1, p2), d1 = Z.get("poids", (0.72, 0.28)), Z.get("detail", 0)   # d1 : à petite échelle, le détail est un peu lissé (m)
 for zz, exa, pds in ((gaussian_filter(zr, d1 / RR) if d1 else zr, EXAG, p1), (gaussian_filter(zr, Z.get("formes", 120) / RR), EXAG * 1.3, p2)):   # le détail (talus, digues, coteaux), puis les grandes formes
     gy, gx = np.gradient(zz * exa, RR); asp = np.arctan2(-gy, gx).astype("f4"); sl = (np.pi / 2 - np.arctan(np.hypot(gx, gy))).astype("f4"); del gx, gy
@@ -494,22 +509,6 @@ def vers_cible(d1, w, di, dj, cible):                             # 1 pour chaqu
         r = out[c] if out[c] >= 0 else 0
         for k in range(n): out[pile[k]] = r
     return out
-BASSIN = None; A_RIV = 0.0; LPE = None; PARC_G = None; PART = {}     # BASSIN : ce qui garde ses couleurs ; LPE : le champ dont la ligne 0,5 est la ligne de partage des eaux
-if "riviere" in Z:                                                 # le bassin de la rivière de la carte : le reste pâlit
-    k = max((k for k in range(len(NOMS)) if NOMS[k] == Z["riviere"]), key=lambda k: acc.flat[CEL[OFF[k + 1] - 1]]); fin = CEL[OFF[k + 1] - 1]
-    A_RIV = float(acc.flat[fin]); BASSIN = (vers_cible(dr.ravel(), WE, DI, DJ, fin).reshape(HE, WE) == 1); LPE = BASSIN
-    print(f"{Z['riviere']} finit avec {A_RIV:,.0f} km² ; son bassin couvre {BASSIN.mean() * 100:.0f} % du cadre".replace(",", " "), flush=True)
-@nb.njit(cache=True)
-def aboutit(dF, i, j, ci, cj, r2, di, dj, nmax):                  # suit l'eau du modèle de la France jusqu'à la première cible approchée à moins de r cellules
-    H, W = dF.shape
-    for _ in range(nmax):
-        for k in range(ci.size):
-            if (i - ci[k]) ** 2 + (j - cj[k]) ** 2 <= r2: return k
-        d = dF[i, j]
-        if d < 0: return -1
-        i += di[d]; j += dj[d]
-        if i < 0 or j < 0 or i >= H or j >= W: return -1
-    return -1
 @nb.njit(cache=True)
 def sorties(d1, w, di, dj, lab):                                   # chaque cellule prend l'étiquette de la cellule par où son eau quitte le cadre
     out = lab.copy(); pile = np.empty(d1.size, np.int64)
@@ -522,6 +521,33 @@ def sorties(d1, w, di, dj, lab):                                   # chaque cell
             c = c + di[d] * w + dj[d]
         for k in range(n): out[pile[k]] = out[c]
     return out
+BASSIN = None; A_RIV = 0.0; LPE = None; PARC_G = None; PART = {}     # BASSIN : ce qui garde ses couleurs ; LPE : le champ dont la ligne 0,5 est la ligne de partage des eaux
+if "riviere" in Z:                                                 # le bassin de la rivière de la carte : le reste pâlit
+    k = max((k for k in range(len(NOMS)) if NOMS[k] == Z["riviere"]), key=lambda k: acc.flat[CEL[OFF[k + 1] - 1]]); fin = CEL[OFF[k + 1] - 1]
+    A_RIV = float(acc.flat[fin]); BASSIN = (vers_cible(dr.ravel(), WE, DI, DJ, fin).reshape(HE, WE) == 1); LPE = BASSIN
+    if "embouchure" in Z:                                          # la rivière finit dans une ria : son bassin, c'est toute l'eau qui gagne la mer par la ria. La ria :
+        FX0, FY1 = 96000, 7128000; ex_, ey_ = Z["embouchure"]       # la mer du cadre comprise dans le bassin de l'embouchure, au modèle de la France à 100 m
+        i0, i1, j0, j1 = (FY1 - YB) // 100 - 2, (FY1 - YA) // 100 + 3, (XA - FX0) // 100 - 2, (XB - FX0) // 100 + 3
+        dF_ = np.array(np.load("france/data/dir_100m.npy", mmap_mode="r")[i0:i1, j0:j1], np.int8); dF_[[0, -1], :] = -1; dF_[:, [0, -1]] = -1
+        bF = vers_cible(dF_.ravel(), j1 - j0, DI, DJ, ((FY1 - ey_) // 100 - i0) * (j1 - j0) + (ex_ - FX0) // 100 - j0).reshape(i1 - i0, j1 - j0) == 1
+        fi = ((FY1 - (YB - (np.arange(HE) + 0.5) * RE)) // 100 - i0).astype(int); fj = ((XA + (np.arange(WE) + 0.5) * RE - FX0) // 100 - j0).astype(int)
+        mer_e = np.isnan(releve(RE)); ria = mer_e & bF[fi[:, None], fj[None, :]]; del dF_, bF
+        bout = dr < 0; lab = np.where(bout, np.where(ria | (bout & ~mer_e & ndimage.binary_dilation(ria, np.ones((3, 3), bool))), 1, 0), -9).astype("i1")
+        BASSIN = sorties(dr.ravel(), WE, DI, DJ, lab.ravel()).reshape(HE, WE) == 1; LPE = BASSIN; del lab, bout, mer_e
+        A_RIV = float(BASSIN.sum()) * RE * RE / 1e6
+        print(f"{Z['riviere']} : {acc.flat[fin]:.0f} km² à la marée, {A_RIV:.0f} km² avec la ria ({ria.sum() * RE * RE / 1e6:.1f} km² d'eau de mer)", flush=True); del ria
+    print(f"{Z['riviere']} finit avec {A_RIV:,.0f} km² ; son bassin couvre {BASSIN.mean() * 100:.0f} % du cadre".replace(",", " "), flush=True)
+@nb.njit(cache=True)
+def aboutit(dF, i, j, ci, cj, r2, di, dj, nmax):                  # suit l'eau du modèle de la France jusqu'à la première cible approchée à moins de r cellules
+    H, W = dF.shape
+    for _ in range(nmax):
+        for k in range(ci.size):
+            if (i - ci[k]) ** 2 + (j - cj[k]) ** 2 <= r2: return k
+        d = dF[i, j]
+        if d < 0: return -1
+        i += di[d]; j += dj[d]
+        if i < 0 or j < 0 or i >= H or j >= W: return -1
+    return -1
 if "parc" in Z:                                                    # le parc garde ses couleurs, le reste du cadre pâlit
     PARC_G = unary_union([shapely.force_2d(shape(f["geometry"])) for f in json.load(open(Z["parc"]))["features"]])
     BASSIN = rasterize([(PARC_G, 1)], out_shape=(HE, WE), transform=from_origin(XA, YB, RE, RE), dtype="uint8").astype(bool)
@@ -541,6 +567,17 @@ if "versants" in Z:                                                # vers quelle
     print("l'eau du parc : " + ", ".join(f"{100 * v:.0f} % {n}" for n, v in PART.items()) + f", inconnue {100 * float((VERS[dedans_p] < 0).mean()):.1f} %", flush=True)
     del VERS
 if BASSIN is not None: fade_o = taille(np.round(gaussian_filter(BASSIN.astype("f4"), 1.0) * 255).astype("u1"))
+MER_FOND, MER_COTE, COTE = "#dbe9f3", "#b4cfe4", "#6b93b8"         # la mer de « 1001 cours d'eau en France » (france/carte.py) : plus soutenue le long de la côte, un liseré
+if MER_R is not None:
+    mer_o = taille(np.round(gaussian_filter(MER_R.astype("f4"), 0.6) * 255).astype("u1")); q_ = 4
+    d_ = ndimage.distance_transform_edt(mer_o[::q_, ::q_] >= 128) * q_ / PT                       # en mer : la distance à la terre, en points
+    cote_o = np.asarray(Image.fromarray((np.exp(-d_ / 6.0) * 255).astype("u1")).resize((mw, mh), Image.BILINEAR)); del d_
+    tl_ = gaussian_filter(1 - mer_o.astype("f4") / 255, 0.22 * PT); lis_o = np.round(4 * tl_ * (1 - tl_) * 0.7 * 255).astype("u1"); del tl_
+    print(f"mer : {100 * float(MER_R.mean()):.1f} % du cadre", flush=True)
+def mer(c, s):                                                     # la mer posée sur le fond, après la pâleur hors du bassin : elle garde sa teinte
+    if MER_R is None: return c
+    k = (mer_o[s].astype("f4") / 255)[..., None]; mc = rgb(MER_FOND) + (rgb(MER_COTE) - rgb(MER_FOND)) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
+    c = c * (1 - k) + mc * k; k = (lis_o[s].astype("f4") / 255)[..., None]; return c * (1 - k) + rgb(COTE) * k
 
 if os.environ.get("FOND"):                                         # le fond seul, à plat : ni relief, ni ombre, ni vue de biais. La texture de la vue en 3D (france/vue3d_lf.py)
     f_ = np.empty((mh, mw, 3), "u1")
@@ -549,7 +586,7 @@ if os.environ.get("FOND"):                                         # le fond seu
         s = slice(b, min(b + 512, mh)); c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, np.zeros((s.stop - s.start, mw), "f4"), {m: GRAIN[m][s] for m in GRAIN})
         e_ = (OCC["eau"][s].astype("f4") / 255)[..., None]; c = c * (1 - e_) + e_ * COUL["eau"]
         if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
-        f_[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
+        f_[s] = np.clip(mer(c, s) * 255 + 0.5, 0, 255).astype("u1")
     Image.fromarray(f_).save(os.environ["FOND"]); json.dump({"bbox": [XA, YA, XB, YB]}, open(os.path.splitext(os.environ["FOND"])[0] + ".json", "w"))   # l'emprise, pour caler la texture
     if BASSIN is not None: Image.fromarray(fade_o).save(os.path.splitext(os.environ["FOND"])[0] + "_bassin.png")   # le bassin (255 dedans) : en 3D, arbres et bâtiments pâlissent aussi hors de lui
     print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True); sys.exit()
@@ -562,7 +599,7 @@ for b in range(0, mh, 512):
     e_ = (OCC["eau"][s].astype("f4") / 255)[..., None]; c = c * (1 - e_) + e_ * COUL["eau"]            # l'eau : un aplat, sans ombre ni relief
     if voile_o is not None: v_ = (voile_o[s] ** 1.6 * VOILE)[..., None]; c = c * (1 - v_) + rgb("#e3e9ee") * v_   # un voile léger au fond des vallées
     if BASSIN is not None: k = (1 - fade_o[s].astype("f4") / 255)[..., None] * PALE; c = c * (1 - k) + rgb(PAPIER) * k
-    img[s] = np.clip(c * 255 + 0.5, 0, 255).astype("u1")
+    img[s] = np.clip(mer(c, s) * 255 + 0.5, 0, 255).astype("u1")
 del hs_o, omb_o, cie_o, OCC, GRAIN, voile_o
 if PLAN > 0:                                                       # la vue en relief : chaque pixel montre le point du terrain qui s'y projette
     @nb.njit(parallel=True, cache=True)
@@ -672,6 +709,11 @@ def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                                      f"par Arlanc, Ambert, Olliergues et Courpière. Au nord de Puy-Guillaume, à 265 m, elle confie à l'Allier l'eau de {mille(round(A_RIV, -1))}{N}km².",
                                      f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de la Dore, la carte pâlit ; "
                                      "le pointillé suit la ligne de partage des eaux."),
+                            "quimper": ("QUIMPER",
+                                        "Kemper, en breton : le confluent. Née dans les Montagnes Noires, l'Odet reçoit le Jet aux portes de la ville, puis le Steir "
+                                        f"en son cœur, où la marée remonte jusqu'aux quais. Son estuaire mène à la mer, à Bénodet, l'eau de {mille(round(A_RIV, -1))}{N}km².",
+                                        f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Hors du bassin de l'Odet, la carte pâlit ; "
+                                        "le pointillé suit la ligne de partage des eaux."),
                             "lf": ("LIVRADOIS-FOREZ", texte_lf(),
                                    f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Le relief est vu de biais, depuis le sud : "
                                    "les sommets remontent vers le nord. Hors du parc, la carte pâlit.")}[ZONE]
@@ -682,7 +724,7 @@ def texte_lf():                                                    # les parts v
             f"{pa - pd} % gagne l'Allier par d'autres rivières, {pl} % part vers la Loire, au-delà de la ligne de partage des eaux.")
 LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("arbres", "Arbres"),
            ("humide", "Zones humides"), ("eau", "Marais, prés inondés"), ("cours", "Rivières, plans d'eau")]   # les couleurs du sol, chacune avec son nom
-if LF: LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("landes", "Landes, estives"),
+if LF: LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("landes", Z.get("landes", "Landes, estives")),
                             ("coupes", "Coupes"), ("feuillus", "Feuillus"), ("resineux", "Résineux"), ("humide", "Zones humides"), ("cours", "Rivières, plans d'eau"),
                             ("parc", "Limite du parc"), ("lpe", "Partage des eaux Allier · Loire")][:None if ZONE == "lf" else -2]   # le Vernet : ni limite du parc ni partage des eaux dans le cadre
 SW, SH, SG, SE, RANG = {"A2": (4.8, 2.9, 1.4, 3.8, 4.6), "A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
@@ -695,7 +737,7 @@ if FR:                                                             # 1001 : la d
     textes_0 = textes
     def textes(n_noms):
         a_, b_, c_ = textes_0(n_noms); reste = c_.split(". ", 2)
-        return a_, b_, (f"{n_noms} cours d'eau nommés. Chaque trait bleu suit l'eau calculée sur le relief, dès {SEUIL:g} km² drainés, et s'épaissit vers l'aval ; "
+        return a_, b_, (f"{n_noms} cours d'eau nommés. Chaque trait bleu suit l'eau calculée sur le relief, dès {f"{SEUIL:g}".replace(".", ",")}{N}km² drainés, et s'épaissit vers l'aval ; "
                         f"au-delà de {mille(RUBAN_MIN)}{N}km², la rivière s'élargit en ruban et son nom s'y écrit en blanc." + (" " + reste[2] if len(reste) == 3 else ""))
 T_ = textes(len(INV)); n1, n2 = (len(coupe(T_[q], "regular", TT[q], IW - 2 * PAD)) for q in (1, 2))   # la hauteur juste : titre, textes, légende, échelle
 IH = PAD + mm(TT[0]) * 0.72 + mm(TT[1]) * (1.9 + 1.32 * n1) + mm(TT[2]) * (0.35 + 1.3 * (n2 - 1)) + 3.0 + PAD + 6.2 + (len(LEG) - 1) * RANG + SH
@@ -895,6 +937,7 @@ COMMUNES = [(unicodedata.normalize("NFC", c["nom"]), *L93(*(c.get("mairie") or c
 COMMUNES = [(Z.get("renomme", {}).get(n, n), x, y, p) for n, x, y, p in COMMUNES] + [(n, x, y, 0) for n, x, y in Z.get("lieux", [])]
 n_villes = 0
 def style_commune(nom, pop):                                       # Nantes en grand ; au Livradois-Forez, trois tailles selon la population
+    if nom == Z.get("ville"): return ("demi", 9.0, 0.20), True           # la ville de la carte, en grand
     if not LF: return (("demi", 8.0, 0.18) if nom == "Nantes" else ("medium", 5.4, 0.12) if (nom in NM or ZONE != "nm") else ("regular", 5.0, 0.10)), nom in NM or ZONE != "nm"
     return (("demi", 7.4, 0.16) if pop >= 8000 else ("medium", 6.0, 0.13) if pop >= 2500 else ("medium", 5.0, 0.10)), pop >= 800
 for nom, x, y, pop in sorted(COMMUNES, key=lambda c: -c[3]):     # les communes, en petites capitales grises, là où l'eau laisse de la place
@@ -942,7 +985,14 @@ TRAIT_LPE = [("#2f3a44", 1.1, (0, (0.01 / 1.1, 2.4 / 1.1)), 1.0)]               
 TRAIT_PARC = [("#5d7d52", 3.2, "solid", 0.30), ("#3d5636", 0.7, "solid", 1.0)]   # la limite du parc : une bande verte transparente et un trait fin
 if LPE is not None:                                                # la ligne de partage des eaux : un pointillé
     from contourpy import contour_generator
-    lp = [leve(np.c_[XA + (l[:, 0] + 0.5) * RE, YB - (l[:, 1] + 0.5) * RE]) for l in contour_generator(z=gaussian_filter(LPE.astype("f4"), 2.0)).lines(0.5) if len(l) > 20]
+    lp = [l for l in contour_generator(z=gaussian_filter(LPE.astype("f4"), 2.0)).lines(0.5) if len(l) > 20]
+    if MER_R is not None:                                          # le long de la côte, le bassin touche la mer : pas de partage des eaux
+        pres = ndimage.binary_dilation(MER_R[::4, ::4], iterations=8); f_ = RE / (4 * RR); lp_ = []
+        for l in lp:
+            ok_ = ~pres[np.clip((l[:, 1] * f_).astype(int), 0, pres.shape[0] - 1), np.clip((l[:, 0] * f_).astype(int), 0, pres.shape[1] - 1)]
+            b_ = np.flatnonzero(np.diff(np.r_[0, ok_.astype(int), 0])); lp_ += [l[a:b] for a, b in zip(b_[::2], b_[1::2]) if b - a > 20]
+        lp = lp_; del pres
+    lp = [leve(np.c_[XA + (l[:, 0] + 0.5) * RE, YB - (l[:, 1] + 0.5) * RE]) for l in lp]
     for c_, lw_, ls_, al_ in TRAIT_LPE: ax.add_collection(LineCollection(lp, colors=c_, linewidths=lw_, linestyles=[ls_], alpha=al_, capstyle="round", zorder=3.4))
 if PARC_G is not None:                                             # la limite du parc, qui suit le relief
     lp = [leve(np.asarray(shapely.segmentize(r_, 50).coords)[:, :2]) for p_ in getattr(PARC_G, "geoms", [PARC_G]) for r_ in (p_.exterior, *p_.interiors)]
@@ -1003,7 +1053,8 @@ DETAILS = {"nm": {"erdre": (355800, 6691500), "loire_ouest": (338000, 6684000), 
            "erdre": {"suce": (359800, 6701500), "chapelle": (357500, 6695500), "nantes": (355800, 6690000)},
            "vernet": {"bourg": (735277, 6486028), "sainte_catherine": (737096, 6483568), "saint_germain": (742314, 6484539)},
            "dore": {"source": (747369, 6483367), "ambert": (757989, 6494674), "courpiere": (741854, 6517320), "allier": (736645, 6545655)},
-           "lf": {"thiers": (742500, 6528600), "ambert": (757800, 6494700), "vernet": (735100, 6486200), "pierre_sur_haute": (764000, 6505500), "chaise_dieu": (754600, 6469400)}}[ZONE]
+           "lf": {"thiers": (742500, 6528600), "ambert": (757800, 6494700), "vernet": (735100, 6486200), "pierre_sur_haute": (764000, 6505500), "chaise_dieu": (754600, 6469400)},
+           "quimper": {"quimper": (170980, 6789987), "benodet": (169494, 6776510), "concarneau": (183483, 6775153), "briec": (179704, 6801032)}}.get(ZONE, {})
 for nm_, (x, y) in DETAILS.items():
     y = y + float(decal(np.array([x]), np.array([y]))[0])        # vue en relief : là où le point s'affiche
     X = marge + int((x - XA) / MPM * PX); Yp = ph - bas - int((y - YA) / MPM * PX); im.crop((X - cote_px // 2, Yp - cote_px // 2, X + cote_px // 2, Yp + cote_px // 2)).save(f"{nom}_detail_{nm_}.jpg", quality=90)

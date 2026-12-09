@@ -1,6 +1,7 @@
 """Les données du Parc naturel régional Livradois-Forez, pour la carte de france/zone.py (ZONE=lf) :
 
     python france/donnees_lf.py [parc mnt trous cosia wfs rpg osm communes ortho large]      ->  data/lf/
+    ZONE=quimper python france/donnees_lf.py mnt cosia wfs rpg osm communes                 ->  data/quimper/ (le bassin de l'Odet)
 
   parc.geojson              limite du parc (PatriNat, MNHN, couche patrinat_pnr:pnr de la Géoplateforme)
   mnt_5m.npy                relief LiDAR HD de l'IGN, pas de 5 m (float32, m NGF) ; « trous » : RGE ALTI là où le LiDAR manque
@@ -24,9 +25,13 @@ import numpy as np, requests
 from PIL import Image
 from pyproj import Transformer
 
-XA, YA, XB, YB = CADRE_LF = 709800, 6445600, 783800, 6549900      # le cadre, Lambert-93 (comme ZONES["lf"] dans france/zone.py)
+# ZONE=quimper : les mêmes données pour un autre cadre (le bassin de l'Odet, de Quimper à la mer), dans data/<zone>/
+LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", "42", "03")),
+         "quimper": dict(cadre=(153500, 6772800, 207500, 6810400), deps=("29",))}
+LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]
+XA, YA, XB, YB = CADRE_LF = LIEUX[LIEU]["cadre"]                  # le cadre, Lambert-93 (comme ZONES[...] dans france/zone.py)
 LARGE = 700000, 6385000, 880000, 6610000                           # autour, jusqu'aux monts du Lyonnais : le lointain de la vue en 3D
-OUT = "data/lf"; os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
+OUT = f"data/{LIEU}"; os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
 WMS, WFS = "https://data.geopf.fr/wms-r", "https://data.geopf.fr/wfs/ows"
 S = requests.Session(); S.headers["User-Agent"] = "etude-hydrologie-opendata"
 QUOI = sys.argv[1:] or ["parc", "mnt", "cosia", "wfs", "rpg", "osm", "communes"]
@@ -58,7 +63,7 @@ def mosaique(nom, layer, fmt, res, dtype, decode, tuile=2000, bandes=1, cadre=No
     def une(ij):
         i, j = ij; h, w = min(tuile, H - i), min(tuile, W - j)
         bb = (XA + j * res, YB - (i + tuile) * res, XA + (j + tuile) * res, YB - i * res)      # une tuile entière, rognée ensuite
-        return ij, decode(getmap(layer, fmt, bb, tuile, tuile), tuile)[:h, :w]
+        return ij, essais(lambda: decode(getmap(layer, fmt, bb, tuile, tuile), tuile))[:h, :w]   # une réponse tronquée : on redemande la tuile
     with ThreadPoolExecutor(4) as ex:
         for k, ((i, j), a) in enumerate(ex.map(une, L)):
             m[i:i + a.shape[0], j:j + a.shape[1]] = a; fait.add((i, j))
@@ -145,7 +150,7 @@ if "wfs" in QUOI:
 if "rpg" in QUOI:
     wfs("RPG.LATEST:parcelles_graphiques", f"{OUT}/rpg.geojson", garde=("code_group", "code_cultu"))
 if "osm" in QUOI:
-    n = overpass(f'[out:json][timeout:300];(way["waterway"]["name"]({BB84});relation["type"="waterway"]["name"]({BB84}););out tags geom;', "france/data/osm/waterways_lf.json")
+    n = overpass(f'[out:json][timeout:300];(way["waterway"]["name"]({BB84});relation["type"="waterway"]["name"]({BB84}););out tags geom;', f"france/data/osm/waterways_{LIEU}.json")
     print(f"OpenStreetMap : {n} cours d'eau nommés", flush=True)
     from shapely.geometry import LineString, Polygon, box, mapping
     from shapely.ops import polygonize, unary_union
@@ -169,7 +174,7 @@ if "osm" in QUOI:
     print(f"zones humides : {len(F)}, {sum(shape(f['geometry']).area for f in F) / 1e6:.1f} km²", flush=True)
 if "communes" in QUOI:
     C = []
-    for dep in ("63", "43", "42", "03"):
+    for dep in DEPS:
         r = essais(lambda: S.get(f"https://geo.api.gouv.fr/departements/{dep}/communes", params=dict(fields="nom,code,population,centre,mairie", format="json"), timeout=120))
         r.raise_for_status(); C += r.json()
     json.dump(C, open(f"{OUT}/communes.json", "w")); print(f"communes : {len(C)}", flush=True)

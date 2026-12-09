@@ -391,6 +391,25 @@ agrandir le rendu de Blender entre les deux, par exemple avec un outil de super-
   remise à la taille exacte de la page si besoin ; le ciel est là où aucun rayon ne touche le relief.
 - Le Vernet : la même chose avec `vue3d_lieu.py` (`france/out/super_resolution/vernet_la_varenne_A1_brut_*.png`).
 
+## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
+Le rendu « 1001 cours d'eau » (`style="1001"` dans la zone) sur tout le bassin de l'Odet, des Montagnes Noires à la mer à
+Bénodet, avec Douarnenez au nord-ouest et Concarneau au sud-est : 54 × 37,6 km, A2 paysage au 1 : 94 000.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Données (relief, CoSIA, BD TOPO, RPG, OpenStreetMap, communes du Finistère) | `ZONE=quimper python france/donnees_lf.py mnt cosia wfs rpg osm communes` | ≈ 30 min (le serveur de l'IGN a ses lenteurs ; une reprise ne refait que les tuiles qui manquent), 489 Mo dans `data/quimper/` |
+| Carte A2 paysage | `ZONE=quimper python france/zone.py` | ≈ 80 s la première fois (7,6 Go de mémoire), ≈ 65 s ensuite |
+
+- **La mer** : ce que CoSIA ne couvre pas, d'un seul tenant avec le bord du cadre (`data/quimper/mer_5m.npy`, gardée en cache).
+  Le LiDAR ne suffit pas : le RGE ALTI, qui comble ses trous, donne des altitudes sur une partie de la mer et dans la ria. Sans
+  relief, la mer est l'exutoire du calcul de l'eau. Elle prend les teintes de `carte.py` : un bleu pâle, plus soutenu le long de
+  la côte, et un liseré.
+- **La ria** : l'Odet devient mer à Quimper, là où la marée s'arrête (337 km² drainés). Son bassin (722 km²) comprend aussi les
+  ruisseaux qui se jettent dans la ria. C'est l'eau qui gagne la mer par la ria, celle-ci étant la mer du cadre comprise dans le
+  bassin de l'embouchure au modèle de la France (`embouchure` dans la zone). La ligne de partage des eaux s'efface le long de la côte.
+- Les couleurs et les données sont celles du Livradois-Forez (CoSIA en 17 classes, prairies et cultures d'après le RPG), avec
+  la palette des milieux naturels (`nature=1`). Sortie : `france/out/quimper_1001_A2.png` et `.pdf`.
+
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
 Noms : IGN, BD TOPO® ; pour les cartes de Nantes Métropole, de la Sèvre et de l'Erdre, complétés par OpenStreetMap
