@@ -404,7 +404,9 @@ Blender (l'ombrage est calculé), sans limite du parc. Les couleurs, la légende
 - `STYLE=1001` dessine la carte comme « 1001 cours d'eau en France » (`carte.py`) : tout ce qui draine plus de `SEUIL` est un
   cours d'eau, du même bleu soutenu, plus épais vers l'aval (capillaires de 0,5 point, au lieu du filet de ruissellement clair) ;
   au-delà de `RUBAN_MIN` km² (`ruban_min` dans la zone, 200 par défaut, 10 au Vernet), le lit s'élargit en ruban bleu et le
-  nom s'y écrit en blanc ; les autres noms ont un halo blanc plus large. Sortie : `<fichier>_1001_<format>.png`.
+  nom s'y écrit en blanc ; les autres noms ont un halo blanc plus large. Sortie : `<fichier>_1001_<format>.png`. Une autre
+  feuille, même cadre : `REGLAGES='{"page": [297, 210], "fmt": "A4"}'` (le Vernet en A4 paysage, au 1 : 38 000 au lieu du
+  1 : 26 000, ≈ 35 s : `france/out/vernet_la_varenne_1001_A4.png`).
 - `ARBRES=1` (ou `arbres` dans la zone) plante les forêts de petits arbres debout, dessinés en volume : une boule pour les
   feuillus, un cône à trois étages pour les résineux, éclairés du nord-ouest comme le relief, chacun avec son ombre couchée
   vers le sud-est. Chaque arbre figure un bout de forêt : à 1 : 185 000, un vrai arbre ferait 0,05 mm. Ils prennent la place
@@ -458,13 +460,31 @@ nord-ouest et Concarneau au sud-est : 54 × 37,6 km, A2 paysage au 1 : 94 000. L
 
 - **La mer** : ce que CoSIA ne couvre pas, d'un seul tenant avec le bord du cadre (`data/quimper/mer_5m.npy`, gardée en cache).
   Le LiDAR ne suffit pas : le RGE ALTI, qui comble ses trous, donne des altitudes sur une partie de la mer et dans la ria. Sans
-  relief, la mer est l'exutoire du calcul de l'eau. Elle prend les teintes de `carte.py` : un bleu pâle, plus soutenu le long de
-  la côte, et un liseré.
+  relief, la mer est l'exutoire du calcul de l'eau. Elle est du bleu des rivières et des plans d'eau (`mer_bleue`), sans liseré :
+  la ria de l'Odet se lit comme une rivière, jusqu'à la mer. Sans `mer_bleue`, elle prend les teintes de `carte.py` : un bleu
+  pâle, plus soutenu le long de la côte, et un liseré.
+- **Hors du bassin**, la carte garde ses couleurs (`pale` 0, comme au Vernet) : seul le pointillé du partage des eaux le borde.
 - **La ria** : l'Odet devient mer à Quimper, là où la marée s'arrête (337 km² drainés). Son bassin (722 km²) comprend aussi les
   ruisseaux qui se jettent dans la ria. C'est l'eau qui gagne la mer par la ria, celle-ci étant la mer du cadre comprise dans le
   bassin de l'embouchure au modèle de la France (`embouchure` dans la zone). La ligne de partage des eaux s'efface le long de la côte.
 - Les couleurs et les données sont celles du Livradois-Forez (CoSIA en 17 classes, prairies et cultures d'après le RPG).
   Sorties : `france/out/quimper_A2.png` et `.pdf`, et pour la variante `quimper_1001_A2.png`.
+- **En 3D, la carte entière** (`vue3d_ville.py`, cadre `odet`, A2 paysage) : le même cadre vu du sud, de biais et sans
+  perspective, le relief grossi 5 fois (au 1 : 94 000, moins, il ne se lit plus). Pas de LiDAR de surface sur 2 000 km² : les
+  arbres sont posés d'après CoSIA (`arbres="sol"`), un par carré de bois d'environ 40 m, sur la quinconce bousculée du semis de
+  la carte à plat, en cône parmi les conifères. Les bâtiments de la BD TOPO sont élargis de 3 m (`bati_marge`), sinon une maison
+  ferait moins d'un pixel ; toits d'ardoise, murs blancs. Dans la texture, la mer, la ria et les plans d'eau prennent le bleu
+  des rivières tracées par-dessus (`mer_bleue`) ; rien ne pâlit hors du bassin.
+
+  | Étape | Commande | Durée |
+  |---|---|---|
+  | Bâtiments du cadre (262 192, 160 Mo) | `ZONE=quimper python france/donnees_lf.py batiments` | ≈ 4 min |
+  | Texture | `ZONE=quimper SOL3D=1 DPI=450 FOND=data/quimper/vue3d/odet_fond.png python france/zone.py` | ≈ 3 min |
+  | Données de la scène (227 861 bâtiments, 218 555 arbres) | `ZONE=odet python france/vue3d_ville.py` | ≈ 20 s |
+  | Rendu, Blender sans fenêtre | `VILLE = dict(zone="odet", sol=5.0, haut=2.5, px=(7016, 4961), racine="<dépôt>")` | |
+  | Habillage | `HABILLE=1 FEUILLE=A2 ZONE=odet python france/vue3d_ville.py` (la mise en page de l'A1, réduite) | |
+
+  Sorties : `france/out/odet_3d_A2.png` et `.pdf`.
 
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).

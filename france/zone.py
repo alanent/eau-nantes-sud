@@ -74,12 +74,13 @@ ZONES["vertou"] = dict({k: v for k, v in ZONES["sevre"].items() if k != "riviere
 ZONES["erdre_nantes"] = dict({k: v for k, v in ZONES["erdre"].items() if k != "riviere"}, bbox=(355000, 6690400, 357968, 6694600), fichier="erdre_nantes")   # l'Erdre dans Nantes, en 3D
 ZONES["erdre_chapelle"] = dict(ZONES["erdre_nantes"], bbox=(356300, 6697200, 359268, 6701400), fichier="erdre_chapelle")   # l'Erdre large, entre La Chapelle et Carquefou
 # Quimper et le bassin de l'Odet, des Montagnes Noires à la mer (ZONE=quimper python france/donnees_lf.py ...) : le rendu du Livradois-Forez, ses données
-# et ses couleurs, le relief vu de biais (plus poussé : les Montagnes Noires culminent vers 320 m), la mer en plus ; le reste du cadre pâli hors du bassin.
+# et ses couleurs, le relief vu de biais (plus poussé : les Montagnes Noires culminent vers 320 m), la mer en plus, du bleu des rivières (la ria de l'Odet
+# s'y lit comme une rivière) ; hors du bassin, la carte garde ses couleurs : seul le pointillé du partage des eaux le borde.
 # La variante « 1001 cours d'eau », à plat : STYLE=1001 NATURE=1 PLAN=0
 ZONES["quimper"] = dict(don="data/quimper", grille=(153500, 6810400), pas_mnt=5, pas_sol=5, eau=10, bati=False, osm="france/data/osm/waterways_quimper.json",
                         bbox=(153500, 6772800, 207500, 6810400), page=(594, 420), fmt="A2", rel=5, seuil=0.1, fichier="quimper", riviere="l'Odet",
                         exag=2.0, formes=300, detail=10, ombre=(34, 1.5, 6.0), ciel=(14, 1.5, 4.0), plan=4.0, plan_lisse=300, plan_sud=4000, lisere=0.6,
-                        poids=(0.65, 0.35), nom_min=1.0, mer=True, ville="Quimper", landes="Landes",
+                        poids=(0.65, 0.35), nom_min=1.0, mer=True, mer_bleue=True, pale=0.0, ville="Quimper", landes="Landes",
                         embouchure=(168800, 6776500))                  # l'Odet à Bénodet, dans le modèle de la France à 100 m : la ria et ses ruisseaux sont de son bassin
 ZONES["quimper_ville"] = dict({k: v for k, v in ZONES["quimper"].items() if k not in ("riviere", "embouchure")}, bbox=(167100, 6787900, 174500, 6793130),
                              fichier="quimper_ville")                 # la texture de la vue 3D de Quimper et ses collines (france/vue3d_ville.py)
@@ -667,11 +668,14 @@ if MER_R is not None:
     print(f"mer : {100 * float(MER_R.mean()):.1f} % du cadre", flush=True)
 def mer(c, s):                                                     # la mer posée sur le fond, après la pâleur hors du bassin : elle garde sa teinte
     if MER_R is None: return c
-    k = (mer_o[s].astype("f4") / 255)[..., None]; mc = rgb(MER_FOND) + (rgb(MER_COTE) - rgb(MER_FOND)) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
+    k = (mer_o[s].astype("f4") / 255)[..., None]
+    if Z.get("mer_bleue"): return c * (1 - k) + rgb(COURS) * k      # la mer du bleu des rivières, sans liseré
+    mc = rgb(MER_FOND) + (rgb(MER_COTE) - rgb(MER_FOND)) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
     c = c * (1 - k) + mc * k; k = (lis_o[s].astype("f4") / 255)[..., None]; return c * (1 - k) + rgb(COTE) * k
 
 if os.environ.get("FOND"):                                         # le fond seul, à plat : ni relief, ni ombre, ni vue de biais. La texture de la vue en 3D (france/vue3d_lf.py)
     f_ = np.empty((mh, mw, 3), "u1")
+    if Z.get("mer_bleue"): COUL["eau"] = rgb(COURS)                 # en 3D aussi, la mer, la ria et les plans d'eau du bleu des rivières tracées par-dessus
     if os.environ.get("FOND_BATI"): COUL["bati"] = rgb(os.environ["FOND_BATI"])   # en 3D, les vrais bâtiments sont montés : le bâti de CoSIA (serres, hangars, cours) s'éclaircit
     for b in range(0, mh, 512):
         s = slice(b, min(b + 512, mh)); c = peint({m: OCC[m][s].astype("f4") / 255 for m in COUL}, np.zeros((s.stop - s.start, mw), "f4"), {m: GRAIN[m][s] for m in GRAIN})
@@ -680,10 +684,10 @@ if os.environ.get("FOND"):                                         # le fond seu
         f_[s] = np.clip(mer(c, s) * 255 + 0.5, 0, 255).astype("u1")
     hx_ = lambda c_: "#" + "".join(f"{int(round(255 * float(v_))):02x}" for v_ in c_)   # la légende du sol, telle que peinte : l'habillage de la vue 3D la reprend
     LIB_ = {"cultures": "Cultures", "prairies": "Prairies, pelouses", "vignes": "Vignes", "landes": Z.get("landes", "Landes"), "coupes": "Coupes forestières", "humide": "Zones humides",
-            "nu": "Sol nu", "route": "Routes, parkings", "bati": "Bâti léger, cours", "eau": "Cours d'eau, plans d'eau"}
+            "nu": "Sol nu", "route": "Routes, parkings", "bati": "Bâti léger, cours", "eau": "Cours d'eau, plans d'eau" + (", mer" if Z.get("mer_bleue") else "")}
     LEG_ = [[m_, hx_(COUL[m_]), l_, hx_(MOTIF[m_][0]) if m_ in MOTIF else None] for m_, l_ in LIB_.items() if m_ in COUL]
     Image.fromarray(f_).save(os.environ["FOND"]); json.dump({"bbox": [XA, YA, XB, YB], "legende": LEG_}, open(os.path.splitext(os.environ["FOND"])[0] + ".json", "w"))   # l'emprise, pour caler la texture
-    if BASSIN is not None: Image.fromarray(fade_o).save(os.path.splitext(os.environ["FOND"])[0] + "_bassin.png")   # le bassin (255 dedans) : en 3D, arbres et bâtiments pâlissent aussi hors de lui
+    if BASSIN is not None and PALE > 0: Image.fromarray(fade_o).save(os.path.splitext(os.environ["FOND"])[0] + "_bassin.png")   # le bassin (255 dedans) : en 3D, arbres et bâtiments pâlissent aussi hors de lui
     print(f"fond seul : {os.environ['FOND']}, {mw}×{mh} px, {(XB - XA) / mw:.1f} m par pixel", flush=True)
     if env("FOND_COURS", 1) <= 0: sys.exit()                       # FOND_COURS=0 : le sol seul ; sinon les cours d'eau sont gardés, plus bas, pour l'habillage
     del f_
@@ -856,7 +860,8 @@ def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                                         f"en son cœur, où la marée remonte jusqu'aux quais. Son estuaire mène à la mer, à Bénodet, l'eau de {mille(round(A_RIV, -1))}{N}km².",
                                         f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. "
                                         + ("Le relief est vu de biais, depuis le sud : les sommets remontent vers le nord. " if PLAN > 0 else "")
-                                        + "Hors du bassin de l'Odet, la carte pâlit ; le pointillé suit la ligne de partage des eaux."),
+                                        + ("Hors du bassin de l'Odet, la carte pâlit ; le pointillé suit la ligne de partage des eaux." if PALE > 0
+                                           else "Le pointillé suit la ligne de partage des eaux du bassin de l'Odet.")),
                             "lf": ("LIVRADOIS-FOREZ", texte_lf(),
                                    f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Le relief est vu de biais, depuis le sud : "
                                    "les sommets remontent vers le nord." + (" Hors du parc, la carte pâlit." if PALE > 0 else ""))}[ZONE]
@@ -870,6 +875,7 @@ LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures"
 if LF: LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("landes", Z.get("landes", "Landes, estives")),
                             ("coupes", "Coupes"), ("feuillus", "Feuillus"), ("resineux", "Résineux"), ("humide", "Zones humides"), ("cours", "Rivières, plans d'eau"),
                             ("parc", "Limite du parc"), ("lpe", "Partage des eaux Allier · Loire")][:None if ZONE == "lf" else -2]   # le Vernet : ni limite du parc ni partage des eaux dans le cadre
+if Z.get("mer_bleue"): LEGENDE = [(m_, "Rivières, plans d'eau, mer" if m_ == "cours" else t_) for m_, t_ in LEGENDE]
 if PHOTO: LEGENDE = [(m_, s_) for m_, s_ in LEGENDE if m_ in ("cours", "parc", "lpe")]   # sur la photo, pas de couleurs du sol à expliquer
 SW, SH, SG, SE, RANG = {"A2": (4.8, 2.9, 1.4, 3.8, 4.6), "A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
 LEG = [[]]; x_ = 0.0
