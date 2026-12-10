@@ -147,6 +147,14 @@ if "lidar" in QUOI:                                                 # le relief 
             m[:] = np.where(t_ & (np.asarray(r_) > -1000), r_, m); del r_; os.remove(f"{OUT}/rgealti_2m.npy"); os.remove(f"{OUT}/rgealti_2m_fait.json")
         if t_.any() and couche_ == "MNS": m[:] = np.where(t_, np.load(f"{OUT}/mnt_2m.npy"), m)
         m.flush(); del m
+if "mns" in QUOI:                                                   # la surface LiDAR HD au pas de 5 m, sur le même cadre que le relief : ce qui dépasse du sol
+    m = mosaique("mns_5m", "IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", 5, "f4", bil)   # (arbres, bâtiments), gardé en
+    t_ = np.lib.format.open_memmap(f"{OUT}/sursol_5m.npy", "w+", "u1", m.shape); r_ = np.load(f"{OUT}/mnt_5m.npy", mmap_mode="r")   # décimètres × 2 (0 à 51 m)
+    for i in range(0, m.shape[0], 1000):
+        s_, z_ = np.asarray(m[i:i + 1000]), np.asarray(r_[i:i + 1000])
+        t_[i:i + 1000] = np.clip(np.round(np.where(s_ > -1000, s_ - z_, 0) * 5), 0, 255).astype("u1")
+    t_.flush(); v = np.asarray(t_[::4, ::4]); print(f"sursol : {100 * (v >= 10).mean():.1f} % du cadre à plus de 2 m ; 99e centile {np.percentile(v, 99) / 5:.1f} m", flush=True)
+    del m, t_; os.remove(f"{OUT}/mns_5m.npy"); os.remove(f"{OUT}/mns_5m_fait.json")
 if "batiments" in QUOI:
     wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit"))
 if "lieux" in QUOI:                                                 # les lieux-dits habités de la BD TOPO (bourgs, hameaux, quartiers) : un nom et un point, pour les vues 3D

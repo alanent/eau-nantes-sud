@@ -16,7 +16,8 @@ cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relie
 | Noms sur tout le cadre, rivières des voisins comprises | `RES=100 CADRE=1 python france/noms.py` | ≈ 1 min 40 |
 | **Carte aux formats A3, A2, A1** | `FORMAT=A3 python france/carte.py` | ≈ 1 min 30 à 2 min 15, 8 Go |
 | **Cartes muettes à imprimer** (jeu, trois niveaux) | `NIVEAU=1 python france/muette.py` | ≈ 5 à 10 s, 2 Go |
-| **Jeu de cartes des confluences** (54 cartes, en A4) | `python france/cartes.py` | ≈ 5 s, 2 Go |
+| **Cahier de cartes muettes** (13 planches A4 zoomées, 212 cours d'eau) | `ZONES=toutes python france/muette.py` | ≈ 1 min, 2 Go |
+| **Jeu de cartes des confluences** (216 cartes recto verso, en A4) | `python france/cartes.py` | ≈ 30 s, 2 Go |
 | Affiche carrée de 100 cm (première version, sans occupation du sol) | `RES=100 SEUIL=1 LARG=100 DPI=300 python france/affiche.py` | ≈ 2 min 20, 6,3 Go |
 
 Les données téléchargées et calculées (`france/data/`, environ 1,9 Go) ne sont pas versionnées, pas plus que les cartes produites
@@ -142,8 +143,9 @@ rubans) et un aperçu de chacun. Les PDF sont vectoriels, de 1 à 3 Mo. La haute
   Meuse, l'Adour, la Charente, la Vilaine, la Somme). Aux niveaux 2 et 3, on y ajoute les plus grands bassins versants, mesurés
   au bout du lit propre de chaque cours d'eau en France (pour qu'un ruisseau qui se jette dans l'Isère ne compte pas le bassin
   de l'Isère), parmi ceux qui coulent au moins 30 km en France. Un canal et six ruisseaux dont le tracé calculé emprunte le lit
-  d'un autre sont écartés à la main (`HORS_JEU`). La liste est à relire avant de l'utiliser en classe : elle sort des données,
-  avec leurs défauts (la Conie, un ruisseau de Beauce au grand bassin sans eau, s'y trouve).
+  d'un autre sont écartés à la main (`HORS_JEU`), ainsi que la Conie (un grand bassin de Beauce presque sans eau) et la Chée (le
+  calcul lui donne l'eau de l'Ornain). La liste est à relire avant de l'utiliser en classe : elle sort des données, avec leurs
+  défauts.
 - **Le ruban** : sa longueur suit celle du nom (0,42 hauteur de ruban par lettre, une lettre de marge à chaque bout) : c'est un
   indice. Il est couché dans le lit, le long du tracé lissé, si le cours d'eau est assez long (le ruban n'en cache pas plus de
   la moitié) et assez droit. Sinon il est posé à plat, à côté, et relié au lit par un trait terminé par un point : on essaie neuf
@@ -157,34 +159,75 @@ rubans) et un aperçu de chacun. Les PDF sont vectoriels, de 1 à 3 Mo. La haute
 - **Les traits** : les cellules tracées sont enchaînées en lignes d'une confluence à l'autre, lissées à la mesure de l'épaisseur
   du trait (les méandres plus étroits que le trait s'effacent) et allégées à un point sur trois.
 
-Variables : `NIVEAU`, `FORMAT` (A4 à A1), `H_RUBAN` (hauteur du ruban, en mm), `SEUIL` (km² à partir desquels un cours d'eau
-est tracé), `AIDE`, `SUFFIXE`.
+### Le cahier : treize planches A4 zoomées (`ZONES=toutes`)
+Pour jouer avec plus de 200 cours d'eau sans imprimer plus grand que l'A4 : les 212 cours d'eau du jeu de cartes (ci-dessous),
+répartis en treize planches qui zooment chacune sur un bassin ou une région, avec des rubans de 5 mm. Sorties :
+`france/out/muette_cahier_A4.pdf` (13 pages à remplir) et `muette_cahier_A4_corrige.pdf` (les 13 corrigés), et un aperçu par planche.
+
+| Planche | Cours d'eau | Largeur de la vue |
+|---|---|---|
+| La Loire en amont de Tours | 21 | 363 km |
+| La Loire en aval de Tours et la Vendée | 24 | 338 km |
+| La Bretagne et la Normandie | 17 | 386 km |
+| La Seine en amont de Paris | 20 | 300 km |
+| La Seine en aval de Paris et le Nord | 21 | 420 km |
+| La Meuse, la Moselle et le Rhin | 15 | 379 km |
+| La Saône et le haut Rhône | 15 | 253 km |
+| Le Rhône, l'Isère et la Durance | 19 | 298 km |
+| La Provence et la Corse | 6 | 420 km |
+| Le Languedoc et le Roussillon | 9 | 219 km |
+| La Garonne | 22 | 389 km |
+| La Dordogne et la Charente | 14 | 347 km |
+| L'Adour et les Landes | 12 | 214 km |
+
+- **La répartition** (`ZONES`) : chaque planche a ses racines (un fleuve, ou un affluent pour couper un grand bassin). Un cours
+  d'eau va à la planche de sa racine la plus proche en aval, lui compris : la Gartempe suit la Creuse, puis la Vienne, racine de
+  la Loire aval. La Loire, la Seine et le Rhône sont demandés sur leurs deux planches (215 rubans pour 212 cours d'eau).
+- **Le cadrage** : la boîte des lits des cours d'eau de la planche (sans le tronc partagé), 6 % de marge, agrandie à la forme de
+  la carte, plus haute que celle de la France entière puisqu'il y a moins de noms à loger dessous.
+- **Sur la planche** : seuls les cours d'eau demandés sont en bleu foncé ; les autres, même grands, restent en bleu pâle. Un
+  petit plan de situation en haut à droite, une échelle de 50 ou 100 km, les villes de l'affiche jusqu'au quatrième rang.
+- Une planche seule : `ZONES=garonne`, ou plusieurs clés séparées par des virgules (les clés sont dans `ZONES`).
+
+Variables : `ZONES`, `NIVEAU`, `FORMAT` (A4 à A1), `H_RUBAN` (hauteur du ruban, en mm), `SEUIL` (km² à partir desquels un cours
+d'eau est tracé), `AIDE`, `SUFFIXE`.
 
 ## De la goutte à la mer, le jeu de cartes des confluences (`cartes.py`)
-Un jeu de 54 cartes de 63 × 88 mm, au même dessin épuré que la carte muette : 4 mers et 50 cours d'eau. On pose chaque carte contre
-celle où le cours d'eau se jette, et l'on reconstruit les chaînes : le Loir, la Sarthe, la Maine, la Loire, l'océan Atlantique.
+Un jeu de 216 cartes de 63 × 88 mm, au même dessin épuré que la carte muette : 4 mers et 212 cours d'eau. Au recto, la question :
+un cours d'eau tracé sur une petite France. Au verso, la réponse : où il se jette, et son chemin jusqu'à la mer. On annonce où le
+cours d'eau se jette, on retourne la carte pour vérifier, et on la pose contre celle où il se jette : le Loir, la Sarthe, la
+Maine, la Loire, l'océan Atlantique.
 
-Sortie : `france/out/cartes_confluences.pdf`, huit pages A4 (la règle du jeu, six planches de neuf cartes avec leurs traits de coupe,
-le dos des cartes pour un recto verso) et trois aperçus. On imprime à 100 %, sur du papier épais.
+Sortie : `france/out/cartes_confluences_216.pdf`, 50 pages A4 (25 Mo) : la règle, le corrigé au dos (l'arbre des confluences, mer
+par mer), puis 24 planches de neuf cartes, recto et verso (les colonnes du verso sont inversées, pour une impression recto verso
+retournée sur le bord long). On imprime à 100 %, sur du papier épais. `N=50` donne un petit jeu de 54 cartes
+(`cartes_confluences_54.pdf`, 4 Mo).
 
-- **Les cours d'eau** : ceux du niveau 2 de la carte muette, soit les dix fleuves puis les plus grands bassins en France. La Maine
-  est ajoutée à la main (`AJOUTS`) : avec ses 11 km elle est trop courte pour le choix automatique, mais sans elle la Sarthe et la
-  Mayenne se jetteraient dans la Loire. Elle prend la place du dernier de la liste.
+- **Les cours d'eau** : les dix fleuves de la carte muette, la Maine, puis les plus grands bassins en France. La Maine est
+  ajoutée à la main (`AJOUTS`) : avec ses 11 km elle est trop courte pour le choix automatique, mais sans elle la Sarthe et la
+  Mayenne se jetteraient dans la Loire. C'est la liste du cahier de cartes muettes.
 - **Où il se jette** : on suit l'eau en aval du lit propre de chaque cours d'eau, jusqu'au premier autre cours d'eau du jeu ; s'il
   n'y en a pas, c'est un fleuve, et sa carte se pose contre sa mer. La mer vient du point où l'eau quitte le cadre : mer du Nord
   au bord nord du cadre ou au nord de Calais, Manche au nord de 48,45° N, Atlantique à l'ouest de 1° E, Méditerranée sinon.
-  Le jeu compte 12 fleuves et 38 rivières ; la chaîne la plus longue a cinq cartes, mer comprise.
-- **La carte** : un bandeau à la teinte de la mer (celles des versants de l'affiche), le nom, une petite France où le cours d'eau
-  est en bleu foncé, son chemin jusqu'à la mer en bleu moyen et les autres cours d'eau du jeu en bleu pâle ; un rond là où il se
-  jette, une flèche s'il quitte la carte avant la mer (le Rhin, la Meuse). En bas, où il se jette, et son bassin versant à trois
-  chiffres significatifs (à la frontière pour ceux qui quittent la France).
+  Le jeu compte 42 fleuves et 170 rivières ; la chaîne la plus longue a six cartes, mer comprise (l'Anglin, la Gartempe, la
+  Creuse, la Vienne, la Loire, l'océan).
+- **Les confluences corrigées à la main** (`CIBLE`) : les 212 ont été relues une à une. Cinq étaient fausses, en plaine ou en
+  marais, où le relief ne décide pas : la Lys (dans l'Escaut), la Vendée (dans la Sèvre Niortaise), la Dive (dans le Thouet),
+  l'Ornain (dans la Saulx), la Tille (dans la Saône). La relecture est faite de mémoire : à recouper avant de diffuser.
+- **Le recto** : un bandeau gris, le nom, une petite France où le cours d'eau est en bleu foncé et les autres cours d'eau du jeu
+  en bleu pâle ; un rond là où il se jette, une flèche s'il quitte la carte avant la mer (le Rhin, la Meuse) ; son bassin versant
+  à trois chiffres significatifs (à la frontière pour ceux qui quittent la France). Le rond est l'indice : il tombe sur le tracé
+  du cours d'eau où la carte se pose.
+- **Le verso** : un bandeau à la teinte de la mer (celles des versants de l'affiche), « fleuve » ou « rivière », le chemin jusqu'à
+  la mer en bleu moyen, et où il se jette. Les bandeaux sont en retrait du bord, pour qu'un verso mal calé ne déborde pas.
 - **Les cas à part** (`SORTE`, `NOTE`, `NOM`) : la Dordogne rejoint la Garonne dans l'estuaire de la Gironde ; sa carte dit
-  « rivière » mais se pose contre l'océan. Une ligne en italique précise les embouchures hors de France. Les gaves prennent
-  l'article (« le gave de Pau »).
-- **La règle** : mise en place, tour de jeu et trois variantes, sur la première page. Elle n'a pas été testée en partie réelle ;
-  l'âge et la durée annoncés sont une estimation.
+  « rivière » mais se pose contre l'océan. Une ligne en italique précise les embouchures hors de France ou particulières. Les
+  gaves prennent l'article (« le gave de Pau »). Il y a des homonymes : deux Avre, deux Orne, deux Seille, deux Arc.
+- **La règle** : mise en place, tour de jeu, un indice et quatre variantes, sur la première page. Sans recto verso, on imprime
+  les pages impaires à partir de la troisième et un arbitre vérifie sur le corrigé. La règle n'a pas été testée en partie réelle.
 
-Variables : `N` (nombre de cours d'eau ; avec les 4 mers, un multiple de 9 remplit les planches), `SUFFIXE`.
+Variables : `N` (nombre de cours d'eau, 212 par défaut ; avec les 4 mers, un multiple de 9 remplit les planches), `SUFFIXE`,
+`APERCUS` (les planches dont on garde un aperçu).
 
 ## Nantes Métropole, la Sèvre et l'Erdre (`zone.py`)
 Le même rendu, sur le modèle fin de Nantes Métropole (`data/nm`, voir le README principal) :
@@ -451,6 +494,36 @@ agrandir le rendu de Blender entre les deux, par exemple avec un outil de super-
 - L'A1 reprend la mise en page de l'A2, agrandie : les textes et les traits grandissent avec la feuille. L'image agrandie est
   remise à la taille exacte de la page si besoin ; le ciel est là où aucun rayon ne touche le relief.
 - Le Vernet : la même chose avec `vue3d_lieu.py` (`france/out/super_resolution/vernet_la_varenne_A1_brut_*.png`).
+
+### Le parc entier en 3D, arbres et bâtiments du LiDAR, en A1 (`vue3d_ville.py`, `ZONE=parc`)
+Tout le cadre du parc (74 × 104,3 km), vu de l'ouest, de biais et sans perspective (environ 1 : 128 000), en A1 à l'italienne : la
+plaine de l'Allier devant, le Livradois et la vallée de la Dore au milieu, les monts du Forez au fond. Le nord est à gauche.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| LiDAR de surface à 5 m (ce qui dépasse du sol : arbres, bâtiments) | `python france/donnees_lf.py mns` → `data/lf/sursol_5m.npy` (300 Mo) | ≈ 5 min |
+| Le sol, à plat | `ZONE=lf SOL3D=1 DPI=600 FOND=data/lf/vue3d/parc_fond.png FOND_BATI="#e7e2d9" python france/zone.py` | ≈ 4 min 30 |
+| Texture, arbres, bâtiments | `ZONE=parc python france/vue3d_ville.py` → `data/lf/vue3d/parc.npz`, `parc_fond_eau.png` | ≈ 1 min 15 |
+| Scène | dans Blender : `VILLE = dict(zone="parc", sol=2.5, haut=1.6, plongee=58, decale=0.07, px=(9933, 7016), moteur="CYCLES", azimut=135, hauteur_soleil=25, soleil=3.8, ciel=0.5, pale=0.3, racine="<dépôt>"); exec(open("<dépôt>/france/vue3d_ville.py").read())` | ≈ 20 s |
+| Rendu | Cycles sur la carte graphique, 9 933 × 7 016, 24 passes → `france/out/super_resolution/parc_3d_A1_brut_9933x7016.png` | ≈ 1 h |
+| Habillage | `HABILLE=1 ZONE=parc FEUILLE=A1 python france/vue3d_ville.py` → `france/out/parc_3d_A1.png`, `.pdf`, `_apercu.jpg` | ≈ 2 min |
+
+- **Les arbres** : le LiDAR HD de surface moins le relief, au pas de 5 m. Un arbre par carré de 30 m (`arbres_pas`) où les houppiers
+  de plus de 2,5 m couvrent au moins 12 % du sol, posé sur le plus haut d'entre eux et à sa hauteur ; le houppier s'élargit avec la
+  part du carré couverte. Les haies, les arbres isolés des prés et les lisières se lisent ainsi au mètre près. Un cône là où CoSIA
+  voit surtout des conifères. 4,5 millions d'arbres, dont 1,5 million de résineux.
+- **Les bâtiments** : un bloc par carré de 10 m que CoSIA voit bâti, monté à la hauteur du LiDAR (6 m si le LiDAR n'y voit rien),
+  élargi d'un quart : 607 000 blocs. Les toits de tuile et les murs de crépi du Vernet.
+- **Les cours d'eau** : ceux de la carte à plat qui drainent au moins 1 km² (`cours_min`, 5 700 km), peints dans la texture avec la
+  limite du parc. Ils sont posés sur le relief rendu : ils en suivent chaque pli et passent derrière les crêtes, au lieu d'être
+  tracés par-dessus l'image. Les arbres s'écartent de leur lit (la largeur peinte et 25 m de chaque côté, `lit_marge`), sinon
+  ils les cacheraient. Hors du parc, cours d'eau, sol, arbres et bâtiments pâlissent ; les deux enclaves hors du parc (près
+  d'Ambert et autour de Saint-Germain-l'Herm) pâlissent aussi.
+- **Les noms** : 45 rivières (les plus longues), en italique le long de l'eau là où on la voit, sinon à l'horizontale juste à côté ;
+  la Dore et l'Allier en plus grand. Les communes de plus de 700 habitants dans le parc, de plus de 5 000 dehors. Les plans d'eau
+  de plus de 30 ha.
+- **Mémoire** : la scène tient dans Blender (19 millions de sommets, des millions d'instances) sur 16 Go ; les arbres et les
+  bâtiments sont masqués dans la vue de travail (le rendu les voit), sinon l'interface se fige.
 
 ## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
 Le rendu du Livradois-Forez sur tout le bassin de l'Odet, des Montagnes Noires à la mer à Bénodet, avec Douarnenez au
