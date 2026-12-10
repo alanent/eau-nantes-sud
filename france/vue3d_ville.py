@@ -433,7 +433,7 @@ def habille(zone):                                                 # le rendu (b
     if SOLA: LEG = [(a_, b_.replace("(LiDAR)", "(CoSIA)")) for a_, b_ in LEG]
     if Zz.get("mer"): LEG = [(a_, "Cours d'eau, plans d'eau, mer" if b_ == "Cours d'eau, plans d'eau" else b_) for a_, b_ in LEG]   # la mer du même bleu
     nl_ = (len(LEG) + 1) // 2
-    LD_ = Zz.get("lieux_dits", f"{Zz.get('hydro', 'data/nm')}/lieux_dits.geojson"); LD_ = LD_ if os.path.exists(LD_) else None
+    LD_ = Zz.get("lieux_dits", f"{Zz.get('hydro', 'data/nm')}/lieux_dits.geojson"); LD_ = LD_ if os.path.exists(LD_) and os.environ.get("HAMEAUX") != "0" else None   # HAMEAUX=0 : sans les hameaux (l'Erdre A2, comme l'A1)
     SRC_ = SOURCES.replace("Relief et arbres : IGN, LiDAR HD", "Relief : IGN, LiDAR HD, RGE ALTI®") if SOLA else SOURCES
     src = coupe((SRC_.replace("cours d'eau et plans d'eau : IGN", "cours d'eau, plans d'eau et lieux-dits : IGN") if LD_ else SRC_).replace("Occupation du sol : IGN, CoSIA · ", "Occupation du sol : IGN, CoSIA ; ASP, RPG · ") if rpg_ else SRC_, "regular", 7.5, li)
     h_ = sum(len(l_) * t * PT * e for l_, _, t, _, e in BLOCS) + 2 * 4.5 * MM + nl_ * 8.5 * MM + 3 * MM + len(src) * 7.5 * PT * 1.35 + 2 * pad

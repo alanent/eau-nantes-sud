@@ -383,7 +383,7 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 | `scripts/vue_3d_circulation.py` | « La circulation de l'eau » en relief, grand périmètre (option `plein` pour le plein cadre) |
 | `scripts/affiche_circulation_3d.py` | habillage de cette vue |
 | `scripts/vue_3d_blordiere.py` | la Blordière en relief, avec bâtiments en volume |
-| `scripts/affiche_blordiere_3d.py` | habillage, noms de lieux à plat |
+| `scripts/affiche_blordiere_3d.py` | habillage, noms de lieux à plat ; `FEUILLE=A3` : la même affiche en 29,7 × 42 cm (`out/affiche_blordiere_eau_3d_A3.*`), textes et encart grossis d'un quart |
 | `scripts/vue_3d.py`, `scripts/affiche_3d.py` | première série « Les chemins de l'eau » (fond photo aérienne, quatre cadrages) |
 | `scripts/vue_3d.py` (zones `nm_*`), `scripts/affiche_nm.py` | série métropole : relief nettoyé des ponts, exagéré 14 fois (métropole) ou 8 fois (Loire, Sèvre, Erdre) |
 | `scripts/water_meshes.py` | maillages des surfaces d'eau de la première démo (crue et pluie animées dans une scène Blender, non publiée) |

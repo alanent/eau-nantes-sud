@@ -290,6 +290,10 @@ comme la carte (`FOND` écrit aussi `<fond>_bassin.png`). Leur LiDAR de surface 
 `python scripts/download_mns.py sevre_est` (≈ 60 Mo, 36 s) et `erdre_nord` (≈ 150 Mo, 1 min). Préparation ≈ 20 s (4,5 Go de
 mémoire), scène ≈ 7 s, brut A1 ≈ 25 s.
 
+L'Erdre en A2, dans le style de l'A1 (la carte à plat pâle, sans hameaux ni rivières tracées par-dessus) : la texture sans
+`SOL3D` (`ZONE=erdre DPI=900 FOND=data/nm/vue3d/erdre_fond.png FOND_BATI="#e7e2d9" FOND_COURS=0`, elle remplace celle de l'A3, du
+même nom), le rendu en 4961 × 7016, puis `HAMEAUX=0 HABILLE=1 FEUILLE=A2 ZONE=erdre` → `france/out/erdre_3d_A2.png`, `.pdf`.
+
 Chaque cadre se construit dans sa propre scène Blender (« vertou 3D », « erdre_nantes 3D »…), sans toucher aux autres. `FOND_BATI` éclaircit le bâti de
 CoSIA sur la texture (serres et hangars des maraîchers, cours) : les vrais bâtiments sont en volume. Réglages de `VILLE` :
 `sol`, `haut`, `houppier` (élargissement), `plongee`, `distance`, `nord`, `focale`, `azimut` et `hauteur_soleil`, `px`.
@@ -414,7 +418,8 @@ Blender (l'ombrage est calculé), sans limite du parc. Les couleurs, la légende
   d'après CoSIA, plus rares dans les bois clairs. Chacun prend la lumière de son versant, pâlit hors du parc ou du bassin, et se
   pose au pied de sa ligne dans la vue de biais, s'il n'est pas caché derrière une crête ; ils sont dessinés du nord au sud, les
   plus proches devant. Au parc, `STYLE=1001 ARBRES=1 ZONE=lf` : 272 499 arbres (151 111 feuillus, 121 388 résineux), ≈ 2 min,
-  `france/out/livradois_forez_1001_arbres_A2.png`.
+  `france/out/livradois_forez_1001_arbres_A2.png` ; en A1, `FEUILLE=A1 STYLE=1001 ARBRES=1 ZONE=lf` (la mise en page de l'A2, arbres,
+  traits et textes agrandis d'autant) → `livradois_forez_1001_arbres_A1.png`.
 - `PHOTO=1` (ou `photo` dans la zone) met en fond l'image satellite de l'IGN (`data/lf/ortho_5m.jpg`, mosaïque SPOT 2025
   à 5 m), ses teintes ramenées à celles de la BD ORTHO et un peu éclaircies (`GAMMA_PHOTO`, 0,80), le relief ajouté à moitié.
   Pour que la photo garde la place, la carte s'allège : traits dès 10 km² drainés (`SEUIL_TRAIT`), noms des rivières qui
