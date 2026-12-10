@@ -83,7 +83,7 @@ ZONES["quimper"] = dict(don="data/quimper", grille=(153500, 6810400), pas_mnt=5,
                         poids=(0.65, 0.35), nom_min=1.0, mer=True, mer_bleue=True, pale=0.0, ville="Quimper", landes="Landes",
                         embouchure=(168800, 6776500))                  # l'Odet à Bénodet, dans le modèle de la France à 100 m : la ria et ses ruisseaux sont de son bassin
 ZONES["quimper_ville"] = dict({k: v for k, v in ZONES["quimper"].items() if k not in ("riviere", "embouchure")}, bbox=(167100, 6787900, 174500, 6793130),
-                             fichier="quimper_ville")                 # la texture de la vue 3D de Quimper et ses collines (france/vue3d_ville.py)
+                             fichier="quimper_ville", mer_legende=False)   # la texture de la vue 3D de Quimper et ses collines (france/vue3d_ville.py) ; la ria y est l'Odet, pas la mer
 LF = ZONES[ZONE]["don"] != "data/nm"                               # hors de Nantes Métropole : les données de france/donnees_lf.py (CoSIA en 17 classes, RPG) et les couleurs du parc
 Z = dict(ZONES[ZONE], **json.loads(os.environ.get("REGLAGES", "{}")))   # REGLAGES='{"exag": 2, "fichier": "essai"}' : un réglage de la zone changé pour un essai
 XA, YA, XB, YB = Z["bbox"]; RR, RE = Z["rel"], Z["eau"]; SEUIL = env("SEUIL", Z["seuil"]); FORMAT = Z["fmt"]; DON = Z["don"]
@@ -684,7 +684,7 @@ if os.environ.get("FOND"):                                         # le fond seu
         f_[s] = np.clip(mer(c, s) * 255 + 0.5, 0, 255).astype("u1")
     hx_ = lambda c_: "#" + "".join(f"{int(round(255 * float(v_))):02x}" for v_ in c_)   # la légende du sol, telle que peinte : l'habillage de la vue 3D la reprend
     LIB_ = {"cultures": "Cultures", "prairies": "Prairies, pelouses", "vignes": "Vignes", "landes": Z.get("landes", "Landes"), "coupes": "Coupes forestières", "humide": "Zones humides",
-            "nu": "Sol nu", "route": "Routes, parkings", "bati": "Bâti léger, cours", "eau": "Cours d'eau, plans d'eau" + (", mer" if Z.get("mer_bleue") else "")}
+            "nu": "Sol nu", "route": "Routes, parkings", "bati": "Bâti léger, cours", "eau": "Cours d'eau, plans d'eau" + (", mer" if Z.get("mer_bleue") and Z.get("mer_legende", True) else "")}
     LEG_ = [[m_, hx_(COUL[m_]), l_, hx_(MOTIF[m_][0]) if m_ in MOTIF else None] for m_, l_ in LIB_.items() if m_ in COUL]
     Image.fromarray(f_).save(os.environ["FOND"]); json.dump({"bbox": [XA, YA, XB, YB], "legende": LEG_}, open(os.path.splitext(os.environ["FOND"])[0] + ".json", "w"))   # l'emprise, pour caler la texture
     if BASSIN is not None and PALE > 0: Image.fromarray(fade_o).save(os.path.splitext(os.environ["FOND"])[0] + "_bassin.png")   # le bassin (255 dedans) : en 3D, arbres et bâtiments pâlissent aussi hors de lui

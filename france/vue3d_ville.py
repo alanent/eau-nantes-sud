@@ -375,7 +375,8 @@ def habille(zone):                                                 # le rendu (b
             return u_, v_, v_ <= vmin[i_, np.clip(((P_[:, 0] - x0) / pas / st_).astype(int), 0, vmin.shape[1] - 1)] + 0.5 * MM
         ua, va, oka = vu(A_); ub, vb, okb = vu(B_)
         from scipy.ndimage import uniform_filter                    # l'eau déjà visible dans l'image (une rivière large, à découvert, même pâlie) : pas de trait dessus
-        px_ = np.asarray(im).astype("i2"); e_ = ((px_[..., 2] > px_[..., 0] + 18) & (px_[..., 2] >= px_[..., 1] - 3) & (px_[..., 2] > 150) & (px_[..., 0] > 90)).astype("f4"); del px_   # bleu clair : pas les hachures des zones humides
+        px_ = np.asarray(im).astype("i2"); e_ = ((px_[..., 2] > px_[..., 0] + 18) & (px_[..., 2] >= px_[..., 1] - 3) & (px_[..., 2] > 150) & (px_[..., 0] > 90))   # bleu clair : pas les hachures des zones humides
+        e_ = (e_ | ((px_[..., 2] > px_[..., 0] + 90) & (10 * px_[..., 1] < 6 * px_[..., 2]) & (px_[..., 2] > 120))).astype("f4"); del px_   # ou le bleu des rivières (mer_bleue), plus pur que leurs hachures
         um, vm = np.clip((ua + ub) / 2, 0, W - 1).astype(int), np.clip((va + vb) / 2, 0, H - 1).astype(int); km_ = cc["km2"]
         eau_vue = (uniform_filter(e_, 9)[vm, um] >= 0.25) & (km_ >= 20)   # les ruisseaux (moins de 20 km²), toujours tracés : leur lit ne se voit pas à cette échelle
         eau_vue |= (uniform_filter(e_, int(np.ceil(120 / (Lx / W))) | 1)[vm, um] >= 0.2) & (km_ >= 100); del e_   # une rivière élargie : le calcul longe parfois sa berge

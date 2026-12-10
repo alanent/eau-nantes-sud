@@ -306,7 +306,7 @@ vignes (groupe 21), que CoSIA en 7 classes n'a pas, deviennent une classe à par
 | Cadre | Texture | Rendu |
 |---|---|---|
 | `erdre`, `sevre` | `ZONE=<zone> SOL3D=1 DPI=900 FOND=data/nm/vue3d/<zone>_fond.png FOND_BATI="#e7e2d9"` | relief ×3 |
-| `quimper` (7,4 × 5,2 km : la ville et ses collines) | `ZONE=quimper_ville SOL3D=1 DPI=300 FOND=data/quimper/vue3d/quimper_fond.png` | relief ×3 |
+| `quimper` (7,4 × 5,2 km : la ville et ses collines ; l'Odet et sa ria du bleu des rivières, comme sur la carte à plat) | `ZONE=quimper_ville SOL3D=1 DPI=300 FOND=data/quimper/vue3d/quimper_fond.png` | relief ×3 |
 | `vernet` (10,6 × 7,5 km : le cadre de la carte A3) | `ZONE=vernet SOL3D=1 DPI=340 FOND=data/vernet_ville/vue3d/vernet_fond.png` | relief ×1,5 |
 
 Leurs données : `ZONE=quimper_ville python france/donnees_lf.py lidar batiments` (LiDAR à 2 m et bâtiments, ≈ 100 Mo) ; au
@@ -316,7 +316,7 @@ les arbres sont des cônes.
 
 Les cours d'eau sont tracés par l'habillage, par-dessus l'image comme les noms : sous les arbres, ils restent visibles. Ce sont
 ceux de la carte à plat, de 0,75 à 2,4 pt sur la feuille, cachés derrière les crêtes (le relief seul, colonne par colonne). Un
-trait n'est pas tracé là où l'eau se voit déjà (une rivière large, à découvert : du bleu clair tout autour dans le rendu), ni,
+trait n'est pas tracé là où l'eau se voit déjà (une rivière large, à découvert : du bleu clair tout autour dans le rendu, ou le bleu des rivières quand l'eau en est peinte), ni,
 pour les rivières de plus de 20 km², à plus de 40 m de leur tracé de la BD TOPO (le calcul sur le relief longe parfois la rive
 d'un plan d'eau ou coupe un marais), ni pour les ruisseaux au bord d'un plan d'eau. Ces choix se font par tronçon (lissés
 d'amont en aval), et les morceaux isolés de moins de 400 m tombent : ni pointillés sous les ponts, ni bouts de trait dans les
