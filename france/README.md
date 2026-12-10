@@ -504,8 +504,7 @@ plaine de l'Allier devant, le Livradois et la vallée de la Dore au milieu, les 
 | LiDAR de surface à 5 m (ce qui dépasse du sol : arbres, bâtiments) | `python france/donnees_lf.py mns` → `data/lf/sursol_5m.npy` (300 Mo) | ≈ 5 min |
 | Le sol, à plat | `ZONE=lf SOL3D=1 DPI=600 FOND=data/lf/vue3d/parc_fond.png FOND_BATI="#e7e2d9" python france/zone.py` | ≈ 4 min 30 |
 | Texture, arbres, bâtiments | `ZONE=parc python france/vue3d_ville.py` → `data/lf/vue3d/parc.npz`, `parc_fond_eau.png` | ≈ 1 min 15 |
-| Scène | dans Blender : `VILLE = dict(zone="parc", sol=2.5, haut=1.6, plongee=58, decale=0.07, px=(9933, 7016), moteur="CYCLES", azimut=135, hauteur_soleil=25, soleil=3.8, ciel=0.5, pale=0.3, racine="<dépôt>"); exec(open("<dépôt>/france/vue3d_ville.py").read())` | ≈ 20 s |
-| Rendu | Cycles sur la carte graphique, 9 933 × 7 016, 24 passes → `france/out/super_resolution/parc_3d_A1_brut_9933x7016.png` | ≈ 1 h |
+| Rendu | Blender en arrière-plan, sans interface (plus sobre en mémoire) : `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "parc", "sol": 2.5, "haut": 1.6, "plongee": 58, "decale": 0.07, "px": [9933, 7016], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 25, "soleil": 3.8, "ciel": 0.5, "houppier": 1.2, "pale": 0, "maille": 30, "passes": 24, "sortie": "france/out/super_resolution/parc_3d_A1_brut_9933x7016.png"}'` ; Cycles sur la carte graphique (Metal), 9 933 × 7 016 ; `"detail": [x, y, largeur, hauteur]` rend seulement un morceau à pleine taille, pour juger | ≈ 15 min |
 | Habillage | `HABILLE=1 ZONE=parc FEUILLE=A1 python france/vue3d_ville.py` → `france/out/parc_3d_A1.png`, `.pdf`, `_apercu.jpg` | ≈ 2 min |
 
 - **Les arbres** : le LiDAR HD de surface moins le relief, au pas de 5 m. Un arbre par carré de 30 m (`arbres_pas`) où les houppiers
@@ -514,16 +513,30 @@ plaine de l'Allier devant, le Livradois et la vallée de la Dore au milieu, les 
   voit surtout des conifères. 4,5 millions d'arbres, dont 1,5 million de résineux.
 - **Les bâtiments** : un bloc par carré de 10 m que CoSIA voit bâti, monté à la hauteur du LiDAR (6 m si le LiDAR n'y voit rien),
   élargi d'un quart : 607 000 blocs. Les toits de tuile et les murs de crépi du Vernet.
-- **Les cours d'eau** : ceux de la carte à plat qui drainent au moins 1 km² (`cours_min`, 5 700 km), peints dans la texture avec la
-  limite du parc. Ils sont posés sur le relief rendu : ils en suivent chaque pli et passent derrière les crêtes, au lieu d'être
-  tracés par-dessus l'image. Les arbres s'écartent de leur lit (la largeur peinte et 25 m de chaque côté, `lit_marge`), sinon
-  ils les cacheraient. Hors du parc, cours d'eau, sol, arbres et bâtiments pâlissent ; les deux enclaves hors du parc (près
-  d'Ambert et autour de Saint-Germain-l'Herm) pâlissent aussi.
-- **Les noms** : 45 rivières (les plus longues), en italique le long de l'eau là où on la voit, sinon à l'horizontale juste à côté ;
+- **Les cours d'eau** : ceux de la carte à plat qui drainent au moins 1 km² (`cours_min`, 5 700 km), sur un calque à part
+  (`data/lf/vue3d/parc_cours_calque.png`, `cours_calque`) posé sur le relief rendu : ils en suivent chaque pli et passent derrière
+  les crêtes, mais Blender les montre en émission, d'un bleu franc que l'ombre des versants ne ternit pas (`cours_bleus`, du
+  ruisseau clair à la rivière profonde), avec un liseré clair et un reflet au milieu des rivières. Les arbres s'écartent de leur
+  lit (la largeur peinte et 25 m de chaque côté, `lit_marge`), sinon ils les cacheraient. Rien ne pâlit hors du parc
+  (`pale_dehors=0`) : sa limite seule le borde.
+- **Les noms** : jusqu'à 160 rivières de plus de 2,5 km (151 posées), en trois tailles selon leur longueur, en italique le long de l'eau là où on la voit, sinon à l'horizontale juste à côté ;
   la Dore et l'Allier en plus grand. Les communes de plus de 700 habitants dans le parc, de plus de 5 000 dehors. Les plans d'eau
   de plus de 30 ha.
-- **Mémoire** : la scène tient dans Blender (19 millions de sommets, des millions d'instances) sur 16 Go ; les arbres et les
-  bâtiments sont masqués dans la vue de travail (le rendu les voit), sinon l'interface se fige.
+- **Mémoire** (16 Go) : les arbres sont un nuage de points (`arbres_points`), que Cycles rend en sphères, dix fois plus léger que
+  des millions d'objets instanciés ; le relief est rééchantillonné à 30 m pour le rendu (`maille`). Sinon la carte graphique
+  manque de mémoire et un Blender ouvert se fige : `vue3d_rendu.py` rend sans interface.
+
+### De Sauxillanges à Saint-Germain-l'Herm, en 3D A1 (`vue3d_ville.py`, `ZONE=sauxillanges`)
+Le même modèle, de plus près : 23 × 20 km, de la butte d'Usson et Sauxillanges au plateau de Saint-Germain-l'Herm, par le
+Vernet-la-Varenne ; vu du sud, au 1 : 30 000 environ. Un arbre par carré de 10 m (2,5 millions), le relief maillé à 10 m, les
+cours d'eau dès 0,3 km² drainé, leur lit dégagé de 25 m de chaque côté.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Le sol, à plat | `ZONE=sauxillanges SOL3D=1 DPI=450 FOND=data/lf/vue3d/sauxillanges_fond.png FOND_BATI="#e7e2d9" python france/zone.py` (2,3 m par pixel) | ≈ 6 min |
+| Texture, arbres, bâtiments | `ZONE=sauxillanges python france/vue3d_ville.py` | ≈ 45 s |
+| Rendu | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "sauxillanges", "sol": 1.6, "haut": 1.1, "plongee": 50, "decale": 0.03, "px": [9933, 7016], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 28, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 24, "sortie": "france/out/super_resolution/sauxillanges_3d_A1_brut_9933x7016.png"}'` | ≈ 10 min |
+| Habillage | `HABILLE=1 ZONE=sauxillanges FEUILLE=A1 python france/vue3d_ville.py` → `france/out/sauxillanges_3d_A1.png`, `.pdf` | ≈ 1 min |
 
 ## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
 Le rendu du Livradois-Forez sur tout le bassin de l'Odet, des Montagnes Noires à la mer à Bénodet, avec Douarnenez au
