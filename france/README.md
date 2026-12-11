@@ -18,6 +18,7 @@ cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relie
 | **Cartes muettes à imprimer** (jeu, trois niveaux) | `NIVEAU=1 python france/muette.py` | ≈ 5 à 10 s, 2 Go |
 | **Cahier de cartes muettes** (13 planches A4 zoomées, 212 cours d'eau) | `ZONES=toutes python france/muette.py` | ≈ 1 min, 2 Go |
 | **Jeu de cartes des confluences** (216 cartes recto verso, en A4) | `python france/cartes.py` | ≈ 30 s, 2 Go |
+| Jeu de cartes des confluences pour un imprimeur (une image par face, fond perdu) | `EXPORT=1 python france/cartes.py` | ≈ 1 min, 2 Go |
 | Affiche carrée de 100 cm (première version, sans occupation du sol) | `RES=100 SEUIL=1 LARG=100 DPI=300 python france/affiche.py` | ≈ 2 min 20, 6,3 Go |
 
 Les données téléchargées et calculées (`france/data/`, environ 1,9 Go) ne sont pas versionnées, pas plus que les cartes produites
@@ -202,6 +203,15 @@ Sortie : `france/out/cartes_confluences_216.pdf`, 50 pages A4 (25 Mo) : la règl
 par mer), puis 24 planches de neuf cartes, recto et verso (les colonnes du verso sont inversées, pour une impression recto verso
 retournée sur le bord long). On imprime à 100 %, sur du papier épais. `N=50` donne un petit jeu de 54 cartes
 (`cartes_confluences_54.pdf`, 4 Mo).
+
+**Pour un imprimeur de cartes** (un vrai jeu, sur carton à jouer, coupé et arrondi) : `EXPORT=1 python france/cartes.py` (≈ 1 min)
+écrit une image par face dans `france/out/cartes_confluences_216_imprimeur/` (`001_recto.png`, `001_verso.png`… : 432 PNG en RVB,
+815 × 1110 px à 300 dpi, 69 Mo) et le même jeu en un PDF d'une page par face, recto puis verso, carte par carte
+(`cartes_confluences_216_imprimeur.pdf`, 24 Mo). Chaque face fait le format de coupe plus 3 mm de fond perdu blanc tout autour
+(69 × 94 mm), sans traits de coupe ; tout le texte est à plus de 3 mm de la coupe. Comme chaque carte a son propre dos, on choisit
+chez l'imprimeur l'option « dos différents ». Trois aperçus de contrôle (`…_imprimeur_gabarit_*.png`) montrent la coupe en rouge
+et la marge de sécurité en pointillé. Variables : `COUPE` (« 63x88 » par défaut ; « 63.5x88.9 » pour le format poker de la
+plupart des imprimeurs, la carte centrée), `FP` (le fond perdu, 3 mm), `DPI` (300). La règle et le corrigé restent dans le PDF A4.
 
 - **Les cours d'eau** : les dix fleuves de la carte muette, la Maine, puis les plus grands bassins en France. La Maine est
   ajoutée à la main (`AJOUTS`) : avec ses 11 km elle est trop courte pour le choix automatique, mais sans elle la Sarthe et la

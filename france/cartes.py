@@ -11,8 +11,14 @@ recto et en verso. Les cours d'eau : les dix fleuves de la carte muette, la Main
 
 Variables : N (nombre de cours d'eau, 212 par défaut ; avec les 4 mers, un multiple de 9 remplit les planches) · SUFFIXE du fichier ·
 APERCUS (les planches dont on garde un aperçu PNG, « 1 » par défaut).
+
+Pour un imprimeur de cartes (un vrai jeu, coupé et arrondi) : EXPORT=1 python france/cartes.py   ->  france/out/cartes_confluences_216_imprimeur/
+une image par face (001_recto.png, 001_verso.png…, en RVB) et le même jeu en un PDF d'une page par face (recto puis verso, carte par
+carte), au format de coupe plus le fond perdu, sans traits de coupe ; la règle et le corrigé restent dans le PDF A4. Variables :
+COUPE (le format de coupe en mm, « 63x88 » par défaut ; « 63.5x88.9 » pour le format poker, la carte centrée), FP (le fond perdu
+autour, 3 mm par défaut), DPI (300 par défaut).
 """
-import json, os, sys, time
+import io, json, os, sys, time
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -22,6 +28,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.patches import FancyBboxPatch, PathPatch, Rectangle
 from matplotlib.path import Path
 from matplotlib.textpath import text_to_path
+from PIL import Image
 from pyproj import Transformer
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
@@ -31,6 +38,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 N = int(os.environ.get("N", 212)); SUFFIXE = os.environ.get("SUFFIXE", ""); APERCUS = {int(v) - 1 for v in os.environ.get("APERCUS", "1").split(",") if v}
+EXPORT = bool(os.environ.get("EXPORT")); COUPE = tuple(float(v) for v in os.environ.get("COUPE", "63x88").split("x")); FP = float(os.environ.get("FP", 3)); DPI = int(os.environ.get("DPI", 300))
 RES = 100; X0, X1, Y0G, Y1G = 96000, 1248000, 6036000, 7128000          # la grille de la France et le cadre de l'eau calculée : ceux de l'affiche (carte.py)
 PN, PS = 30000 // RES, 75000 // RES; Y0, Y1 = Y0G - PS * RES, Y1G + PN * RES; W, H = (X1 - X0) // RES, (Y1G - Y0G) // RES + PN + PS; VY0, VY1 = Y0G - 8000, Y1G + 8000
 LP, HP, CW, CH = 210.0, 297.0, 63.0, 88.0; BX, BY = (LP - 3 * CW) / 2, (HP - 3 * CH) / 2   # la page A4 et la carte, en millimètres ; neuf cartes par planche, sans intervalle
@@ -105,8 +113,8 @@ for nom_mer in MERS: print(f"   {nom_mer} : " + ", ".join(s["nom"] + (" → " + 
 # --- le dessin ------------------------------------------------------------------------------------------------------------------------
 mm = lambda t: t * 25.4 / 72                                      # points -> millimètres
 def larg_mm(s, style, t): return mm(text_to_path.get_text_width_height_descent(s, police(style, t), False)[0])
-def page():                                                        # une page A4, en millimètres, origine en bas à gauche
-    fig = plt.figure(figsize=(LP / 25.4, HP / 25.4), facecolor="white"); pg = fig.add_axes([0, 0, 1, 1]); pg.set_axis_off(); pg.set_xlim(0, LP); pg.set_ylim(0, HP); return fig, pg
+def page(l=LP, h=HP):                                              # une page (A4 par défaut), en millimètres, origine en bas à gauche
+    fig = plt.figure(figsize=(l / 25.4, h / 25.4), facecolor="white"); pg = fig.add_axes([0, 0, 1, 1]); pg.set_axis_off(); pg.set_xlim(0, l); pg.set_ylim(0, h); return fig, pg
 def texte(pg, x, y, s, style="regular", t=7.0, coul=ENCRE, **kw): return pg.text(x, y, s, fontproperties=police(style, t), color=coul, **{"va": "baseline", "zorder": 9, **kw})
 def ajuste(s, style, t, l):                                        # la plus grande taille, au plus t, où s tient dans l mm
     while larg_mm(s, style, t) > l: t *= 0.96
@@ -123,7 +131,7 @@ def traits(pg):                                                    # les traits 
         pg.plot([BX + q * CW] * 2, [BY - 4, HP - BY + 4], color=TRAIT, lw=0.3, zorder=20); pg.plot([BX - 4, LP - BX + 4], [BY + q * CH] * 2, color=TRAIT, lw=0.3, zorder=20)
 FOND = [Path.make_compound_path(*[Path(np.asarray(r_.coords), closed=True) for r_ in (p.exterior, *p.interiors)]) for p in [q.simplify(3500) for q in france]]
 def petite_france(fig, x0, y0, fonces, moyens=(), point=None, fleche=None):   # la France, les cours d'eau du jeu en pâle, ceux de la carte par-dessus
-    ax = fig.add_axes([x0 / LP, y0 / HP, CMW / LP, CMH / HP]); ax.set_axis_off(); ax.set_xlim(X0, X1); ax.set_ylim(VY0, VY1)
+    l, h = fig.get_size_inches() * 25.4; ax = fig.add_axes([x0 / l, y0 / h, CMW / l, CMH / h]); ax.set_axis_off(); ax.set_xlim(X0, X1); ax.set_ylim(VY0, VY1)
     ax.add_patch(PathPatch(Path.make_compound_path(*FOND), facecolor=FRANCE, edgecolor=COTE, lw=0.3, joinstyle="round", zorder=1))
     ax.add_collection(LineCollection([l for s in cartes.values() for l in s["pales"]], colors=PALE, linewidths=0.45, capstyle="round", joinstyle="round", zorder=2))
     if len(moyens): ax.add_collection(LineCollection(moyens, colors=MOYEN, linewidths=0.9, capstyle="round", joinstyle="round", zorder=3))
@@ -142,9 +150,9 @@ def recto(fig, pg, x0, y0, s):                                     # la question
 def verso(fig, pg, x0, y0, s):                                     # la réponse : où il se jette, et son chemin jusqu'à la mer
     nom_mer, versant, teinte = MERS[s["mer"]]; tete_carte(pg, x0, y0, teinte, s["sorte"].upper(), versant, s["nom"])
     petite_france(fig, x0 + (CW - CMW) / 2, y0 + 15.0, [(l, 1.6) for l in s["lits"]], s["moyens"], None if s["fleche"] else s["bout"], s["fleche"])
-    cible = cartes[s["cible"]]["nom"] if s["cible"] is not None else nom_mer; texte(pg, x0 + 5, y0 + 10.4, "se jette dans", "regular", 6.2, GRIS)
-    texte(pg, x0 + 5, y0 + 5.6, cible, "demi", ajuste(cible, "demi", 10.5, CW - 10), TEXTE)
-    if s["note"]: texte(pg, x0 + 5, y0 + 2.7, s["note"], "italique", 5.4, GRIS)
+    cible = cartes[s["cible"]]["nom"] if s["cible"] is not None else nom_mer; texte(pg, x0 + 5, y0 + 11.0, "se jette dans", "regular", 6.2, GRIS)
+    texte(pg, x0 + 5, y0 + 6.9, cible, "demi", ajuste(cible, "demi", 10.5, CW - 10), TEXTE)
+    if s["note"]: texte(pg, x0 + 5, y0 + 3.9, s["note"], "italique", 5.4, GRIS)    # à plus de 3 mm du bord : la marge de sécurité d'un imprimeur
 def carte_mer(fig, pg, x0, y0, cle):                               # la même des deux côtés : elle est sur la table dès le début
     nom_mer, _, teinte = MERS[cle]; les = [s for s in cartes.values() if s["mer"] == cle]; directs = [s for s in les if s["cible"] is None]; tete_carte(pg, x0, y0, teinte, "MER", "le bout des chaînes", nom_mer)
     petite_france(fig, x0 + (CW - CMW) / 2, y0 + 15.0, [(l, 0.7 + 0.9 * (s["cible"] is None)) for s in les for l in s["lits"]]); pave(pg, x0 + 3, y0 + 3, CW - 6, 10.4, teinte)
@@ -152,6 +160,22 @@ def carte_mer(fig, pg, x0, y0, cle):                               # la même de
 
 ordre = sorted(JEU, key=lambda g: (list(MERS).index(cartes[g]["mer"]), -cartes[g]["bassin"])); faces = [("mer", m) for m in MERS] + [("cours", g) for g in ordre]
 fichier = f"france/out/cartes_confluences_{len(faces)}{SUFFIXE}.pdf"; n_pl = -(-len(faces) // 9); MAIN = 5
+
+if EXPORT:   # pour un imprimeur de cartes : chaque face seule, au format de coupe plus le fond perdu (blanc, comme le fond des cartes), la carte au centre
+    TW, TH = COUPE; LF, HF = TW + 2 * FP, TH + 2 * FP; x0, y0 = FP + (TW - CW) / 2, FP + (TH - CH) / 2; dossier = fichier[:-4] + "_imprimeur"; os.makedirs(dossier, exist_ok=True)
+    note = next((n_ for n_, (sorte, cle) in enumerate(faces, 1) if sorte == "cours" and cartes[cle]["note"]), 1); GABARIT = {1, 5, note}   # une mer, un cours d'eau, une note
+    with PdfPages(dossier + ".pdf", metadata={"Title": "De la goutte à la mer : le jeu des confluences, pour l'imprimeur"}) as pdf:
+        for n_, (sorte, cle) in enumerate(faces, 1):
+            for cote in ("recto", "verso"):
+                fig, pg = page(LF, HF); carte_mer(fig, pg, x0, y0, cle) if sorte == "mer" else (recto if cote == "recto" else verso)(fig, pg, x0, y0, cartes[cle])
+                pdf.savefig(fig); b = io.BytesIO(); fig.savefig(b, format="png", dpi=DPI); Image.open(b).convert("RGB").save(f"{dossier}/{n_:03d}_{cote}.png", dpi=(DPI, DPI))
+                if n_ in GABARIT:                                      # l'aperçu de contrôle : la coupe en rouge, la marge de sécurité (3 mm) en pointillé
+                    pg.add_patch(Rectangle((FP, FP), TW, TH, fill=False, edgecolor="#d0312d", lw=0.5, zorder=30)); pg.add_patch(Rectangle((FP + 3, FP + 3), TW - 6, TH - 6, fill=False, edgecolor="#d0312d", lw=0.4, ls=(0, (3, 3)), zorder=30))
+                    fig.savefig(f"{dossier}_gabarit_{n_:03d}_{cote}.png", dpi=200)
+                plt.close(fig)
+            print(f"   {n_}/{len(faces)}", flush=True) if n_ % 50 == 0 else None
+    print(f"ok {dossier}/ : {2 * len(faces)} faces de {LF:g} × {HF:g} mm ({round(LF / 25.4 * DPI)} × {round(HF / 25.4 * DPI)} px à {DPI} dpi), coupe {TW:g} × {TH:g} mm, et {dossier}.pdf · {time.time() - t0:.0f} s", flush=True)
+    sys.exit()
 with PdfPages(fichier, metadata={"Title": "De la goutte à la mer : le jeu des confluences"}) as pdf:
     # page 1 : la règle du jeu
     fig, pg = page(); X, L = 22.0, LP - 44.0; texte(pg, X - 0.4, HP - 30, "DE LA GOUTTE À LA MER", "demi", 30)
