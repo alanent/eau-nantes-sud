@@ -195,9 +195,10 @@ d'eau est tracé), `AIDE`, `SUFFIXE`.
 
 ## De la goutte à la mer, le jeu de cartes des confluences (`cartes.py`)
 Un jeu de 216 cartes de 63 × 88 mm, au même dessin épuré que la carte muette : 4 mers et 212 cours d'eau. Au recto, la question :
-un cours d'eau tracé sur une petite France. Au verso, la réponse : où il se jette, et son chemin jusqu'à la mer. On annonce où le
-cours d'eau se jette, on retourne la carte pour vérifier, et on la pose contre celle où il se jette : le Loir, la Sarthe, la
-Maine, la Loire, l'océan Atlantique.
+le nom d'un cours d'eau et quatre indices (sa longueur, son bassin versant, son débit moyen en hiver et en été), sans rien qui
+dise où il coule. Au verso, la réponse : où il se jette, son tracé et son chemin jusqu'à la mer. On annonce où le cours d'eau se
+jette, on retourne la carte pour vérifier, et on la pose contre celle où il se jette : le Loir, la Sarthe, la Maine, la Loire,
+l'océan Atlantique.
 
 Sortie : `france/out/cartes_confluences_216.pdf`, 50 pages A4 (25 Mo) : la règle, le corrigé au dos (l'arbre des confluences, mer
 par mer), puis 24 planches de neuf cartes, recto et verso (les colonnes du verso sont inversées, pour une impression recto verso
@@ -224,16 +225,28 @@ plupart des imprimeurs, la carte centrée), `FP` (le fond perdu, 3 mm), `DPI` (3
 - **Les confluences corrigées à la main** (`CIBLE`) : les 212 ont été relues une à une. Cinq étaient fausses, en plaine ou en
   marais, où le relief ne décide pas : la Lys (dans l'Escaut), la Vendée (dans la Sèvre Niortaise), la Dive (dans le Thouet),
   l'Ornain (dans la Saulx), la Tille (dans la Saône). La relecture est faite de mémoire : à recouper avant de diffuser.
-- **Le recto** : un bandeau gris, le nom, une petite France où le cours d'eau est en bleu foncé et les autres cours d'eau du jeu
-  en bleu pâle ; un rond là où il se jette, une flèche s'il quitte la carte avant la mer (le Rhin, la Meuse) ; son bassin versant
-  à trois chiffres significatifs (à la frontière pour ceux qui quittent la France). Le rond est l'indice : il tombe sur le tracé
-  du cours d'eau où la carte se pose.
+- **Le recto** : un bandeau gris, le nom, une petite France pâle, la même pour toutes les questions (le tracé du cours d'eau
+  disait où il coule : un indice de trop), et quatre indices :
+  - **la longueur**, celle du tracé calculé, de sa source à sa confluence, arrondie à 10 km (5 km sous 100 km) ; pour ceux qui
+    quittent la France, la longueur en France. Elle colle aux longueurs officielles à quelques pour cent près (la Loire 1 050 km,
+    la Seine 760, la Garonne 540) ;
+  - **le bassin versant**, à trois chiffres significatifs (à la frontière pour ceux qui quittent la France) ;
+  - **le débit moyen en hiver** (décembre à février) **et en été** (juin à août), de 1995 à 2024, à deux chiffres significatifs.
+    Il vient des débits mensuels (QmM) de Hub'Eau (API hydrométrie d'eaufrance), à la station la plus en aval qui porte le nom
+    du cours d'eau, à moins de 2,5 km de son tracé calculé, couvre au moins 40 % de son bassin et a au moins quatre ans de
+    mesures pour chaque mois. Le débit est ramené au bassin entier au prorata des surfaces. 190 cours d'eau sur 212 en ont un ;
+    pour les autres (stations trop en amont, ou sans débits mensuels comme en zone de marée), la carte dit « non mesuré ». Les
+    réponses de Hub'Eau sont gardées dans `france/data/hydro/` : le premier lancement les télécharge (≈ 30 s), les suivants
+    s'en passent.
+
+  L'indice de la règle : un cours d'eau se jette toujours dans un cours d'eau au bassin versant plus grand que le sien (le
+  script le vérifie et compte les exceptions : aucune).
 - **Le verso** : un bandeau à la teinte de la mer (celles des versants de l'affiche), « fleuve » ou « rivière », le chemin jusqu'à
   la mer en bleu moyen, et où il se jette. Les bandeaux sont en retrait du bord, pour qu'un verso mal calé ne déborde pas.
 - **Les cas à part** (`SORTE`, `NOTE`, `NOM`) : la Dordogne rejoint la Garonne dans l'estuaire de la Gironde ; sa carte dit
   « rivière » mais se pose contre l'océan. Une ligne en italique précise les embouchures hors de France ou particulières. Les
   gaves prennent l'article (« le gave de Pau »). Il y a des homonymes : deux Avre, deux Orne, deux Seille, deux Arc.
-- **La règle** : mise en place, tour de jeu, un indice et quatre variantes, sur la première page. Sans recto verso, on imprime
+- **La règle** : mise en place, tour de jeu, un indice (comparer les bassins versants) et quatre variantes, sur la première page. Sans recto verso, on imprime
   les pages impaires à partir de la troisième et un arbitre vérifie sur le corrigé. La règle n'a pas été testée en partie réelle.
 
 Variables : `N` (nombre de cours d'eau, 212 par défaut ; avec les 4 mers, un multiple de 9 remplit les planches), `SUFFIXE`,

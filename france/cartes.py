@@ -3,7 +3,8 @@
     python france/cartes.py          ->  france/out/cartes_confluences_216.pdf  (4 mers et 212 cours d'eau)
     N=50 python france/cartes.py     ->  france/out/cartes_confluences_54.pdf   (4 mers et 50 cours d'eau : le petit jeu)
 
-Des cartes de 63 × 88 mm. Au recto, la question : un cours d'eau sur une petite France. Au verso, la réponse : où il se jette (le
+Des cartes de 63 × 88 mm. Au recto, la question : le nom d'un cours d'eau et quatre indices (sa longueur, son bassin versant, son
+débit moyen en hiver et en été, de Hub'Eau), sur une petite France où rien ne dit où il coule. Au verso, la réponse : où il se jette (le
 premier cours d'eau du jeu que son eau rencontre en aval, ou la mer : france/ecoulements.py, CADRE=1) et son chemin jusqu'à la mer.
 On annonce où le cours d'eau se jette, on retourne la carte pour vérifier, et on la pose contre celle où il se jette : le Loir, la
 Sarthe, la Maine, la Loire, l'océan Atlantique. Le fichier : la règle, le corrigé au dos, puis chaque planche de neuf cartes en
@@ -18,7 +19,7 @@ carte), au format de coupe plus le fond perdu, sans traits de coupe ; la règle 
 COUPE (le format de coupe en mm, « 63x88 » par défaut ; « 63.5x88.9 » pour le format poker, la carte centrée), FP (le fond perdu
 autour, 3 mm par défaut), DPI (300 par défaut).
 """
-import io, json, os, sys, time
+import io, json, os, re, sys, time, unicodedata, urllib.request
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -61,11 +62,11 @@ BV = np.array([acc.flat[CEL[OFF[k + 1] - 1]] for k in range(len(NOMS))]); ORDRE 
 FLEUVES = ["la Loire", "la Seine", "la Garonne", "le Rhône", "le Rhin", "la Meuse", "l'Adour", "la Charente", "la Vilaine", "la Somme"]
 AJOUTS = ["la Maine"]                                              # trop courte pour le choix automatique (11 km), mais c'est elle qui porte la Sarthe et la Mayenne à la Loire
 HORS_JEU = {"le Bréda", "le Coulon ou le Calavon", "Langhe Gracht", "la Noxe", "le Douet", "la Souffel", "l'Artière", "la Conie", "la Chée"}   # la Conie : un grand bassin de Beauce presque sans eau ; la Chée : le calcul lui donne l'eau de l'Ornain
-qui = np.full(H * W, -1, np.int32); groupe = np.arange(len(NOMS)); propre = np.zeros(len(NOMS)); long_fr = np.zeros(len(NOMS))
+qui = np.full(H * W, -1, np.int32); groupe = np.arange(len(NOMS)); propre = np.zeros(len(NOMS)); long_fr = np.zeros(len(NOMS)); long_tot = np.zeros(len(NOMS))
 for k in ORDRE:                                                    # pour chaque nom : son bassin au bout de son propre lit en France, et sa longueur en France
     c = CEL[OFF[k]:OFF[k + 1]]; l = qui[c] < 0
     if not l.any(): continue
-    i, j = np.divmod(c, W); m = l & en_france(c); long_fr[k] = (np.r_[0, np.hypot(np.diff(i), np.diff(j))] * RES / 1000)[m].sum(); propre[k] = acc.flat[c[m][-1]] if m.any() else 0
+    i, j = np.divmod(c, W); m = l & en_france(c); pas_ = np.r_[0, np.hypot(np.diff(i), np.diff(j))] * RES / 1000; long_fr[k] = pas_[m].sum(); long_tot[k] = pas_[l].sum(); propre[k] = acc.flat[c[m][-1]] if m.any() else 0
     d_ = dr.flat[c[-1]]; suite = qui[c[~l][0]] if not l.all() else qui[c[-1] + DI[d_] * W + DJ[d_]] if d_ >= 0 else -1
     if suite >= 0 and NOMS[suite] == NOMS[k]: groupe[k] = groupe[suite]   # la même rivière en plusieurs morceaux, de part et d'autre de la frontière
     qui[c[l]] = k
@@ -104,10 +105,59 @@ for n_, c_ in CIBLE.items():
     g, gc = [next((g for g in JEU if NOMS[g] == x), None) for x in (n_, c_)]
     if g is not None and gc is not None: cartes[g].update(cible=gc, mer=cartes[gc]["mer"], sorte="rivière", fleche=None, suite=None)
 for s in sorted(cartes.values(), key=lambda s: s["suite"] is None): s["moyens"] = [s["suite"]] if s["suite"] is not None else cartes[s["cible"]]["lits"] + cartes[s["cible"]]["moyens"]   # le chemin jusqu'à la mer
+
+# --- les indices du recto : la longueur (le tracé calculé) et le débit moyen en hiver et en été (Hub'Eau, à la station la plus en aval) ---
+g_tot = np.bincount(groupe, weights=long_tot, minlength=len(NOMS)); HY = "https://hubeau.eaufrance.fr/api/v2/hydrometrie"; os.makedirs("france/data/hydro", exist_ok=True)
+AN0, AN1, HIVER, ETE = 1995, 2024, (12, 1, 2), (6, 7, 8)          # trente ans ; l'hiver de décembre à février, l'été de juin à août
+def hubeau(url, fichier):                                          # une réponse de Hub'Eau, gardée sur le disque
+    if not os.path.exists(fichier):
+        for essai in range(5):
+            try: d = json.load(urllib.request.urlopen(url, timeout=120)); break
+            except Exception as e: print("   Hub'Eau, nouvel essai :", type(e).__name__, flush=True); time.sleep(5 * (essai + 1))
+        else: raise SystemExit(f"Hub'Eau ne répond pas : {url}")
+        json.dump(d, open(fichier, "w"))
+    return json.load(open(fichier))
+def stations():                                                    # le référentiel des stations hydrométriques, page par page
+    f = "france/data/hydro/stations.json"
+    if not os.path.exists(f):
+        u, st = f"{HY}/referentiel/stations?size=5000&fields=code_station,libelle_station,libelle_cours_eau,longitude_station,latitude_station", []
+        while u: d = json.load(urllib.request.urlopen(u, timeout=180)); st += d["data"]; u = d.get("next")
+        json.dump(st, open(f, "w"))
+    return json.load(open(f))
+def court(n): n = unicodedata.normalize("NFD", (n or "").lower()); n = "".join(c for c in n if unicodedata.category(c) != "Mn").replace("-", " ").replace("’", "'"); n = re.sub(r"\[.*?\]|\(.*?\)|\b(riviere|canalisee|canalise|fleuve)\b", " ", n); return re.sub(r"^(le |la |les |l')", "", re.sub(r"\s+", " ", n).strip())
+def noms_st(st): return {court(st["libelle_cours_eau"]), court(re.split(r" (?:à|au|aux|en|\[)", st["libelle_station"] or "")[0])} - {""}   # le cours d'eau de la station, ou le début de son nom
+def saisons(code):                                                 # les débits moyens mensuels (QmM, en l/s) -> le débit moyen d'hiver et d'été, en m³/s
+    d = hubeau(f"{HY}/obs_elab?code_entite={code}&grandeur_hydro_elab=QmM&date_debut_obs_elab={AN0}-01-01&date_fin_obs_elab={AN1}-12-31&size=1000", f"france/data/hydro/qmm_{code}.json")["data"]
+    mois = {}
+    for o in d:
+        if o["resultat_obs_elab"] is not None: mois.setdefault(int(o["date_obs_elab"][5:7]), []).append(o["resultat_obs_elab"] / 1000)
+    if any(len(mois.get(m, [])) < 4 for m in HIVER + ETE): return None   # au moins quatre ans pour chaque mois
+    return [float(np.mean([np.mean(mois[m]) for m in S])) for S in (HIVER, ETE)]
+VERS93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; par_nom = {}
+for st in stations():
+    if st["longitude_station"] is not None:
+        for n_ in noms_st(st): par_nom.setdefault(n_, []).append(st)
+cand_ = {}
+for g in JEU:                                                      # les stations qui portent son nom, à moins de 2,5 km de son lit calculé (en plaine, le tracé calculé s'écarte du vrai)
+    own = np.flatnonzero(np.isin(qui, np.flatnonzero(groupe == g))); oi, oj = np.divmod(own, W)
+    for st in par_nom.get(court(NOMS[g]), []):
+        x, y = VERS93(st["longitude_station"], st["latitude_station"]); dd = np.hypot(oi - (Y1 - y) / RES, oj - (x - X0) / RES); k_ = dd.argmin()
+        if dd[k_] * RES <= 2500: cand_.setdefault(g, []).append((float(acc.flat[own[k_]]), st["code_station"], st["libelle_station"]))
+for g, s in cartes.items():                                        # la station la plus en aval qui a des mesures (sur trente ans au plus) ; son débit ramené au bassin entier
+    s.update(longueur=float(g_fr[g] if s["frontiere"] else g_tot[g]), hiver=None, ete=None, station="")
+    for bv_st, code, lib in sorted(cand_.get(g, []), reverse=True):
+        if bv_st < 0.4 * s["bassin"]: break                        # trop en amont : le débit ne dirait plus grand-chose du cours d'eau entier
+        q = saisons(code)
+        if q: k_ = s["bassin"] / max(bv_st, 1e-6); s.update(hiver=q[0] * min(k_, 2.5), ete=q[1] * min(k_, 2.5), station=f"{lib} ({bv_st / s['bassin']:.0%} du bassin)"); break
+sans = [s["nom"] for s in cartes.values() if s["hiver"] is None]
+print(f"débits : {len(cartes) - len(sans)} cours d'eau sur {len(cartes)} ; sans station : {', '.join(sans)} · {time.time() - t0:.0f} s", flush=True)
 def rang(g): return 1 if cartes[g]["cible"] is None else 1 + rang(cartes[g]["cible"])   # nombre de cartes entre ce cours d'eau et sa mer, lui compris
 for g in JEU: cartes[g]["rang"] = rang(g)
 n_fl = sum(s["sorte"] == "fleuve" for s in cartes.values()); n_riv = len(cartes) - n_fl; plus_longue = max(JEU, key=rang)
 print(f"{len(JEU)} cours d'eau : {n_fl} fleuves, {n_riv} rivières · chaîne la plus longue : {rang(plus_longue)} cartes depuis {cartes[plus_longue]['nom']} · {time.time() - t0:.0f} s", flush=True)
+aff = lambda s: float(format(s["bassin"], ".3g"))                # le bassin versant tel qu'il est écrit sur la carte
+contre = [s["nom"] + " → " + cartes[s["cible"]]["nom"] for s in cartes.values() if s["cible"] is not None and aff(cartes[s["cible"]]) <= aff(s)]
+print(f"l'indice de la règle (on se jette dans un bassin plus grand) : {len(contre)} exception(s) " + ", ".join(contre), flush=True)   # 0 attendu
 for nom_mer in MERS: print(f"   {nom_mer} : " + ", ".join(s["nom"] + (" → " + cartes[s["cible"]]["nom"] if s["cible"] is not None else "") for s in cartes.values() if s["mer"] == nom_mer), flush=True)
 
 # --- le dessin ------------------------------------------------------------------------------------------------------------------------
@@ -130,8 +180,8 @@ def traits(pg):                                                    # les traits 
     for q in range(4):
         pg.plot([BX + q * CW] * 2, [BY - 4, HP - BY + 4], color=TRAIT, lw=0.3, zorder=20); pg.plot([BX - 4, LP - BX + 4], [BY + q * CH] * 2, color=TRAIT, lw=0.3, zorder=20)
 FOND = [Path.make_compound_path(*[Path(np.asarray(r_.coords), closed=True) for r_ in (p.exterior, *p.interiors)]) for p in [q.simplify(3500) for q in france]]
-def petite_france(fig, x0, y0, fonces, moyens=(), point=None, fleche=None):   # la France, les cours d'eau du jeu en pâle, ceux de la carte par-dessus
-    l, h = fig.get_size_inches() * 25.4; ax = fig.add_axes([x0 / l, y0 / h, CMW / l, CMH / h]); ax.set_axis_off(); ax.set_xlim(X0, X1); ax.set_ylim(VY0, VY1)
+def petite_france(fig, x0, y0, fonces, moyens=(), point=None, fleche=None, larg=CMW):   # la France, les cours d'eau du jeu en pâle, ceux de la carte par-dessus
+    l, h = fig.get_size_inches() * 25.4; ax = fig.add_axes([x0 / l, y0 / h, larg / l, larg * CMH / CMW / h]); ax.set_axis_off(); ax.set_xlim(X0, X1); ax.set_ylim(VY0, VY1)
     ax.add_patch(PathPatch(Path.make_compound_path(*FOND), facecolor=FRANCE, edgecolor=COTE, lw=0.3, joinstyle="round", zorder=1))
     ax.add_collection(LineCollection([l for s in cartes.values() for l in s["pales"]], colors=PALE, linewidths=0.45, capstyle="round", joinstyle="round", zorder=2))
     if len(moyens): ax.add_collection(LineCollection(moyens, colors=MOYEN, linewidths=0.9, capstyle="round", joinstyle="round", zorder=3))
@@ -142,11 +192,20 @@ def pave(pg, x, y, l, h, teinte): pg.add_patch(FancyBboxPatch((x, y), l, h, boxs
 def tete_carte(pg, x0, y0, teinte, gauche, droite, nom):           # le bandeau, en retrait du bord (un verso mal calé ne déborde pas sur la carte voisine), et le nom
     pave(pg, x0 + 3, y0 + CH - 11, CW - 6, 8, teinte); texte(pg, x0 + 6, y0 + CH - 8.3, gauche, "demi", 6.6); texte(pg, x0 + CW - 6, y0 + CH - 8.3, droite, "medium", 6.6, ha="right")
     texte(pg, x0 + CW / 2, y0 + CH - 19.4, nom, "demi", ajuste(nom, "demi", 15.5, CW - 8), ha="center")
-def recto(fig, pg, x0, y0, s):                                     # la question : le cours d'eau seul, sans dire où il va
+def chiffre(v, sig=2):                                             # 1 400, 48, 2,3 : deux chiffres significatifs, à la française
+    v = float(format(v, f".{sig}g")); return f"{v:,.0f}".replace(",", " ") if v >= 10 ** (sig - 1) else f"{v:.{sig - 1 - int(np.floor(np.log10(v)))}f}".replace(".", ",")
+def km(v): return f"{round(v) if v < 50 else 5 * round(v / 5) if v < 100 else 10 * round(v / 10):,}".replace(",", " ") + " km"   # au km, aux 5 km, aux 10 km
+CMR = 44.0                                                         # la petite France du recto, plus petite : la place des indices
+def recto(fig, pg, x0, y0, s):                                     # la question : le nom et quatre indices, sans le tracé (qui dirait où il coule) ni où il va
     tete_carte(pg, x0, y0, NEUTRE, "OÙ VA SON EAU ?", "réponse au dos", s["nom"])
-    petite_france(fig, x0 + (CW - CMW) / 2, y0 + 15.0, [(l, 1.6) for l in s["lits"]], (), None if s["fleche"] else s["bout"], s["fleche"])
-    texte(pg, x0 + 5, y0 + 10.4, "bassin à la frontière" if s["frontiere"] else "bassin versant", "regular", 6.2, GRIS)
-    texte(pg, x0 + 5, y0 + 5.6, f"{float(format(s['bassin'], '.3g')):,.0f} km²".replace(",", " "), "medium", 8.2)   # trois chiffres significatifs
+    petite_france(fig, x0 + (CW - CMR) / 2, y0 + 23.5, [], larg=CMR)   # la même pour toutes les questions : les cours d'eau du jeu, en pâle
+    fr_ = s["frontiere"]; xs = (x0 + 5, x0 + CW / 2 + 1.5)
+    for (xl, yl), etiquette, valeur in (((0, 1), "longueur en France" if fr_ else "longueur", km(s["longueur"])),
+                                        ((1, 1), "bassin à la frontière" if fr_ else "bassin versant", f"{float(format(s['bassin'], '.3g')):,.0f} km²".replace(",", " ")),   # trois chiffres significatifs
+                                        ((0, 0), "débit en hiver", chiffre(s["hiver"]) + " m³/s" if s["hiver"] else None),
+                                        ((1, 0), "débit en été", chiffre(s["ete"]) + " m³/s" if s["ete"] else None)):
+        y_ = y0 + 5.6 + yl * 9.6; texte(pg, xs[xl], y_ + 4.8, etiquette, "regular", 6.2, GRIS)
+        texte(pg, xs[xl], y_, valeur or "non mesuré", "medium" if valeur else "regular", 8.2 if valeur else 6.8, ENCRE if valeur else GRIS)
 def verso(fig, pg, x0, y0, s):                                     # la réponse : où il se jette, et son chemin jusqu'à la mer
     nom_mer, versant, teinte = MERS[s["mer"]]; tete_carte(pg, x0, y0, teinte, s["sorte"].upper(), versant, s["nom"])
     petite_france(fig, x0 + (CW - CMW) / 2, y0 + 15.0, [(l, 1.6) for l in s["lits"]], s["moyens"], None if s["fleche"] else s["bout"], s["fleche"])
@@ -189,15 +248,16 @@ with PdfPages(fichier, metadata={"Title": "De la goutte à la mer : le jeu des c
         pg.add_patch(Rectangle((xb + 0.2, y - 2.6), lb - 0.4, 2.2, facecolor=teinte, edgecolor="none", zorder=4)); texte(pg, xb + lb / 2, y - 9.2, n_, "demi", ajuste(n_, "demi", 9.5, lb - 3), ha="center")
         if q < 4: pg.annotate("", xy=(xb + lb + eb - 0.6, y - 7), xytext=(xb + lb + 0.6, y - 7), arrowprops=dict(arrowstyle="-|>", color=COURS, lw=1.1, shrinkA=0, shrinkB=0), zorder=5)
     y -= 24
-    for titre, corps in (("LE MATÉRIEL", [f"{len(faces)} cartes : 4 mers et {len(JEU)} cours d'eau. Au recto, la question : un cours d'eau, tracé en bleu foncé sur la France, avec un rond là où il se jette "
-                                           "(une flèche s'il quitte la carte avant la mer). Au verso, la réponse : la mer ou le cours d'eau où il se jette, et son chemin jusqu'à la mer."]),
+    for titre, corps in (("LE MATÉRIEL", [f"{len(faces)} cartes : 4 mers et {len(JEU)} cours d'eau. Au recto, la question : le nom d'un cours d'eau et quatre indices, sa longueur, son bassin versant, "
+                                           "son débit moyen en hiver et en été ; rien ne dit où il coule. Au verso, la réponse : la mer ou le cours d'eau où il se jette, son tracé, et son chemin jusqu'à la mer."]),
                          ("LA MISE EN PLACE", [f"Pose les 4 mers au milieu de la table, bien écartées. Mélange les autres cartes, question dessus : on ne regarde jamais un verso à l'avance. Chaque joueur reçoit {MAIN} cartes "
                                                "et les pose devant lui, question visible. Le reste forme la pioche, question dessus."]),
                          ("À TON TOUR", ["Choisis une de tes cartes et annonce où ce cours d'eau se jette : « le Loir se jette dans la Sarthe ». Puis retourne-la pour vérifier.",
                                          "Gagné : pose-la, réponse visible, contre la carte où elle se jette. Si cette carte n'est pas encore sur la table, pose-la à part : elles se rejoindront quand l'autre arrivera.",
                                          "Perdu : glisse-la sous la pioche et prends la carte du dessus. C'est au joueur suivant."]),
                          ("LA FIN", ["Le premier qui a posé toutes ses cartes gagne. Sur la table, les chaînes dessinent peu à peu les bassins des quatre mers."]),
-                         ("UN INDICE", ["Regarde bien les cartes déjà posées : le rond de ta carte tombe sur le tracé du cours d'eau où elle se jette."]),
+                         ("UN INDICE", ["Un cours d'eau se jette toujours dans un cours d'eau au bassin versant plus grand que le sien : compare les nombres. "
+                                         "Et les cartes déjà posées, réponse visible, montrent où coulent les cours d'eau de la table."]),
                          ("POUR ALLER PLUS LOIN", ["Pour commencer : regardez ensemble le corrigé (au dos de cette page) pendant deux minutes avant de jouer.",
                                                    "La grande chaîne, seul ou en équipe : reconstruis tout l'arbre des cours d'eau sans regarder les versos, puis vérifie avec le corrigé.",
                                                    "La partie longue : on joue jusqu'à la dernière carte de la pioche ; celui qui a posé le plus de cartes gagne.",
@@ -205,10 +265,11 @@ with PdfPages(fichier, metadata={"Title": "De la goutte à la mer : le jeu des c
         texte(pg, X, y, titre, "demi", 9.5); y -= 5.4
         for p_ in corps: y = para(pg, X, y, p_, L, "regular", 9.8) - 1.4
         y -= 3.2
-    para(pg, X, 33, "Pour fabriquer le jeu : imprime tout le fichier en recto verso, à 100 % (sans « ajuster à la page »), en retournant sur le bord long, sur du papier épais (200 g ou plus), puis découpe le long des "
-         "traits gris du recto. Sans recto verso : imprime les pages impaires à partir de la page 3, et un arbitre vérifie les réponses sur le corrigé. Le bassin versant est toute la surface dont l'eau passe par "
-         "le cours d'eau ; il est calculé sur le relief : c'est un ordre de grandeur.", L, "regular", 8.0, GRIS, 1.4)
-    texte(pg, X, 13, "Eau calculée sur le relief : IGN, RGE ALTI® et Copernicus DEM GLO-90 · Noms : IGN, BD TOPO® · Projection Lambert-93", "regular", 6.0, GRIS)
+    para(pg, X, 31.5, "Pour fabriquer le jeu : imprime tout le fichier en recto verso, à 100 % (sans « ajuster à la page »), en retournant sur le bord long, sur du papier épais (200 g ou plus), puis découpe "
+         "le long des traits gris du recto. Sans recto verso : imprime les pages impaires à partir de la page 3 ; un arbitre vérifie sur le corrigé. Les indices sont des ordres de grandeur : le bassin "
+         "versant (la surface dont l'eau passe par le cours d'eau) et la longueur sont calculés sur le relief ; les débits sont les moyennes de décembre à février et de juin à août, "
+         f"de {AN0} à {AN1}, à la station la plus en aval, ramenées au bassin entier.", L, "regular", 8.0, GRIS, 1.4)
+    texte(pg, X, 11, "Eau calculée sur le relief : IGN, RGE ALTI® et Copernicus DEM GLO-90 · Noms : IGN, BD TOPO® · Débits : Hub'Eau, eaufrance · Projection Lambert-93", "regular", 6.0, GRIS)
     pdf.savefig(fig); fig.savefig(fichier[:-4] + "_regle.png", dpi=110); plt.close(fig)
     # page 2, au dos de la règle : le corrigé, l'arbre des confluences mer par mer
     fig, pg = page(); texte(pg, X - 0.3, HP - 30, "LE CORRIGÉ", "demi", 24)
