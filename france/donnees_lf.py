@@ -33,6 +33,7 @@ LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", 
          "quimper": dict(cadre=(153500, 6772800, 207500, 6810400), deps=("29",)),
          "quimper_ville": dict(cadre=(167100, 6787900, 174500, 6793130), deps=("29",)),   # Quimper et ses collines, 7,4 × 5,2 km, pour la vue en 3D
          "vernet_ville": dict(cadre=(733200, 6481000, 743800, 6488500), deps=("63",)),   # le Vernet-la-Varenne, le cadre de sa carte A3, pour la vue en 3D
+         "vernet_zoom": dict(cadre=(731600, 6482600, 739000, 6489400), deps=("63",)),   # le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km, pour la vue en 3D A1
          "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
                                                                     # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
 LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]

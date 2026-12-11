@@ -519,7 +519,8 @@ plaine de l'Allier devant, le Livradois et la vallée de la Dore au milieu, les 
   ruisseau clair à la rivière profonde), avec un liseré clair et un reflet au milieu des rivières. Les arbres s'écartent de leur
   lit (la largeur peinte et 25 m de chaque côté, `lit_marge`), sinon ils les cacheraient. Rien ne pâlit hors du parc
   (`pale_dehors=0`) : sa limite seule le borde.
-- **Les noms** : jusqu'à 160 rivières de plus de 2,5 km (151 posées), en trois tailles selon leur longueur, en italique le long de l'eau là où on la voit, sinon à l'horizontale juste à côté ;
+- **Les noms** : les rivières en bleu (`coul_cours`), les communes en brun (`coul_bourgs`), pour les distinguer d'un coup d'œil ;
+  les 50 plus longues rivières (plus de 6 km), en italique le long de l'eau là où on la voit, sinon à l'horizontale juste à côté ;
   la Dore et l'Allier en plus grand. Les communes de plus de 700 habitants dans le parc, de plus de 5 000 dehors. Les plans d'eau
   de plus de 30 ha.
 - **Mémoire** (16 Go) : les arbres sont un nuage de points (`arbres_points`), que Cycles rend en sphères, dix fois plus léger que
@@ -537,6 +538,20 @@ cours d'eau dès 0,3 km² drainé, leur lit dégagé de 25 m de chaque côté.
 | Texture, arbres, bâtiments | `ZONE=sauxillanges python france/vue3d_ville.py` | ≈ 45 s |
 | Rendu | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "sauxillanges", "sol": 1.6, "haut": 1.1, "plongee": 50, "decale": 0.03, "px": [9933, 7016], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 28, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 24, "sortie": "france/out/super_resolution/sauxillanges_3d_A1_brut_9933x7016.png"}'` | ≈ 10 min |
 | Habillage | `HABILLE=1 ZONE=sauxillanges FEUILLE=A1 python france/vue3d_ville.py` → `france/out/sauxillanges_3d_A1.png`, `.pdf` | ≈ 1 min |
+
+### Le Vernet-la-Varenne et ses hameaux, en 3D A1 (`vue3d_ville.py`, `ZONE=vernet_zoom`)
+7,4 × 6,8 km autour du bourg, vu du sud, au 1 : 9 000 environ : le LiDAR à 5 m comme le parc (un arbre par carré de 10 m, le relief
+maillé à 5 m), mais les contours des 2 227 bâtiments de la BD TOPO montés à leur hauteur (`bati`), et les noms de 68 hameaux
+(`lieux_dits`, importance 5 au plus). Les cours d'eau dès 0,1 km² drainé, leur lit dégagé de 20 m ; le bourg nommé plus grand que
+les hameaux (`bourgs_k`).
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Bâtiments et lieux-dits | `ZONE=vernet_zoom python france/donnees_lf.py batiments lieux` → `data/vernet_zoom/` | quelques s |
+| Le sol, à plat | `ZONE=vernet_zoom SOL3D=1 DPI=400 FOND=data/lf/vue3d/vernet_zoom_fond.png FOND_BATI="#e7e2d9" python france/zone.py` (0,8 m par pixel) | ≈ 1 min |
+| Texture, arbres, bâtiments | `ZONE=vernet_zoom python france/vue3d_ville.py` | ≈ 20 s |
+| Rendu | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "vernet_zoom", "sol": 1.3, "haut": 1.2, "plongee": 50, "decale": 0, "px": [9933, 7016], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 28, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 24, "sortie": "france/out/super_resolution/vernet_zoom_3d_A1_brut_9933x7016.png"}'` | ≈ 16 min |
+| Habillage | `HABILLE=1 ZONE=vernet_zoom FEUILLE=A1 python france/vue3d_ville.py` → `france/out/vernet_zoom_3d_A1.png`, `.pdf` | ≈ 30 s |
 
 ## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
 Le rendu du Livradois-Forez sur tout le bassin de l'Odet, des Montagnes Noires à la mer à Bénodet, avec Douarnenez au

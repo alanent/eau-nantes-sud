@@ -52,11 +52,16 @@ ZONES["parc"] = dict(bbox=(709800, 6445600, 783800, 6549900), pas=5.0, maillage=
                      eau=5, resineux=7, bati_cosia=0, arbres_pas=30.0, echelle=128000, cours="texture", cours_min=1.0, parc="data/lf/parc.geojson",
                      pale_dehors=0.0, cours_calque="cours_calque", cours_bleus=("#4a8fe0", "#0c43a8"), cours_gros=1.25, cours_lw_min=1.15, cours_lw_max=3.4,
                      hydro="data/lf", communes="data/lf/communes.json", contours=None, toits="#9a5444", murs="#ece4d6",
-                     texture="_eau", coin="haut_gauche", arbres_points=True, communes_min=(700, 5000))
+                     texture="_eau", coin="haut_gauche", arbres_points=True, communes_min=(0, 5000))   # toutes les communes du parc
 # Sauxillanges, Usson, le Vernet-la-Varenne et Saint-Germain-l'Herm, 23 × 20 km (le cadre de zone.py, ZONE=sauxillanges), en A1 au 1 : 30 000 environ,
 # vu du sud : les mêmes données que le parc, de plus près ; un arbre par carré de 10 m, le relief maillé à 10 m
 ZONES["sauxillanges"] = dict(ZONES["parc"], bbox=(724000, 6479000, 747000, 6499000), maillage=10, arbres_pas=10.0, echelle=30000, vue="sud", lit_marge=25.0,
                              cours_min=0.3, cours_gros=1.2, cours_lw_min=1.3, cours_lw_max=4.4, communes_min=(0, 0))
+# le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km autour du bourg, en A1 au 1 : 9 000 environ, vu du sud : le LiDAR à 5 m comme le parc, mais les
+# contours des bâtiments de la BD TOPO (bati) et les noms des hameaux (ZONE=vernet_zoom python france/donnees_lf.py batiments lieux)
+ZONES["vernet_zoom"] = dict(ZONES["parc"], bbox=(731600, 6482600, 739000, 6489400), maillage=5, arbres_pas=10.0, echelle=9000, vue="sud", lit_marge=20.0,
+                            cours_min=0.1, cours_gros=1.0, cours_lw_min=1.6, cours_lw_max=5.0, communes_min=(0, 0),
+                            bati="data/vernet_zoom/batiments.geojson", lieux_dits="data/vernet_zoom/lieux_dits.geojson", hameaux_max=5)
 VD = lambda zone: ZONES.get(zone, {}).get("vd", "data/nm/vue3d")   # où vivent la texture, les données et la caméra d'un cadre
 P = 2.0                                                            # le pas du relief et du LiDAR, en mètres
 try:
@@ -156,17 +161,34 @@ def prepare_parc(zone):
         print(f"  bande {c0 // 60 + 1}/{-(-nci // 60)} · {sum(map(len, AR)):_} arbres, {sum(map(len, BA)):_} blocs bâtis · {time.time() - t0:.0f} s".replace("_", " "), flush=True)
     AR, BA = np.concatenate(AR), np.concatenate(BA)
     dans = lambda x, y: shapely.contains_xy(PARC, x + x0, y + y0).astype("f4")
+    BX = dict(bat_xy=np.zeros((0, 2), "f4"), bat_off=np.zeros(1, "i4"), bat_h=np.zeros(0, "f4"), bat_base=np.zeros(0, "f4"))
+    if Zz.get("bati"):                                              # de près : les contours des bâtiments de la BD TOPO, montés à leur hauteur, au lieu des blocs de 10 m
+        from shapely.geometry import box
+        from shapely.geometry.polygon import orient
+        cadre = box(x0, y0, x1, y1); xy, off, hh, base = [], [0], [], []
+        for f in json.load(open(Zz["bati"]))["features"]:
+            g = shapely.force_2d(shape(f["geometry"])).buffer(0); p_ = f["properties"]
+            if not g.intersects(cadre): continue
+            h = p_.get("hauteur") or ((p_.get("altitude_maximale_toit") or 0) - (p_.get("altitude_minimale_sol") or 0)) or 3.0 * (p_.get("nombre_d_etages") or 1)
+            for q in getattr(g.intersection(cadre), "geoms", [g.intersection(cadre)]):
+                if q.geom_type == "Polygon" and q.area > 4:
+                    c_ = np.asarray(orient(q.simplify(0.3), 1.0).exterior.coords)[:-1] - [x0, y0]
+                    xy.append(c_); off.append(off[-1] + len(c_)); hh.append(float(np.clip(h, 2.5, 40))); base.append(float(z_maille(c_[:, 0], c_[:, 1]).min()))
+        BX = dict(bat_xy=np.concatenate(xy).astype("f4"), bat_off=np.array(off, "i4"), bat_h=np.array(hh, "f4"), bat_base=np.array(base, "f4"),
+                  bat_dans=dans(*np.array([c_.mean(0) for c_ in np.split(np.concatenate(xy), off[1:-1])]).T))
+        BA = BA[:0]; print(f"{len(hh):_} bâtiments de la BD TOPO".replace("_", " "), flush=True)
 
     # 4. les chiffres du chapeau : le couvert des arbres à moins de 100 m des cours d'eau tracés, et plus loin, dans le parc (grille de 20 m)
     g20 = rasterize([(PARC, 1)], out_shape=m4.shape, transform=from_origin(x0, y1, pm, pm), dtype="uint8") > 0
-    fl = max(1, int(round(pm / R))); li20 = lit[:m4.shape[0] * fl, :m4.shape[1] * fl].reshape(m4.shape[0], fl, m4.shape[1], fl).any((1, 3)); pres = distance_transform_edt(~li20) * pm <= 100
+    fl = max(1, int(round(pm / R)))                                 # le lit sur la grille du maillage : par blocs s'il est plus fin, au plus proche sinon
+    li20 = (lit[:m4.shape[0] * fl, :m4.shape[1] * fl].reshape(m4.shape[0], fl, m4.shape[1], fl).any((1, 3)) if pm >= R else
+            lit[np.ix_(np.minimum(((np.arange(m4.shape[0]) + 0.5) * pm / R).astype(int), lit.shape[0] - 1), np.minimum(((np.arange(m4.shape[1]) + 0.5) * pm / R).astype(int), lit.shape[1] - 1))]); pres = distance_transform_edt(~li20) * pm <= 100
     cv = np.zeros(m4.shape, "f4")
     for i in range(0, H // f_ * f_, 400 * f_): cv[i // f_:i // f_ + 400] = (np.asarray(sur[i:i + 400 * f_, :m4.shape[1] * f_]) >= 13).reshape(-1, f_, m4.shape[1], f_).mean((1, 3))
     stats = dict(couvert_pres=float(cv[pres & g20].mean()), couvert_loin=float(cv[~pres & g20].mean()), z_bas=float(np.percentile(m4[g20], 1)), z_haut=float(m4[g20].max()),
                  km_cours=float(np.hypot(*(B_ - A_).T).sum() / 1000), arbres_dans=float(dans(AR[:, 0], AR[:, 1]).sum()))
     json.dump(stats, open(f"{vd}/{zone}_chiffres.json", "w")); print(stats, flush=True)
-    np.savez(f"{vd}/{zone}.npz", bbox=np.array([x0, y0, x1, y1], "f8"), mnt=m4, pas=pm, bat_xy=np.zeros((0, 2), "f4"), bat_off=np.zeros(1, "i4"),
-             bat_h=np.zeros(0, "f4"), bat_base=np.zeros(0, "f4"), bat_cel=BA[:, :3], bat_cel_sol=z_maille(BA[:, 0], BA[:, 1]).astype("f4"), bat_cel_dans=dans(BA[:, 0], BA[:, 1]),
+    np.savez(f"{vd}/{zone}.npz", bbox=np.array([x0, y0, x1, y1], "f8"), mnt=m4, pas=pm, **BX, bat_cel=BA[:, :3], bat_cel_sol=z_maille(BA[:, 0], BA[:, 1]).astype("f4"), bat_cel_dans=dans(BA[:, 0], BA[:, 1]),
              arb_xy=AR[:, :2], arb_sol=z_maille(AR[:, 0], AR[:, 1]).astype("f4"), arb_h=AR[:, 2], arb_r=AR[:, 3], arb_con=AR[:, 4] > 0.5, arb_dans=dans(AR[:, 0], AR[:, 1]))
     print(f"ok {vd}/{zone}.npz : {len(AR):_} arbres (dont {int((AR[:, 4] > 0.5).sum()):_} résineux), {len(BA):_} blocs bâtis · {time.time() - t0:.0f} s".replace("_", " "), flush=True)
 
@@ -338,7 +360,7 @@ def scene(V):
     objet(f"{zone}_relief", me, m_sol)
 
     # les bâtiments : chaque contour monté de son pied (le plus bas du relief sous lui) à sa hauteur, exagérée
-    xy, off, h, base = d["bat_xy"], d["bat_off"], d["bat_h"], d["bat_base"]; N = len(xy); n_ = np.diff(off); CEL = "bat_cel" in d   # CEL : des blocs tirés du LiDAR
+    xy, off, h, base = d["bat_xy"], d["bat_off"], d["bat_h"], d["bat_base"]; N = len(xy); n_ = np.diff(off); CEL = "bat_cel" in d and len(d["bat_cel"]) > 0   # CEL : des blocs tirés du LiDAR
     zb = np.repeat(Z(base) - 1.0, n_); zt = np.repeat(Z(base) + h * ex_h, n_)       # d'un bloc : le pied et le toit de chaque sommet, puis les faces
     co = np.r_[np.c_[xy, zb], np.c_[xy, zt]]; v = np.arange(N); suiv = v + 1; suiv[off[1:] - 1] = off[:-1]
     faces = np.c_[v, suiv, N + suiv, N + v].tolist() + [list(range(N + off[k], N + off[k + 1])) for k in range(len(h))]
@@ -479,7 +501,8 @@ TEXTES["odet"] = dict(titre="QUIMPER", coin="bas_gauche", riviere="l'Odet", sans
                       chapeau="Kemper, en breton : le confluent. Née dans les Montagnes Noires, l'Odet reçoit le Jet aux portes de la ville, puis le Steir "
                               "en son cœur, où la marée remonte jusqu'aux quais. Son estuaire mène à la mer, à Bénodet. À moins de 100 m de l'eau, "
                               "les arbres couvrent {pres} % du sol, contre {loin} % plus loin.")
-TEXTES["parc"] = dict(titre="LIVRADOIS-FOREZ", coin="haut_gauche", sans=("nu", "coupes", "route"), noms=160, long_min=2500,
+TEXTES["parc"] = dict(titre="LIVRADOIS-FOREZ", coin="haut_gauche", sans=("nu", "coupes", "route"), noms=50, long_min=6000,
+                      coul_cours="#1f5fc4", coul_bourgs="#4e2f1c",                     # les rivières en bleu, comme l'eau ; les bourgs en brun : on les distingue d'un coup d'œil
                       lieux=[("Pierre-sur-Haute", 764000, 6505500)],
                       riviere="la Dore", forts=("la Dore", "l'Allier"), plans_min=3e5,
                       chapeau="Entre la plaine de l'Allier et celle de la Loire, les monts du Livradois et du Forez : des croupes de granite, de forêts et de prés, "
@@ -500,6 +523,18 @@ TEXTES["sauxillanges"] = dict(TEXTES["parc"], titre="DE SAUXILLANGES À SAINT-GE
                                       "boisés et des prés entre {z_bas} et {z_haut} m d'altitude. Dans le parc, à moins de 100 m des cours d'eau, les arbres "
                                       "couvrent {pres} % du sol, contre {loin} % plus loin.",
                               details=TEXTES["parc"]["details"].replace("Vue de l'ouest", "Vue du sud").replace("remonte vers l'est", "remonte vers le nord"))
+TEXTES["vernet_zoom"] = dict(TEXTES["sauxillanges"], titre="LE VERNET-LA-VARENNE", coin="haut_gauche", noms=40, bourgs_k=1.6, long_min=600, plans_min=3e3,
+                             chapeau="Le bourg et ses hameaux, sur les hauteurs du Livradois, entre {z_bas} et {z_haut} m d'altitude : des prés, des bois, "
+                                     "des haies et les sources des ruisseaux. À moins de 100 m des cours d'eau, les arbres couvrent {pres} % du sol, "
+                                     "contre {loin} % plus loin.",
+                             details="Vue du sud, de biais et sans perspective : tout est à la même échelle, au 1 : {echelle} environ ; ce qui est haut remonte vers "
+                                     "le nord. {batis} bâtiments de la BD TOPO montés à leur hauteur ; {arbres} arbres tirés du LiDAR HD de l'IGN, un par carré "
+                                     "de {pas} m où les houppiers couvrent le sol, à la hauteur du plus haut d'entre eux, en cône là où CoSIA voit des conifères "
+                                     "({resineux}). Les cours d'eau qui drainent au moins {cours_min} km² ({km} km) sont posés sur le relief, d'un bleu franc "
+                                     "que l'ombre des versants ne ternit pas ; les arbres s'écartent de leur lit. Le sol est peint d'après CoSIA et le registre "
+                                     "parcellaire. Pour la lisibilité, le relief est grossi {sol} fois, les arbres et les bâtiments {haut} fois.")
+TEXTES["vernet_zoom"]["sources"] = TEXTES["parc"]["sources"].replace("Relief, arbres et bâtiments : IGN, LiDAR HD", "Relief et arbres : IGN, LiDAR HD").replace(
+    "noms et plans d'eau : IGN, BD TOPO®", "bâtiments, noms, hameaux et plans d'eau : IGN, BD TOPO®")
 SOURCES = ("Relief et arbres : IGN, LiDAR HD · Bâtiments, cours d'eau et plans d'eau : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA · "
            "Zones humides : © les contributeurs d'OpenStreetMap (ODbL) · Communes : geo.api.gouv.fr · Rendu 3D : Blender (EEVEE)")
 
@@ -606,7 +641,7 @@ def habille(zone):                                                 # le rendu (b
            f"les houppiers élargis d'un cinquième. Le cadre fait {km(Lx)} × {km(Ly)} km.{bassin}")
     if T.get("details"):                                            # un grand cadre et son LiDAR à 5 m (prepare_parc) : son propre texte
         e_ = cam["ortho"] / ((841 if W > H else 594) / 1000)
-        det = T["details"].format(echelle=ent(int(round(e_, -3))), arbres=ent(len(d["arb_h"])), pas=f"{Zz['arbres_pas']:g}", resineux=ent(n_con), blocs=ent(len(d["bat_cel"])),
+        det = T["details"].format(echelle=ent(int(round(e_, -3))), arbres=ent(len(d["arb_h"])), pas=f"{Zz['arbres_pas']:g}", resineux=ent(n_con), blocs=ent(len(d["bat_cel"])), batis=ent(len(d["bat_h"])),
                                   cours_min=fr_(Zz.get("cours_min", 1.0)), km=ent(int(round(ch["km_cours"], -2))), sol=fr_(cam["sol"]), haut=fr_(cam["haut"]))
     SOLA = Zz.get("arbres") == "sol"                               # les arbres d'après CoSIA, les bâtiments élargis : la carte entière de Quimper
     if SOLA: det = (det.replace("montés à leur hauteur, ", f"montés à leur hauteur et élargis de {Zz.get('bati_marge', 0):g} m, ")
@@ -620,7 +655,7 @@ def habille(zone):                                                 # le rendu (b
         LEG = [("arbre", "Feuillus (LiDAR)" if n_con else "Arbres (LiDAR)")] + ([("cone", "Résineux (LiDAR)")] if n_con else []) + [("bati", "Bâtiments (BD TOPO)")]
         LEG += [((c_, k_), l_) for m_, c_, l_, k_ in LEG_SOL if m_ not in T.get("sans", ())]   # sans : les classes trop rares dans le cadre
     if SOLA: LEG = [(a_, b_.replace("(LiDAR)", "(CoSIA)")) for a_, b_ in LEG]
-    if Zz.get("lidar5"): LEG = [(a_, b_.replace("(BD TOPO)", "(LiDAR)").replace("Cours d'eau, plans d'eau", "Plans d'eau")) for a_, b_ in LEG] + [("#2f63b8", f"Cours d'eau (dès {Zz.get('cours_min', 1.0):g} km² drainé)".replace(".", ",")), ("parc", "Limite du parc")]
+    if Zz.get("lidar5"): LEG = [(a_, b_.replace("(BD TOPO)", "(BD TOPO)" if Zz.get("bati") else "(LiDAR)").replace("Cours d'eau, plans d'eau", "Plans d'eau")) for a_, b_ in LEG] + [("#2f63b8", f"Cours d'eau (dès {Zz.get('cours_min', 1.0):g} km² drainé)".replace(".", ",")), ("parc", "Limite du parc")]
     if Zz.get("mer"): LEG = [(a_, "Cours d'eau, plans d'eau, mer" if b_ == "Cours d'eau, plans d'eau" else b_) for a_, b_ in LEG]   # la mer du même bleu
     nl_ = (len(LEG) + 1) // 2
     LD_ = Zz.get("lieux_dits", f"{Zz.get('hydro', 'data/nm')}/lieux_dits.geojson"); LD_ = LD_ if os.path.exists(LD_) and os.environ.get("HAMEAUX") != "0" else None   # HAMEAUX=0 : sans les hameaux (l'Erdre A2, comme l'A1)
@@ -690,10 +725,10 @@ def habille(zone):                                                 # le rendu (b
     n_com = 0
     for nom, pts in sorted(CAND.items(), key=lambda q: -pop.get(q[0], 0)):
         nom_ = T.get("renomme", {}).get(nom, nom); t = (24 if nom == "Nantes" or nom_.upper() == T["titre"] else 14) if grand else 22 if nom_.upper() == T["titre"] else 17
-        if Zz.get("communes_min"): t = 17 if pop.get(nom, 0) >= 8000 else 14 if pop.get(nom, 0) >= 2500 else 11.5
+        if Zz.get("communes_min"): t = (17 if pop.get(nom, 0) >= 8000 else 14 if pop.get(nom, 0) >= 2500 else 11.5) * T.get("bourgs_k", 1.0)   # de près, les bourgs en plus grand que les hameaux
         for px_, py_ in pts:
             u, v = page(np.array([px_]), np.array([py_]), 30.0)
-            if any(place(nom_.upper(), "demi", t, u[0], v[0] + dv * MM, 0, ENCRE) for dv in (0, -9, 9, -18, 18)): n_com += 1; break
+            if any(place(nom_.upper(), "demi", t, u[0], v[0] + dv * MM, 0, T.get("coul_bourgs", ENCRE)) for dv in (0, -9, 9, -18, 18)): n_com += 1; break
 
     for nom, x_, y_ in T.get("lieux", []):                         # les lieux nommés du texte (une colline) : en italique, au sommet
         u, v = page(np.array([x_]), np.array([y_]), 15.0); any(place(nom, "demi_italique", 17, u[0], v[0] + dv * MM, 0, "#5a4632") for dv in (0, 6, 12, -6))
@@ -752,7 +787,7 @@ def habille(zone):                                                 # le rendu (b
                         if ecart.max() > tol[1] * t * PT: continue
                         if any(np.hypot((u[a] + u[b]) / 2 - p_[0], (v[a] + v[b]) / 2 - p_[1]) < 0.25 * max(W, H) for p_ in poses): continue
                         ang = np.degrees(np.arctan2(-dv, du)); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
-                        if place(nom, st, t, (u[a] + u[b]) / 2, (v[a] + v[b]) / 2, ang, TEXTE): poses.append(((u[a] + u[b]) / 2, (v[a] + v[b]) / 2)); break
+                        if place(nom, st, t, (u[a] + u[b]) / 2, (v[a] + v[b]) / 2, ang, T.get("coul_cours", TEXTE)): poses.append(((u[a] + u[b]) / 2, (v[a] + v[b]) / 2)); break
                     if len(poses) >= nmax: break
                 if len(poses) >= nmax: break
             if poses: break
@@ -760,7 +795,7 @@ def habille(zone):                                                 # le rendu (b
             u, v = max(suites, key=lambda q: np.hypot(np.diff(q[0]), np.diff(q[1])).sum())
             for f_ in (0.5, 0.3, 0.7, 0.15, 0.85):
                 k_ = int(f_ * (len(u) - 1))
-                if any(place(nom, st, t, u[k_] + du_ * w, v[k_] + dv_ * t * PT, 0, TEXTE) for du_, dv_ in ((0, -0.95), (0, 0.95), (0.4, -0.95), (-0.4, 0.95))): poses.append((u[k_], v[k_])); break
+                if any(place(nom, st, t, u[k_] + du_ * w, v[k_] + dv_ * t * PT, 0, T.get("coul_cours", TEXTE)) for du_, dv_ in ((0, -0.95), (0, 0.95), (0.4, -0.95), (-0.4, 0.95))): poses.append((u[k_], v[k_])); break
         n_riv += bool(poses)
         if not poses and os.environ.get("SUIVI"): print(f"  sans nom : {nom} ({g.length / 1000:.0f} km), {len(suites)} morceaux vus, le plus long {max([np.hypot(np.diff(u_), np.diff(v_)).sum() for u_, v_ in suites] or [0]) / w:.1f} × son nom", flush=True)
     PL = {}                                                          # les plans d'eau qui ont un nom : une fois chacun, sur sa plus grande part
@@ -781,7 +816,7 @@ def habille(zone):                                                 # le rendu (b
         HAM = [(0, n, x_, y_) for n, x_, y_ in T.get("hameaux", [])]; vus = {h[1].lower() for h in HAM}
         for f in json.load(open(LD_))["features"]:
             p_ = f["properties"]; n = unicodedata.normalize("NFC", p_.get("toponyme") or ""); x_, y_ = f["geometry"]["coordinates"][:2]
-            if (n and p_.get("nature") in ("Lieu-dit habité", "Quartier") and not n.startswith("Commune d") and n.lower() not in deja | vus
+            if (n and p_.get("nature") in ("Lieu-dit habité", "Quartier") and not n.startswith("Commune d") and n.lower() not in deja | vus and not any(d_.endswith(" " + n.lower()) for d_ in deja)
                     and int(p_.get("importance") or 9) <= Zz.get("hameaux_max", 3) and x0 + 150 < x_ < x1 - 150 and y0 + 150 < y_ < y1 - 150):
                 HAM.append((int(p_.get("importance") or 9), n, x_, y_)); vus.add(n.lower())
         for rang, n, x_, y_ in sorted(HAM):

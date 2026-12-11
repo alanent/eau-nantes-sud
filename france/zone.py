@@ -68,6 +68,8 @@ ZONES["vernet"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc"
                        renomme={"Le Vernet-Chaméane": "Le Vernet-la-Varenne"}, lieux=[("Lozemond", 736944, 6485091)])   # le bourg, chef-lieu de la commune nouvelle ; un hameau
 # Sauxillanges, Usson, le Vernet-la-Varenne et Saint-Germain-l'Herm, 23 × 20 km : la texture de la vue 3D (france/vue3d_ville.py, ZONE=sauxillanges)
 ZONES["sauxillanges"] = dict(ZONES["vernet"], bbox=(724000, 6479000, 747000, 6499000), page=(594, 420), fmt="A2", fichier="sauxillanges", lieux=[])
+# le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km : la texture de la vue 3D (france/vue3d_ville.py, ZONE=vernet_zoom)
+ZONES["vernet_zoom"] = dict(ZONES["vernet"], bbox=(731600, 6482600, 739000, 6489400), page=(594, 420), fmt="A2", fichier="vernet_zoom", lieux=[])
 # la vallée de la Dore, de sa source à l'Allier : son bassin garde ses couleurs, le reste pâlit, comme pour la Sèvre et l'Erdre
 ZONES["dore"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud", "pale")},
                      bbox=(718900, 6462000, 778900, 6548000), seuil=0.2, fichier="dore", riviere="la Dore", nom_min=3, nature=1)
