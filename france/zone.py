@@ -70,6 +70,10 @@ ZONES["vernet"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc"
 ZONES["sauxillanges"] = dict(ZONES["vernet"], bbox=(724000, 6479000, 747000, 6499000), page=(594, 420), fmt="A2", fichier="sauxillanges", lieux=[])
 # le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km : la texture de la vue 3D (france/vue3d_ville.py, ZONE=vernet_zoom)
 ZONES["vernet_zoom"] = dict(ZONES["vernet"], bbox=(731600, 6482600, 739000, 6489400), page=(594, 420), fmt="A2", fichier="vernet_zoom", lieux=[])
+# Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km : relief et CoSIA à 1 m (ZONE=lozemond python france/donnees_lf.py fin), la texture de sa vue 3D ;
+# les cours d'eau calculés sur le relief à 2 m (l'eau venue d'ailleurs ajoutée, comme partout)
+ZONES["lozemond"] = dict(ZONES["vernet"], don="data/lozemond", grille=(735700, 6486100), pas_mnt=1, pas_sol=1, bbox=(735700, 6484100, 737900, 6486100),
+                         rel=2, eau=2, seuil=0.01, page=(594, 420), fmt="A2", fichier="lozemond", lieux=[], formes=40)
 # la vallée de la Dore, de sa source à l'Allier : son bassin garde ses couleurs, le reste pâlit, comme pour la Sèvre et l'Erdre
 ZONES["dore"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud", "pale")},
                      bbox=(718900, 6462000, 778900, 6548000), seuil=0.2, fichier="dore", riviere="la Dore", nom_min=3, nature=1)

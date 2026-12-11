@@ -553,6 +553,29 @@ les hameaux (`bourgs_k`).
 | Rendu | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "vernet_zoom", "sol": 1.3, "haut": 1.2, "plongee": 50, "decale": 0, "px": [9933, 7016], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 28, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 24, "sortie": "france/out/super_resolution/vernet_zoom_3d_A1_brut_9933x7016.png"}'` | ≈ 16 min |
 | Habillage | `HABILLE=1 ZONE=vernet_zoom FEUILLE=A1 python france/vue3d_ville.py` → `france/out/vernet_zoom_3d_A1.png`, `.pdf` | ≈ 30 s |
 
+### Lozemond, du Moulinet à Farges, le vrai nuage LiDAR en 3D A3 (`vue3d_ville.py`, `ZONE=lozemond`)
+2,2 × 2 km autour du hameau, avec la Borie de l'autre côté du ruisseau ; vu du sud. Le sol est la photographie aérienne de
+l'IGN (BD ORTHO, `photo`, 30 cm) posée sur le relief LiDAR à 1 m. Les arbres et les haies ne sont plus reconstruits : c'est le
+nuage de points classé du LiDAR HD de l'IGN (relevé en 2022), rendu point par point (végétation 3, 4, 5 ; un point par cube de
+60 cm, `nuage_voxel` : 25 millions de points), chacun à sa hauteur au-dessus du sol et de la couleur de la photographie à sa
+place (`nuage_rvb`, lissée sur 1 m, un peu relevée et saturée).
+Les bâtiments suivent les contours de la BD TOPO ; leur toit est calé sur les points LiDAR de classe 6 tombés dans chacun
+(`toits_lidar` : plat, deux pans au faîtage en long ou en travers, centré ou décalé, croupes, appentis ; le modèle le plus
+juste, moindres carrés robustes), puis découpé pan par pan dans le contour ; les murs montent jusqu'au bord du toit, pignons
+compris ; chaque toit prend la couleur médiane de la photographie sur lui, plus saturée. Les cours d'eau sont calculés sur le relief
+à 2 m (l'eau venue de l'amont ajoutée), et leur lit est dégagé des branches (3 m). Seul le Cé a un nom à l'IGN (OpenStreetMap
+l'appelle ruisseau de Châteauneuf) ; les autres ruisseaux n'en ont pas.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Relief, surface et CoSIA à 1 m | `ZONE=lozemond python france/donnees_lf.py fin` → `data/lozemond/` (les autres couches : liens vers `data/lf`) | ≈ 15 s |
+| Photographie aérienne | `ZONE=lozemond python france/donnees_lf.py photo` → `data/lozemond/photo_0m30.png` (BD ORTHO, 30 cm) | ≈ 25 s |
+| Nuage de points | les 9 dalles `LHD_FXX_0735_6485` à `0737_6487_PTS_LAMB93_IGN69.copc.laz` (1,5 Go) dans `data/lozemond/laz/`, d'après l'index `IGNF_LIDAR-HD_METADONNEE:metadata` (WFS de la Géoplateforme, champ `url_npl`) ; `pip install "laspy[lazrs]"` | ≈ 1 min |
+| Le sol, à plat | `REFAIRE=1 ZONE=lozemond SOL3D=1 DPI=300 FOND=data/lf/vue3d/lozemond_fond.png FOND_BATI="#e7e2d9" python france/zone.py` (0,3 m par pixel) | ≈ 40 s |
+| Texture, nuage, bâtiments | `ZONE=lozemond python france/vue3d_ville.py` → `data/lf/vue3d/lozemond.npz`, `lozemond_nuage.npz` | ≈ 1 min |
+| Rendu A3 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "sol": 1.2, "haut": 1.0, "plongee": 45, "decale": 0, "px": [4961, 3508], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 30, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 48, "sortie": "france/out/super_resolution/lozemond_3d_A3_brut_4961x3508.png"}'` (en A1 : `px` [9933, 7016], `passes` 32, ≈ 18 min) | ≈ 8 min |
+| Habillage | `HABILLE=1 ZONE=lozemond FEUILLE=A3 python france/vue3d_ville.py` → `france/out/lozemond_3d_A3.png`, `.pdf` | ≈ 15 s |
+
 ## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
 Le rendu du Livradois-Forez sur tout le bassin de l'Odet, des Montagnes Noires à la mer à Bénodet, avec Douarnenez au
 nord-ouest et Concarneau au sud-est : 54 × 37,6 km, A2 paysage au 1 : 94 000. Le relief est vu de biais, plus poussé qu'au parc

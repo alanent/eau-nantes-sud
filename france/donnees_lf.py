@@ -34,6 +34,7 @@ LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", 
          "quimper_ville": dict(cadre=(167100, 6787900, 174500, 6793130), deps=("29",)),   # Quimper et ses collines, 7,4 × 5,2 km, pour la vue en 3D
          "vernet_ville": dict(cadre=(733200, 6481000, 743800, 6488500), deps=("63",)),   # le Vernet-la-Varenne, le cadre de sa carte A3, pour la vue en 3D
          "vernet_zoom": dict(cadre=(731600, 6482600, 739000, 6489400), deps=("63",)),   # le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km, pour la vue en 3D A1
+         "lozemond": dict(cadre=(735700, 6484100, 737900, 6486100), deps=("63",)),   # Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km : LiDAR et CoSIA à 1 m (fin)
          "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
                                                                     # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
 LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]
@@ -156,6 +157,22 @@ if "mns" in QUOI:                                                   # la surface
         t_[i:i + 1000] = np.clip(np.round(np.where(s_ > -1000, s_ - z_, 0) * 5), 0, 255).astype("u1")
     t_.flush(); v = np.asarray(t_[::4, ::4]); print(f"sursol : {100 * (v >= 10).mean():.1f} % du cadre à plus de 2 m ; 99e centile {np.percentile(v, 99) / 5:.1f} m", flush=True)
     del m, t_; os.remove(f"{OUT}/mns_5m.npy"); os.remove(f"{OUT}/mns_5m_fait.json")
+if "fin" in QUOI:                                                  # un petit cadre, au plus fin : relief, surface (gardée en hauteur au-dessus du sol) et CoSIA au pas RES m (1 m)
+    r_ = float(os.environ.get("RES", 1)); n_ = f"{r_:g}m"
+    t_ = mosaique(f"mnt_{n_}", "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", r_, "f4", bil)
+    s_ = mosaique(f"mns_{n_}", "IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", r_, "f4", bil)
+    t_, s_ = np.asarray(t_), np.asarray(s_); print(f"relief : {100 * (t_ < -1000).mean():.2f} % sans LiDAR, {t_[t_ > -1000].min():.0f} à {t_.max():.0f} m", flush=True)
+    np.save(f"{OUT}/sursol_{n_}.npy", np.clip(np.round(np.where((s_ > -1000) & (t_ > -1000), s_ - t_, 0) * 5), 0, 255).astype("u1"))
+    os.remove(f"{OUT}/mns_{n_}.npy"); os.remove(f"{OUT}/mns_{n_}_fait.json")
+    m = mosaique(f"cosia_{n_}", "IGNF_COSIA_2024-2026", "image/png", r_, "u1", cosia)
+    h = np.bincount(np.asarray(m).ravel(), minlength=256); h = h / h.sum()
+    print("CoSIA : " + ", ".join(f"{n} {100 * h[k]:.1f} %" for k, (n, _) in enumerate(COSIA) if h[k] >= 0.001) + f", rien {100 * h[255]:.2f} %", flush=True); del m
+if "photo" in QUOI:                                                # la photographie aérienne de l'IGN (BD ORTHO, la plus récente) au pas de 30 cm, pour le sol des vues 3D
+    import io
+    from PIL import Image
+    p_ = mosaique("photo_0m30", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", 0.3, "u1", lambda b, n: np.asarray(Image.open(io.BytesIO(b)).convert("RGB")), bandes=3)
+    Image.fromarray(np.asarray(p_)).save(f"{OUT}/photo_0m30.png"); print(f"photo : {OUT}/photo_0m30.png, {p_.shape[1]} × {p_.shape[0]} px", flush=True)
+    del p_; os.remove(f"{OUT}/photo_0m30.npy"); os.remove(f"{OUT}/photo_0m30_fait.json")
 if "batiments" in QUOI:
     wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit"))
 if "lieux" in QUOI:                                                 # les lieux-dits habités de la BD TOPO (bourgs, hameaux, quartiers) : un nom et un point, pour les vues 3D

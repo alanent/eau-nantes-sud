@@ -62,6 +62,12 @@ ZONES["sauxillanges"] = dict(ZONES["parc"], bbox=(724000, 6479000, 747000, 64990
 ZONES["vernet_zoom"] = dict(ZONES["parc"], bbox=(731600, 6482600, 739000, 6489400), maillage=5, arbres_pas=10.0, echelle=9000, vue="sud", lit_marge=20.0,
                             cours_min=0.1, cours_gros=1.0, cours_lw_min=1.6, cours_lw_max=5.0, communes_min=(0, 0),
                             bati="data/vernet_zoom/batiments.geojson", lieux_dits="data/vernet_zoom/lieux_dits.geojson", hameaux_max=5)
+# Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km, en A1 au 1 : 2 700 environ, vu du sud : relief, surface LiDAR et CoSIA à 1 m
+# (ZONE=lozemond python france/donnees_lf.py fin) ; un arbre par houppier, les résineux en cônes, avec leur tronc ; les maisons de la BD TOPO
+ZONES["lozemond"] = dict(ZONES["parc"], bbox=(735700, 6484100, 737900, 6486100), pas=1.0, maillage=1, echelle=2700, vue="sud", houppiers=True, arbres_pas=1.0,
+                         mnt=("data/lozemond/mnt_1m.npy", 735700, 6486100), sursol="data/lozemond/sursol_1m.npy", sol=("data/lozemond/cosia_1m.npy", 735700, 6486100, 1.0),
+                         lit_pas=1.0, lit_marge=3.0, nuage="data/lozemond/laz/*.copc.laz", nuage_voxel=0.6, grain_sol=0.0, photo="data/lozemond/photo_0m30.png", nuage_rvb=True, toits="#8d4f40", toits_clair="#a96f5a", cours_min=0.01, cours_gros=1.0, cours_lw_min=2.0, cours_lw_max=6.0, cours_liseré=2.0, communes_min=(0, 0),
+                         arbres_points=False, bati="data/vernet_zoom/batiments.geojson", lieux_dits="data/vernet_zoom/lieux_dits.geojson", hameaux_max=6)
 VD = lambda zone: ZONES.get(zone, {}).get("vd", "data/nm/vue3d")   # où vivent la texture, les données et la caméra d'un cadre
 P = 2.0                                                            # le pas du relief et du LiDAR, en mètres
 try:
@@ -135,7 +141,7 @@ def prepare_parc(zone):
     print(f"texture {tw}×{th} px ({sx:.1f} m), {ok.sum():_} segments de cours d'eau (dès {Zz.get('cours_min', 1.0):g} km², {lw.min():.2f} à {lw.max():.2f} pt), {time.time() - t0:.0f} s".replace("_", " "), flush=True)
 
     # 2. le lit des cours d'eau, élargi : les arbres s'en écartent (grille de 10 m)
-    R = 10.0; lit = Image.new("L", (int(L / R), int(Hh / R)), 0); dr = ImageDraw.Draw(lit)
+    R = float(Zz.get("lit_pas", 10.0)); lit = Image.new("L", (int(L / R), int(Hh / R)), 0); dr = ImageDraw.Draw(lit)
     for a, b, w in zip(A_, B_, lm):
         dr.line([(a[0] / R, (Hh - a[1]) / R), (b[0] / R, (Hh - b[1]) / R)], fill=255, width=max(1, int(round((w + 2 * float(Zz.get("lit_marge", 25.0))) / R))))   # le lit dégagé : la largeur peinte, et de chaque côté
     lit = np.asarray(lit) > 0; print(f"lit des cours d'eau : {100 * lit.mean():.1f} % du cadre", flush=True)
@@ -143,6 +149,17 @@ def prepare_parc(zone):
     # 3. par bandes : un arbre par carré de arbres_pas m, un bloc par carré de 10 m bâti
     k = int(round(Zz["arbres_pas"] / P)); nci, ncj = H // k, W // k; rng = np.random.default_rng(1); AR, BA = [], []
     BATI, EAU, RES = Zz["bati_cosia"], Zz["eau"], Zz["resineux"]; dist_eau = []
+    if Zz.get("houppiers"):                                         # au plus fin (1 m) : un arbre par houppier, le sommet du LiDAR lissé ; plus l'arbre est haut,
+        from scipy.ndimage import gaussian_filter, maximum_filter   # plus on cherche loin un sommet plus haut (un grand chêne n'a qu'une cime)
+        s = np.asarray(sur).astype("f4") / 5; c = np.asarray(sol)
+        li = lit[np.clip((np.arange(H) * P / R).astype(int), 0, lit.shape[0] - 1)][:, np.clip((np.arange(W) * P / R).astype(int), 0, lit.shape[1] - 1)]
+        can = (s >= 2.5) & (c != BATI) & (c != EAU) & ~li; g = gaussian_filter(np.where(can, s, 0.0), 1.0 / P)
+        pic = can & (g >= 3.0) & (g == maximum_filter(g, 3))
+        for h0, w0 in ((8, 3), (15, 5), (22, 7)): pic &= (g < h0) | (g == maximum_filter(g, int(round(w0 / P)) | 1))
+        i, j = np.nonzero(pic); hh = np.clip(s[i, j], 3.0, 40.0); con = maximum_filter((c == RES).astype("u1"), 3)[i, j] > 0
+        AR = [np.c_[(j + 0.5 + rng.uniform(-0.3, 0.3, i.size)) * P, Hh - (i + 0.5 + rng.uniform(-0.3, 0.3, i.size)) * P, hh,
+                    np.clip(0.9 + 0.2 * hh, 1.4, 6.5) * rng.uniform(0.9, 1.1, i.size), con].astype("f4")]
+        BA = [np.zeros((0, 3), "f4")]; nci = 0; print(f"{i.size:_} houppiers (hauteur médiane {np.median(hh):.1f} m)".replace("_", " "), flush=True); del g, pic, li
     for c0 in range(0, nci, 60):
         r0, r1 = c0 * k, min(nci, c0 + 60) * k; nr = r1 // k - c0
         s = np.asarray(sur[r0:r1, :ncj * k]).astype("f4") / 5; c = np.asarray(sol[r0:r1, :ncj * k])
@@ -188,6 +205,46 @@ def prepare_parc(zone):
     stats = dict(couvert_pres=float(cv[pres & g20].mean()), couvert_loin=float(cv[~pres & g20].mean()), z_bas=float(np.percentile(m4[g20], 1)), z_haut=float(m4[g20].max()),
                  km_cours=float(np.hypot(*(B_ - A_).T).sum() / 1000), arbres_dans=float(dans(AR[:, 0], AR[:, 1]).sum()))
     json.dump(stats, open(f"{vd}/{zone}_chiffres.json", "w")); print(stats, flush=True)
+    if Zz.get("nuage"):                                             # le vrai LiDAR : le nuage de points classé de l'IGN (dalles .copc.laz), la végétation (3, 4, 5) et les
+        import glob, laspy                                          # bâtiments (6), un point par voxel de nuage_voxel m ; chacun gardé en hauteur au-dessus du sol
+        VX = float(Zz.get("nuage_voxel", 0.6)); mn_ = np.asarray(mnt, "f4"); b6 = []; out = {k: [] for k in ("x", "y", "h", "c", "con", "sol")}
+        for f in sorted(glob.glob(Zz["nuage"])):
+            las = laspy.read(f); X, Y, Zp, c = np.asarray(las.x), np.asarray(las.y), np.asarray(las.z, "f4"), np.asarray(las.classification); del las
+            ok = (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1) & np.isin(c, (3, 4, 5, 6)); X, Y, Zp, c = X[ok] - x0, Y[ok] - y0, Zp[ok], c[ok]
+            if not X.size: continue
+            zs = map_coordinates(mn_, [(Hh - Y) / P - 0.5, X / P - 0.5], order=1, mode="nearest"); h = Zp - zs; ok = h > 0.4; X, Y, h, c, zs = X[ok], Y[ok], h[ok], c[ok], zs[ok]
+            b6.append(np.c_[X[c == 6], Y[c == 6], (zs + h)[c == 6]])     # les points des toits, tous, pour caler les toits
+            key = ((X // VX).astype("i8") * 100000 + (Y // VX).astype("i8")) * 400 + np.clip(h // VX, 0, 399).astype("i8")
+            _, k_ = np.unique(key, return_index=True); X, Y, h, c, zs = X[k_], Y[k_], h[k_], c[k_], zs[k_]
+            ii, jj = np.clip(((Hh - Y) / P).astype(int), 0, H - 1), np.clip((X / P).astype(int), 0, W - 1)
+            ok = (c == 6) | ~lit[np.clip(((Hh - Y) / R).astype(int), 0, lit.shape[0] - 1), np.clip((X / R).astype(int), 0, lit.shape[1] - 1)]   # le lit des cours d'eau dégagé
+            X, Y, h, c, zs, ii, jj = X[ok], Y[ok], h[ok], c[ok], zs[ok], ii[ok], jj[ok]
+            for k, v in zip(out, (X, Y, h, c, np.asarray(sol)[ii, jj] == RES, zs)): out[k].append(v)
+            print(f"  {os.path.basename(f)} : {X.size:_} points gardés · {time.time() - t0:.0f} s".replace("_", " "), flush=True)
+        out = {k: np.concatenate(v) for k, v in out.items()}; rvb = {}
+        if len(BX["bat_h"]): BX.update(toits_lidar(BX, np.concatenate(b6)))
+        if Zz.get("photo") and os.path.exists(Zz["photo"]):           # la couleur de la photographie aérienne sous chaque point (lissée sur 1 m : les feuilles, pas leurs trous)
+            from PIL import Image
+            from scipy.ndimage import gaussian_filter as gf_
+            Image.MAX_IMAGE_PIXELS = None; ph = np.asarray(Image.open(Zz["photo"]).convert("RGB"), "f4"); e_ = json.load(open(f"{vd}/{zone}_fond.json"))["bbox"]
+            ph = np.stack([gf_(ph[..., k], 1.5) for k in range(3)], -1)
+            pi_ = np.clip(((e_[3] - (out["y"] + y0)) / (e_[3] - e_[1]) * ph.shape[0]).astype(int), 0, ph.shape[0] - 1)
+            pj_ = np.clip(((out["x"] + x0 - e_[0]) / (e_[2] - e_[0]) * ph.shape[1]).astype(int), 0, ph.shape[1] - 1)
+            rvb = dict(rvb=np.clip(ph[pi_, pj_], 0, 255).astype("u1"))
+            if "toit_bat" in BX:                                    # chaque toit de la couleur de la photo sur lui (la médiane, à 50 cm du bord)
+                tr_ = []; xyb, ofb = BX["bat_xy"], BX["bat_off"]
+                for k in range(len(BX["bat_h"])):
+                    fp_ = shapely.Polygon(xyb[ofb[k]:ofb[k + 1]]).buffer(-0.5); bx_ = fp_.bounds if not fp_.is_empty else None
+                    if bx_ is None: tr_.append((140, 90, 70)); continue
+                    gx_, gy_ = np.meshgrid(np.arange(bx_[0], bx_[2], 0.3), np.arange(bx_[1], bx_[3], 0.3)); gx_, gy_ = gx_.ravel(), gy_.ravel(); m_ = shapely.contains_xy(fp_, gx_, gy_)
+                    if m_.sum() < 3: tr_.append((140, 90, 70)); continue
+                    ii_ = np.clip(((e_[3] - (gy_[m_] + y0)) / (e_[3] - e_[1]) * ph.shape[0]).astype(int), 0, ph.shape[0] - 1); jj_ = np.clip(((gx_[m_] + x0 - e_[0]) / (e_[2] - e_[0]) * ph.shape[1]).astype(int), 0, ph.shape[1] - 1)
+                    tr_.append(np.median(ph[ii_, jj_], 0))
+                BX["toit_rvb"] = np.clip(tr_, 0, 255).astype("u1")
+            del ph
+        np.savez(f"{vd}/{zone}_nuage.npz", xy=np.c_[out["x"], out["y"]].astype("f4"), h=out["h"].astype("f4"), c=out["c"].astype("u1"), con=out["con"], sol=out["sol"].astype("f4"), **rvb)
+        print(f"nuage : {len(out['h']):_} points ({int((out['c'] == 6).sum()):_} de bâtiments)".replace("_", " "), flush=True)
+        AR = AR[:0]                                                 # les arbres sont le nuage lui-même
     np.savez(f"{vd}/{zone}.npz", bbox=np.array([x0, y0, x1, y1], "f8"), mnt=m4, pas=pm, **BX, bat_cel=BA[:, :3], bat_cel_sol=z_maille(BA[:, 0], BA[:, 1]).astype("f4"), bat_cel_dans=dans(BA[:, 0], BA[:, 1]),
              arb_xy=AR[:, :2], arb_sol=z_maille(AR[:, 0], AR[:, 1]).astype("f4"), arb_h=AR[:, 2], arb_r=AR[:, 3], arb_con=AR[:, 4] > 0.5, arb_dans=dans(AR[:, 0], AR[:, 1]))
     print(f"ok {vd}/{zone}.npz : {len(AR):_} arbres (dont {int((AR[:, 4] > 0.5).sum()):_} résineux), {len(BA):_} blocs bâtis · {time.time() - t0:.0f} s".replace("_", " "), flush=True)
@@ -293,6 +350,72 @@ def prepare(zone):
     print(f"ok {vd}/{zone}.npz, {time.time() - t0:.0f} s", flush=True)
 
 
+def toits_lidar(BX, pts):                                          # chaque toit calé sur les points LiDAR (classe 6) tombés dans son contour : on essaie un toit plat,
+    import shapely; from shapely.geometry import Polygon             # à deux pans (faîtage en long ou en travers), à croupes, en appentis, et on garde celui qui colle
+    xy, off, base, hb = BX["bat_xy"], BX["bat_off"], BX["bat_base"], BX["bat_h"]   # le mieux (un peu de prime à la simplicité) ; puis les pans découpés dans le contour
+    co, tri, cb, mx, mo, mz, typ = [], [], [], [], [0], [], []
+    cle = (pts[:, 0] // 50).astype(int) * 100000 + (pts[:, 1] // 50).astype(int) if len(pts) else np.zeros(0, int)
+    ordre = np.argsort(cle); cle_s = cle[ordre]
+    for k in range(len(hb)):
+        c_ = xy[off[k]:off[k + 1]].astype("f8"); fp = Polygon(c_).buffer(0)
+        if fp.geom_type != "Polygon": fp = max(fp.geoms, key=lambda g: g.area)
+        rc = np.asarray(fp.minimum_rotated_rectangle.exterior.coords)[:4]; e0, e1 = rc[1] - rc[0], rc[2] - rc[1]
+        if np.linalg.norm(e0) < np.linalg.norm(e1): e0, e1 = e1, e0
+        Lg, Wd = np.linalg.norm(e0), np.linalg.norm(e1); u, v = e0 / Lg, e1 / Wd; ctr = rc.mean(0); e = (Lg - Wd) / 2
+        x0_, y0_, x1_, y1_ = fp.bounds; sel = []
+        for gx in range(int(x0_ // 50), int(x1_ // 50) + 1):
+            for gy in range(int(y0_ // 50), int(y1_ // 50) + 1):
+                a_, b_ = np.searchsorted(cle_s, [gx * 100000 + gy, gx * 100000 + gy + 1]); sel.append(ordre[a_:b_])
+        q = pts[np.concatenate(sel)] if sel else np.zeros((0, 3)); q = q[shapely.contains_xy(fp.buffer(-0.4), q[:, 0], q[:, 1])] if len(q) else q
+        S_ = lambda P_: (P_ - ctr) @ u; T_ = lambda P_: (P_ - ctr) @ v
+        O_ = [0.0]                                                  # le faîtage, au milieu ou décalé (o, en m) : un pan plus large que l'autre
+        modeles = dict(plat=lambda s_, t_: [np.ones_like(s_)], pans=lambda s_, t_: [np.ones_like(s_), -np.abs(t_ - O_[0])],
+                       pans_travers=lambda s_, t_: [np.ones_like(s_), -np.abs(s_ - O_[0])], croupes=lambda s_, t_: [np.ones_like(s_), -np.maximum(np.abs(t_), np.abs(s_) - e)],
+                       appentis=lambda s_, t_: [np.ones_like(s_), t_], appentis_long=lambda s_, t_: [np.ones_like(s_), s_])
+        best = ("plat", np.array([base[k] + hb[k]]), 9e9, 0.0)
+        if len(q) >= 12:
+            s_, t_, z_ = S_(q[:, :2]), T_(q[:, :2]), q[:, 2]
+            essais = [(n_, 0.0) for n_ in modeles] + [("pans", o) for o in np.linspace(-0.3, 0.3, 9) * Wd if o] + [("pans_travers", o) for o in np.linspace(-0.3, 0.3, 9) * Lg if o]
+            for nom, o in essais:
+                O_[0] = o; fn = modeles[nom]; A = np.stack(fn(s_, t_), 1); m = np.ones(len(z_), bool)
+                for _ in range(3):
+                    cf = np.linalg.lstsq(A[m], z_[m], rcond=None)[0]; r = z_ - A @ cf; mad = np.median(np.abs(r[m])); m = np.abs(r) < max(0.4, 3 * mad)
+                    if m.sum() < 8: break
+                rms = float(np.sqrt(np.mean(r[m] ** 2))) + 0.06 * (A.shape[1] - 1) + 0.5 * (1 - m.mean()) + 0.03 * (o != 0) + 0.05 * nom.startswith("appentis")
+                if nom in ("pans", "pans_travers", "croupes") and not 0.15 < cf[1] < 1.6: continue
+                if nom.startswith("appentis") and not 0.08 < abs(cf[1]) < 0.9: continue
+                if rms < best[2]: best = (nom, cf, rms, o)
+        nom, cf, o = best[0], best[1], best[3]; O_[0] = o; typ.append(nom)
+        f_ = lambda P_: np.stack(modeles[nom](S_(P_), T_(P_)), 1) @ cf
+        mur_min = float(f_(np.asarray(fp.exterior.coords)[:-1]).min()) - base[k]          # au moins 2,2 m de mur sous la gouttière la plus basse
+        if mur_min < 2.2: cf = cf.copy(); cf[0] += 2.2 - mur_min
+        B_ = 300.0; W_ = lambda pts_: Polygon(ctr + np.asarray(pts_, "f8") @ np.array([u, v]))
+        reg = dict(plat=[W_([(-B_, -B_), (B_, -B_), (B_, B_), (-B_, B_)])], appentis=None, appentis_long=None,
+                   pans=[W_([(-B_, o), (B_, o), (B_, B_), (-B_, B_)]), W_([(-B_, -B_), (B_, -B_), (B_, o), (-B_, o)])],
+                   pans_travers=[W_([(o, -B_), (B_, -B_), (B_, B_), (o, B_)]), W_([(-B_, -B_), (o, -B_), (o, B_), (-B_, B_)])],
+                   croupes=[W_([(-e, 0), (e, 0), (e + B_, B_), (-e - B_, B_)]), W_([(-e, 0), (-e - B_, -B_), (e + B_, -B_), (e, 0)]),
+                            W_([(e, 0), (e + B_, B_), (e + B_, -B_)]), W_([(-e, 0), (-e - B_, -B_), (-e - B_, B_)])])
+        regs = reg[nom] or reg["plat"]; bord = []
+        for rg in regs:
+            pc = fp.intersection(rg)
+            for g in getattr(pc, "geoms", [pc]):
+                if g.geom_type != "Polygon" or g.area < 1e-3: continue
+                bord += list(np.asarray(g.exterior.coords)[:-1])
+                for t3 in shapely.constrained_delaunay_triangles(g).geoms:
+                    p3 = np.asarray(t3.exterior.coords)[:3]; n0 = len(co); z3 = f_(p3) - base[k]
+                    co += [(*p3[j], z3[j]) for j in range(3)]; cb += [k] * 3
+                    tri.append((n0, n0 + 1, n0 + 2) if (p3[1, 0] - p3[0, 0]) * (p3[2, 1] - p3[0, 1]) - (p3[1, 1] - p3[0, 1]) * (p3[2, 0] - p3[0, 0]) > 0 else (n0, n0 + 2, n0 + 1))
+        ring = fp.exterior; bord = np.array([p_ for p_ in bord + list(np.asarray(ring.coords)[:-1]) if ring.distance(shapely.Point(p_)) < 1e-6])
+        bord = bord[np.argsort([ring.project(shapely.Point(p_)) for p_ in bord])]
+        bord = bord[np.r_[True, np.linalg.norm(np.diff(bord, axis=0), axis=1) > 1e-4]]
+        if shapely.LinearRing(bord).is_ccw is False: bord = bord[::-1]
+        mx.append(bord); mo.append(mo[-1] + len(bord)); mz.append(f_(bord) - base[k])
+    from collections import Counter
+    print("toits calés sur le LiDAR : " + ", ".join(f"{n} {t}" for t, n in Counter(typ).most_common()), flush=True)
+    return dict(toit_co=np.array(co, "f4"), toit_tri=np.array(tri, "i4"), toit_bat=np.array(cb, "i4"), mur_xy=np.concatenate(mx).astype("f4"),
+                mur_off=np.array(mo, "i4"), mur_dz=np.concatenate(mz).astype("f4"))
+
+
 def rgb_lin(h):                                                    # une couleur #rrggbb en linéaire, pour Blender
     c = np.array([int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)]); return tuple(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)) + (1.0,)
 
@@ -344,12 +467,24 @@ def scene(V):
     if bpy.data.materials.get(f"{zone}_carte"): bpy.data.materials.remove(bpy.data.materials[f"{zone}_carte"])   # refaite de zéro : ses nœuds ne s'empilent pas
     m_sol, b = matiere(f"{zone}_carte", rough=0.95); nt = m_sol.node_tree
     tex = next((x for x in nt.nodes if x.type == "TEX_IMAGE"), None) or nt.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images.load(f"{vd}/{zone}_fond{ZONES.get(zone, {}).get('texture', '')}.png", check_existing=True); tex.image.reload(); tex.extension = "EXTEND"
+    PH_ = ZONES.get(zone, {}).get("photo")                         # photo : la photographie aérienne (BD ORTHO, même cadre que le fond) au lieu du sol peint
+    tex.image = bpy.data.images.load(os.path.abspath(PH_) if PH_ else f"{vd}/{zone}_fond{ZONES.get(zone, {}).get('texture', '')}.png", check_existing=True); tex.image.reload(); tex.extension = "EXTEND"
     e = json.load(open(f"{vd}/{zone}_fond.json"))["bbox"]
     tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Location"].default_value = ((x0 - e[0]) / (e[2] - e[0]), (y0 - e[1]) / (e[3] - e[1]), 0)
     mp.inputs["Scale"].default_value = (1 / (e[2] - e[0]), 1 / (e[3] - e[1]), 1)
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"]); nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    GR = float(V.get("grain_sol", ZONES.get(zone, {}).get("grain_sol", 0)))
+    if GR:                                                          # de près : un grain dans les prés et les champs (deux bruits, de 2 et 12 m), pour qu'ils ne soient pas lisses
+        mu = nt.nodes.new("ShaderNodeMix"); mu.data_type = "RGBA"; mu.blend_type = "MULTIPLY"; mu.inputs[0].default_value = 1.0; acc = None
+        for sc_, poids in ((0.45, 0.6), (0.08, 0.4)):
+            nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = sc_; nz.inputs["Detail"].default_value = 3.0; nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+            mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.3; mr.inputs["From Max"].default_value = 0.7
+            mr.inputs["To Min"].default_value = -GR * poids; mr.inputs["To Max"].default_value = GR * poids; nt.links.new(nz.outputs["Fac"], mr.inputs["Value"])
+            if acc is None: acc = mr
+            else: ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "ADD"; nt.links.new(acc.outputs[0], ad.inputs[0]); nt.links.new(mr.outputs[0], ad.inputs[1]); acc = ad
+        un = nt.nodes.new("ShaderNodeMath"); un.operation = "ADD"; un.inputs[1].default_value = 1.0; nt.links.new(acc.outputs[0], un.inputs[0])
+        nt.links.new(tex.outputs["Color"], mu.inputs[6]); nt.links.new(un.outputs[0], mu.inputs[7]); nt.links.new(mu.outputs[2], b.inputs["Base Color"])
     CAL = ZONES.get(zone, {}).get("cours_calque")
     if CAL and os.path.exists(f"{vd}/{zone}_{CAL}.png"):           # les cours d'eau : une couleur franche, sans ombre ni lumière du relief, mais posés sur lui
         tc_ = nt.nodes.new("ShaderNodeTexImage"); tc_.image = bpy.data.images.load(f"{vd}/{zone}_{CAL}.png", check_existing=True); tc_.image.reload()
@@ -375,7 +510,53 @@ def scene(V):
         nt.links.new(ge.outputs["Normal"], sp.inputs[0]); nt.links.new(sp.outputs["Z"], gt.inputs[0]); nt.links.new(gt.outputs[0], mx.inputs[0])
         nt.links.new(mx.outputs[2], b.inputs["Base Color"])
     pale(m_bat, b, "INSTANCER" if CEL else "GEOMETRY")
-    if N: objet(f"{zone}_batiments", me, m_bat)
+    TL = "toit_co" in d and len(d["toit_co"]) > 0                  # les toits calés sur le LiDAR remplacent les blocs et les pignons
+    if N and not TL: objet(f"{zone}_batiments", me, m_bat)
+    if N and Zz.get("pignons") and not TL:                                     # de très près : un toit à deux pans sur chaque maison à peu près rectangulaire, le faîtage
+        def rectangle(c_):                                         # le plus petit rectangle qui contient le contour (sans shapely, absent de Blender) : un côté du
+            c_ = c_.astype("f8"); best = None                       # rectangle porte toujours un côté de l'enveloppe ; on les essaie tous
+            for k_ in range(len(c_)):
+                d_ = c_[(k_ + 1) % len(c_)] - c_[k_]; n_d = np.linalg.norm(d_)
+                if n_d < 1e-6: continue
+                u_ = d_ / n_d; v_ = np.array([-u_[1], u_[0]]); a_, b_ = c_ @ u_, c_ @ v_
+                ar_ = (a_.max() - a_.min()) * (b_.max() - b_.min())
+                if best is None or ar_ < best[0]: best = (ar_, u_, v_, a_.min(), a_.max(), b_.min(), b_.max())
+            ar_, u_, v_, a0, a1, b0, b1 = best
+            return ar_, np.array([u_ * a0 + v_ * b0, u_ * a1 + v_ * b0, u_ * a1 + v_ * b1, u_ * a0 + v_ * b1])
+        co_, fa_ = [], []                                           # dans le sens de la longueur, la pente d'environ 35° ; les autres gardent leur toit plat
+        for k in range(len(h)):
+            c_ = xy[off[k]:off[k + 1]]; aire = 0.5 * abs(np.dot(c_[:, 0], np.roll(c_[:, 1], -1)) - np.dot(c_[:, 1], np.roll(c_[:, 0], -1)))
+            ar_, r_ = rectangle(c_)
+            if aire < 20 or aire / max(ar_, 1e-6) < 0.8: continue
+            e01, e12 = np.linalg.norm(r_[1] - r_[0]), np.linalg.norm(r_[2] - r_[1])
+            if e01 < e12: r_ = np.roll(r_, -1, 0); e01, e12 = e12, e01           # r_[0]→r_[1] : le long côté
+            if e12 > 22: continue                                   # trop large pour un toit à deux pans (un hangar) : plat
+            z0_ = float(Z(base[k]) + h[k] * ex_h); zf = z0_ + 0.7 * e12 / 2 * ex_h; m0, m1 = (r_[0] + r_[3]) / 2, (r_[1] + r_[2]) / 2
+            n0 = len(co_); co_ += [(*r_[0], z0_), (*r_[1], z0_), (*r_[2], z0_), (*r_[3], z0_), (*m0, zf), (*m1, zf)]
+            fa_ += [(n0, n0 + 1, n0 + 5, n0 + 4), (n0 + 2, n0 + 3, n0 + 4, n0 + 5), (n0 + 3, n0, n0 + 4), (n0 + 1, n0 + 2, n0 + 5)]
+        if co_:
+            mt = bpy.data.meshes.new(f"{zone}_toits"); mt.from_pydata(co_, [], fa_); mt.update()
+            for pg_ in mt.polygons:                                 # les pans tournés vers le ciel (le matériau colore en toit ce qui regarde en haut)
+                if pg_.normal.z < 0: pg_.flip()
+            mt.attributes.new("dans", "FLOAT", "POINT").data.foreach_set("value", np.ones(len(co_), "f4")); objet(f"{zone}_toits", mt, m_bat)
+            print(f"{len(fa_) // 4} toits à deux pans", flush=True)
+
+    if TL:                                                          # les murs suivent le toit (pignons compris), du pied au bord du toit ; les toits, pan par pan
+        mxy, mof, mdz = d["mur_xy"], d["mur_off"], d["mur_dz"]; n_m = np.diff(mof); Nm = len(mxy); bk = np.repeat(np.arange(len(n_m)), n_m)
+        co = np.r_[np.c_[mxy, Z(base[bk]) - 1.0], np.c_[mxy, Z(base[bk]) + mdz * ex_h]]; v = np.arange(Nm); suiv = v + 1; suiv[mof[1:] - 1] = mof[:-1]
+        me = bpy.data.meshes.new(f"{zone}_murs"); me.from_pydata(co, [], np.c_[v, suiv, Nm + suiv, Nm + v].tolist()); me.update()
+        me.attributes.new("dans", "FLOAT", "POINT").data.foreach_set("value", np.ones(2 * Nm, "f4")); objet(f"{zone}_murs", me, m_bat)
+        tc, tb = d["toit_co"], d["toit_bat"]; ct = np.c_[tc[:, :2], Z(base[tb]) + tc[:, 2] * ex_h]
+        mt = bpy.data.meshes.new(f"{zone}_toits"); mt.from_pydata(ct, [], d["toit_tri"].tolist()); mt.update()
+        rng_t = np.random.default_rng(5); tn = rng_t.random(len(base))[tb]; t0_, t1_ = np.array(rgb_lin(Zz.get("toits", "#9a5444"))[:3]), np.array(rgb_lin(Zz.get("toits_clair", "#b8705a"))[:3])
+        ctoit = t0_ * (1 - tn[:, None]) + t1_ * tn[:, None]
+        if "toit_rvb" in d:                                         # la couleur de chaque toit sur la photographie
+            sr_ = (d["toit_rvb"][tb].astype("f4") / 255.0) ** 1.1; g_ = sr_.mean(1, keepdims=True); sr_ = np.clip(g_ + (sr_ - g_) * float(V.get("toits_sat", 1.8)), 0, 1); ctoit = np.where(sr_ <= 0.04045, sr_ / 12.92, ((sr_ + 0.055) / 1.055) ** 2.4)
+        mt.attributes.new("couleur", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[ctoit, np.ones(len(tb))].astype("f4").ravel())
+        if bpy.data.materials.get(f"{zone}_toits_lidar"): bpy.data.materials.remove(bpy.data.materials[f"{zone}_toits_lidar"])
+        m_t, bt = matiere(f"{zone}_toits_lidar", None, 0.75); at = m_t.node_tree.nodes.new("ShaderNodeAttribute"); at.attribute_name = "couleur"
+        m_t.node_tree.links.new(at.outputs["Color"], bt.inputs["Base Color"]); objet(f"{zone}_toits", mt, m_t)
+        print(f"toits LiDAR : {len(base)} bâtiments, {len(d['toit_tri'])} triangles", flush=True)
 
     # les arbres : un nuage de points (le centre de chaque houppier), une boule posée sur chacun par les nœuds de géométrie
     a_xy, g, ha, r = d["arb_xy"], d["arb_sol"], d["arb_h"], d["arb_r"]
@@ -430,6 +611,29 @@ def scene(V):
         bc = d["bat_cel"]; hb_ = bc[:, 2] * ex_h; lb_ = 5.0 * float(V.get("bati_large", 1.25))
         semis(f"{zone}_batiments", np.c_[bc[:, :2], Z(d["bat_cel_sol"]) - 2.0 + hb_ / 2], np.c_[np.full(len(bc), lb_), np.full(len(bc), lb_), hb_ / 2 + 1.0], "cube", m_bat, d["bat_cel_dans"])
     if V.get("troncs", not ortho): semis(f"{zone}_troncs", np.c_[a_xy, Z(g) + 0.2 * H_], np.c_[0.07 * r + 0.15, 0.07 * r + 0.15, 0.2 * H_ + 0.5], "tronc", m_tr)   # invisibles sur un grand cadre
+    NU = f"{vd}/{zone}_nuage.npz"
+    if ZONES.get(zone, {}).get("nuage") and os.path.exists(NU):    # le vrai LiDAR : chaque point de végétation et de toit, une petite sphère ; vert (plus sombre sur
+        nu = np.load(NU); xy_, h_, c_, con_ = nu["xy"], nu["h"], nu["c"], nu["con"]; rng_ = np.random.default_rng(3)
+        rv_ = nu["rvb"] if "rvb" in nu and ZONES[zone].get("nuage_rvb") else None
+        if "toit_co" in d and len(d["toit_co"]):
+            k_ = c_ != 6; xy_, h_, c_, con_ = xy_[k_], h_[k_], c_[k_], con_[k_]; rv_ = rv_[k_] if rv_ is not None else None; nu = dict(sol=nu["sol"][k_], h=h_)   # les toits sont pleins   # les conifères de CoSIA), tuile sur les toits
+        cel = ((xy_[:, 0] // 4).astype("i8") * 7919 + (xy_[:, 1] // 4).astype("i8") * 104729) % 1000 / 1000.0   # un ton par carré de 4 m : chaque arbre le sien
+        u_ = np.clip(0.75 * cel + 0.25 * rng_.random(len(h_)), 0, 1)[:, None]; L_ = lambda k, d_: np.array(rgb_lin(V.get(k, d_))[:3])
+        col = np.where(con_[:, None], L_("resineux_fonce", "#24492c") * (1 - u_) + L_("resineux_clair", "#4a7a4e") * u_, L_("arbre_fonce", "#4f7f45") * (1 - u_) + L_("arbre_clair", "#86b06a") * u_)
+        col = np.where((c_ == 3)[:, None], L_("broussaille", "#a6c27a") * (0.85 + 0.15 * u_), col); col = np.where((c_ == 4)[:, None], col * 1.12, col)
+        col = np.where((c_ == 6)[:, None], np.array(rgb_lin(ZONES[zone].get("toits", "#9a5444"))[:3]) * (0.85 + 0.3 * rng_.random(len(h_)))[:, None], col)
+        if rv_ is not None:                                         # la couleur de la photographie, un peu relevée (ses ombres s'ajouteraient à celles du rendu)
+            sr_ = (rv_.astype("f4") / 255.0) ** 0.75 * float(V.get("rvb_gain", 1.12)); g_ = sr_.mean(1, keepdims=True); sr_ = np.clip(g_ + (sr_ - g_) * float(V.get("rvb_sat", 1.35)), 0, 1)
+            col = np.where(sr_ <= 0.04045, sr_ / 12.92, ((sr_ + 0.055) / 1.055) ** 2.4)
+            col = col * (0.92 + 0.16 * rng_.random(len(h_)))[:, None]
+        hh_ = np.where(c_ == 6, 1.0, ex_h); zz_ = Z(nu["sol"]) + nu["h"] * hh_; ra_ = np.where(c_ == 6, 0.34, np.where(c_ == 3, 0.32, 0.42)) * float(V.get("grain", 1.0))
+        pc = bpy.data.pointclouds.new(f"{zone}_nuage"); pc.resize(len(h_)); pc.attributes["position"].data.foreach_set("vector", np.c_[xy_, zz_].astype("f4").ravel())
+        (pc.attributes.get("radius") or pc.attributes.new("radius", "FLOAT", "POINT")).data.foreach_set("value", ra_.astype("f4"))
+        pc.attributes.new("couleur", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[col, np.ones(len(h_))].astype("f4").ravel())
+        if bpy.data.materials.get(f"{zone}_nuage"): bpy.data.materials.remove(bpy.data.materials[f"{zone}_nuage"])
+        m_nu, b = matiere(f"{zone}_nuage", None, 0.9); at = m_nu.node_tree.nodes.new("ShaderNodeAttribute"); at.attribute_name = "couleur"
+        m_nu.node_tree.links.new(at.outputs["Color"], b.inputs["Base Color"]); objet(f"{zone}_nuage", pc, m_nu)
+        print(f"nuage LiDAR : {len(h_):_} points".replace("_", " "), flush=True)
 
     # la lumière : le soleil du nord-ouest des cartes, un ciel couleur papier ; la caméra au sud, plongeante
     so = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN")); sc.collection.objects.link(so)
@@ -535,6 +739,20 @@ TEXTES["vernet_zoom"] = dict(TEXTES["sauxillanges"], titre="LE VERNET-LA-VARENNE
                                      "parcellaire. Pour la lisibilité, le relief est grossi {sol} fois, les arbres et les bâtiments {haut} fois.")
 TEXTES["vernet_zoom"]["sources"] = TEXTES["parc"]["sources"].replace("Relief, arbres et bâtiments : IGN, LiDAR HD", "Relief et arbres : IGN, LiDAR HD").replace(
     "noms et plans d'eau : IGN, BD TOPO®", "bâtiments, noms, hameaux et plans d'eau : IGN, BD TOPO®")
+TEXTES["lozemond"] = dict(TEXTES["vernet_zoom"], titre="LOZEMOND", coin="haut_droite", noms=20, long_min=200, plans_min=500,
+                          chapeau="Au Vernet-la-Varenne, du Moulinet à Farges, avec la Borie de l'autre côté du ruisseau : le hameau de Lozemond, ses "
+                                  "prés, ses haies et ses bois, entre {z_bas} et {z_haut} m d'altitude. À moins de 100 m des cours d'eau, les arbres "
+                                  "couvrent {pres} % du sol, contre {loin} % plus loin.",
+                          details="Vue du sud, de biais et sans perspective : tout est à la même échelle, au 1 : {echelle} environ ; ce qui est haut remonte "
+                                  "vers le nord. Les arbres et les haies sont le nuage de points du LiDAR HD de l'IGN (2022), tel quel : "
+                                  "{points} points, un par cube de 60 cm, chacun à sa hauteur au-dessus du sol et de la couleur de la photographie "
+                                  "aérienne à sa place. Les {batis} bâtiments suivent les contours de la BD TOPO ; leur toit (deux pans, appentis ou plat), sa pente, son "
+                                  "orientation et sa hauteur sont calés sur les points du LiDAR tombés sur chacun. "
+                                  "Les cours d'eau qui drainent au moins {cours_min} km² ({km} km) sont calculés sur le relief LiDAR à 2 m et posés "
+                                  "sur lui, d'un bleu franc ; leur lit est dégagé des branches. Le sol est la photographie aérienne de l'IGN, "
+                                  "posée sur le relief. Le relief est grossi {sol} fois.")
+TEXTES["lozemond"]["sources"] = TEXTES["vernet_zoom"]["sources"].replace("Relief et arbres : IGN, LiDAR HD (RGE ALTI® là où il manque)", "Relief, arbres et toits : IGN, LiDAR HD (nuage de points classé)").replace(
+    "Occupation du sol : IGN, CoSIA", "Photographie aérienne : IGN, BD ORTHO® ; occupation du sol : IGN, CoSIA")
 SOURCES = ("Relief et arbres : IGN, LiDAR HD · Bâtiments, cours d'eau et plans d'eau : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA · "
            "Zones humides : © les contributeurs d'OpenStreetMap (ODbL) · Communes : geo.api.gouv.fr · Rendu 3D : Blender (EEVEE)")
 
@@ -641,8 +859,9 @@ def habille(zone):                                                 # le rendu (b
            f"les houppiers élargis d'un cinquième. Le cadre fait {km(Lx)} × {km(Ly)} km.{bassin}")
     if T.get("details"):                                            # un grand cadre et son LiDAR à 5 m (prepare_parc) : son propre texte
         e_ = cam["ortho"] / ((841 if W > H else 594) / 1000)
-        det = T["details"].format(echelle=ent(int(round(e_, -3))), arbres=ent(len(d["arb_h"])), pas=f"{Zz['arbres_pas']:g}", resineux=ent(n_con), blocs=ent(len(d["bat_cel"])), batis=ent(len(d["bat_h"])),
-                                  cours_min=fr_(Zz.get("cours_min", 1.0)), km=ent(int(round(ch["km_cours"], -2))), sol=fr_(cam["sol"]), haut=fr_(cam["haut"]))
+        det = T["details"].format(echelle=ent(int(round(e_, -3 if e_ >= 10000 else -2))), arbres=ent(len(d["arb_h"])), pas=f"{Zz['arbres_pas']:g}", resineux=ent(n_con), blocs=ent(len(d["bat_cel"])), batis=ent(len(d["bat_h"])),
+                                  points=ent(len(np.load(f"{vd}/{zone}_nuage.npz")["h"])) if os.path.exists(f"{vd}/{zone}_nuage.npz") else "0",
+                                  cours_min=fr_(Zz.get("cours_min", 1.0)), km=ent(int(round(ch["km_cours"], -2))) if ch["km_cours"] >= 100 else fr_(round(ch["km_cours"], 1)), sol=fr_(cam["sol"]), haut=fr_(cam["haut"]))
     SOLA = Zz.get("arbres") == "sol"                               # les arbres d'après CoSIA, les bâtiments élargis : la carte entière de Quimper
     if SOLA: det = (det.replace("montés à leur hauteur, ", f"montés à leur hauteur et élargis de {Zz.get('bati_marge', 0):g} m, ")
                     .replace(" arbres tirés du LiDAR, un par houppier", f" arbres posés d'après CoSIA, un par carré de bois d'environ {round(Zz.get('arbres_pas', 40), -1):g} m")
@@ -655,8 +874,13 @@ def habille(zone):                                                 # le rendu (b
         LEG = [("arbre", "Feuillus (LiDAR)" if n_con else "Arbres (LiDAR)")] + ([("cone", "Résineux (LiDAR)")] if n_con else []) + [("bati", "Bâtiments (BD TOPO)")]
         LEG += [((c_, k_), l_) for m_, c_, l_, k_ in LEG_SOL if m_ not in T.get("sans", ())]   # sans : les classes trop rares dans le cadre
     if SOLA: LEG = [(a_, b_.replace("(LiDAR)", "(CoSIA)")) for a_, b_ in LEG]
+    if Zz.get("photo"):                                             # le sol : la photographie, pas de classes
+        LEG = [x_ for x_ in LEG if x_[0] in ("arbre", "cone", "bati")][:1] + [x_ for x_ in LEG if x_[0] == "bati"] + [(x_, l_) for x_, l_ in LEG if str(l_).startswith("Cours d'eau")] + [("#7f8a5e", "Sol : photographie aérienne (BD ORTHO®)")]
+        LEG = [(a_, "Arbres (LiDAR)" if a_ == "arbre" else b_) for a_, b_ in LEG]
+    if Zz.get("nuage"): LEG = [(a_, {"Arbres (LiDAR)": "Arbres et haies (nuage LiDAR)", "Bâtiments (BD TOPO)": "Bâtiments (BD TOPO, toits du LiDAR)"}.get(b_, b_)) for a_, b_ in LEG]
     if Zz.get("lidar5"): LEG = [(a_, b_.replace("(BD TOPO)", "(BD TOPO)" if Zz.get("bati") else "(LiDAR)").replace("Cours d'eau, plans d'eau", "Plans d'eau")) for a_, b_ in LEG] + [("#2f63b8", f"Cours d'eau (dès {Zz.get('cours_min', 1.0):g} km² drainé)".replace(".", ",")), ("parc", "Limite du parc")]
     if Zz.get("mer"): LEG = [(a_, "Cours d'eau, plans d'eau, mer" if b_ == "Cours d'eau, plans d'eau" else b_) for a_, b_ in LEG]   # la mer du même bleu
+    if Zz.get("photo"): LEG = [x_ for x_ in LEG if x_[1] != "Limite du parc"]   # un petit cadre dans le parc : pas de limite à montrer
     nl_ = (len(LEG) + 1) // 2
     LD_ = Zz.get("lieux_dits", f"{Zz.get('hydro', 'data/nm')}/lieux_dits.geojson"); LD_ = LD_ if os.path.exists(LD_) and os.environ.get("HAMEAUX") != "0" else None   # HAMEAUX=0 : sans les hameaux (l'Erdre A2, comme l'A1)
     SRC_ = SOURCES.replace("Relief et arbres : IGN, LiDAR HD", "Relief : IGN, LiDAR HD, RGE ALTI®") if SOLA else T.get("sources", SOURCES)
