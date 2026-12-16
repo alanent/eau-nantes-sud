@@ -54,6 +54,11 @@ h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color
 .res{margin:12px 0 6px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
 .big{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.big b{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--core)}
 .big span{font-size:14.5px;line-height:1.25}.big i{display:block;font-style:normal;font-size:12.5px;color:var(--dim)}.big.alert b{color:var(--amb)}
+.rues{margin:4px 0 0}.rues summary{cursor:pointer;font-size:13.5px;color:var(--core);font-weight:500}.rues summary span{color:var(--dim);font-weight:400}
+#ruesL{max-height:260px;overflow:auto;margin:6px 0 0;font-size:13px}#ruesL p{margin:4px 0;color:var(--dim)}
+#ruesL .ru{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-top:1px solid var(--line)}#ruesL .ru div{flex:1;min-width:0}
+#ruesL .ru button{all:unset;cursor:pointer;color:var(--txt);font-weight:500}#ruesL .ru button:hover{text-decoration:underline}#ruesL .ru button:focus-visible{outline:2px solid var(--w)}
+#ruesL .ru i{display:block;font-style:normal;font-size:12px;color:var(--dim)}#ruesL .ru a{color:var(--core);white-space:nowrap;font-size:12.5px}
 .lvl{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}.lvl b{color:var(--txt);font-variant-numeric:tabular-nums}.lvl span{white-space:nowrap}
 .ctl label b{display:flex;gap:6px;align-items:baseline;color:var(--core)}.ctl label b small{font-weight:400;font-size:12.5px;color:var(--dim)}
 .ctl{margin:10px 0}
@@ -191,6 +196,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
  <div class="res">
   <div class="big"><b id="fA">0,0 km²</b><span>sous l'eau<i id="fT"></i></span></div>
   <div class="big alert"><b id="fB">0 ha</b><span>de quartiers bâtis touchés<i>plus de 20 cm d'eau</i></span></div>
+  <details class="rues" id="rues"><summary>Rues concernées <span id="ruesN"></span></summary><div id="ruesL"><p>Chargement…</p></div></details>
   <p class="lvl">Loire à Nantes <b id="fL">–</b> m · Sèvre à Vertou <b id="fV">–</b> m · Erdre <b id="fE">–</b> m <span>(altitude de l'eau)</span></p>
  </div>
  <div class="vid" id="vid" hidden><button id="vplay">▶ Revoir le film</button><button id="vdl">⬇ Télécharger la vidéo</button></div>
@@ -645,17 +651,45 @@ function lits() {
 }
 
 function stats(force) {
- let a = 0, bt = 0, lv;
+ let a = 0, bt = 0, lv; const TC = [];
  if (LEC.k != null) { if (!force) return; const c = $("mx").checked ? LEC.mx : LEC.cur;      // l'image affichée
-  for (let i = 0; i < NW * NH; i++) { const h = hLec(c, i); if (h <= 0.05 || attr[4 * i + 2] & 13) continue; a++; if (h > 0.2 && attr[4 * i + 1] > 64) bt += attr[4 * i + 1] / 255; } lv = LEC.lv[LEC.k]; }
+  for (let i = 0; i < NW * NH; i++) { const h = hLec(c, i); if (h <= 0.05 || attr[4 * i + 2] & 13) continue; a++; if (h > 0.2 && attr[4 * i + 1] > 64) { bt += attr[4 * i + 1] / 255; TC.push(i, h); } } lv = LEC.lv[LEC.k]; }
  else { const now = performance.now(); if (!force && now - lastStat < 2500) return; lastStat = now;
   gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); const b = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
   let hm = 0; const mx = $("mx").checked ? 2 : 0;
-  for (let i = 0; i < NW * NH; i++) { const h = b[4 * i + mx]; if (b[4 * i] > hm) hm = b[4 * i]; const m = attr[4 * i + 2]; if (m & 13) continue; if (h > 0.05) a++; if (h > 0.2 && attr[4 * i + 1] > 64) bt += attr[4 * i + 1] / 255; }
+  for (let i = 0; i < NW * NH; i++) { const h = b[4 * i + mx]; if (b[4 * i] > hm) hm = b[4 * i]; const m = attr[4 * i + 2]; if (m & 13) continue; if (h > 0.05) a++; if (h > 0.2 && attr[4 * i + 1] > 64) { bt += attr[4 * i + 1] / 255; TC.push(i, h); } }
   hiStat = hm; const [vr, vc] = M.vertou, k = vr * NW + vc; lv = z[k] + b[4 * k]; }
- const km2 = a * M.dx * M.dx / 1e6, ta = tAff(); $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha";
+ const km2 = a * M.dx * M.dx / 1e6, ta = tAff(); $("fA").textContent = fmt(km2) + " km²"; $("fT").textContent = km2 >= 0.05 ? "≈ " + fmt(Math.round(km2 * 140 / 10) * 10, 0) + " terrains de foot" : ""; $("fB").textContent = fmt(bt * M.dx * M.dx / 1e4, 0) + " ha"; RU.tc = TC; majRues();
  $("fL").textContent = fmt(niveau(ta), 2); $("fV").textContent = fmt(lv, 2); $("fE").textContent = fmt(erdre(ta), 2);
 }
+// ------------------------------------------------------------------ rues des quartiers bâtis touchés (rues.json, voir scripts/app_rues.py)
+// Les rues nommées d'OpenStreetMap qui traversent une case bâtie sous plus de 20 cm d'eau ; chacune ouvre Street View à l'endroit le plus profond.
+const RU = {tc: [], d: null, cell: null, load: false};
+function l93(x, y) {      // Lambert 93 -> degrés WGS84
+ const n = 0.725607765053267, C = 11754255.426096, dx = x - 700000, dy = y - 12655612.049876, L = -Math.log(Math.hypot(dx, dy) / C) / n, e = 0.0818191910428158;
+ let p = 2 * Math.atan(Math.exp(L)) - Math.PI / 2; for (let k = 0; k < 8; k++) { const s = e * Math.sin(p); p = 2 * Math.atan(Math.pow((1 + s) / (1 - s), e / 2) * Math.exp(L)) - Math.PI / 2; }
+ return [p * 180 / Math.PI, 3 + Math.atan(dx / -dy) / n * 180 / Math.PI]; }
+function loadRues() { if (RU.load) return; RU.load = true;
+ fetch("rues.json" + VER).then(r => r.json()).then(d => { const m = new Map(); let c = 0; for (let i = 0; i < d.k.length; i += 2) { c += d.k[i]; let a = m.get(c); if (!a) m.set(c, a = []); a.push(d.k[i + 1]); } RU.d = d; RU.cell = m; majRues(); })
+  .catch(() => { RU.load = false; $("ruesL").innerHTML = "<p>Liste des rues indisponible pour l'instant.</p>"; }); }
+function majRues() {
+ const tc = RU.tc; if (!RU.cell) { $("ruesN").textContent = ""; return; }
+ const W0 = M.W, f = Math.round(M.dx / (M.bbox[2] - M.bbox[0]) * W0), R = new Map();      // f = 2 en calcul rapide : une case couvre 2 × 2 cases de la grille des rues
+ for (let q = 0; q < tc.length; q += 2) { const i = tc[q], h = tc[q + 1], r0 = Math.floor(i / NW) * f, c0 = (i % NW) * f;
+  for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) { const k = (r0 + a) * W0 + c0 + b, s = RU.cell.get(k); if (!s) continue;
+   for (const id of s) { let o = R.get(id); if (!o) R.set(id, o = {n: 0, h: 0, k}); o.n++; if (h > o.h) { o.h = h; o.k = k; } } } }
+ const L = [...R.entries()].sort((p, q) => q[1].n - p[1].n || q[1].h - p[1].h); $("ruesN").textContent = L.length ? "(" + L.length + ")" : "";
+ if (!$("rues").open) return; const box = $("ruesL"), MAX = 60; box.textContent = "";
+ if (!L.length) { box.innerHTML = "<p>Aucune rue touchée pour l'instant.</p>"; return; }
+ const dx = (M.bbox[2] - M.bbox[0]) / W0;
+ for (const [id, o] of L.slice(0, MAX)) { const [nom, ci] = RU.d.n[id], x = M.bbox[0] + (o.k % W0 + .5) * dx, y = M.bbox[3] - (Math.floor(o.k / W0) + .5) * dx, [la, lo] = l93(x, y);
+  const row = document.createElement("div"), t = document.createElement("div"), bn = document.createElement("button"), inf = document.createElement("i"), a = document.createElement("a"); row.className = "ru";
+  bn.textContent = nom; bn.title = "Voir sur la carte"; bn.onclick = () => flyTo(x, y, 1.2);
+  inf.textContent = (ci >= 0 ? RU.d.c[ci] + " · " : "") + "sur ≈ " + fmt(o.n * dx, 0) + " m · jusqu'à " + fmt(o.h, o.h < 1 ? 2 : 1) + " m d'eau";
+  a.href = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + la.toFixed(6) + "," + lo.toFixed(6); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Street View ↗"; a.title = "Ouvrir Street View à l'endroit le plus inondé de " + nom;
+  t.append(bn, inf); row.append(t, a); box.append(row); }
+ if (L.length > MAX) { const p = document.createElement("p"); p.textContent = "… et " + (L.length - MAX) + " autres rues, moins touchées."; box.append(p); } }
+$("rues").ontoggle = () => { if ($("rues").open) { if (RU.cell) majRues(); else loadRues(); } };
 const px1 = new Float32Array(4); // ------------------------------------------------------------------ film de la simulation
 // Pendant le calcul, on garde une image de la carte à intervalle régulier (240 images, soit une par demi-heure pour 5 jours).
 // À la fin, on peut les revoir en accéléré, et les encoder en vidéo (MediaRecorder) pour les télécharger.
