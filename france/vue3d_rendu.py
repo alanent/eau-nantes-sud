@@ -36,3 +36,27 @@ if V.get("detail"):                                                # un morceau 
 print(f"scène prête · {time.time() - t0:.0f} s", flush=True)
 bpy.ops.render.render(write_still=True, scene=sc.name)
 print(f"ok {V['sortie']} · {time.time() - t0:.0f} s", flush=True)
+ME = f"{R}/{g['VD'](V['zone'])}/{V['zone']}_fond_{V.get('variante')}_eau.png"
+if V.get("variante") and os.path.exists(ME) and "_brut_" in V["sortie"]:   # l'eau peinte sur le relief (dessine) : où on la voit vraiment, après les arbres
+    noir = bpy.data.materials.new("noir"); noir.use_nodes = True; nn = noir.node_tree; nn.nodes.clear()   # et les crêtes ; habille la devine en transparence ailleurs
+    nn.links.new(nn.nodes.new("ShaderNodeEmission").outputs[0], nn.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"]); nn.nodes["Emission"].inputs["Color"].default_value = (0, 0, 0, 1)
+    carte = bpy.data.materials[f"{V['zone']}_carte"]; mp_ = next(x for x in carte.node_tree.nodes if x.type == "MAPPING")
+    me_ = bpy.data.materials.new("masque_eau"); me_.use_nodes = True; nm = me_.node_tree; nm.nodes.clear()
+    tc = nm.nodes.new("ShaderNodeTexCoord"); mp = nm.nodes.new("ShaderNodeMapping"); ti = nm.nodes.new("ShaderNodeTexImage"); em = nm.nodes.new("ShaderNodeEmission"); so = nm.nodes.new("ShaderNodeOutputMaterial")
+    for k in ("Location", "Scale"): mp.inputs[k].default_value = mp_.inputs[k].default_value
+    ti.image = bpy.data.images.load(ME); ti.image.colorspace_settings.name = "Non-Color"; ti.extension = "CLIP"
+    nm.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nm.links.new(mp.outputs["Vector"], ti.inputs["Vector"]); nm.links.new(ti.outputs["Color"], em.inputs["Color"]); nm.links.new(em.outputs[0], so.inputs["Surface"])
+    for o in sc.objects:
+        for sl in o.material_slots: sl.material = me_ if o.name == f"{V['zone']}_relief" else noir
+    for ng in bpy.data.node_groups:
+        for n in ng.nodes:
+            if n.type == "SET_MATERIAL": n.inputs["Material"].default_value = noir
+    w = bpy.data.worlds.new("nuit"); w.use_nodes = True; next(x for x in w.node_tree.nodes if x.type == "BACKGROUND").inputs["Strength"].default_value = 0.0; sc.world = w
+    sc.cycles.samples = 16; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0
+    try: sc.view_settings.view_transform = "Raw"
+    except TypeError: pass
+    r.image_settings.color_mode = "BW"; r.filepath = V["sortie"].replace("_brut_", "_masque_eau_")
+    try: bpy.ops.render.render(write_still=True, scene=sc.name)
+    except RuntimeError as e_:                                      # la carte graphique sans assez de mémoire (un grand cadre, après le rendu) : le processeur
+        print(f"masque de l'eau : {e_} ; sur le processeur", flush=True); sc.cycles.device = "CPU"; bpy.ops.render.render(write_still=True, scene=sc.name)
+    print(f"ok {r.filepath} · {time.time() - t0:.0f} s", flush=True)

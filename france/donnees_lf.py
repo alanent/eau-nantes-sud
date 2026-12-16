@@ -31,13 +31,18 @@ from pyproj import Transformer
 # ZONE=quimper : les mêmes données pour un autre cadre (le bassin de l'Odet, de Quimper à la mer), dans data/<zone>/
 LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", "42", "03")),
          "quimper": dict(cadre=(153500, 6772800, 207500, 6810400), deps=("29",)),
+         "finistere_sud": dict(cadre=(116000, 6755000, 226000, 6831600), deps=("29", "56", "22")),   # le Finistère au sud de la rade de Brest, 110 × 76,6 km : de Sein au Morbihan, des Glénan à Crozon et Carhaix
+         "bretagne": dict(cadre=(96400, 6686000, 412400, 6906000), deps=("29", "22", "56", "35", "44", "50", "53"), pas=20),   # la Bretagne, 316 × 220 km, d'Ouessant à Fougères,
+                                                                    # de Belle-Île aux Sept-Îles : relief et CoSIA au pas de 20 m, les géométries simplifiées
          "quimper_ville": dict(cadre=(167100, 6787900, 174500, 6793130), deps=("29",)),   # Quimper et ses collines, 7,4 × 5,2 km, pour la vue en 3D
          "vernet_ville": dict(cadre=(733200, 6481000, 743800, 6488500), deps=("63",)),   # le Vernet-la-Varenne, le cadre de sa carte A3, pour la vue en 3D
          "vernet_zoom": dict(cadre=(731600, 6482600, 739000, 6489400), deps=("63",)),   # le Vernet-la-Varenne et ses hameaux, 7,4 × 6,8 km, pour la vue en 3D A1
-         "lozemond": dict(cadre=(735700, 6484100, 737900, 6486100), deps=("63",)),   # Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km : LiDAR et CoSIA à 1 m (fin)
+         "lozemond": dict(cadre=(735700, 6484100, 737900, 6486100), deps=("63",)),
+         "lozemond_grand": dict(cadre=(734450, 6483500, 738000, 6487000), deps=("63",)),   # Lozemond en plus grand, 3,55 × 3,5 km : du plan d'eau des Sagnes à Torsiac, de Pierre Grosse au bas de la vallée du Cé
+         "lozemond_large": dict(cadre=(734450, 6482300, 740000, 6488000), deps=("63",)),   # plus large encore, 5,55 × 3,7 km : jusqu'au Sapt et à Sainte-Catherine   # Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km : LiDAR et CoSIA à 1 m (fin)
          "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
                                                                     # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
-LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]
+LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]; PAS = LIEUX[LIEU].get("pas", 5)   # le pas du relief et de CoSIA, m
 XA, YA, XB, YB = CADRE_LF = LIEUX[LIEU]["cadre"]                  # le cadre, Lambert-93 (comme ZONES[...] dans france/zone.py)
 LARGE = 700000, 6385000, 880000, 6610000                           # autour, jusqu'aux monts du Lyonnais : le lointain de la vue en 3D
 OUT = LIEUX[LIEU].get("out", f"data/{LIEU}"); os.makedirs(OUT, exist_ok=True); os.makedirs("france/data/osm", exist_ok=True)
@@ -105,18 +110,38 @@ def wfs(typename, out, garde=None, nmax=5000):
             r.raise_for_status(); return r.json()["features"]
         f = essais(page)
         if garde: f = [dict(type="Feature", properties={k: x["properties"].get(k) for k in garde}, geometry=x["geometry"]) for x in f]
+        if PAS > 5: f = [x for x in (dict(x, geometry=allege(x["geometry"])) for x in f) if x["geometry"]]   # un grand cadre : simplifiées au quart du pas, au mètre près
         feats += f; print(f"  {typename} : {len(feats)} · {time.time() - t0:.0f} s", flush=True)
         if len(f) < nmax: break
         start += nmax
     json.dump({"type": "FeatureCollection", "features": feats}, open(out, "w")); return feats
 
+def allege(g):
+    from shapely.geometry import mapping, shape
+    if not g: return g
+    import shapely
+    g_ = shapely.make_valid(shape(g).simplify(PAS / 4)); r_ = lambda c: [r_(u) for u in c] if isinstance(c[0], (list, tuple)) else [round(c[0]), round(c[1])]
+    m_ = mapping(g_); return dict(type=m_["type"], coordinates=r_(m_["coordinates"])) if not g_.is_empty and m_["type"] != "GeometryCollection" else None
+
 def overpass(q, out):
-    for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter") * 3:
+    for url in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter") * 4:
         try:
             r = S.post(url, data={"data": q}, timeout=400); r.raise_for_status(); n = len(r.json()["elements"])
             open(out, "w").write(r.text); return n
-        except Exception as ex: print("  Overpass, nouvel essai :", url, str(ex)[:80], flush=True); time.sleep(10)
+        except Exception as ex: print("  Overpass, nouvel essai :", url, str(ex)[:80], flush=True); time.sleep(20)
     raise RuntimeError("Overpass ne répond pas")
+
+def overpass_morceaux(q, out, n=4):                               # un grand cadre : la requête en n × n morceaux (« {bb} » dans q), réunis sans doublon
+    if PAS <= 5: return overpass(q.replace("{bb}", BB84), out)
+    s_, o_, n_, e_ = map(float, BB84.split(",")); E, vus = [], set()
+    for i in range(n):
+        for j in range(n):
+            bb = f"{s_ + (n_ - s_) * i / n:.4f},{o_ + (e_ - o_) * j / n:.4f},{s_ + (n_ - s_) * (i + 1) / n:.4f},{o_ + (e_ - o_) * (j + 1) / n:.4f}"
+            overpass(q.replace("{bb}", bb), out + ".morceau")
+            for el in json.load(open(out + ".morceau"))["elements"]:
+                if (el["type"], el["id"]) not in vus: vus.add((el["type"], el["id"])); E.append(el)
+            print(f"  Overpass, morceau {i * n + j + 1}/{n * n} : {len(E)} éléments", flush=True)
+    os.remove(out + ".morceau"); json.dump({"elements": E}, open(out, "w")); return len(E)
 
 to84 = Transformer.from_crs(2154, 4326, always_xy=True)
 pts = [to84.transform(x, y) for x in (XA, XB) for y in (YA, YB)]
@@ -126,16 +151,16 @@ if "parc" in QUOI:
     f = [x for x in wfs("patrinat_pnr:pnr", f"{OUT}/parc.geojson") if x["properties"].get("nom_site") == "Livradois-Forez"]
     json.dump({"type": "FeatureCollection", "features": f}, open(f"{OUT}/parc.geojson", "w")); print("parc :", len(f), "contour", flush=True)
 if "mnt" in QUOI:
-    m = mosaique("mnt_5m", "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", 5, "f4", bil); del m
+    m = mosaique(f"mnt_{PAS}m", "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "image/x-bil;bits=32", PAS, "f4", bil); del m
 if "mnt" in QUOI or "trous" in QUOI:                               # là où le LiDAR manque (quelques taches) : le RGE ALTI, tuile par tuile
     from scipy.ndimage import binary_dilation, median_filter
-    m = np.load(f"{OUT}/mnt_5m.npy", mmap_mode="r+"); T = 2000; n0 = 0
+    m = np.load(f"{OUT}/mnt_{PAS}m.npy", mmap_mode="r+"); T = 2000; n0 = 0
     for i in range(0, m.shape[0], T):
         for j in range(0, m.shape[1], T):
             b = np.asarray(m[i:i + T, j:j + T])                    # au bord d'un trou, le service mêle « sans donnée » et altitude : des cases aberrantes,
             t_ = binary_dilation((b < -1000) | (np.abs(b - median_filter(b, 5)) > 30), iterations=2)   # à plus de 30 m de leurs voisines ; on les remplace avec leur bordure
             if not t_.any(): continue
-            r = bil(getmap("ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "image/x-bil;bits=32", (XA + j * 5, YB - (i + T) * 5, XA + (j + T) * 5, YB - i * 5), T, T), T)[:b.shape[0], :b.shape[1]]
+            r = essais(lambda: bil(getmap("ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "image/x-bil;bits=32", (XA + j * PAS, YB - (i + T) * PAS, XA + (j + T) * PAS, YB - i * PAS), T, T), T))[:b.shape[0], :b.shape[1]]   # une réponse tronquée : on redemande
             m[i:i + T, j:j + T] = np.where(t_ & (r > -1000), r, b); n0 += int(t_.sum())
     m.flush(); v = np.asarray(m[::10, ::10])
     print(f"relief : {n0} cases sans LiDAR ou aberrantes remplacées par le RGE ALTI ; {v.min():.0f} à {v.max():.0f} m ; reste {int((np.asarray(m) < -1000).sum())} cases sans donnée", flush=True); del m
@@ -170,11 +195,13 @@ if "fin" in QUOI:                                                  # un petit ca
 if "photo" in QUOI:                                                # la photographie aérienne de l'IGN (BD ORTHO, la plus récente) au pas de 30 cm, pour le sol des vues 3D
     import io
     from PIL import Image
-    p_ = mosaique("photo_0m30", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", 0.3, "u1", lambda b, n: np.asarray(Image.open(io.BytesIO(b)).convert("RGB")), bandes=3)
-    Image.fromarray(np.asarray(p_)).save(f"{OUT}/photo_0m30.png"); print(f"photo : {OUT}/photo_0m30.png, {p_.shape[1]} × {p_.shape[0]} px", flush=True)
-    del p_; os.remove(f"{OUT}/photo_0m30.npy"); os.remove(f"{OUT}/photo_0m30_fait.json")
+    pp_ = float(os.environ.get("PHOTO_PAS", "0.3")); np_ = f"photo_0m{round(pp_ * 100):02d}"   # PHOTO_PAS=0.5 : au pas de 50 cm (un grand cadre)
+    p_ = mosaique(np_, "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", pp_, "u1", lambda b, n: np.asarray(Image.open(io.BytesIO(b)).convert("RGB")), bandes=3)
+    Image.fromarray(np.asarray(p_)).save(f"{OUT}/{np_}.png"); print(f"photo : {OUT}/{np_}.png, {p_.shape[1]} × {p_.shape[0]} px", flush=True)
+    del p_; os.remove(f"{OUT}/{np_}.npy"); os.remove(f"{OUT}/{np_}_fait.json")
 if "batiments" in QUOI:
-    wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit"))
+    wfs("BDTOPO_V3:batiment", f"{OUT}/batiments.geojson", garde=("nature", "usage_1", "hauteur", "nombre_d_etages", "altitude_minimale_sol", "altitude_maximale_toit",
+                                                                     "materiaux_des_murs", "materiaux_de_la_toiture"))   # les matériaux : du cadastre (fichiers fonciers), codés sur deux chiffres
 if "lieux" in QUOI:                                                 # les lieux-dits habités de la BD TOPO (bourgs, hameaux, quartiers) : un nom et un point, pour les vues 3D
     f = wfs("BDTOPO_V3:zone_d_habitation", f"{OUT}/lieux_dits.geojson", garde=("toponyme", "nature", "importance"))
     from shapely.geometry import mapping, shape as forme
@@ -192,7 +219,7 @@ if "large" in QUOI:                                                 # la même i
     os.remove(f"{OUT}/ortho_large_30m.npy"); os.remove(f"{OUT}/ortho_large_30m_fait.json")
     print(f"image du lointain : {OUT}/ortho_large_30m.jpg, {os.path.getsize(f'{OUT}/ortho_large_30m.jpg') / 1e6:.0f} Mo", flush=True)
 if "cosia" in QUOI:
-    m = mosaique("cosia_5m", "IGNF_COSIA_2024-2026", "image/png", 5, "u1", cosia)
+    m = mosaique(f"cosia_{PAS}m", "IGNF_COSIA_2024-2026", "image/png", PAS, "u1", cosia)
     h = np.bincount(np.asarray(m[::4, ::4]).ravel(), minlength=256); h = h / h.sum()
     print("CoSIA : " + ", ".join(f"{n} {100 * h[k]:.1f} %" for k, (n, _) in enumerate(COSIA) if h[k] >= 0.001) + f", rien {100 * h[255]:.2f} %", flush=True); del m
 if "wfs" in QUOI:
@@ -201,12 +228,12 @@ if "wfs" in QUOI:
 if "rpg" in QUOI:
     wfs("RPG.LATEST:parcelles_graphiques", f"{OUT}/rpg.geojson", garde=("code_group", "code_cultu"))
 if "osm" in QUOI:
-    n = overpass(f'[out:json][timeout:300];(way["waterway"]["name"]({BB84});relation["type"="waterway"]["name"]({BB84}););out tags geom;', f"france/data/osm/waterways_{LIEU}.json")
+    n = overpass_morceaux('[out:json][timeout:300];(way["waterway"]["name"]({bb});relation["type"="waterway"]["name"]({bb}););out tags geom;', f"france/data/osm/waterways_{LIEU}.json")
     print(f"OpenStreetMap : {n} cours d'eau nommés", flush=True)
     from shapely.geometry import LineString, Polygon, box, mapping
     from shapely.ops import polygonize, unary_union
     to93 = Transformer.from_crs(4326, 2154, always_xy=True).transform; xy = lambda g: [to93(p["lon"], p["lat"]) for p in g]
-    tmp = f"{OUT}/_wetland.json"; overpass(f'[out:json][timeout:300];(way["natural"="wetland"]({BB84});relation["natural"="wetland"]({BB84}););out tags geom;', tmp)
+    tmp = f"{OUT}/_wetland.json"; overpass_morceaux('[out:json][timeout:300];(way["natural"="wetland"]({bb});relation["natural"="wetland"]({bb}););out tags geom;', tmp)
     F, CADRE = [], box(XA, YA, XB, YB)
     for el in json.load(open(tmp))["elements"]:
         t = el.get("tags", {})
@@ -223,6 +250,32 @@ if "osm" in QUOI:
     json.dump(dict(type="FeatureCollection", features=F), open(f"{OUT}/zones_humides.geojson", "w")); os.remove(tmp)
     from shapely.geometry import shape
     print(f"zones humides : {len(F)}, {sum(shape(f['geometry']).area for f in F) / 1e6:.1f} km²", flush=True)
+if "fonds" in QUOI:                                                 # les fonds marins du cadre (EMODnet Bathymetry, pleine résolution : 1/16 de minute d'arc, ≈ 115 m), en dalles
+    import ssl, urllib.request                                      # de 1° × 1°, reprojetés au pas de 50 m sur le cadre ; les cases sans donnée prennent la valeur de la plus proche
+    from rasterio.io import MemoryFile; from rasterio.warp import reproject, transform_bounds; from rasterio.enums import Resampling
+    from rasterio.transform import from_origin; from scipy.ndimage import distance_transform_edt
+    RF = 50; HF, WF = (YB - YA) // RF, (XB - XA) // RF; z_ = np.full((HF, WF), np.nan, "f4")
+    lo0, la0, lo1, la1 = transform_bounds(2154, 4326, XA, YA, XB, YB, densify_pts=21)
+    TLS = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE", "/etc/ssl/cert.pem"))
+    URLF = ("https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&CoverageId=emodnet__mean&format=image/tiff"
+            "&subset=Lat({},{})&subset=Long({},{})")
+    def dalle(ll):
+        la, lo = ll
+        def un():
+            with urllib.request.urlopen(URLF.format(la, la + 1, lo, lo + 1), timeout=300, context=TLS) as r: o = r.read()
+            if o[:2] not in (b"II", b"MM"): raise ValueError(o[:120].decode("utf8", "replace"))
+            with MemoryFile(o) as m, m.open() as s_: return s_.read(1).astype("f4"), s_.transform
+        return ll, essais(un, attente=10)
+    L_ = [(la, lo) for la in range(int(np.floor(la0)), int(np.ceil(la1))) for lo in range(int(np.floor(lo0)), int(np.ceil(lo1)))]
+    with ThreadPoolExecutor(4) as ex:
+        for k, ((la, lo), (a_, tr_)) in enumerate(ex.map(dalle, L_)):
+            a_[~np.isfinite(a_) | (a_ < -12000) | (a_ > 9000)] = np.nan; d_ = np.full((HF, WF), np.nan, "f4")
+            reproject(a_, d_, src_transform=tr_, src_crs=4326, dst_transform=from_origin(XA, YB, RF, RF), dst_crs=2154, resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
+            z_ = np.where(np.isfinite(d_), d_, z_); print(f"  fonds {k + 1}/{len(L_)} · {time.time() - t0:.0f} s", flush=True)
+    vide = ~np.isfinite(z_); print(f"fonds : {100 * vide.mean():.2f} % sans donnée, comblés par la plus proche", flush=True)
+    if vide.any(): z_ = z_[tuple(distance_transform_edt(vide, return_distances=False, return_indices=True))]
+    np.savez_compressed(f"{OUT}/fonds_{RF}m.npz", z=np.round(np.minimum(z_, 0)).astype("i2"), cadre=np.array([XA, YA, XB, YB]), pas=RF)
+    print(f"fonds : {OUT}/fonds_{RF}m.npz, {WF} × {HF}, jusqu'à {np.nanmin(z_):.0f} m", flush=True)
 if "communes" in QUOI:
     C = []
     for dep in DEPS:

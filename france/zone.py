@@ -74,6 +74,10 @@ ZONES["vernet_zoom"] = dict(ZONES["vernet"], bbox=(731600, 6482600, 739000, 6489
 # les cours d'eau calculés sur le relief à 2 m (l'eau venue d'ailleurs ajoutée, comme partout)
 ZONES["lozemond"] = dict(ZONES["vernet"], don="data/lozemond", grille=(735700, 6486100), pas_mnt=1, pas_sol=1, bbox=(735700, 6484100, 737900, 6486100),
                          rel=2, eau=2, seuil=0.01, page=(594, 420), fmt="A2", fichier="lozemond", lieux=[], formes=40)
+# Lozemond en plus grand, 3,55 × 3,5 km (ZONE=lozemond_grand python france/donnees_lf.py fin) : du plan d'eau des Sagnes à Torsiac, de Pierre Grosse au bas de la vallée du Cé
+ZONES["lozemond_grand"] = dict(ZONES["lozemond"], don="data/lozemond_grand", grille=(734450, 6487000), bbox=(734450, 6483500, 738000, 6487000), fichier="lozemond_grand")
+# plus large encore, 5,55 × 3,7 km (ZONE=lozemond_large python france/donnees_lf.py fin) : jusqu'au Sapt et à Sainte-Catherine
+ZONES["lozemond_large"] = dict(ZONES["lozemond"], don="data/lozemond_large", grille=(734450, 6488000), bbox=(734450, 6482300, 740000, 6488000), fichier="lozemond_large")
 # la vallée de la Dore, de sa source à l'Allier : son bassin garde ses couleurs, le reste pâlit, comme pour la Sèvre et l'Erdre
 ZONES["dore"] = dict({k: v for k, v in ZONES["lf"].items() if k not in ("parc", "versants", "blender", "plan", "plan_lisse", "plan_sud", "pale")},
                      bbox=(718900, 6462000, 778900, 6548000), seuil=0.2, fichier="dore", riviere="la Dore", nom_min=3, nature=1)
@@ -90,6 +94,17 @@ ZONES["quimper"] = dict(don="data/quimper", grille=(153500, 6810400), pas_mnt=5,
                         exag=2.0, formes=300, detail=10, ombre=(34, 1.5, 6.0), ciel=(14, 1.5, 4.0), plan=4.0, plan_lisse=300, plan_sud=4000, lisere=0.6,
                         poids=(0.65, 0.35), nom_min=1.0, mer=True, mer_bleue=True, pale=0.0, ville="Quimper", landes="Landes",
                         embouchure=(168800, 6776500))                  # l'Odet à Bénodet, dans le modèle de la France à 100 m : la ria et ses ruisseaux sont de son bassin
+# le Finistère sud, 110 × 76,6 km, de Sein au Morbihan, des Glénan à Crozon et Carhaix (ZONE=finistere_sud python france/donnees_lf.py mnt cosia wfs rpg osm communes) :
+# le rendu de Quimper, à plat, en A2 ; pas une rivière mais toutes, la mer du bleu des rivières ; autant de relief que le Livradois-Forez
+ZONES["finistere_sud"] = dict({k: v for k, v in ZONES["quimper"].items() if k not in ("riviere", "embouchure")}, don="data/finistere_sud", grille=(116000, 6831600),
+                              osm="france/data/osm/waterways_finistere_sud.json", bbox=(116000, 6755000, 226000, 6831600), page=(594, 420), fmt="A2",
+                              seuil=0.3, nom_min=5.0, formes=500, plan=0.0, fichier="finistere_sud", mer_bleue=False, fonds="bleu", rias=1000.0,
+                              amax=10000.0)   # le plus gros trait pour 10 000 km² : l'Aulne (1 800 km²) moins épaisse, comme la Loire règle Nantes   # la mer du bleu des rivières, ses fonds (EMODnet) en nuances et en ombrage
+# la Bretagne, 316 × 220 km, d'Ouessant à Fougères, de Belle-Île aux Sept-Îles (ZONE=bretagne python france/donnees_lf.py mnt cosia wfs rpg osm communes) :
+# le rendu du Finistère sud sur toute la péninsule, relief et CoSIA au pas de 20 m, l'eau au pas de 40 m ; en A1 : FEUILLE=A1 (la mise en page de l'A2, agrandie)
+ZONES["bretagne"] = dict(ZONES["finistere_sud"], don="data/bretagne", grille=(96400, 6906000), pas_mnt=20, pas_sol=20, rel=20, eau=40,
+                         osm="france/data/osm/waterways_bretagne.json", bbox=(96400, 6686000, 412400, 6906000), seuil=1.0, nom_min=40.0,
+                         formes=1200, detail=30, rias=1500.0, fichier="bretagne", ville="Rennes", communes_min=3000)
 ZONES["quimper_ville"] = dict({k: v for k, v in ZONES["quimper"].items() if k not in ("riviere", "embouchure")}, bbox=(167100, 6787900, 174500, 6793130),
                              fichier="quimper_ville", mer_legende=False)   # la texture de la vue 3D de Quimper et ses collines (france/vue3d_ville.py) ; la ria y est l'Odet, pas la mer
 LF = ZONES[ZONE]["don"] != "data/nm"                               # hors de Nantes Métropole : les données de france/donnees_lf.py (CoSIA en 17 classes, RPG) et les couleurs du parc
@@ -674,11 +689,42 @@ if MER_R is not None:
     cote_o = np.asarray(Image.fromarray((np.exp(-d_ / 6.0) * 255).astype("u1")).resize((mw, mh), Image.BILINEAR)); del d_
     tl_ = gaussian_filter(1 - mer_o.astype("f4") / 255, 0.22 * PT); lis_o = np.round(4 * tl_ * (1 - tl_) * 0.7 * 255).astype("u1"); del tl_
     print(f"mer : {100 * float(MER_R.mean()):.1f} % du cadre", flush=True)
+FONDS_O = None
+if MER_R is not None and Z.get("fonds"):                           # les fonds marins de la carte de France (france/fonds_marins.py, EMODnet, pas de 100 m) : teinte de la
+    if os.path.exists(f"{DON}/fonds_50m.npz"):                      # les fonds du cadre (donnees_lf.py fonds) : pleine résolution, sans trou
+        f_ = np.load(f"{DON}/fonds_50m.npz"); FA_ = f_["cadre"]; PF_ = int(f_["pas"])
+        fz = f_["z"][(FA_[3] - YB) // PF_:(FA_[3] - YA) // PF_, (XA - FA_[0]) // PF_:(XB - FA_[0]) // PF_].astype("f4")
+    else:
+        fz = np.load("france/data/fonds_marins_100m.npz")["z"]; FX0_, FY1_, PF_ = 96000, 7158000, 100   # profondeur et fonds ombrés, grossis 5 fois (le plateau breton est presque plat)
+        fz = fz[(FY1_ - YB) // 100:(FY1_ - YA) // 100, (XA - FX0_) // 100:(XB - FX0_) // 100].astype("f4")
+    fz = gaussian_filter(np.minimum(fz, 0), 100.0 / PF_)
+    gy_, gx_ = np.gradient(5.0 * fz, float(PF_)); sl_ = np.arctan(np.hypot(gx_, gy_)); as_ = np.arctan2(-gx_, gy_); e_ = np.radians(45)
+    h_ = sum(pa * (np.sin(e_) * np.cos(sl_) + np.cos(e_) * np.sin(sl_) * np.cos(np.radians(az) - as_)) for az, pa in ((315, 0.7), (270, 0.3))) - np.sin(e_)
+    taille_f = lambda a: np.asarray(Image.fromarray(a.astype("f4"), "F").resize((mw, mh), Image.BILINEAR))
+    FONDS_O = (taille_f(np.sqrt(np.clip(-fz, 0, 150) / 150)), taille_f(np.clip(h_, -0.8, 0.8)))
+    print(f"fonds marins : jusqu'à {-fz.min():.0f} m", flush=True); del fz, gy_, gx_, sl_, as_, h_
+RIA_O = None
+if MER_R is not None and Z.get("rias"):                            # les rias : la mer plus étroite que 2 × rias m, qui ne contient aucun disque de ce rayon (ouverture
+    q_ = max(1, round(50 / RR)); m_ = MER_R[::q_, ::q_]; r_ = Z["rias"] / (RR * q_)   # morphologique au pas de 50 m) : l'Odet, l'Aven, la Laïta, l'Aulne et leurs anses
+    large_ = ndimage.distance_transform_edt(~(ndimage.distance_transform_edt(m_) >= r_)) < r_
+    RIA_O = taille(np.round(gaussian_filter((m_ & ~large_).astype("f4"), 0.8) * 255).astype("u1"))
+    print(f"rias : {100 * float((m_ & ~large_).sum()) / max(1, int(m_.sum())):.1f} % de la mer", flush=True); del m_, large_
+FONDS_BLEU = ("#2c6ac4", COURS, "#133f8c")                        # fonds="bleu" : la mer du bleu des rivières (COURS), de la côte à 150 m
+FONDS_T = [(0.0, "#dbe9f3"), (0.45, "#c6dbeb"), (0.75, "#a9c7e0"), (1.0, "#93b6d5")]   # la teinte de la mer de la carte de France, de la côte à 150 m
 def mer(c, s):                                                     # la mer posée sur le fond, après la pâleur hors du bassin : elle garde sa teinte
     if MER_R is None: return c
     k = (mer_o[s].astype("f4") / 255)[..., None]
     if Z.get("mer_bleue"): return c * (1 - k) + rgb(COURS) * k      # la mer du bleu des rivières, sans liseré
-    mc = rgb(MER_FOND) + (rgb(MER_COTE) - rgb(MER_FOND)) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
+    if FONDS_O is not None and Z.get("fonds") == "bleu":           # le bleu des rivières, un peu plus clair sur les hauts-fonds, plus sombre au large ; les fonds ombrés, sans liseré
+        pr_, h_ = FONDS_O[0][s], FONDS_O[1][s]; fc_ = np.array([rgb(b) for b in FONDS_BLEU])
+        mc = np.stack([np.interp(pr_, (0.0, 0.45, 1.0), fc_[:, b_]) for b_ in range(3)], -1) * (1 + 0.80 * h_[..., None])
+        return c * (1 - k) + np.clip(mc, 0, 1) * k
+    if FONDS_O is not None:                                        # la teinte de la profondeur, les fonds ombrés, plus soutenue le long de la côte
+        pr_, h_ = FONDS_O[0][s], FONDS_O[1][s]; fu_ = [a for a, _ in FONDS_T]; fc_ = np.array([rgb(b) for _, b in FONDS_T])
+        mc = np.stack([np.interp(pr_, fu_, fc_[:, b_]) for b_ in range(3)], -1) * (1 + 0.60 * h_[..., None])
+        mc += (rgb(MER_COTE) - mc) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
+    else: mc = rgb(MER_FOND) + (rgb(MER_COTE) - rgb(MER_FOND)) * (0.5 * cote_o[s].astype("f4") / 255)[..., None]
+    if RIA_O is not None: r_ = (RIA_O[s].astype("f4") / 255)[..., None]; mc = mc * (1 - r_) + rgb(COURS) * r_   # les rias du bleu des rivières
     c = c * (1 - k) + mc * k; k = (lis_o[s].astype("f4") / 255)[..., None]; return c * (1 - k) + rgb(COTE) * k
 
 if os.environ.get("FOND"):                                         # le fond seul, à plat : ni relief, ni ombre, ni vue de biais. La texture de la vue en 3D (france/vue3d_lf.py)
@@ -820,7 +866,7 @@ CADRE = sbox(XA - 200, YA - 200, XB + 200, YB + 200); eaux = []; lacs = {}
 for f in json.load(open(f"{DON}/surfaces_hydro.geojson"))["features"]:          # ceux de la zone : à Nantes, ceux de data/nm ; au parc, ceux de data/lf
     p_ = f["properties"]; nat = p_.get("nature") or ""
     if not f["geometry"] or nat.startswith(("Réservoir", "Marais")) or (p_.get("persistance") != "Permanent" and nat not in ("Ecoulement naturel", "Canal", "Lac")): continue
-    g = shapely.force_2d(shape(f["geometry"])).intersection(CADRE)
+    g = shapely.make_valid(shapely.force_2d(shape(f["geometry"]))).intersection(CADRE)   # make_valid : un contour simplifié (un grand cadre) peut se recouper
     if g.is_empty: continue
     eaux.append(g); nl = p_.get("cpx_toponyme_de_plan_d_eau")
     if nl and g.area > 60000:                                        # un nom par plan d'eau, posé sur son plus grand morceau
@@ -870,6 +916,15 @@ def textes(n_noms): return {"nm": ("NANTES MÉTROPOLE",
                                         + ("Le relief est vu de biais, depuis le sud : les sommets remontent vers le nord. " if PLAN > 0 else "")
                                         + ("Hors du bassin de l'Odet, la carte pâlit ; le pointillé suit la ligne de partage des eaux." if PALE > 0
                                            else "Le pointillé suit la ligne de partage des eaux du bassin de l'Odet.")),
+                            "finistere_sud": ("FINISTÈRE SUD",
+                                              "Penn-ar-Bed, le bout du monde. Des Montagnes Noires à l'Atlantique, l'Aulne, l'Odet, l'Aven, l'Ellé et l'Isole "
+                                              "descendent vers la mer, qui remonte au-devant d'eux dans les rias, jusqu'aux quais de Quimper, de Pont-Aven et de Quimperlé.",
+                                              f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Carte à plat, le nord en haut."),
+                            "bretagne": ("BRETAGNE",
+                                         "Breizh, la péninsule tendue vers l'Atlantique. Des monts d'Arrée et des Montagnes Noires, l'eau part au nord vers la Manche, "
+                                         "au sud vers l'océan, par l'Aulne, le Blavet, l'Odet ou la Rance ; la Vilaine emporte celle de l'est, de Rennes à la mer. "
+                                         "Partout, la mer remonte les rias au-devant des rivières.",
+                                         f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Carte à plat, le nord en haut."),
                             "lf": ("LIVRADOIS-FOREZ", texte_lf(),
                                    f"{n_noms} cours d'eau nommés. Traits fins : le ruissellement calculé sur le relief. Le relief est vu de biais, depuis le sud : "
                                    "les sommets remontent vers le nord." + (" Hors du parc, la carte pâlit." if PALE > 0 else ""))}[ZONE]
@@ -883,7 +938,7 @@ LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures"
 if LF: LEGENDE = [("bati", "Bâti"), ("route", "Routes"), ("nu", "Sol nu"), ("cultures", "Cultures"), ("prairies", "Prairies"), ("landes", Z.get("landes", "Landes, estives")),
                             ("coupes", "Coupes"), ("feuillus", "Feuillus"), ("resineux", "Résineux"), ("humide", "Zones humides"), ("cours", "Rivières, plans d'eau"),
                             ("parc", "Limite du parc"), ("lpe", "Partage des eaux Allier · Loire")][:None if ZONE == "lf" else -2]   # le Vernet : ni limite du parc ni partage des eaux dans le cadre
-if Z.get("mer_bleue"): LEGENDE = [(m_, "Rivières, plans d'eau, mer" if m_ == "cours" else t_) for m_, t_ in LEGENDE]
+if Z.get("mer_bleue") or Z.get("fonds") == "bleu": LEGENDE = [(m_, "Rivières, plans d'eau, mer" if m_ == "cours" else t_) for m_, t_ in LEGENDE]
 if PHOTO: LEGENDE = [(m_, s_) for m_, s_ in LEGENDE if m_ in ("cours", "parc", "lpe")]   # sur la photo, pas de couleurs du sol à expliquer
 SW, SH, SG, SE, RANG = {"A2": (4.8, 2.9, 1.4, 3.8, 4.6), "A3": (4.4, 2.7, 1.3, 3.4, 4.1), "A4": (3.8, 2.4, 1.0, 2.4, 3.7)}[FORMAT]   # case, son écart au nom, écart entre deux entrées, hauteur d'un rang, mm
 LEG = [[]]; x_ = 0.0
@@ -1112,6 +1167,7 @@ def style_commune(nom, pop):                                       # Nantes en g
 for nom, x, y, pop in sorted(COMMUNES, key=lambda c: -c[3]):     # les communes, en petites capitales grises, là où l'eau laisse de la place
     if not (XA + 700 < x < XB - 700 and YA + 500 < y < YB - 500): continue
     if PARC_G is not None and pop < Z.get("communes_hors", 0) and not PARC_G.contains(shapely.Point(x, y)): continue   # hors du parc, les plus grandes seulement
+    if pop < Z.get("communes_min", 0) and nom != Z.get("ville"): continue   # un grand cadre : les communes les plus peuplées seulement
     if PHOTO and pop < env("COMMUNES_MIN", 4000): continue           # sur la photo, les villes seulement
     (st, t, esp), fonce = style_commune(nom, pop)
     t *= SV; s_ = nom.upper()
@@ -1218,6 +1274,7 @@ SOURCES = ("Relief : IGN, LiDAR HD · Réseau, noms, plans d'eau et bâtiments :
 if LF: SOURCES = ("Relief : IGN, LiDAR HD" + (", ombré avec Blender (Cycles)" if BL and os.path.exists(BL) and env("BLENDER", 1.0) > 0 else "") + " · Réseau, noms et plans d'eau : IGN, BD TOPO® · Occupation du sol : IGN, CoSIA ; prairies et cultures : registre parcellaire "
                             "graphique (ASP, IGN) · " + ("Limite du parc : PatriNat (OFB, MNHN) · " if ZONE == "lf" else "") + "Zones humides et noms complétés : © les contributeurs d'OpenStreetMap (ODbL) · "
                             "Communes : geo.api.gouv.fr · Eau venue de l'amont : modèle de la France à 100 m (IGN, RGE ALTI®) · Lambert-93")
+if Z.get("fonds"): SOURCES = SOURCES.replace(" · Lambert-93", " · Fonds marins : EMODnet Bathymetry · Lambert-93")   # (data/<zone>/fonds_50m.npz s'il existe)
 if PHOTO: SOURCES = SOURCES.replace("Occupation du sol : IGN, CoSIA ; prairies et cultures : registre parcellaire graphique (ASP, IGN) · ", "Image satellite : IGN, mosaïque SPOT 2025 ; teintes d'après la BD ORTHO® · ").replace("Zones humides et noms complétés", "Noms complétés")
 para(MX0, MY0 - 4.2, SOURCES, mw_mm, "regular", 5.2, GRIS, 1.4)
 
@@ -1235,6 +1292,8 @@ DETAILS = {"nm": {"erdre": (355800, 6691500), "loire_ouest": (338000, 6684000), 
            "vernet": {"bourg": (735277, 6486028), "sainte_catherine": (737096, 6483568), "saint_germain": (742314, 6484539)},
            "dore": {"source": (747369, 6483367), "ambert": (757989, 6494674), "courpiere": (741854, 6517320), "allier": (736645, 6545655)},
            "lf": {"thiers": (742500, 6528600), "ambert": (757800, 6494700), "vernet": (735100, 6486200), "pierre_sur_haute": (764000, 6505500), "chaise_dieu": (754600, 6469400)},
+           "bretagne": {"brest": (146600, 6836200), "rennes": (352100, 6789400), "morlaix": (197000, 6852600), "vannes": (268000, 6744400), "saint_brieuc": (274600, 6839300)},
+           "finistere_sud": {"quimper": (170980, 6789987), "crozon": (144825, 6820312), "quimperle": (210960, 6772692), "penmarch": (148766, 6770047), "carhaix": (212905, 6817581)},
            "quimper": {"quimper": (170980, 6789987), "benodet": (169494, 6776510), "concarneau": (183483, 6775153), "briec": (179704, 6801032)}}.get(ZONE, {})
 for nm_, (x, y) in DETAILS.items():
     y = y + float(decal(np.array([x]), np.array([y]))[0])        # vue en relief : là où le point s'affiche

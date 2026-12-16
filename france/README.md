@@ -360,6 +360,13 @@ L'Erdre en A2, dans le style de l'A1 (la carte à plat pâle, sans hameaux ni ri
 `SOL3D` (`ZONE=erdre DPI=900 FOND=data/nm/vue3d/erdre_fond.png FOND_BATI="#e7e2d9" FOND_COURS=0`, elle remplace celle de l'A3, du
 même nom), le rendu en 4961 × 7016, puis `HAMEAUX=0 HABILLE=1 FEUILLE=A2 ZONE=erdre` → `france/out/erdre_3d_A2.png`, `.pdf`.
 
+La Sèvre en A2, de même : la texture pâle (`ZONE=sevre DPI=900 FOND=data/nm/vue3d/sevre_fond.png FOND_BATI="#e7e2d9" FOND_COURS=0`,
+≈ 1 min ; celle de l'A3 est gardée en `sevre_fond_A3.png`, `.json`), le rendu en 7016 × 4961
+(`Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "sevre", "px": [7016, 4961], "sortie": "france/out/super_resolution/sevre_3d_A2_brut_7016x4961.png"}'`),
+puis `COURS=0 HAMEAUX=0 HABILLE=1 FEUILLE=A2 ZONE=sevre` → `france/out/sevre_3d_A2.png`, `.pdf`. `COURS=0` : les rivières gardent leur
+nom, mais leurs tracés calculés sur le relief ne sont plus dessinés par-dessus la vue (ils brouillaient l'image) ; l'eau visible est
+celle de la texture. L'A3 de la Sèvre se fait désormais de la même façon (le rendu en 4961 × 3508, `FEUILLE=A3`).
+
 Chaque cadre se construit dans sa propre scène Blender (« vertou 3D », « erdre_nantes 3D »…), sans toucher aux autres. `FOND_BATI` éclaircit le bâti de
 CoSIA sur la texture (serres et hangars des maraîchers, cours) : les vrais bâtiments sont en volume. Réglages de `VILLE` :
 `sol`, `haut`, `houppier` (élargissement), `plongee`, `distance`, `nord`, `focale`, `azimut` et `hauteur_soleil`, `px`.
@@ -599,6 +606,126 @@ l'appelle ruisseau de Châteauneuf) ; les autres ruisseaux n'en ont pas.
 | Rendu A3 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "sol": 1.2, "haut": 1.0, "plongee": 45, "decale": 0, "px": [4961, 3508], "moteur": "CYCLES", "azimut": 135, "hauteur_soleil": 30, "soleil": 3.8, "ciel": 0.5, "pale": 0, "passes": 48, "sortie": "france/out/super_resolution/lozemond_3d_A3_brut_4961x3508.png"}'` (en A1 : `px` [9933, 7016], `passes` 32, ≈ 18 min) | ≈ 8 min |
 | Habillage | `HABILLE=1 ZONE=lozemond FEUILLE=A3 python france/vue3d_ville.py` → `france/out/lozemond_3d_A3.png`, `.pdf` | ≈ 15 s |
 
+**La variante « dessin » (`VARIANTE=dessin`).** Les mêmes données, mais une page qui se lit comme un dessin : le sol peint d'après
+l'occupation du sol (CoSIA et le registre parcellaire) au lieu de la photographie, avec des courbes de niveau tous les 5 m (plus
+fortes tous les 25 m) d'une encre sépia qui fonce la couleur du sol ; les arbres en verts unis, les toits en tuile. Pour que le
+relief se voie : il est grossi 2 fois (au lieu de 1,2), son ombrage l'est encore 1,6 fois (les normales d'un relief lissé sur 6 m :
+les grandes formes, pas les sillons ; les ombres portées restent celles du vrai relief), le soleil vient de l'ouest-nord-ouest, à 26°,
+un peu chaud, sous un ciel bleuté. Le cadre est coupé net en un socle (`socle`, 30 m sous le point le plus bas) : sa tranche montre
+le profil du bord sud, de la gorge du Cé au plateau, avec ses strates tous les 5 et 25 m, et porte le titre, le texte et la légende,
+sur trois colonnes. L'habillage retouche l'image comme une photo (`retouche` : contraste local par un masque flou de 40 px, puis netteté).
+Ses réglages sont dans `ZONES["lozemond"]["variantes"]["dessin"]`, ses textes dans `TEXTES["lozemond"]["variantes"]`.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Texture : le sol peint et ses courbes | `VARIANTE=dessin ZONE=lozemond python france/vue3d_ville.py` → `data/lf/vue3d/lozemond_fond_dessin.png` | ≈ 5 s |
+| Rendu A3 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "variante": "dessin", "passes": 48, "sortie": "france/out/super_resolution/lozemond_dessin_3d_A3_brut_4961x3508.png"}'` (les autres réglages viennent de la variante) | ≈ 10 min |
+| Habillage | `VARIANTE=dessin HABILLE=1 ZONE=lozemond FEUILLE=A3 python france/vue3d_ville.py` → `france/out/lozemond_dessin_3d_A3.png`, `.pdf` | ≈ 1 min 30 |
+
+**La variante « mixte » (`VARIANTE=mixte`), en A2.** Le dessin, mais le sol peint est posé en transparence sur la photographie aérienne
+(`photo_mix` : 30 % de sol peint sur 70 % de photo éclaircie, puis saturée de 30 %) : les couleurs de l'occupation du sol restent, et l'on
+voit dessous le grain des prés fauchés, des chaumes et des chemins ; l'eau reste peinte. Les cours d'eau ne sont plus peints sur
+le relief mais tracés par-dessus la vue (`cours_style="trait"`) : les segments s'enchaînent en lignes de la source à la confluence,
+rééchantillonnées tous les mètres et lissées (une gaussienne de 5 m, `cours_lisse`, qui efface les marches de la grille de 2 m ; les
+extrémités restent en place, les confluences se touchent), de plus en plus larges et d'un bleu de plus en plus profond à mesure que
+l'eau s'ajoute (de 0,6 à 4 pt), bordées d'un liseré clair, et s'arrêtent aux étangs.
+
+À Lozemond (`cours_3d`), l'eau n'est plus tracée par-dessus l'image mais peinte sur le relief : `dessine` peint le Cé (`cours_noms` :
+les lignes calculées qui suivent son tracé de la BD TOPO à moins de 40 m, drainant au moins 0,3 km²) de 3 à 5 m de large et les ruisseaux
+(dès 0,01 km²) de 1,2 à 2,6 m, à 75 % (`cours_3d_ruisseaux`), de la couleur des étangs de la texture, dans le sol de la variante. La 3D
+les cache donc d'elle-même derrière les crêtes et sous les arbres, et la lumière les éclaire comme les étangs. `dessine` écrit aussi où
+est l'eau (`lozemond_fond_mixte_eau.png`) ; après le rendu, `vue3d_rendu.py` refait une image rapide de ce seul masque, tout le reste en
+noir (`…_masque_eau_7016x4961.png`) : ce qu'on voit vraiment de l'eau. L'habillage projette l'empreinte de l'eau (ses deux rives) et
+pose un voile de la couleur des étangs là où le rendu ne la montre pas, sous les arbres : 70 % pour le Cé (`cours_cache`), 35 % pour
+les ruisseaux (`cours_discrets_alpha`) ; derrière une crête, rien.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Texture | `VARIANTE=mixte ZONE=lozemond python france/vue3d_ville.py` → `data/lf/vue3d/lozemond_fond_mixte.png` | ≈ 6 s |
+| Rendu A2 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "variante": "mixte", "passes": 40, "sortie": "france/out/super_resolution/lozemond_mixte_3d_A2_brut_7016x4961.png"}'` | ≈ 15 min |
+| Habillage | `VARIANTE=mixte HABILLE=1 ZONE=lozemond FEUILLE=A2 python france/vue3d_ville.py` → `france/out/lozemond_mixte_3d_A2.png`, `.pdf` | ≈ 2 min |
+
+**La variante « pâle » (`VARIANTE=pale`), en A1.** Comme l'Erdre et la Sèvre en A2 : le sol est la carte à plat, pâle (sans `SOL3D`,
+ni ses cours d'eau : `FOND_COURS=0`), les arbres du nuage LiDAR en verts unis, sans la couleur de la photographie. Les ruisseaux
+ne sont ni peints sur le relief (`cours_calque=None`) ni tracés par-dessus la vue (`traces=False`, l'équivalent de `COURS=0`) : le Cé
+garde seulement son nom. La légende du sol est celle de la texture pâle (`lozemond_fond_pale.json`).
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Texture | `ZONE=lozemond DPI=300 FOND=data/lf/vue3d/lozemond_fond_pale.png FOND_BATI="#e7e2d9" FOND_COURS=0 python france/zone.py` | ≈ 35 s |
+| Rendu A1 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "variante": "pale", "sortie": "france/out/super_resolution/lozemond_pale_3d_A1_brut_9933x7016.png"}'` (les réglages de l'A1 viennent de la variante) | ≈ 18 min |
+| Habillage | `VARIANTE=pale HABILLE=1 ZONE=lozemond FEUILLE=A1 python france/vue3d_ville.py` → `france/out/lozemond_pale_3d_A1.png`, `.pdf` | ≈ 1 min |
+
+**La variante « maquette » (`VARIANTE=maquette`), en A1.** La variante pâle, mais les arbres et les maisons comme à l'Erdre : au lieu
+du nuage de points, une boule par houppier repéré dans le LiDAR (un cône pour les résineux), à sa hauteur ; ces arbres, que la
+préparation calcule toujours, sont gardés à part quand le nuage les remplace (`lozemond_houppiers.npz`, repris par `arbres_houppiers`).
+Les maisons (contours de la BD TOPO, toits calés sur le LiDAR) sont grossies 1,5 fois autour de leur centre, en hauteur aussi
+(`bati_grossi`, un réglage du rendu) ; leur pied descend un peu plus bas, pour la pente, et les arbres qu'elles couvrent s'effacent.
+La texture est celle de la variante pâle.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Arbres d'un par houppier | `ZONE=lozemond python france/vue3d_ville.py` (la préparation de l'A3) → `data/lf/vue3d/lozemond_houppiers.npz` | ≈ 1 min |
+| Rendu A1 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond", "variante": "maquette", "sortie": "france/out/super_resolution/lozemond_maquette_3d_A1_brut_9933x7016.png"}'` | ≈ 8 min |
+| Habillage | `VARIANTE=maquette HABILLE=1 ZONE=lozemond FEUILLE=A1 python france/vue3d_ville.py` → `france/out/lozemond_maquette_3d_A1.png`, `.pdf` | ≈ 30 s |
+
+**Lozemond en plus grand, en maquette A1 (`ZONE=lozemond_grand`, `VARIANTE=maquette`).** Un cadre de 3,55 × 3,5 km, au 1 : 4 500 environ :
+du plan d'eau des Sagnes à Torsiac, de Pierre Grosse au bas de la vallée du Cé, avec le bourg du Vernet et le Moulinet (un lieu-dit
+d'OpenStreetMap au bord du Cé, que la BD TOPO ne nomme pas : `hameaux` des textes). Le nuage (16 dalles de 1 km, `data/lozemond_grand/laz` :
+les 9 de Lozemond en liens, et 7 téléchargées d'après l'index `IGNF_LIDAR-HD_METADONNEE:metadata`, une à la fois : en parallèle, elles
+arrivent tronquées) ne sert qu'aux toits. Les arbres et les
+maisons comme la maquette A1 (une boule ou un cône par houppier, maisons grossies 1,5 fois), le sol peint d'après l'occupation du sol
+(`SOL3D`), et la présentation de la variante « mixte », pour que la 3D se lise : les courbes de niveau tous les 5 et 25 m, le relief
+grossi 2 fois et son ombrage davantage, une lumière rasante de l'ouest-nord-ouest, le cadre coupé net en socle, dont la tranche porte
+l'encart sous la 3D. L'eau est mise en évidence comme dans la « mixte » : le Cé et les ruisseaux peints au fond de leur vallon
+(`dessine`), d'un bleu franc (`cours_3d_coul`, les étangs aussi), et devinés en transparence sous les arbres. Le Cé n'est nommé qu'une fois (`noms_max`).
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Relief, surface et CoSIA à 1 m | `ZONE=lozemond_grand python france/donnees_lf.py fin` (les autres couches : liens vers `data/lf`) | ≈ 1 à 4 min |
+| Le sol, à plat | `ZONE=lozemond_grand SOL3D=1 DPI=300 FOND=data/lf/vue3d/lozemond_grand_fond.png FOND_BATI="#e7e2d9" python france/zone.py` | ≈ 50 s |
+| Données : arbres, bâtiments, toits | `ZONE=lozemond_grand python france/vue3d_ville.py` (83 millions de points, 777 bâtiments) | ≈ 5 min |
+| Texture : courbes et eau peintes | `cp data/lf/vue3d/lozemond_grand_fond.png data/lf/vue3d/lozemond_grand_fond_eau.png`, puis `VARIANTE=maquette ZONE=lozemond_grand python france/vue3d_ville.py` → `data/lf/vue3d/lozemond_grand_fond_maquette.png` | ≈ 15 s |
+| Rendu A1 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond_grand", "variante": "maquette", "sortie": "france/out/super_resolution/lozemond_grand_maquette_3d_A1_brut_9933x7016.png"}'` | ≈ 35 min |
+| Habillage | `VARIANTE=maquette HABILLE=1 ZONE=lozemond_grand FEUILLE=A1 python france/vue3d_ville.py` → `france/out/lozemond_grand_maquette_3d_A1.png`, `.pdf` | ≈ 4 min |
+
+**La même maquette, plus large, en A2 (`ZONE=lozemond_large`, `VARIANTE=maquette`).** Une vue de 5,55 × 3,7 km, au 1 : 9 600 environ :
+du plan d'eau des Sagnes à Bellevue, au-dessus du Sapt, et de Pierre Grosse à Sainte-Catherine. La carte est continue : ni tranche ni
+ligne de crête. Les données débordent d'1 km au nord et au sud (le cadre fait 5,55 × 5,7 km, 734 450 – 740 000 × 6 482 300 – 6 488 000) ;
+la caméra cadre la fenêtre montrée (`vue_cadre`, de son point le plus bas à son point le plus haut dans l'image, sans socle), et l'image
+coupe le relief droit, en haut et en bas : l'habillage pose le papier au-dessus et en dessous (la caméra lui passe ces coupes, `coupe`),
+et l'encart en bandeau dessous, sur toute la largeur, avec le nord au bout (`encart_dessous`). Le rendu dit de combien le relief déborde
+des deux coupes : il faut que les deux nombres soient positifs. La 3D est calée sous une marge de papier (`haut_libre=0.03`, `marge=1.03`
+sur les côtés ; `bas_libre=0.17` : la part du bas laissée à l'encart). Le cadre étant large, la vue est plus plongeante (48°).
+
+Le nuage : 36 dalles dans `data/lozemond_large/laz` (les 16 du cadre de Lozemond en plus grand, en liens, et 20 téléchargées une à une,
+d'après l'index `IGNF_LIDAR-HD_METADONNEE:metadata`). Les bâtiments et les lieux-dits sont téléchargés pour ce cadre (`donnees_lf.py
+batiments lieux`), car ceux du Vernet s'arrêtent à x = 739 km. Le Sapt et Bellevue sont nommés d'office (`hameaux` des textes) ;
+Sainte-Catherine l'est en commune, sa mairie étant dans le cadre. Le Cé, plus long dans ce cadre, est nommé près de l'étang de la Borie
+(`noms_ou`, le nom au plus près d'un point), et un nom qui ne trouve pas de place est signalé à l'habillage. Avec 147 000 arbres, la carte
+graphique peut manquer de mémoire pour le masque de l'eau : `vue3d_rendu.py` le refait alors sur le processeur.
+
+Les arbres et les maisons y sont dessinés en maquette (`arbres_style="maquette"`, `murs_varies`, `toits_varies`, `debord`) : chaque
+feuillu est une boule bosselée (une sphère poussée par un bruit, tournée au hasard), d'un vert pris dans une palette du vert sombre au
+vert-jaune, plus clair dessus que dessous ; chaque résineux un sapin de trois cônes empilés ; chaque maison est habillée d'après ce qu'on sait d'elle : le matériau de ses murs
+et de son toit (la BD TOPO, d'après le cadastre : `materiaux_des_murs`, `materiaux_de_la_toiture`, connus pour un bâtiment sur trois)
+et la couleur de son toit sur la photo aérienne de l'IGN (`PHOTO_PAS=0.5 ZONE=lozemond_large python france/donnees_lf.py photo`, au pas de
+50 cm, lue pour les toits seulement : `photo_toits`). Les murs : la pierre du pays, le béton, la brique, le bois selon le cadastre, un
+bardage gris clair pour une grange, sinon un crépi du blanc cassé au beige. Les toits : la photo dit seulement s'ils sont de tuiles ou
+gris, et leur clarté (`toits_photo_classe`, le cadastre l'emportant) ; la teinte vient d'une palette propre (la terre cuite, l'ardoise,
+la tôle), car la photo tire au violet. Le toit dépasse des murs de 8 % (`debord=0.08`), ce qui souligne la maison d'une ombre.
+Street View n'est pas utilisable : ses conditions interdisent d'en tirer des données. Pour juger le dessin sans tout rendre : `"detail": [x, y, largeur, hauteur]`
+dans les réglages de `vue3d_rendu.py` (un morceau de l'image à pleine taille, en 40 s).
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Relief, surface, CoSIA, bâtiments, lieux-dits | `ZONE=lozemond_large python france/donnees_lf.py fin batiments lieux` | ≈ 30 s |
+| Le sol, à plat | `ZONE=lozemond_large SOL3D=1 DPI=300 FOND=data/lf/vue3d/lozemond_large_fond.png FOND_BATI="#e7e2d9" python france/zone.py` | ≈ 1 min |
+| Données : arbres, bâtiments, toits | `ZONE=lozemond_large python france/vue3d_ville.py` (252 millions de points, 1 409 bâtiments) | ≈ 10 min |
+| Texture : courbes et eau peintes | `cp data/lf/vue3d/lozemond_large_fond.png data/lf/vue3d/lozemond_large_fond_eau.png`, puis `VARIANTE=maquette ZONE=lozemond_large python france/vue3d_ville.py` | ≈ 15 s |
+| Rendu A2 | `Blender -b --factory-startup --python france/vue3d_rendu.py -- '{"zone": "lozemond_large", "variante": "maquette", "sortie": "france/out/super_resolution/lozemond_large_maquette_3d_A2_brut_7016x4961.png"}'` | ≈ 40 min |
+| Habillage | `VARIANTE=maquette HABILLE=1 ZONE=lozemond_large FEUILLE=A2 python france/vue3d_ville.py` → `france/out/lozemond_large_maquette_3d_A2.png`, `.pdf` | ≈ 2 min |
+
 ## Quimper et le bassin de l'Odet (`zone.py`, `ZONE=quimper`)
 Le rendu du Livradois-Forez sur tout le bassin de l'Odet, des Montagnes Noires à la mer à Bénodet, avec Douarnenez au
 nord-ouest et Concarneau au sud-est : 54 × 37,6 km, A2 paysage au 1 : 94 000. Le relief est vu de biais, plus poussé qu'au parc
@@ -637,6 +764,17 @@ nord-ouest et Concarneau au sud-est : 54 × 37,6 km, A2 paysage au 1 : 94 000. L
   | Habillage | `HABILLE=1 FEUILLE=A2 ZONE=odet python france/vue3d_ville.py` (la mise en page de l'A1, réduite) | |
 
   Sorties : `france/out/odet_3d_A2.png` et `.pdf`.
+
+## La Bretagne en A1 (`zone.py`, `ZONE=bretagne`)
+Le rendu du Finistère sud sur toute la péninsule : 316 × 220 km, d'Ouessant à Fougères, de Belle-Île aux Sept-Îles, au 1 : 389 000 en A1.
+Relief et CoSIA au pas de 20 m (`pas` du cadre dans `donnees_lf.py`), l'eau au pas de 40 m ; les géométries des services WFS sont
+simplifiées au quart du pas. Les fonds marins sont ceux du cadre (`fonds` : EMODnet à pleine résolution, au pas de 50 m, sans trou).
+Les requêtes Overpass sont découpées en 4 × 4 morceaux. Ruisseaux dès 1 km², noms des rivières dès 40 km², communes dès 3 000 habitants.
+
+| Étape | Commande | Durée |
+|---|---|---|
+| Données | `ZONE=bretagne python france/donnees_lf.py mnt cosia wfs rpg osm communes fonds` | ≈ 1 h 30 (1,23 million de parcelles du RPG ; Overpass souvent surchargé) |
+| Carte A1 | `ZONE=bretagne FEUILLE=A1 python france/zone.py` → `france/out/bretagne_A1.png`, `.pdf` | ≈ 6 min (7,8 Go de mémoire) |
 
 ## Sources
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
