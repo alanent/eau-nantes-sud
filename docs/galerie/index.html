@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rendus — aperçu à taille réelle</title>
+<style>
+  :root { --bg:#1d1f22; --panel:#2a2d31; --fg:#e9e7e2; --mut:#9a9890; --acc:#e8b04b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 -apple-system, system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:10; display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+           padding:10px 16px; background:var(--panel); border-bottom:1px solid #000; }
+  header h1 { font-size:15px; margin:0 8px 0 0; font-weight:600; }
+  button, select { background:#3a3e44; color:var(--fg); border:1px solid #50555c; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
+  button.on { background:var(--acc); color:#1d1f22; border-color:var(--acc); }
+  .mut { color:var(--mut); }
+  #calib { padding:24px; max-width:760px; }
+  #card { background:linear-gradient(135deg,#4b6fa8,#24406e); border-radius:3.18mm; position:relative; margin:18px 0;
+          box-shadow:0 2px 10px #0008; }
+  #card::after { content:"Posez une carte bancaire ici"; position:absolute; left:10px; bottom:8px; font-size:12px; color:#fff9; }
+  input[type=range] { width:420px; }
+  #grid { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-end; padding:24px; }
+  .tile { cursor:pointer; }
+  .tile img { display:block; box-shadow:0 3px 14px #000a; background:#fff; }
+  .tile .lbl { margin-top:6px; font-size:12px; }
+  .tile .fmt { color:var(--acc); font-weight:600; }
+  #view { position:fixed; inset:52px 0 0 0; overflow:auto; background:#3a3a3a; display:none; cursor:grab; }
+  #view.drag { cursor:grabbing; }
+  #view img { display:block; margin:40px; background:#fff; box-shadow:0 4px 30px #000c; max-width:none; user-select:none; -webkit-user-drag:none; }
+  #mini { position:fixed; right:14px; bottom:14px; z-index:11; background:#000c; padding:6px; border-radius:6px; display:none; }
+  #mini img { display:block; }
+  #mini .box { position:absolute; border:2px solid var(--acc); pointer-events:none; }
+  #ruler { position:fixed; left:14px; bottom:14px; z-index:11; background:#000c; padding:6px 10px; border-radius:6px; display:none; font-size:12px; }
+  #ruler .bar { height:6px; background:var(--acc); margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rendus</h1>
+  <button id="bCal">1 · Calibrer l'écran</button>
+  <button id="bAll">Tous les formats à la même échelle</button>
+  <select id="sel"></select>
+  <span id="info" class="mut"></span>
+</header>
+
+<section id="calib">
+  <h2 style="margin-top:0">Calibrer pour voir la vraie taille</h2>
+  <p>Un écran n'affiche pas 1 cm comme 1 cm sans réglage. Posez une carte bancaire (ou carte Vitale, même format 85,6 × 54 mm) contre l'écran
+     et déplacez le curseur jusqu'à ce que le rectangle bleu ait exactement la même taille. Le réglage est retenu.</p>
+  <div id="card"></div>
+  <input type="range" id="rng" min="2" max="8" step="0.005">
+  <p class="mut" id="calTxt"></p>
+  <p><button id="bGo" class="on">C'est bon → voir les cartes</button></p>
+</section>
+
+<div id="grid" style="display:none"></div>
+<div id="view"><img id="big" alt=""></div>
+<div id="mini"><img id="miniImg" alt=""><div class="box" id="miniBox"></div></div>
+<div id="ruler">10 cm réels<div class="bar" id="rulerBar"></div></div>
+
+<script>
+const DOCS = [
+  ["france_A1",594,841],["livradois_forez_A1",594.6,841],
+  ["finistere_sud_A2",594,420],["nantes_metropole_A2",594,420],["sevre_A2",594,420],["lozemond_large_maquette_3d_A2",594,420],
+  ["erdre_A4",210,297],["sevre_A4",297,210],
+];
+const fmt = n => n.match(/_(A\d)(\.png)?$/)[1];
+const nice = n => n.replace(/_A\d(\.png)?$/,"").replace(/_/g," ") + (n.endsWith(".png")?" (PNG)":"");
+let pxPerMm = parseFloat(localStorage.pxPerMm) || 3.78; // CSS px par mm réel
+const $ = id => document.getElementById(id);
+
+// --- calibration
+function drawCard(){ const c=$("card"); c.style.width=85.6*pxPerMm+"px"; c.style.height=53.98*pxPerMm+"px";
+  $("rng").value=pxPerMm; $("calTxt").textContent=`${pxPerMm.toFixed(3)} px CSS par mm · ≈ ${(pxPerMm*25.4).toFixed(0)} px/pouce`; }
+$("rng").oninput = e => { pxPerMm=parseFloat(e.target.value); localStorage.pxPerMm=pxPerMm; drawCard(); };
+drawCard();
+
+// --- navigation
+function show(which){
+  $("calib").style.display = which==="cal"?"block":"none";
+  $("grid").style.display = which==="all"?"flex":"none";
+  $("view").style.display = $("mini").style.display = $("ruler").style.display = which==="one"?"block":"none";
+  $("bCal").classList.toggle("on",which==="cal"); $("bAll").classList.toggle("on",which==="all");
+  if(which!=="one") $("sel").value="";
+}
+$("bCal").onclick=()=>{show("cal");$("info").textContent="";};
+$("bGo").onclick=$("bAll").onclick=()=>{buildGrid();show("all");};
+
+// --- vue comparée : tout à la même échelle (le plus grand tient en hauteur)
+function buildGrid(){
+  const g=$("grid"); g.innerHTML="";
+  const avail = window.innerHeight-160, s = avail/841; // px par mm
+  $("info").textContent=`Échelle commune : 1/${(pxPerMm/s).toFixed(1)} de la taille réelle — cliquez une carte pour la voir en vrai`;
+  for(const [n,w,h] of DOCS){
+    const t=document.createElement("div"); t.className="tile";
+    t.innerHTML=`<img src="img/${n}.jpg" style="width:${w*s}px;height:${h*s}px" loading="lazy"><div class="lbl"><span class="fmt">${fmt(n)}</span> ${nice(n)}<br><span class="mut">${(w/10).toFixed(1)} × ${(h/10).toFixed(1)} cm</span></div>`;
+    t.onclick=()=>openOne(n); g.appendChild(t);
+  }
+}
+
+// --- vue 1:1
+const sel=$("sel");
+sel.innerHTML=`<option value="">Voir une carte à taille réelle…</option>`+DOCS.map(([n,w,h])=>`<option value="${n}">${fmt(n)} — ${nice(n)}</option>`).join("");
+sel.onchange=()=>sel.value&&openOne(sel.value);
+let cur=null;
+function openOne(n){
+  cur=DOCS.find(d=>d[0]===n); const [,w,h]=cur;
+  show("one"); sel.value=n;
+  const b=$("big"); b.src=`img/${n}.jpg`; b.style.width=w*pxPerMm+"px"; b.style.height=h*pxPerMm+"px";
+  $("info").textContent=`${fmt(n)} · ${(w/10).toFixed(1)} × ${(h/10).toFixed(1)} cm · taille réelle (1:1) — glissez pour vous déplacer`;
+  const mw=160, ms=mw/w; $("miniImg").src=b.src; $("miniImg").style.width=mw+"px"; $("miniImg").style.height=h*ms+"px";
+  $("rulerBar").style.width=100*pxPerMm+"px";
+  const v=$("view"); v.scrollLeft=0; v.scrollTop=0; requestAnimationFrame(updMini);
+}
+function updMini(){
+  if(!cur) return; const v=$("view"), [,w]=cur, k=160/(w*pxPerMm), m=$("miniBox");
+  m.style.left=6+Math.max(0,(v.scrollLeft-40)*k)+"px"; m.style.top=6+Math.max(0,(v.scrollTop-40)*k)+"px";
+  m.style.width=v.clientWidth*k+"px"; m.style.height=v.clientHeight*k+"px";
+}
+$("view").addEventListener("scroll",updMini); addEventListener("resize",()=>{updMini(); if($("grid").style.display!=="none") buildGrid();});
+// glisser pour se déplacer
+let drag=null; const V=$("view");
+V.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,l:V.scrollLeft,t:V.scrollTop};V.classList.add("drag");e.preventDefault();});
+addEventListener("mousemove",e=>{if(!drag)return;V.scrollLeft=drag.l-(e.clientX-drag.x);V.scrollTop=drag.t-(e.clientY-drag.y);});
+addEventListener("mouseup",()=>{drag=null;V.classList.remove("drag");});
+// clic sur la mini-carte
+$("mini").onclick=e=>{const r=$("miniImg").getBoundingClientRect(),[,w]=cur,k=(w*pxPerMm)/160;
+  V.scrollLeft=(e.clientX-r.left)*k+40-V.clientWidth/2; V.scrollTop=(e.clientY-r.top)*k+40-V.clientHeight/2;};
+
+if(localStorage.pxPerMm){ buildGrid(); show("all"); } else show("cal");
+</script>
+</body>
+</html>

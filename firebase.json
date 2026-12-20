@@ -15,6 +15,29 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/nantes",
+        "type": 302
+      },
+      {
+        "source": "/nantes/",
+        "destination": "/nantes",
+        "type": 301
+      },
+      {
+        "source": "/index.html",
+        "destination": "/nantes",
+        "type": 301
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/nantes",
+        "destination": "/nantes.html"
+      }
     ]
   },
   "firestore": {

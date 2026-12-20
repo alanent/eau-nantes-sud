@@ -1,12 +1,14 @@
-"""Sert l'application (app/) en local et accepte d'y écrire les fichiers que la page calcule elle-même sur la carte graphique.
+"""Sert l'application (app/) en local comme en ligne, et accepte d'y écrire les fichiers que la page calcule elle-même sur la carte graphique.
 
-    python3 scripts/serveur_local.py            ->  http://localhost:8766/
+    python3 scripts/serveur_local.py            ->  http://localhost:8766/nantes, /redon/, /quimper/
+
+Les adresses sont celles du site (firebase.json) : / et /nantes servent app/nantes.html.
 
 Seuls les noms de la liste ECRITS peuvent être écrits (PUT), dans app/ :
-- repos_fin.bin, repos_rapide.bin : l'état des rivières après la mise en eau (ouvrir http://localhost:8766/?ecrire-repos,
+- repos_fin.bin, repos_rapide.bin : l'état des rivières après la mise en eau (ouvrir http://localhost:8766/nantes?ecrire-repos,
   une fois en calcul précis et une fois en calcul rapide) ;
 - resultats/fin_<scénario>.bin, resultats/rapide_<scénario>.bin : les images des scénarios connus, calculées d'avance
-  (ouvrir http://localhost:8766/?ecrire-resultats, une fois en calcul précis et une fois en calcul rapide ; ?ecrire-resultats=1910,h12345 pour quelques-uns).
+  (ouvrir http://localhost:8766/nantes?ecrire-resultats, une fois en calcul précis et une fois en calcul rapide ; ?ecrire-resultats=1910,h12345 pour quelques-uns).
 """
 import http.server, os, re, sys
 
@@ -17,6 +19,10 @@ MAX = 64 * 1024 * 1024
 
 class Gestion(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=APP, **k)
+
+    def translate_path(self, path):                                  # comme firebase.json : / et /nantes, c'est la page de Nantes
+        if path.split("?")[0] in ("/", "/nantes", "/nantes/", "/index.html"): path = "/nantes.html"
+        return super().translate_path(path)
 
     def do_PUT(self):
         m = ECRITS.match(self.path.split("?")[0]); n = int(self.headers.get("Content-Length") or 0)

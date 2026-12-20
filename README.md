@@ -1,6 +1,12 @@
-# L'eau à Nantes Métropole : chemins de la pluie, crues et affiches
+# Rezeau : l'eau en données ouvertes, de Nantes à Quimper
 
-**▶ Application en ligne : https://rezeau.web.app** (la crue se calcule dans votre navigateur, sans installation)
+**▶ Application en ligne : https://rezeau.web.app**, trois lieux, sans installation :
+
+| Page | Ce qu'on y fait |
+|---|---|
+| **[/nantes](https://rezeau.web.app/nantes)** | Nantes Métropole : la crue se calcule dans le navigateur (pluie, Loire, Sèvre, Erdre), scénarios ou dates réelles depuis 1975 |
+| **[/redon](https://rezeau.web.app/redon/)** | Redon et les marais de la Vilaine et de l'Oust : l'eau de l'été à la crue de janvier 2025, en 2D et en 3D |
+| **[/quimper](https://rezeau.web.app/quimper/)** | Quimper, l'Odet, le Steïr et le Jet : l'eau de l'été à la crue de janvier 2026, en 2D et en 3D |
 
 [![L'application sur toute Nantes Métropole : fond en couleurs naturelles, cours d'eau et axes de ruissellement en bleu](docs/img/app_metropole.jpg)](https://rezeau.web.app)
 
@@ -8,14 +14,24 @@
 
 Où va l'eau quand il pleut sur Nantes, Rezé, Vertou ou Carquefou ? Jusqu'où montent la Loire, la Sèvre Nantaise et l'Erdre si tout arrive en même temps, et que change une mer plus haute d'un mètre en 2100 ?
 
-Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau, Météo-France) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle de la Loire à Nantes, modèle 1D de l'estuaire, films, application web et affiches.
+Ce dépôt rassemble le code d'une étude menée entièrement sur des **données ouvertes** (LiDAR HD de l'IGN, BD TOPO, Hub'Eau, Météo-France) : cartes du réseau d'écoulement, modèle d'inondation 2D, modèle de la Loire à Nantes, modèle 1D de l'estuaire, films, application web et affiches. Elle a commencé à Nantes ; Redon, Quimper et des cartes de toute la France ont suivi.
+
+### Par où commencer
+
+| Je veux… | Aller voir |
+|---|---|
+| comprendre la méthode de Nantes | ce README, puis [docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md) |
+| savoir comment sont faites les pages Redon et Quimper | [Redon et Quimper](#redon-et-quimper), puis `france/redon_eau.py` et `france/quimper_eau.py` |
+| lancer l'application chez moi | `python3 scripts/serveur_local.py`, puis http://localhost:8766/nantes, /redon/, /quimper/ |
+| voir les affiches et les cartes de France | [docs/galerie/index.html](docs/galerie/index.html) (aperçus à taille réelle) et [france/README.md](france/README.md) |
+| l'historique du travail, version par version | [docs/JOURNAL.md](docs/JOURNAL.md) |
 
 > **Tous les rendus en pleine définition** (affiches PDF 300 dpi, films MP4) sont dans ce dossier partagé :
 > **https://drive.google.com/drive/folders/1D5PZKtNiZ_JbezI_DDx2r7nr4BJjUWSc?usp=sharing**
 
 > **Avertissement.** Ce travail est une exploration personnelle, pas une étude réglementaire. Les scénarios sont illustratifs et ne remplacent ni les plans de prévention des risques d'inondation (PPRI), ni Vigicrues. Les limites sont détaillées plus bas.
 
-## Le périmètre
+## Nantes : le périmètre
 
 Le travail a commencé sur Rezé, s'est étendu à Nantes Sud-Loire, et couvre depuis décembre 2026 **toute Nantes Métropole**.
 
@@ -114,9 +130,23 @@ Le travail avance en cinq étages. Chacun s'appuie sur le précédent et peut ê
 
 La méthode complète du modèle d'inondation (équations, paramètres, calage, table de transfert de la mer, limites) est dans **[docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md)**.
 
+## Redon et Quimper
+
+Deux pages de l'application qui partagent tout : une seule page (`scripts/app_lieu/page.html`), un seul script de données (`scripts/app_lieu.py redon|quimper`), les textes et les stations dans `meta.json`. Pas de simulation ici : un **modèle statique** de l'étendue d'un niveau d'eau, au pas de 5 m, calculé d'avance à 61 niveaux. Le navigateur n'a plus qu'à afficher, en 2D ou en 3D, l'eau du niveau choisi.
+
+| | Redon (`france/redon_eau.py`) | Quimper (`france/quimper_eau.py`) |
+|---|---|---|
+| Cadre | 18 × 17 km, de l'Île aux Pies à Rieux | 15 × 12 km autour de la ville |
+| Stations (Hub'Eau, hauteur maximale du jour) | la Vilaine à Avessac, Redon et Rieux ; l'Oust à l'Île aux Pies (`france/redon_niveaux.py`) | l'Odet à Tréodet et à Locmaria ; le Steïr au Moulin Vert ; le Jet à Kerjean (`france/quimper_niveaux.py`) |
+| Surface de l'eau | un niveau NGF tendu entre les stations, selon la distance dans la vallée (des marais presque plats) | l'eau d'été qui suit la pente du lit, plus la montée mesurée aux stations, qui s'éteint loin d'elles ; au moins la pleine mer dans l'estuaire |
+| Crue de référence | 30 janvier 2025 | 21 janvier 2026 |
+| Particularités | — | les murs des quais lus dans le LiDAR à 2 m ; la marée n'entre que par l'Odet, le Steïr et le Jet |
+
+Dans les deux cas, une case est en eau si elle est sous le niveau **et** reliée à la rivière par d'autres cases en eau : une prairie derrière une digue reste sèche. Le curseur va de l'été (0) à l'hiver ordinaire (1), à la crue de référence (2) et à cette crue + 1 m (3). Ni la durée de la crue, ni le réseau pluvial, ni les batardeaux posés pendant les crues ne sont pris en compte.
+
 ## Les formules, et pourquoi celles-là
 
-Cette partie donne les formules réellement codées, avec la raison de chaque choix et ce qui relève de la mesure, de la littérature ou d'une hypothèse. Les valeurs sont celles des scripts (`scripts/talwegs_fins.py`, `scripts/nm_talwegs.py`, `scripts/inondation.py`, `scripts/estuaire_1d.py`, `scripts/loire_modele.py`) et de l'application (`app/index.html`).
+Cette partie donne les formules réellement codées, avec la raison de chaque choix et ce qui relève de la mesure, de la littérature ou d'une hypothèse. Les valeurs sont celles des scripts (`scripts/talwegs_fins.py`, `scripts/nm_talwegs.py`, `scripts/inondation.py`, `scripts/estuaire_1d.py`, `scripts/loire_modele.py`) et de l'application (`app/nantes.html`).
 
 ### 1. Trajectoires de ruissellement
 
@@ -412,6 +442,8 @@ Blender sert ici de moteur de rendu piloté entièrement en Python : aucune scè
 | Bassins versants | BD TOPAGE (Sandre) | Licence Ouverte |
 | Noms de cours d'eau complémentaires | © les contributeurs d'OpenStreetMap | ODbL |
 | Limites et centres des communes | geo.api.gouv.fr | Licence Ouverte |
+| Hauteurs d'eau de Redon (Vilaine, Oust) et de Quimper (Odet, Steïr, Jet) | Hub'Eau (SCHAPI, DREAL Bretagne, Institut d'aménagement de la Vilaine) | Licence Ouverte Etalab 2.0 |
+| Parcelles agricoles (sol peint de Redon et Quimper) | Registre parcellaire graphique (ASP, IGN) | Licence Ouverte Etalab 2.0 |
 
 Les données ne sont pas dans le dépôt (plusieurs gigaoctets) : les scripts `scripts/download*.py` les retéléchargent.
 
@@ -441,63 +473,37 @@ Pour la métropole entière (compter plusieurs gigaoctets de téléchargement) :
 .venv/bin/python scripts/app_historique.py               # app/historique.json
 .venv/bin/python scripts/loire_modele.py                 # app/loire.json et bilan du calage
 .venv/bin/python scripts/nm_app.py                       # grille, fond et couches de l'application
-python3 -m http.server 8765 -d app                       # l'application sur http://localhost:8765
-python3 scripts/serveur_local.py                         # la même sur http://localhost:8766, qui peut écrire ses fichiers calculés :
-#   http://localhost:8766/?ecrire-repos      app/repos_*.bin : les rivières déjà en eau au départ
-#   http://localhost:8766/?ecrire-resultats  app/resultats/*.bin : les scénarios connus calculés d'avance
+python3 scripts/serveur_local.py                         # l'application sur http://localhost:8766/nantes (mêmes adresses qu'en ligne), qui peut écrire ses fichiers calculés :
+#   http://localhost:8766/nantes?ecrire-repos      app/repos_*.bin : les rivières déjà en eau au départ
+#   http://localhost:8766/nantes?ecrire-resultats  app/resultats/*.bin : les scénarios connus calculés d'avance
 #   (chacun une fois en calcul précis, une fois en calcul rapide ; à refaire quand le modèle change, avec MODELE augmenté)
 FOND=mixte TRAIT=uni .venv/bin/python scripts/affiche_nm.py sevre   # une affiche (nm, loire, sevre, erdre)
 ```
 
 Options des affiches : `FOND=papier` (crème), `ortho` (photo aérienne) ou `mixte` (photo projetée sur le papier) ; `TRAIT=uni` pour un seul bleu. La version en relief passe par `TEXTURE=1`, puis `scripts/vue_3d.py` dans Blender, puis `scripts/affiche_nm.py <zone> 3d`.
 
+Pour Redon et Quimper (relief, occupation du sol et BD TOPO par `france/donnees_lf.py`, avec `ZONE=redon`, `quimper` ou `quimper_app`) :
+
+```bash
+.venv/bin/python france/redon_niveaux.py                          # data/redon/niveaux.json : les quatre stations, jour par jour
+.venv/bin/python france/quimper_niveaux.py                        # data/quimper/niveaux.json
+PYTHONPATH=france .venv/bin/python scripts/app_lieu.py redon      # app/redon/ (REFAIRE=1 : refaire les 61 niveaux ; PHOTO=0 : garder la photo)
+PYTHONPATH=france .venv/bin/python scripts/app_lieu.py quimper    # app/quimper/
+firebase deploy --only hosting                                    # publier le site
+```
+
 Blender (4.x) n'est nécessaire que pour les vues en relief ; `ffmpeg` pour les films. Les commandes de chaque étape sont dans **[docs/JOURNAL.md](docs/JOURNAL.md)** et dans la documentation du modèle.
 
 ## Organisation du dépôt
 
-| Dossier | Contenu |
+| Dossier ou fichier | Contenu |
 |---|---|
-| `scripts/` | téléchargement, calculs hydrologiques, modèles 1D et 2D, affiches, films |
-| `docs/` | méthode du modèle d'inondation, journal des versions, illustrations |
-| `app/` | application web : un seul fichier `index.html` (WebGL2), ses données, et `methode.html` |
-| `data/`, `out/` | données et rendus, non versionnés (voir le lien Drive pour les rendus) |
+| `app/` | le site publié (Firebase Hosting) : `nantes.html` (Nantes, WebGL2, servie à `/nantes`), `methode.html`, leurs données ; `redon/` et `quimper/` (pages générées par `scripts/app_lieu.py`) |
+| `scripts/` | Nantes : téléchargement, chemins de la pluie, modèles 1D et 2D, affiches, films, données de l'application ; `app_lieu.py` et `app_lieu/page.html` pour Redon et Quimper |
+| `france/` | les cartes de toute la France et des autres lieux (Livradois-Forez, Bretagne, Finistère sud) ; les modèles d'eau, cartes, vues 3D et films de Redon et de Quimper. Voir [france/README.md](france/README.md) |
+| `docs/` | méthode du modèle d'inondation, journal des versions, la démo v0, illustrations (`img/`), galerie des affiches (`galerie/`) |
+| `firebase.json`, `.firebaserc`, `firestore.rules` | le site : `/` mène à `/nantes` ; déploiement par `firebase deploy --only hosting` |
+| `.github/workflows/previsions.yml` | la mise à jour planifiée des prévisions Vigicrues (`scripts/previsions_vigicrues.py`) |
+| `data/`, `out/`, `france/data/`, `france/out/` | données et rendus, non versionnés (voir le lien Drive pour les rendus) |
 
----
-
-# Annexe : la première démo (v0)
-
-## v0 – Démo hydrologie Rezé (44143)
-
-Emprise : Rezé + tampon ≈ 500 m, 7 × 7 km, Lambert-93 (X 351600–358600, Y 6681300–6688300).
-Dans Blender, l'origine est au centre de l'emprise et l'exagération verticale est de ×2 (relief seulement : hauteurs du bâti réelles).
-
-## Données (toutes en open data, sans clé d'API)
-| Couche | Source | Résolution / volume |
-|---|---|---|
-| MNT | IGN LiDAR HD MNT (WMS-R Géoplateforme, float32) | 2 m, 3500² px, −7 à 49 m NGF |
-| Ortho | IGN BD ORTHO (WMS-R) | 1 m, 7000² px |
-| Bâti | BD TOPO V3 `batiment` (WFS) | 57 134 bâtiments avec hauteur |
-| Hydro | BD TOPO V3 `troncon_hydrographique`, `surface_hydrographique` | 286 tronçons, 226 surfaces |
-| Limite communale | geo.api.gouv.fr | |
-| Hauteurs Loire | Hub'Eau, station M800001010 (Nantes, pont Anne de Bretagne) | 30 derniers jours : 1,0 à 6,9 m |
-
-## Modèles (paramètres illustratifs, NON calibrés)
-1. **Crue Loire/Sèvre, remplissage connecté** (`hydro.py`) : niveau d'eau imposé de 4, 5, 6 et 7 m NGF, propagé depuis le lit mineur sur le MNT 2 m.
-   Surfaces inondées : 2,65 / 2,89 / 3,75 / 6,37 km². Les digues et la dynamique ne sont pas prises en compte : on trace l'enveloppe topographique, pas une crue réelle.
-2. **Ruissellement pluvial 2D** (`pluie.py`, solveur `hydro.rain_sim`) : schéma *local inertial* (Bates 2010), maille 5 m, Manning n = 0,035.
-   Pluie de projet triangulaire de 50 mm en 1 h (pic à 20 min), 75 min simulées.
-   Pertes : 20 mm/h sur les surfaces végétalisées (indice de verdure de l'ortho), 8 mm/h ailleurs (infiltration + réseau d'assainissement).
-   Le bâti fait obstacle. Les exutoires sont la Loire, la Sèvre, les zones sous 2,5 m NGF qui leur sont connectées, et les bords du domaine.
-   Résultat : 4,96 km² avec plus de 10 cm d'eau, dont 1,46 km² avec plus de 30 cm.
-
-## Fichiers
-- `scripts/download.py` : téléchargement · `scripts/hydro.py` : rastérisation, remplissage, solveur · `scripts/pluie.py` : lancement de la pluie
-- `scripts/water_meshes.py` : passage des rasters d'eau en maillages · `scripts/cartes.py` : cartes 2D
-- `reze_hydro.blend` (non publié, 264 Mo) : scène Blender (scène « Reze_Hydro », caméras Cam_Reze, Cam_Confluence, Cam_Ville ; animation de la pluie sur les images 1 à 144)
-- `out/` : rendus et cartes (non publiés ici, voir le lien Drive en tête de page)
-
-## Pour aller plus loin
-- Remplacer le proxy de perméabilité par l'OCS 2022 de Nantes Métropole, et faire de même pour la rugosité.
-- Lancer les crues avec HEC-RAS 2D ou TELEMAC : débits Hub'Eau à l'amont, marée SHOM à l'aval, digues extraites de la BD TOPO.
-- Calibrer sur les PPRi Loire aval et Sèvre nantaise (Géorisques).
-- Prendre les pluies de projet dans les séries de Nantes-Bouguenais (Météo-France).
+La toute première démo, sur Rezé seul (v0), est décrite dans **[docs/v0_reze.md](docs/v0_reze.md)**.

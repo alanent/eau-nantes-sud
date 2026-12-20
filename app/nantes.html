@@ -112,6 +112,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 #adrL{list-style:none;margin:4px 0 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22)}#adrL button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;min-height:38px;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--txt);cursor:pointer}#adrL button:hover,#adrL button:focus{background:var(--sel)}#adrL .none{font-size:13px;color:var(--dim);padding:8px}
 #pin{position:fixed;z-index:3;pointer-events:none;width:0;height:0}#pin i{position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:3px solid #b85300;box-shadow:0 2px 8px rgba(0,0,0,.6)}#pin i:after{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#b85300}
 #zoom{position:fixed;right:348px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#nav{display:flex;gap:4px;margin:0 40px 12px 0;font-size:13px}#nav a{flex:1;text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);color:var(--txt);text-decoration:none;background:var(--soft)}#nav a[aria-current=page]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
 #b3d[aria-pressed="true"]{background:var(--w)!important;color:var(--onw)!important}
 #hint3d{position:fixed;left:calc(50% + 52px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer}
@@ -162,6 +163,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 <aside id="panel">
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
+ <nav id="nav" aria-label="Lieux"><a href="/nantes" aria-current="page">Nantes</a><a href="/redon/">Redon</a><a href="/quimper/">Quimper</a></nav>
  <h1><small>NANTES MÉTROPOLE</small>Où va l'eau ?</h1>
  <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau, jour après jour.</p>
  <details id="vigi" hidden><summary><b>En direct</b> <span id="vgS">chargement…</span></summary>
@@ -235,7 +237,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
   <p class="src">Relevés par les contributeurs d'OpenStreetMap : incomplets. Le plan du réseau d'assainissement n'est pas publié.</p>
   <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments en volume (vue 3D)</label>
  </div>
- <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="6"></div>
+ <div class="ctl" id="exw" style="display:none"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="15" step="1" value="2"></div>
  <div class="leg">Hauteur d'eau <i style="background:var(--d1)"></i>10 cm <i style="background:var(--d2)"></i>50 cm <i style="background:var(--d3)"></i>1 m <i style="background:var(--d4)"></i>2 m+ <i style="background:var(--amb);width:12px"></i>bâti touché</div>
 </aside>
 <button class="po" id="oL" aria-label="Ouvrir le panneau de simulation">› Simulation</button>

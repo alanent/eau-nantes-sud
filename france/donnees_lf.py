@@ -40,6 +40,16 @@ LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", 
          "lozemond": dict(cadre=(735700, 6484100, 737900, 6486100), deps=("63",)),
          "lozemond_grand": dict(cadre=(734450, 6483500, 738000, 6487000), deps=("63",)),   # Lozemond en plus grand, 3,55 × 3,5 km : du plan d'eau des Sagnes à Torsiac, de Pierre Grosse au bas de la vallée du Cé
          "lozemond_large": dict(cadre=(734450, 6482300, 740000, 6488000), deps=("63",)),   # plus large encore, 5,55 × 3,7 km : jusqu'au Sapt et à Sainte-Catherine   # Lozemond, du Moulinet à Farges, avec la Borie, 2,2 × 2 km : LiDAR et CoSIA à 1 m (fin)
+         "redon": dict(cadre=(308000, 6731000, 326000, 6748000), deps=("35", "56", "44")),   # Redon, Saint-Jean-la-Poterie et les marais de l'Oust et de la Vilaine,
+                                                                    # 18 × 17 km : de l'Île aux Pies à Rieux, de Peillac à Avessac (france/redon_eau.py)
+         "redon_bandes": dict(cadre=(314700, 6737900, 319700, 6742300), deps=("56", "35")),   # le zoom de Saint-Jean-la-Poterie, 5 × 4,4 km : les Bandes d'en Haut,
+                                                                    # l'Arz, l'Oust et le canal, du bourg à Saint-Perreux et Redon (RES=1 ... fin ; france/redon_zoom.py)
+         "redon_large": dict(cadre=(310000, 6735300, 322000, 6745900), deps=("56", "35", "44")),   # autour des Bandes d'en Haut, 12 × 10,6 km : l'Arz en amont,
+                                                                    # Saint-Vincent-sur-Oust, Redon en entier, le marais vers Rieux (RES=2 ... fin ; ZOOM=large france/redon_zoom.py)
+         "redon_grand": dict(cadre=(311400, 6735000, 325800, 6745180), deps=("56", "35", "44")),   # le grand Redon, 14,4 × 10,2 km centré sur la ville (la proportion
+                                                                   # de l'A1) : les Bandes d'en Haut, l'Oust, la Vilaine, Saint-Nicolas, les marais de l'Isac (RES=2 ... fin lieux ; france/redon_3d.py)
+         "quimper_app": dict(cadre=(165000, 6783000, 180000, 6795000), deps=("29",)),   # Quimper et ses trois rivières, 15 × 12 km, pour la page de l'application
+                                                                    # (ZONE=quimper_app ... lieux batiments ; france/quimper_eau.py, scripts/app_lieu.py quimper)
          "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
                                                                     # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
 LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]; PAS = LIEUX[LIEU].get("pas", 5)   # le pas du relief et de CoSIA, m

@@ -780,3 +780,19 @@ Les requêtes Overpass sont découpées en 4 × 4 morceaux. Ruisseaux dès 1 km�
 Relief : IGN, RGE ALTI® ; Copernicus DEM GLO-90 pour les pays voisins. Fonds marins : EMODnet Bathymetry. Occupation du sol : ESA WorldCover 2021 (CC BY 4.0).
 Noms : IGN, BD TOPO® ; pour les cartes de Nantes Métropole, de la Sèvre et de l'Erdre, complétés par OpenStreetMap
 (© les contributeurs d'OpenStreetMap, ODbL). Mer et lacs : Natural Earth. Apports suisses : OFEV.
+
+## Les autres lieux de ce dossier
+
+Le dossier porte aussi les études locales, faites avec les mêmes outils (relief LiDAR HD, CoSIA, BD TOPO, téléchargés par
+`donnees_lf.py` avec `ZONE=<lieu>`, dont la liste des cadres est en tête du script) :
+
+| Lieu | Scripts | Ce qu'ils font |
+|---|---|---|
+| Livradois-Forez, Bretagne, Finistère sud, Nantes (cadres de `zone.py`) | `zone.py`, `vue3d_lf.py`, `vue3d_lieu.py`, `vue3d_ville.py`, `vue3d_blender.py`, `vue3d_rendu.py`, `relief_blender.py`, `osm_cours_d_eau.py` | la carte « 1001 cours d'eau » sur un cadre fin, et ses vues en 3D (Blender) |
+| Redon : l'eau | `redon_niveaux.py`, `redon_eau.py` | les hauteurs aux quatre stations ; le modèle d'eau (été, hiver ordinaire, janvier 2025) et l'affiche A3 |
+| Redon : cartes et films | `redon_une.py`, `redon_zoom.py`, `redon_film.py`, `redon_zoom_film.py` | une carte été-hiver, le zoom des Bandes d'en Haut, une année d'eau jour par jour |
+| Redon : en 3D | `redon_3d.py` (et `_blender`, `_affiche`, `_cadres`, `_film`, `_crue`, `_perspective`) | la vue 3D façon dessin, ses affiches, le survol, le film de la crue |
+| Quimper : l'eau | `quimper_niveaux.py`, `quimper_eau.py` | les hauteurs aux quatre stations ; le modèle d'eau en pente (été, hiver ordinaire, janvier 2026) |
+
+Les pages Redon et Quimper de l'application se construisent à partir de ces modèles : `scripts/app_lieu.py` (voir le README à la racine).
+
