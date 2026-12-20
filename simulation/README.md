@@ -2,9 +2,9 @@
 
 [← Retour au README du dépôt](../README.md)
 
-Ce dossier contient les calculs : où va la pluie, jusqu'où monte l'eau, comment la marée remonte la Loire. Il y a un sous-dossier par terrain d'étude : Nantes, Redon, Quimper et la toute première démo sur Rezé. Les scripts lisent les fonds géographiques téléchargés par [telechargement/](../telechargement/) et écrivent leurs résultats dans `data/` ; l'application ([app/](../app/)) et les affiches ([cartes/](../cartes/)) les reprennent ensuite.
+Ce dossier contient les calculs : où va la pluie, jusqu'où monte l'eau, comment la marée remonte la Loire. Il y a un sous-dossier par terrain d'étude : Nantes, Redon, Quimper, un modèle générique pour Quimperlé, Rennes et Brest, et la toute première démo sur Rezé. Les scripts lisent les fonds géographiques téléchargés par [telechargement/](../telechargement/) et écrivent leurs résultats dans `data/` ; l'application ([app/](../app/)) et les affiches ([cartes/](../cartes/)) les reprennent ensuite.
 
-Les équations sont expliquées dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md) (modèle 2D, estuaire 1D, scénarios) et [docs/FORMULES.md](../docs/FORMULES.md) (chemins de la pluie, imperméabilité, Loire à Nantes, mer plus haute). Pour Redon et Quimper, voir aussi la section [Redon et Quimper](../README.md#redon-et-quimper) du README racine.
+Les équations sont expliquées dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md) (modèle 2D, estuaire 1D, scénarios) et [docs/FORMULES.md](../docs/FORMULES.md) (chemins de la pluie, imperméabilité, Loire à Nantes, mer plus haute). Pour les pages « lieu », voir aussi la section [Les pages « lieu »](../README.md#les-pages--lieu-) du README racine.
 
 Tout se lance **depuis la racine du dépôt**, avec `.venv/bin/python <chemin>`. `data/` et `out/` restent sur la machine : ils ne sont pas dans le dépôt.
 
@@ -52,6 +52,7 @@ Un modèle statique : une surface d'eau tendue entre quatre stations (la Vilaine
 |---|---|---|
 | [`redon_niveaux.py`](redon/redon_niveaux.py) | Télécharge sur Hub'Eau la hauteur maximale de chaque jour aux quatre stations et la ramène en mètres NGF. | `data/redon/niveaux.json` |
 | [`redon_eau.py`](redon/redon_eau.py) | Calcule l'eau de l'été, de l'hiver ordinaire et de la crue de janvier 2025, puis dessine une affiche A3. `REFAIRE=1` refait le calcul gardé en cache ; `DPI` vaut 300 par défaut. | `data/redon/eau.npz` (relu par `cartes/redon/redon_3d.py`), `data/redon/eau_stats.json`, `out/france/redon_ete_hiver_A3.png`, `.pdf` et `_apercu.jpg` |
+| [`redon_crues.py`](redon/redon_crues.py) | Vingt ans de crues à Redon (2005-2026) : la chronique, la pluie du bassin (Météo-France), le débit des rivières, les périodes de retour. Lit les hectares et bâtiments de `app/site/redon/meta.json`. Expliqué dans [docs/CRUES_REDON.md](../docs/CRUES_REDON.md). | `data/redon/crues/crues.json` (repris par la page `/redon/`), `out/france/redon_crues_*.png` |
 
 ## quimper/
 
@@ -61,6 +62,16 @@ Un modèle statique fait pour des rivières en pente : chaque case se compare à
 |---|---|---|
 | [`quimper_niveaux.py`](quimper/quimper_niveaux.py) | Télécharge sur Hub'Eau la hauteur maximale de chaque jour à Tréodet et Locmaria (Odet), Kerjean (Jet) et au Moulin Vert (Steïr). | `data/quimper/niveaux.json` |
 | [`quimper_eau.py`](quimper/quimper_eau.py) | Calcule l'eau de l'été, de l'hiver ordinaire et de la crue du 21 janvier 2026. Lancé seul, il écrit seulement `data/quimper/eau.npz`, qu'aucun autre script du dépôt ne lit : la page vient de `app/scripts/app_lieu.py quimper`. | `data/quimper/eau.npz` |
+
+## lieux/
+
+Le modèle de Quimper rendu générique, pour Quimperlé, Rennes et Brest : la surface d'été qui suit la pente du lit, la montée mesurée aux stations répartie selon la distance dans la vallée, et la mer à part (ce que le LiDAR ou CoSIA ne couvre pas, d'un seul tenant avec le bord du cadre), qui gagne toute case plus basse qu'elle qui la touche. Une basse terre qui prendrait la surface d'été d'un ruisseau plus haut qu'elle prend celle du lit plus bas où elle s'égoutte. À Brest, un nœud de plus : la pleine mer + 15 m, un tsunami d'école, statique.
+
+| Script | Ce qu'il fait | Ce qu'il produit |
+|---|---|---|
+| [`lieux.py`](lieux/lieux.py) | Les lieux : cadre, stations Hub'Eau, station de la mer et zéro de son échelle, rivières principales, crue de référence, tsunami. | — |
+| [`niveaux.py`](lieux/niveaux.py) | `niveaux.py <lieu>` : télécharge sur Hub'Eau la hauteur maximale de chaque jour aux stations du lieu. | `data/<lieu>/niveaux.json` |
+| [`eau.py`](lieux/eau.py) | `LIEU=<lieu> eau.py` : calcule les scénarios. Lancé seul, il écrit seulement `data/<lieu>/eau.npz`, pour contrôle : la page vient de `app/scripts/app_lieu.py <lieu>`. | `data/<lieu>/eau.npz` |
 
 ## reze_v0/
 
@@ -81,9 +92,10 @@ La toute première démo, sur Rezé seul (7 × 7 km). Les paramètres sont illus
 |---|---|
 | `simulation/redon/redon_eau.py` | `app/scripts/app_lieu.py redon` ; `cartes/redon/redon_zoom.py`, `redon_film.py`, `redon_3d.py` |
 | `simulation/quimper/quimper_eau.py` | `app/scripts/app_lieu.py quimper` |
+| `simulation/lieux/eau.py` (lieu choisi par la variable `LIEU`) | `app/scripts/app_lieu.py quimperle`, `rennes`, `brest` |
 | `simulation/reze_v0/hydro.py`, `ocs_params.py` | `simulation/reze_v0/pluie.py` |
 
-Ces scripts ajoutent eux-mêmes `simulation/redon` ou `simulation/quimper` à `sys.path` : il suffit de les lancer depuis la racine. Importer `redon_eau` ou `quimper_eau` charge déjà leurs données (relief, niveaux, BD TOPO, occupation du sol, bâtiments) ; seul le bloc final (calcul des trois scénarios, affiche) ne s'exécute pas.
+Ces scripts ajoutent eux-mêmes `simulation/redon`, `simulation/quimper` ou `simulation/lieux` à `sys.path` : il suffit de les lancer depuis la racine. Importer `redon_eau` ou `quimper_eau` charge déjà leurs données (relief, niveaux, BD TOPO, occupation du sol, bâtiments) ; seul le bloc final (calcul des trois scénarios, affiche) ne s'exécute pas.
 
 ## Pour tout refaire, dans l'ordre
 
@@ -126,6 +138,9 @@ echo '{"bbox_l93": [355800, 6683500, 358200, 6686900]}' > data/blordiere/meta.js
 # Quimper (données : ZONE=quimper, quimper_app et quimper_ville (étape lidar) de telechargement/donnees_lf.py ; data/quimper/mer_5m.npy, voir plus bas)
 .venv/bin/python simulation/quimper/quimper_niveaux.py
 .venv/bin/python simulation/quimper/quimper_eau.py                        # facultatif ; la page vient de app/scripts/app_lieu.py quimper
+
+# Quimperlé, Rennes, Brest (données : ZONE=quimperle, rennes, brest de telechargement/donnees_lf.py)
+for l in quimperle rennes brest; do .venv/bin/python simulation/lieux/niveaux.py $l; LIEU=$l .venv/bin/python simulation/lieux/eau.py; done   # eau.py facultatif
 
 # Rezé, première démo
 .venv/bin/python telechargement/download.py                               # data/ : relief 2 m, photo 1 m, BD TOPO

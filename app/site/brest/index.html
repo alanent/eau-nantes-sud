@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rezeau · Les crues en 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Une page « lieu » de l'application (Redon, Quimper, Quimperlé, Rennes, Brest) : le relief en 2D et en 3D, l'eau au niveau qu'on veut.
+   La même page pour tous les lieux ; ce qui change (textes, boutons, stations, nœuds du curseur, vue de départ) vient de meta.json.
+   Données : app/scripts/app_lieu.py <lieu> (modèles simulation/redon/redon_eau.py, simulation/quimper/quimper_eau.py, simulation/lieux/eau.py). */
+#nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 12px;font-size:13px}#nav a{text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);color:var(--txt);text-decoration:none;background:var(--soft)}
+#nav a[aria-current=page]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
+:root{color-scheme:light;--ink:#e9edf0;--panel:rgba(255,255,255,.94);--line:rgba(16,32,46,.16);--txt:#10202e;--dim:rgba(16,32,46,.70);--w:#0b63c4;--core:#0a4a94;--amb:#b85300;--soft:rgba(16,32,46,.04);--onw:#fff;--sel:rgba(11,99,196,.10)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:15px/1.45 Jost,"Avenir Next",system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map.drag{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12.5px;font-weight:500;color:#1c2733;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
+.lb.k1{font-size:14px;font-weight:700;letter-spacing:.04em}
+.lb.k1.big{font-size:17px;text-transform:uppercase;letter-spacing:.12em}
+.lb.k3{font-size:11.5px;font-weight:400;color:#3a4652}
+.lb.eau{color:#1c58b5;font-style:italic;letter-spacing:.12em;font-weight:500}
+.lb.st{transform:translate(-50%,-100%);font-size:12px;font-weight:500;color:#8a2a18;text-align:center;line-height:1.15}
+.lb.st b{display:block;font-size:13px;color:#c8442f}
+#panel{position:fixed;left:14px;top:14px;bottom:14px;width:380px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;z-index:5;box-shadow:0 2px 12px rgba(16,32,46,.14)}
+h1{font-size:30px;line-height:1.02;margin:0;font-weight:700;letter-spacing:.02em}
+h1 small{display:block;font-size:13px;font-weight:500;letter-spacing:.22em;color:var(--w);margin-bottom:6px}
+.sub{color:var(--dim);font-size:13.5px;margin:8px 0 14px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.presets button{font:inherit;font-size:13.5px;line-height:1.2;text-align:left;padding:9px 10px;min-height:52px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+.presets button b{display:block;font-weight:700}.presets button small{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+.presets button[aria-pressed=true]{border-color:var(--w);background:var(--sel);color:var(--core);box-shadow:inset 0 0 0 1px var(--w)}
+.presets button.cata{border-color:var(--amb)}.presets button.cata[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--amb);background:rgba(184,83,0,.08)}
+.st{font-size:15px;font-weight:700;margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;align-items:baseline}
+.ctl label b{color:var(--core);font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--w);height:28px;margin:2px 0 0}
+.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin:-2px 2px 0}
+.res{margin:10px 0 6px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fig1 b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--core);line-height:1.1}
+.fig1 span{font-size:12.5px;color:var(--dim)}.fig1.alert b{color:var(--amb)}
+.lvl{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim);display:grid;grid-template-columns:1fr auto;gap:1px 10px}.lvl b{color:var(--txt);font-variant-numeric:tabular-nums;text-align:right}
+.leg{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+.leg i{display:inline-block;width:14px;height:10px;border-radius:2px}.leg .grad{width:70px;background:linear-gradient(90deg,#b9d7f2,#3f7fd0)}
+.seg{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--dim);flex-wrap:wrap;margin:6px 0}
+.seg button{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
+.chk{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--dim);min-height:34px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--w)}
+.note{font-size:12px;color:var(--dim);margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.note p{margin:0 0 6px}.note a{color:var(--core)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--core);outline-offset:2px}
+#zoom{position:fixed;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer;box-shadow:0 2px 12px rgba(16,32,46,.14)}
+#b3d[aria-pressed="true"]{background:var(--w)!important;color:var(--onw)!important}
+#hint3d{position:fixed;left:calc(50% + 200px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
+#scale{position:fixed;right:70px;top:22px;z-index:4;font-size:12px;font-weight:500;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px 5px;pointer-events:none;text-align:center}
+#scale i{display:block;height:5px;border:1.5px solid var(--txt);border-top:0;margin-top:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--ink);text-align:center}
+#load p{color:var(--dim);margin:6px 0}
+#bar{width:240px;height:3px;background:var(--line);margin:12px auto}#bar i{display:block;height:100%;width:0;background:var(--w);transition:width .3s}
+#tog{display:none}
+#err{display:none;color:#a8402a}
+/* l'étude sur vingt ans (Redon) : les maximums de chaque hiver, les crues ; un clic met l'eau à ce niveau */
+#etude ul{margin:6px 0 8px;padding-left:18px;font-size:13px;color:var(--dim)}#etude li{margin:0 0 4px}
+#etude svg{display:block;width:100%;height:auto;margin:4px 0 2px}#etude svg rect.b{fill:#b9cde4;cursor:pointer}#etude svg rect.b.cr{fill:var(--w)}#etude svg rect.b:hover,#etude svg rect.b.on{fill:var(--amb)}
+#etude svg text{font:10.5px Jost,system-ui,sans-serif;fill:var(--dim)}#etude .cap{font-size:12px;color:var(--dim);margin:0 0 8px}
+#etude .crs{display:grid;gap:3px;margin:6px 0 8px}#etude .crs button{font:inherit;font-size:13px;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;text-align:left;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--txt);cursor:pointer}
+#etude .crs button b{font-variant-numeric:tabular-nums}#etude .crs button small{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}#etude .crs button[aria-pressed=true]{border-color:var(--amb);background:rgba(184,83,0,.08)}
+#etude a.lire{display:block;text-align:center;padding:8px;border-radius:9px;border:1px solid var(--w);color:var(--core);text-decoration:none;font-weight:500;font-size:13.5px}
+@media(max-width:760px){
+ #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56vh;border-radius:16px 16px 0 0;padding:10px 14px}
+ #panel.closed{max-height:none;overflow:hidden}#panel.closed>*:not(#tog):not(h1):not(.presets){display:none}
+ #panel.closed h1{display:none}
+ #tog{display:block;width:100%;font:inherit;background:none;border:0;color:var(--dim);min-height:30px;cursor:pointer}
+ h1{font-size:22px}.sub{display:none}
+ #hint3d{display:none!important}
+ #scale{top:auto;bottom:auto;right:64px;top:14px}
+ .presets button{min-height:44px;padding:6px 8px}.presets button small{display:none}
+}
+</style>
+</head>
+<body>
+<div id="load"><div><h1><small class="surtitre"></small><span class="titre">Les crues en 3D</span></h1><p id="lmsg">Chargement du relief LiDAR…</p><div id="bar"><i></i></div><p id="err"></p></div></div>
+<canvas id="map" aria-label="Carte en relief, avec l'eau au niveau choisi"></canvas>
+<div id="labels"></div>
+<div id="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue d'ensemble" style="font-size:15px">⌂</button><button id="b3d" aria-pressed="false" aria-label="Vue 3D" style="font-size:14px;font-weight:600">3D</button></div>
+<div id="scale"><span id="scl"></span><i id="scb"></i></div>
+<div id="hint3d">Glisser : tourner · Maj + glisser ou clic droit : déplacer · Molette : avancer</div>
+<aside id="panel">
+ <button id="tog" aria-expanded="true">▾ Réduire</button>
+ <nav id="nav" aria-label="Lieux"><a href="/nantes">Nantes</a><a href="/redon/">Redon</a><a href="/quimper/">Quimper</a><a href="/quimperle/">Quimperlé</a><a href="/rennes/">Rennes</a><a href="/brest/">Brest</a></nav>
+ <h1><small class="surtitre"></small><span class="titre"></span></h1>
+ <p class="sub" id="intro"></p>
+ <div class="presets" role="group" aria-label="Niveau de l'eau">
+ </div>
+ <div class="ctl"><label for="niv">Niveau de l'eau <b id="nivv"></b></label><input type="range" id="niv" min="0" max="3" step="0.05" value="2">
+  <div class="ticks" id="ticks"></div></div>
+ <div class="res" aria-live="polite">
+  <div class="figs"><div class="fig1"><b id="ha">–</b><span>hectares sous l'eau</span></div><div class="fig1 alert"><b id="bt">–</b><span>bâtiments les pieds dans l'eau</span></div></div>
+  <div class="lvl" id="lvl"></div>
+  <div class="leg"><i class="grad"></i> de quelques cm à 2,5 m d'eau · <i style="background:#2f6fc8"></i> lit · <i style="background:#c8442f"></i> bâti touché</div>
+ </div>
+ <section id="etude" hidden><div class="st" id="etT"></div><p class="cap" id="etI"></p><ul id="etP"></ul>
+  <div id="etG"></div><p class="cap" id="etL"></p><div class="crs" id="etC"></div><a class="lire" id="etA"></a></section>
+ <div class="st">Carte</div>
+ <div class="seg" role="group" aria-label="Fond de carte"><span>Fond</span><button id="fSol" aria-pressed="true">Sol peint</button><button id="fPho" aria-pressed="false">Photo aérienne</button></div>
+ <label class="chk"><input type="checkbox" id="lyB" checked> Bâtiments</label>
+ <label class="chk"><input type="checkbox" id="lyN" checked> Noms des lieux et des stations</label>
+ <div class="ctl" id="exw"><label for="exa">Relief exagéré (vue 3D) <b id="exv"></b></label><input type="range" id="exa" min="1" max="10" step="1" value="2"></div>
+ <div class="note">
+  <p id="modele"></p>
+  <p>C'est un modèle statique : il donne l'étendue d'un niveau atteint, pas la durée de la crue ni l'eau de pluie. Un outil pour comprendre, pas un PPRI ni Vigicrues.</p>
+  <p>Sources : IGN (LiDAR HD, BD TOPO, BD ORTHO, CoSIA), RPG, Hub'Eau, Shom — Licence Ouverte.</p>
+ </div>
+</aside>
+<script>
+"use strict";
+const VER = "?v=3";
+const $ = id => document.getElementById(id), clip = (v, a, b) => Math.max(a, Math.min(b, v)), rad = d => d * Math.PI / 180, deg = r => Math.round(((r * 180 / Math.PI) % 360 + 360) % 360);
+const cv = $("map"), gl = cv.getContext("webgl2", {antialias: true});
+const fail = m => { $("err").style.display = "block"; $("err").textContent = m; };
+if (!gl) fail("Votre navigateur ne sait pas afficher cette carte (WebGL 2 manquant).");
+let M, NW, NH, Z, CXY, Gt, Bt, Wt, W4t, NOMS = {}, TX = {}, SOLt = null, PHO = [], phoLoad = false, ST = 2, DRY = false;
+const MOB = innerWidth < 760; let dirty = true, labDirty = true, hashT = 0;
+
+// ------------------------------------------------------------------ WebGL
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
+function prog(v, f) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "a"); gl.bindAttribLocation(p, 1, "b"); gl.linkProgram(p);
+ if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return {p, u}; }
+function tex(w, h, ifmt, fmt, type, data, filt) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); const f = filt || gl.NEAREST;
+ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f === gl.LINEAR_MIPMAP_LINEAR ? gl.LINEAR : f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+ if (f === gl.LINEAR_MIPMAP_LINEAR) gl.generateMipmap(gl.TEXTURE_2D); return t; }
+const imTex = im => tex(im.width, im.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR);
+function bindT(loc, unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); }
+
+// le relief : une grille de sommets (pas ST cases de 5 m), l'altitude lue dans la texture ; l'eau posée à son niveau quand la case est inondée
+const COMMON = `
+uniform highp usampler2D G, B; uniform sampler2D P, Q; uniform ivec2 N; uniform vec4 BB; uniform vec2 C; uniform vec4 NIV, REF; uniform float cur, ex, tide, tbas; uniform int hasB;
+float zOf(ivec2 q) { uvec4 g = texelFetch(G, clamp(q, ivec2(0), N - 1), 0); return float(g.r * 256u + g.g) / 100.0 - 10.0; }
+uint sOf(ivec2 q) { return texelFetch(G, clamp(q, ivec2(0), N - 1), 0).b; }
+ivec2 cellOf(vec2 w) { return ivec2(floor((w.x - BB.x) / 5.0), floor((BB.w - w.y) / 5.0)); }
+// le niveau de l'eau : la base (l'eau d'été le long du lit ; Redon : 0) + les montées des stations pondérées ; au moins la pleine mer dans
+// l'estuaire et là où la mer est arrivée (base.png, B : le pas où la mer atteint la case ; 0 = la mer elle-même, 255 = jamais)
+bool seaOf(ivec2 q) { if (hasB == 0) return false; uint m = texelFetch(B, clamp(q, ivec2(0), N - 1), 0).b; return m != 255u && float(m) <= cur; }
+float level(vec2 w) { vec2 uv = vec2((w.x - BB.x) / (BB.z - BB.x), (BB.w - w.y) / (BB.w - BB.y)); vec4 p = vec4(texture(P, uv).rgb, texture(Q, uv).r);
+ float b = 0.0; if (hasB == 1) { uvec4 g = texelFetch(B, clamp(cellOf(w), ivec2(0), N - 1), 0); b = float(g.r * 256u + g.g) / 100.0 - 10.0; }
+ float l = b + dot(p, NIV - REF); if (b < tbas) return max(l, tide);
+ return seaOf(cellOf(w)) ? tide : l; }      // hors de l'estuaire, là où la mer est arrivée, c'est son niveau (la base d'un ruisseau n'y a pas de sens)
+bool wet(uint s) { return s == 0u || float(s) <= cur; }`;
+const TV = `#version 300 es
+precision highp float; precision highp int;${COMMON}
+uniform mat4 M4; uniform int st, nx; out vec2 w, wl;
+void main() { int id = gl_VertexID; ivec2 q = ivec2(id % nx, id / nx) * st; q = min(q, N - 1);
+ w = vec2(BB.x + (float(q.x) + .5) * 5.0, BB.w - (float(q.y) + .5) * 5.0);
+ wl = vec2(BB.x - C.x + (float(q.x) + .5) * 5.0, BB.w - C.y - (float(q.y) + .5) * 5.0);   // depuis le centre : en float32, les coordonnées Lambert-93 n'ont qu'un pas de 0,5 m
+ float z = zOf(q); uint s = sOf(q); if ((s != 0u && wet(s)) || (s == 0u && seaOf(q))) z = max(z, level(w));
+ gl_Position = M4 * vec4(w - C, z * ex, 1.0); }`;
+const TF = `#version 300 es
+precision highp float; precision highp int;${COMMON}
+uniform sampler2D SOL, P0, P1, P2, P3, HDT; uniform vec4 HDR; uniform int pho, hd; uniform float hsk; in vec2 w, wl; out vec4 o;
+vec3 srgb(vec3 c) { return c; }
+void main() { ivec2 q = cellOf(w); vec2 uv = vec2((w.x - BB.x) / (BB.z - BB.x), (BB.w - w.y) / (BB.w - BB.y));
+ vec3 base;
+ if (pho == 1) { vec2 t = uv * 2.0; vec2 f = fract(t); if (t.y < 1.0) base = t.x < 1.0 ? texture(P0, f).rgb : texture(P1, f).rgb; else base = t.x < 1.0 ? texture(P2, f).rgb : texture(P3, f).rgb;
+  if (hd == 1 && wl.x > HDR.x && wl.x < HDR.z && wl.y > HDR.y && wl.y < HDR.w) base = texture(HDT, vec2((wl.x - HDR.x) / (HDR.z - HDR.x), (HDR.w - wl.y) / (HDR.w - HDR.y))).rgb; }
+ else base = texture(SOL, uv).rgb;
+ // le relief ombré, soleil de nord-ouest
+ float zl = zOf(q + ivec2(-2, 0)), zr = zOf(q + ivec2(2, 0)), zu = zOf(q + ivec2(0, -2)), zd = zOf(q + ivec2(0, 2));
+ vec3 n = normalize(vec3((zl - zr) * hsk / 20.0, (zd - zu) * hsk / 20.0, 1.0)); float hs = dot(n, normalize(vec3(-0.6, 0.6, 0.8)));
+ float sh = clamp(0.62 + 0.48 * hs, 0.72, 1.12); vec3 c = base * (pho == 1 ? mix(1.0, sh, 0.5) : sh);
+ uint s = sOf(q);
+ if (s == 0u) c = vec3(0.184, 0.435, 0.784);
+ else if (wet(s)) { float d = max(level(w) - zOf(q), 0.0); float k = pow(clamp(d / 2.5, 0.0, 1.0), 0.7);
+  vec3 e = mix(vec3(0.725, 0.843, 0.949), vec3(0.247, 0.498, 0.816), k); c = c * 0.10 + e * 0.90 * pow(sh, 0.25); }
+ o = vec4(c, 1.0); }`;
+// les bâtiments : murs et toit, un attribut a = (x, y, sol, hauteur ; -1 en pied), b = le seuil de l'eau
+const BV = `#version 300 es
+precision highp float; uniform mat4 M4; uniform float ex, hk, cur; layout(location=0) in vec4 a; layout(location=1) in float b; out vec3 p; out float t;
+void main() { float z = a.w < 0.0 ? a.z * ex - 2.0 : a.z * ex + a.w * hk; p = vec3(a.xy, z); t = (b > 0.5 && b < 254.5 && b <= cur) ? 1.0 : 0.0; gl_Position = M4 * vec4(p, 1.0); }`;
+const BF = `#version 300 es
+precision highp float; in vec3 p; in float t; uniform int flat2d; out vec4 o;
+void main() { vec3 c = mix(vec3(0.94, 0.91, 0.86), vec3(0.784, 0.267, 0.184), t);
+ if (flat2d == 1) { o = vec4(c * 0.92, 1.0); return; }
+ vec3 n = normalize(cross(dFdx(p), dFdy(p))); float l = 0.55 + 0.45 * max(dot(n, normalize(vec3(-0.5, -0.6, 0.9))), 0.0) + 0.12 * abs(n.z); o = vec4(c * clamp(l, 0.5, 1.1), 1.0); }`;
+
+// ------------------------------------------------------------------ chargement
+async function pixels(u) { const bm = await createImageBitmap(await (await fetch(u + VER)).blob(), {colorSpaceConversion: "none", premultiplyAlpha: "none"});
+ const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(bm, 0, 0);
+ return new Uint8Array(x.getImageData(0, 0, bm.width, bm.height).data.buffer); }
+function textes() { TX = M.textes; NOMS = TX.noms; document.title = TX.onglet; cv.setAttribute("aria-label", TX.aria);
+ document.querySelectorAll(".surtitre").forEach(e => e.textContent = TX.surtitre); document.querySelectorAll(".titre").forEach(e => e.textContent = TX.titre);
+ $("intro").textContent = TX.intro; $("modele").innerHTML = TX.modele;
+ // les boutons : [pas du curseur (-1 : non inondé), titre, précision, 1 si catastrophe]
+ const BT = TX.boutons || [[-1, "Non inondé", "les rivières dans leur lit"], [0, "Été", "niveau médian d'août"], [1, "Hiver ordinaire", "atteint un hiver sur deux"], [2, TX.crue, TX.crue_detail, 1]];
+ const pr = document.querySelector(".presets"); for (const [s, t, d, c] of BT) { const b = document.createElement("button"); b.dataset.s = s; if (c) b.className = "cata";
+  b.innerHTML = "<b></b><small></small>"; b.firstChild.textContent = t; b.lastChild.textContent = d; b.onclick = () => setS(s); pr.append(b); }
+ $("niv").max = M.noeuds.length - 1;
+ $("ticks").innerHTML = TX.ticks.map(t => `<span>${t}</span>`).join("");
+ document.querySelectorAll("#nav a").forEach(a => { if (a.getAttribute("href").replace(/\//g, "") === M.lieu) a.setAttribute("aria-current", "page"); }); }
+const img = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u + VER; });
+const bar = f => $("bar").firstChild.style.width = Math.round(f * 100) + "%";
+let TP, BP, terrain = {ib: null, n: 0, nx: 0}, B3 = {vb: null, sb: null, ib: null, n: 0, load: false};
+async function boot() {
+ M = await (await fetch("meta.json" + VER)).json(); NW = M.W; NH = M.H; CXY = [(M.bbox[0] + M.bbox[2]) / 2, (M.bbox[1] + M.bbox[3]) / 2]; bar(.1);
+ textes(); const g = await pixels("grille.png"); bar(.5); Z = new Float32Array(NW * NH);
+ for (let i = 0; i < NW * NH; i++) Z[i] = ((g[4 * i] << 8) | g[4 * i + 1]) / 100 - 10;
+ Gt = tex(NW, NH, gl.RGBA8UI, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, g);
+ $("lmsg").textContent = "Chargement du sol…"; bar(.65);
+ const [pw, p4, so] = await Promise.all([img("poids.png"), img("poids4.png"), img("sol.jpg")]); bar(.9);
+ Wt = tex(pw.width, pw.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, pw, gl.LINEAR); W4t = tex(p4.width, p4.height, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, p4, gl.LINEAR); SOLt = imTex(so);
+ Bt = M.base ? tex(NW, NH, gl.RGBA8UI, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, await pixels("base.png")) : tex(1, 1, gl.RGBA8UI, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, new Uint8Array(4)); bar(.95);
+ TP = prog(TV, TF); BP = prog(BV, BF); mesh(); etude();
+ $("load").remove(); setS(2);
+ const hm = /^#@(\d+),(\d+),([\d.]+)$/.exec(location.hash), h3 = /^#3d@(\d+),(\d+),(\d+),(\d+),(\d+)$/.exec(location.hash);
+ home(); if (hm) { V.cx = +hm[1]; V.cy = +hm[2]; V.s = +hm[3]; clampV(); } else if (h3) vue3d(...h3.slice(1).map(Number)); else if (!MOB) vue3d(...M.depart_3d);
+ if ($("lyB").checked) loadBati(); if (MOB) $("tog").onclick();
+ requestAnimationFrame(frame);
+}
+function mesh() { ST = MOB ? 6 : 3; const nx = Math.floor((NW - 1) / ST) + 1, ny = Math.floor((NH - 1) / ST) + 1, ix = new Uint32Array((nx - 1) * (ny - 1) * 6); let k = 0;
+ for (let i = 0; i < ny - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, d = c + 1; ix[k++] = a; ix[k++] = c; ix[k++] = b; ix[k++] = b; ix[k++] = c; ix[k++] = d; }
+ terrain.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrain.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); terrain.n = k; terrain.nx = nx; }
+const zAt = (x, y) => Z[clip(Math.floor((M.bbox[3] - y) / 5), 0, NH - 1) * NW + clip(Math.floor((x - M.bbox[0]) / 5), 0, NW - 1)];
+function earcut(P) { const n = P.length / 2, V = []; let a = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += P[2 * i] * P[2 * j + 1] - P[2 * j] * P[2 * i + 1]; }
+ for (let i = 0; i < n; i++) V.push(a > 0 ? i : n - 1 - i); const T = []; let g = 0;
+ const cr = (i, j, k) => (P[2 * j] - P[2 * i]) * (P[2 * k + 1] - P[2 * i + 1]) - (P[2 * j + 1] - P[2 * i + 1]) * (P[2 * k] - P[2 * i]);
+ while (V.length > 3 && g++ < 400) { let cut = false;
+  for (let i = 0; i < V.length; i++) { const A = V[(i + V.length - 1) % V.length], B = V[i], C = V[(i + 1) % V.length]; if (cr(A, B, C) <= 0) continue; let ok = true;
+   for (const q of V) { if (q === A || q === B || q === C) continue; if (cr(A, B, q) >= 0 && cr(B, C, q) >= 0 && cr(C, A, q) >= 0) { ok = false; break; } }
+   if (ok) { T.push(A, B, C); V.splice(i, 1); cut = true; break; } }
+  if (!cut) break; }
+ for (let i = 1; i + 1 < V.length; i++) T.push(V[0], V[i], V[i + 1]); return T; }
+async function loadBati() { if (B3.load) return; B3.load = true;
+ try { const dv = new DataView(await (await fetch("bati.bin" + VER)).arrayBuffer()), nb = dv.getUint32(0, true), [cx, cy] = CXY, x0 = M.bbox[0], y0 = M.bbox[1];
+  let o = 4, nv = 0, ni = 0; for (let b = 0; b < nb; b++) { const n = dv.getUint8(o); nv += 2 * n; ni += 6 * n + 3 * (n - 2); o += 3 + 4 * n; }
+  const vb = new Float32Array(nv * 4), sb = new Float32Array(nv), ib = new Uint32Array(ni); let v = 0, k = 0; o = 4;
+  for (let b = 0; b < nb; b++) { const n = dv.getUint8(o), h = dv.getUint8(o + 1) / 2, s = dv.getUint8(o + 2), P = new Float32Array(2 * n); let zmin = 1e9; o += 3;
+   for (let i = 0; i < n; i++) { const x = x0 + dv.getUint16(o, true) / 2, y = y0 + dv.getUint16(o + 2, true) / 2; o += 4; P[2 * i] = x - cx; P[2 * i + 1] = y - cy; zmin = Math.min(zmin, zAt(x, y)); }
+   const v0 = v; for (let i = 0; i < n; i++) { vb.set([P[2 * i], P[2 * i + 1], zmin, -1, P[2 * i], P[2 * i + 1], zmin, h], v * 4); sb[v] = sb[v + 1] = s; v += 2; }
+   for (let i = 0; i < n; i++) { const a = v0 + 2 * i, c = v0 + 2 * ((i + 1) % n); ib[k++] = a; ib[k++] = c; ib[k++] = a + 1; ib[k++] = a + 1; ib[k++] = c; ib[k++] = c + 1; }
+   for (const t of earcut(P)) ib[k++] = v0 + 2 * t + 1; }
+  B3.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW);
+  B3.sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B3.sb); gl.bufferData(gl.ARRAY_BUFFER, sb, gl.STATIC_DRAW);
+  B3.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib.subarray(0, k), gl.STATIC_DRAW); B3.n = k; dirty = true;
+ } catch (e) { B3.load = false; console.error("bâtiments", e); } }
+async function loadPhoto() { if (phoLoad) return; phoLoad = true; $("fPho").textContent = "Photo aérienne…";
+ try { const ims = await Promise.all(["00", "01", "10", "11"].map(k => img(`photo_${k}.jpg`))); PHO = ims.map(imTex); dirty = true; } catch (e) { phoLoad = false; console.error("photo", e); }
+ $("fPho").textContent = "Photo aérienne"; }
+
+// Photo aérienne haute définition : la photo embarquée est au pas de 2,5 m. Quand on zoome (en 2D comme en 3D), on demande à l'IGN
+// (service WMS, en Lambert-93) une image de la zone vue, à la résolution de l'écran (jusqu'à 20 cm), et la page la pose par-dessus.
+const HD = {t: null, r: null, res: 9, key: "", since: 0, busy: false};
+function hdCheck() { if (!M || HD.busy || $("fPho").getAttribute("aria-pressed") !== "true" || PHO.length !== 4) return; const dpr = Math.min(devicePixelRatio || 1, 2); let cx, cy, hw, hh, res, mx;
+ if (D3.on) { if (D3.d > 4000) return; cx = D3.tx + CXY[0] + Math.sin(D3.yaw) * D3.d * 0.3; cy = D3.ty + CXY[1] + Math.cos(D3.yaw) * D3.d * 0.3; hw = hh = D3.d * 0.9; res = Math.max(D3.d * 0.75 / (innerHeight * dpr), 0.2); mx = 3072; }
+ else { if (V.s < 0.45) return; cx = V.cx; cy = V.cy; hw = innerWidth / 2 / V.s; hh = innerHeight / 2 / V.s; res = Math.max(1 / (V.s * dpr), 0.2); mx = 2048; }
+ const B = M.bbox, v0 = Math.max(cx - hw, B[0]), v1 = Math.min(cx + hw, B[2]), w0 = Math.max(cy - hh, B[1]), w1 = Math.min(cy + hh, B[3]); if (v1 - v0 < 50 || w1 - w0 < 50) return;
+ if (HD.r && HD.r[0] <= v0 + 1 && HD.r[2] >= v1 - 1 && HD.r[1] <= w0 + 1 && HD.r[3] >= w1 - 1 && HD.res <= res * 1.6) return;      // l'image en place couvre encore la vue
+ const key = [Math.round(cx), Math.round(cy), Math.round(hw)].join(); if (key !== HD.key) { HD.key = key; HD.since = performance.now(); return; } if (performance.now() - HD.since < 450) return;   // on attend que la vue s'arrête
+ const x0 = Math.round(Math.max(cx - hw * 1.3, B[0])), x1 = Math.round(Math.min(cx + hw * 1.3, B[2])), y0 = Math.round(Math.max(cy - hh * 1.3, B[1])), y1 = Math.round(Math.min(cy + hh * 1.3, B[3]));   // au mètre : la même emprise pour l'IGN et pour la page
+ const k = Math.max(1, (x1 - x0) / res / mx, (y1 - y0) / res / mx), r2 = res * k; if (r2 > 2.2) return;        // pas plus fin que la photo embarquée : inutile
+ const w = Math.round((x1 - x0) / r2), h = Math.round((y1 - y0) / r2); HD.busy = true;
+ const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => { HD.busy = false; HD.since = performance.now() + 4000; };
+ im.onload = () => { if (HD.t) gl.deleteTexture(HD.t); HD.t = tex(w, h, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR_MIPMAP_LINEAR); HD.r = [x0, y0, x1, y1]; HD.res = r2; HD.busy = false; dirty = true; };
+ im.src = `https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG:2154&BBOX=${x0},${y0},${x1},${y1}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg`; }
+setInterval(hdCheck, 250);
+
+// ------------------------------------------------------------------ l'eau
+let S = 2;
+function niveaux(s) { const i = Math.min(Math.floor(s), M.noeuds.length - 2), f = s - i, a = M.noeuds[i], b = M.noeuds[i + 1], o = {}; for (const k in a) o[k] = a[k] * (1 - f) + b[k] * f; return o; }
+const fr = (v, d = 0) => v.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const DEC = () => TX.decal || 0;   // Brest : le marégraphe mesure depuis le zéro des cartes marines ; la page montre des m NGF
+function setS(s) { DRY = s < 0; if (!DRY) { S = s; $("niv").value = s; }
+ document.querySelectorAll(".presets button").forEach(b => b.setAttribute("aria-pressed", DRY ? b.dataset.s === "-1" : +b.dataset.s === S));
+ const n = niveaux(S), k = Math.round(S * 20);
+ $("nivv").textContent = DRY ? "rivières dans leur lit" : `${fr(n[TX.station_ref] + DEC(), 2)} ${TX.unite || "m NGF"} ${TX.station_ref_nom}`;
+ $("ha").textContent = DRY ? "–" : fr(Math.round(M.ha[k])); $("bt").textContent = DRY ? "0" : fr(M.bat[k]);
+ $("lvl").innerHTML = DRY ? `<span>Niveaux d'été, l'eau reste dans son lit et ses plans d'eau.</span><b></b>` : M.stations.map(s_ => `<span>${NOMS[s_.id]}</span><b>${fr(n[s_.id] + DEC(), 2)} m</b>`).join("");
+ dirty = true; labDirty = true; }
+$("niv").oninput = () => setS(+$("niv").value);
+$("fSol").onclick = () => { $("fSol").setAttribute("aria-pressed", true); $("fPho").setAttribute("aria-pressed", false); dirty = true; };
+$("fPho").onclick = () => { $("fPho").setAttribute("aria-pressed", true); $("fSol").setAttribute("aria-pressed", false); loadPhoto(); dirty = true; };
+$("lyB").onchange = () => { if ($("lyB").checked) loadBati(); dirty = true; };
+$("lyN").onchange = () => { labDirty = true; dirty = true; };
+$("exa").oninput = () => { $("exv").textContent = "×" + $("exa").value; dirty = true; labDirty = true; }; $("exa").oninput();
+$("tog").onclick = () => { const c = $("panel").classList.toggle("closed"); $("tog").textContent = c ? "▴ Plus de réglages" : "▾ Réduire"; $("tog").setAttribute("aria-expanded", !c); };
+
+// ------------------------------------------------------------------ l'étude sur vingt ans (meta.json : etude)
+// le curseur qui donne à la station de référence la hauteur h (les nœuds sont croissants), au pas de 0,05 du calcul
+function sPour(h) { const k = TX.station_ref, N = M.noeuds; if (h <= N[0][k]) return 0;
+ for (let i = 0; i < N.length - 1; i++) { const a = N[i][k], b = N[i + 1][k]; if (h <= b) return Math.round((i + (h - a) / (b - a)) * 20) / 20; } return N.length - 1; }
+const DATE = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
+function etude() { const E = M.etude; if (!E) return; $("etude").hidden = false;
+ $("etT").textContent = E.titre; $("etI").textContent = E.intro; $("etL").textContent = E.legende;
+ for (const p of E.points) { const li = document.createElement("li"); li.textContent = p; $("etP").append(li); }
+ const A = E.annees, W = 344, H = 132, g0 = 22, lo = 1.5, hi = 5.6, bw = (W - g0) / A.length, y = v => 8 + (hi - v) / (hi - lo) * (H - 26);
+ let t = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${E.aria}">`;
+ for (const v of [2, 3, 4, 5]) t += `<text x="${g0 - 4}" y="${y(v) + 3.5}" text-anchor="end">${v}</text><line x1="${g0}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(16,32,46,.10)"/>`;
+ A.forEach((a, i) => { t += `<rect class="b${a.max >= E.seuil ? " cr" : ""}" data-i="${i}" x="${g0 + i * bw + 1.5}" y="${y(a.max)}" width="${bw - 3}" height="${y(lo) - y(a.max)}"><title>Hiver ${a.nom} : ${fr(a.max, 2)} m le ${DATE(a.date)}</title></rect>`;
+  if (i % 5 === 0) t += `<text x="${g0 + (i + .5) * bw}" y="${H - 2}" text-anchor="middle">${a.nom.slice(0, 4)}</text>`; });
+ t += `<line x1="${g0}" x2="${W}" y1="${y(E.seuil)}" y2="${y(E.seuil)}" stroke="#b85300" stroke-dasharray="4 3"/><text x="${W - 2}" y="${y(E.seuil) - 3}" text-anchor="end" style="fill:#b85300">crue : ${fr(E.seuil, 1)} m</text></svg>`;
+ $("etG").innerHTML = t;
+ $("etG").querySelectorAll("rect.b").forEach(r => r.onclick = () => { const a = A[+r.dataset.i]; aller(a.max); r.classList.add("on"); });
+ for (const c of E.crues) { const b = document.createElement("button"); b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `<span></span><b>${fr(c.max, 2)} m</b><small>${c.bat ? "~" + fr(c.bat) + " bât." : ""}</small>`; b.firstChild.textContent = DATE(c.pic);
+  b.title = `${c.jours} jours au-dessus de ${fr(E.seuil, 1)} m ; ${fr(c.pluie_30)} mm de pluie dans le mois d'avant ; environ ${fr(c.ha)} ha en eau`;
+  b.onclick = () => { aller(c.max); b.setAttribute("aria-pressed", "true"); }; $("etC").append(b); }
+ $("etA").textContent = E.lien_texte; $("etA").href = E.lien; }
+function aller(h) { setS(sPour(h)); document.querySelectorAll("#etude [aria-pressed=true], #etude rect.on").forEach(e => { e.setAttribute("aria-pressed", "false"); e.classList.remove("on"); }); }
+
+// ------------------------------------------------------------------ caméras
+const V = {cx: 0, cy: 0, s: 0.05}, D3 = {on: false, yaw: 0, pitch: .6, d: 9000, tx: 0, ty: 0, M: null};
+const off = () => MOB ? 0 : ($("panel").offsetWidth + 14) / 2;   // la carte se centre à droite du panneau
+function home() { if (MOB) { const [x, y, l] = M.depart_mobile; V.s = innerWidth / l; V.cx = x; V.cy = y - innerHeight * 0.15 / V.s; dirty = labDirty = true; return; }
+ const vw = innerWidth - 2 * off(), vh = MOB ? innerHeight * 0.6 : innerHeight; V.s = Math.min(vw / (M.bbox[2] - M.bbox[0]), vh / (M.bbox[3] - M.bbox[1])) * 0.98;
+ V.cx = CXY[0] - off() / V.s; V.cy = CXY[1] - (MOB ? innerHeight * 0.18 / V.s : 0); dirty = labDirty = true; }
+function clampV() { V.s = clip(V.s, 0.02, 8); V.cx = clip(V.cx, M.bbox[0] - 4000, M.bbox[2] + 4000); V.cy = clip(V.cy, M.bbox[1] - 4000, M.bbox[3] + 4000); }
+function set3d(on) { D3.on = on; $("b3d").setAttribute("aria-pressed", on); $("hint3d").style.display = on ? "block" : "none"; $("exw").style.display = on ? "" : "none";
+ if (on) { const w = innerWidth / V.s; D3.tx = V.cx + off() / V.s - CXY[0]; D3.ty = V.cy - CXY[1]; D3.d = clip(w * 0.75, 600, 40000); D3.yaw = 0; D3.pitch = .65; }
+ else { V.cx = D3.tx + CXY[0] - off() / V.s; V.cy = D3.ty + CXY[1]; V.s = clip(innerWidth / (D3.d * 1.3), 0.02, 8); clampV(); }
+ dirty = labDirty = true; }
+function vue3d(x, y, d, cap, inc) { set3d(true); D3.tx = x - CXY[0]; D3.ty = y - CXY[1]; D3.d = clip(d, 300, 40000); D3.yaw = rad(cap); D3.pitch = clip(rad(inc), 0.08, 1.45); }
+function m4mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; }
+function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2), o = new Float32Array(16); o[0] = t / a; o[5] = t; o[10] = (fa + n) / (n - fa); o[11] = -1; o[14] = 2 * fa * n / (n - fa); return o; }
+function look(e, c) { const sub = (a, b) => a.map((v, i) => v - b[i]), nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+ const f = nrm(sub(c, e)), sx = nrm(cr(f, [0, 0, 1])), u = cr(sx, f);
+ return new Float32Array([sx[0], u[0], -f[0], 0, sx[1], u[1], -f[1], 0, sx[2], u[2], -f[2], 0, -dt(sx, e), -dt(u, e), dt(f, e), 1]); }
+const EX = () => D3.on ? +$("exa").value : 0;
+function matrix(W, H) {
+ if (D3.on) { const ex = EX(), zt = (zAt(D3.tx + CXY[0], D3.ty + CXY[1]) || 0) * ex, e = [D3.tx - D3.d * Math.sin(D3.yaw) * Math.cos(D3.pitch), D3.ty - D3.d * Math.cos(D3.yaw) * Math.cos(D3.pitch), zt + D3.d * Math.sin(D3.pitch)];
+  return m4mul(persp(0.75, W / H, Math.max(D3.d / 200, 5), D3.d * 8 + 40000), look(e, [D3.tx, D3.ty, zt])); }
+ const sx = 2 * V.s / innerWidth, sy = 2 * V.s / innerHeight; return new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, -1e-4, 0, -sx * (V.cx - CXY[0]), -sy * (V.cy - CXY[1]), 0, 1]); }
+function project(x, y, zz) { const m = D3.M, v = [x - CXY[0], y - CXY[1], zz, 1], o = [0, 0, 0, 0]; for (let r = 0; r < 4; r++) o[r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3];
+ if (o[3] <= 0) return null; return [(o[0] / o[3] * .5 + .5) * innerWidth, (1 - (o[1] / o[3] * .5 + .5)) * innerHeight, o[3]]; }
+
+// ------------------------------------------------------------------ dessin
+
+function frame() { requestAnimationFrame(frame); if (!dirty) return; dirty = false;
+ const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+ gl.viewport(0, 0, W, H); gl.clearColor(0.914, 0.929, 0.941, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+ D3.M = matrix(W, H); const ex = EX(), cur = DRY ? 0 : 1 + Math.round(S * 20), n = DRY ? M.noeuds[0] : niveaux(S), pho = $("fPho").getAttribute("aria-pressed") === "true" && PHO.length === 4;
+ if (D3.on) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST);
+ const u = TP.u; gl.useProgram(TP.p); gl.uniformMatrix4fv(u.M4, false, D3.M); gl.uniform2i(u.N, NW, NH); gl.uniform4fv(u.BB, M.bbox); gl.uniform2fv(u.C, CXY);
+ const sid = M.stations.map(s_ => s_.id), q4 = [0, 1, 2, 3]; gl.uniform4fv(u.NIV, q4.map(i => i < sid.length ? n[sid[i]] : 0)); gl.uniform4fv(u.REF, q4.map(i => M.ref[i] || 0));
+ const hd = pho && HD.t; gl.uniform1i(u.hd, hd ? 1 : 0); if (hd) gl.uniform4fv(u.HDR, [HD.r[0] - CXY[0], HD.r[1] - CXY[1], HD.r[2] - CXY[0], HD.r[3] - CXY[1]]); bindT(u.HDT, 9, hd ? HD.t : SOLt);
+ gl.uniform1i(u.hasB, M.base ? 1 : 0); gl.uniform1f(u.tide, M.maree ? n[sid[M.maree.station]] + M.maree.zero : -1e9); gl.uniform1f(u.tbas, M.maree ? M.maree.bas : -1e9); gl.uniform1f(u.cur, cur); gl.uniform1f(u.ex, ex); gl.uniform1i(u.st, ST); gl.uniform1i(u.nx, terrain.nx); gl.uniform1i(u.pho, pho ? 1 : 0); gl.uniform1f(u.hsk, D3.on ? Math.max(2, ex) : 3);
+ bindT(u.G, 0, Gt); bindT(u.P, 1, Wt); bindT(u.Q, 7, W4t); bindT(u.B, 8, Bt); bindT(u.SOL, 2, SOLt); for (let k = 0; k < 4; k++) bindT(u["P" + k], 3 + k, pho ? PHO[k] : SOLt);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrain.ib); gl.drawElements(gl.TRIANGLES, terrain.n, gl.UNSIGNED_INT, 0);
+ if (B3.n && $("lyB").checked && (D3.on ? D3.d < 16000 : V.s > 0.25)) { const b = BP.u; gl.useProgram(BP.p); gl.uniformMatrix4fv(b.M4, false, D3.M); gl.uniform1f(b.ex, ex); gl.uniform1f(b.hk, D3.on ? 1.5 : 0); gl.uniform1f(b.cur, cur); gl.uniform1i(b.flat2d, D3.on ? 0 : 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B3.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B3.sb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B3.ib); gl.drawElements(gl.TRIANGLES, B3.n, gl.UNSIGNED_INT, 0); gl.disableVertexAttribArray(0); gl.disableVertexAttribArray(1); }
+ labels(); scale(); clearTimeout(hashT); hashT = setTimeout(adresse, 400); }
+function adresse() { const h = D3.on ? `#3d@${Math.round(D3.tx + CXY[0])},${Math.round(D3.ty + CXY[1])},${Math.round(D3.d / 10) * 10},${deg(D3.yaw)},${deg(D3.pitch)}` : `#@${Math.round(V.cx)},${Math.round(V.cy)},${V.s.toFixed(3)}`; history.replaceState(null, "", h); }
+function scale() { if (D3.on) { $("scale").style.display = "none"; return; } $("scale").style.display = ""; const m = 120 / V.s, p = Math.pow(10, Math.floor(Math.log10(m))), v = [1, 2, 5].map(k => k * p).filter(x => x <= m).pop();
+ $("scb").style.width = v * V.s + "px"; $("scl").textContent = v >= 1000 ? v / 1000 + " km" : v + " m"; }
+const LB = $("labels"); let LEL = null;
+function labels() { if (!LEL) { LEL = M.lieux.map(l => { const e = document.createElement("div"); e.className = "lb " + (l.k === "eau" ? "eau" : "k" + l.k) + (M.grands.includes(l.n) ? " big" : ""); e.textContent = l.n; LB.append(e); return {l, e}; });
+  for (const s of M.stations) { const e = document.createElement("div"); e.className = "lb st"; LB.append(e); LEL.push({l: {n: s.nom, x: s.x, y: s.y, k: "st", id: s.id}, e}); } }
+ const on = $("lyN").checked, ex = EX(), boxes = [], n = niveaux(S), ord = [...LEL].sort((a, b) => rk(a.l) - rk(b.l));
+ for (const {l, e} of ord) { let vis = on, p = null;
+  if (vis) { p = project(l.x, l.y, (zAt(l.x, l.y) + (l.k === "st" ? 4 : 0)) * ex); if (!p || p[0] < -50 || p[1] < -20 || p[0] > innerWidth + 50 || p[1] > innerHeight + 20) vis = false; }
+  if (vis) { const lim = D3.on ? {1: 60000, 2: D3.d * 1.6, 3: D3.d * 0.8, eau: D3.d * 2.2, st: D3.d * 2.5}[l.k] : {1: 0, 2: 0.16, 3: 0.5, eau: 0.09, st: 0.05}[l.k];
+   vis = D3.on ? p[2] < lim : V.s >= lim; }
+  if (vis && l.k === "st") e.innerHTML = `${NOMS[l.id]}<b>▼ ${DRY ? "" : fr(n[l.id] + DEC(), 2) + " m"}</b>`;
+  if (vis) { const w = (l.n.length * 7.2 + 10) / 2, hh = 10, bx = [p[0] - w, p[1] - hh, p[0] + w, p[1] + hh]; if (boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) vis = false; else boxes.push(bx); }
+  e.style.display = vis ? "" : "none"; if (vis) e.style.left = p[0] + "px", e.style.top = p[1] + "px"; } }
+const rk = l => ({st: 0, 1: 1, eau: 2, 2: 3, 3: 4})[l.k];
+
+// ------------------------------------------------------------------ souris et doigts
+const ptr = new Map(); let pinch0 = 0, last = null, btn = 0;
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); btn = e.button === 2 || e.shiftKey ? 2 : 0; cv.classList.add("drag");
+ if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); last = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } else last = [e.clientX, e.clientY]; });
+cv.addEventListener("pointermove", e => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+ if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  if (pinch0) { const f = d / pinch0; if (D3.on) { D3.d = clip(D3.d / f, 300, 40000); pan3(m[0] - last[0], m[1] - last[1]); } else { zoomAt(f, m[0], m[1]); pan2(m[0] - last[0], m[1] - last[1]); } }
+  pinch0 = d; last = m; return; }
+ const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+ if (D3.on) { if (btn === 2 || e.shiftKey) pan3(dx, dy); else { D3.yaw -= dx * 0.005; D3.pitch = clip(D3.pitch + dy * 0.004, 0.08, 1.45); dirty = labDirty = true; } }
+ else pan2(dx, dy); });
+const up = e => { ptr.delete(e.pointerId); pinch0 = 0; if (ptr.size === 1) last = [...ptr.values()][0]; if (!ptr.size) cv.classList.remove("drag"); };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", e => { e.preventDefault(); if (D3.on) { D3.d = clip(D3.d * Math.exp(e.deltaY * 0.0015), 300, 40000); dirty = true; return; } zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
+function pan2(dx, dy) { V.cx -= dx / V.s; V.cy += dy / V.s; clampV(); dirty = true; }
+function pan3(dx, dy) { const k = D3.d / innerHeight * 1.1, c = Math.cos(D3.yaw), s = Math.sin(D3.yaw);
+ D3.tx = clip(D3.tx - (dx * c - dy * s / Math.max(Math.sin(D3.pitch), .3)) * k, -12000, 12000); D3.ty = clip(D3.ty - (-dx * s - dy * c / Math.max(Math.sin(D3.pitch), .3)) * k, -12000, 12000); dirty = true; }
+function zoomAt(f, px, py) { const wx = V.cx + (px - innerWidth / 2) / V.s, wy = V.cy - (py - innerHeight / 2) / V.s; V.s = clip(V.s * f, 0.02, 8); V.cx = wx - (px - innerWidth / 2) / V.s; V.cy = wy + (py - innerHeight / 2) / V.s; clampV(); dirty = true; }
+$("zin").onclick = () => D3.on ? (D3.d = clip(D3.d / 1.6, 300, 40000), dirty = true) : zoomAt(1.6, innerWidth / 2, innerHeight / 2);
+$("zout").onclick = () => D3.on ? (D3.d = clip(D3.d * 1.6, 300, 40000), dirty = true) : zoomAt(1 / 1.6, innerWidth / 2, innerHeight / 2);
+$("zhome").onclick = () => { if (D3.on) set3d(false); home(); };
+$("b3d").onclick = () => { if (M) set3d(!D3.on); };
+addEventListener("resize", () => dirty = true);
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; const k = e.key;
+ if (D3.on && (k === "ArrowLeft" || k === "ArrowRight")) { D3.yaw += k === "ArrowLeft" ? 0.08 : -0.08; dirty = true; }
+ else if (D3.on && (k === "ArrowUp" || k === "ArrowDown")) pan3(0, k === "ArrowUp" ? 40 : -40);
+ else if (!D3.on && k.startsWith("Arrow")) pan2(k === "ArrowLeft" ? 60 : k === "ArrowRight" ? -60 : 0, k === "ArrowUp" ? 60 : k === "ArrowDown" ? -60 : 0); });
+if (gl) boot().catch(e => { console.error(e); fail("La carte n'a pas pu se charger : " + e); });
+</script>
+</body>
+</html>

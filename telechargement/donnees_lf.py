@@ -50,6 +50,9 @@ LIEUX = {"lf": dict(cadre=(709800, 6445600, 783800, 6549900), deps=("63", "43", 
                                                                    # de l'A1) : les Bandes d'en Haut, l'Oust, la Vilaine, Saint-Nicolas, les marais de l'Isac (RES=2 ... fin lieux ; cartes/redon/redon_3d.py)
          "quimper_app": dict(cadre=(165000, 6783000, 180000, 6795000), deps=("29",)),   # Quimper et ses trois rivières, 15 × 12 km, pour la page de l'application
                                                                     # (ZONE=quimper_app ... lieux batiments ; simulation/quimper/quimper_eau.py, app/scripts/app_lieu.py quimper)
+         "quimperle": dict(cadre=(204000, 6764000, 218000, 6777000), deps=("29", "56")),   # Quimperlé, l'Ellé, l'Isole et la Laïta, 14 × 13 km, pour la page de l'application
+         "rennes": dict(cadre=(343000, 6779000, 362000, 6798000), deps=("35",)),   # Rennes, la Vilaine, l'Ille, la Flume et la Seiche, 19 × 19 km, pour la page de l'application
+         "brest": dict(cadre=(138000, 6829000, 160000, 6844000), deps=("29",)),   # Brest, la Penfeld, l'Élorn et le fond de la rade, 22 × 15 km, pour la page de l'application
          "nm": dict(cadre=(351200, 6677000, 371200, 6705000), deps=("44",), out="data/nm", meta=False)}   # ZONE=nm ... rpg : les parcelles des cadres de la Sèvre
                                                                     # et de l'Erdre, dans data/nm (sans toucher à son meta.json) : prairies et cultures en 3D
 LIEU = os.environ.get("ZONE", "lf"); DEPS = LIEUX[LIEU]["deps"]; PAS = LIEUX[LIEU].get("pas", 5)   # le pas du relief et de CoSIA, m

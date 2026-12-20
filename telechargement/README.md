@@ -52,6 +52,7 @@ Un seul script télécharge toutes les données d'un cadre. On choisit le cadre 
 | `quimper` | le bassin de l'Odet, de Quimper à la mer, 54 × 37,6 km | cartes/lieux, `simulation/quimper/quimper_eau.py` |
 | `quimper_ville` | Quimper et ses collines, 7,4 × 5,2 km | vue 3D (`cartes/lieux/vue3d_ville.py`) ; son étape `lidar` donne les murs des quais à `simulation/quimper/quimper_eau.py` |
 | `quimper_app` | Quimper et ses trois rivières, 15 × 12 km | `simulation/quimper/quimper_eau.py`, `app/scripts/app_lieu.py quimper` |
+| `quimperle`, `rennes`, `brest` | Quimperlé (14 × 13 km), Rennes (19 × 19 km), Brest et la rade (22 × 15 km, rogné à 20 km par le modèle) | `simulation/lieux/eau.py`, `app/scripts/app_lieu.py <lieu>` |
 | `finistere_sud` | le Finistère au sud de la rade de Brest, 110 × 76,6 km | cartes/lieux |
 | `bretagne` | la Bretagne, 316 × 220 km, relief et CoSIA au pas de 20 m | cartes/lieux |
 | `redon` | Redon et les marais de l'Oust et de la Vilaine, 18 × 17 km | `simulation/redon/redon_eau.py` |
@@ -107,11 +108,12 @@ RES=100 .venv/bin/python telechargement/relief.py
 .venv/bin/python telechargement/fonds_marins.py
 .venv/bin/python telechargement/cours_ign.py
 
-# Redon et Quimper (application et simulation)
+# Redon, Quimper, Quimperlé, Rennes, Brest (application et simulation)
 ZONE=redon .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg batiments communes lieux
 ZONE=quimper .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg osm communes
 ZONE=quimper_app .venv/bin/python telechargement/donnees_lf.py lieux batiments
 ZONE=quimper_ville .venv/bin/python telechargement/donnees_lf.py lidar   # les murs des quais, pour quimper_eau.py
+for l in quimperle rennes brest; do ZONE=$l .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg batiments communes lieux; done
 
 # Livradois-Forez (carte du parc)
 .venv/bin/python telechargement/donnees_lf.py
@@ -121,7 +123,7 @@ Les commandes des autres cadres sont dans le README de [cartes/lieux/](../cartes
 
 ## Bon à savoir
 
-- **Ce qui n'est pas ici.** Les mesures des rivières (Hub'Eau) sont téléchargées par les scripts de chaque modèle : `simulation/nantes/download_estuaire.py`, `simulation/redon/redon_niveaux.py`, `simulation/quimper/quimper_niveaux.py`. L'historique quotidien de l'application (Hub'Eau, Météo-France) vient de `app/scripts/download_historique.py`, le drainage d'OpenStreetMap de `app/scripts/download_osm_drainage.py`.
+- **Ce qui n'est pas ici.** Les mesures des rivières (Hub'Eau) sont téléchargées par les scripts de chaque modèle : `simulation/nantes/download_estuaire.py`, `simulation/redon/redon_niveaux.py`, `simulation/quimper/quimper_niveaux.py`, `simulation/lieux/niveaux.py`. L'historique quotidien de l'application (Hub'Eau, Météo-France) vient de `app/scripts/download_historique.py`, le drainage d'OpenStreetMap de `app/scripts/download_osm_drainage.py`.
 - **Fichiers à fournir soi-même.** `download_blordiere.py` lit `data/blordiere/meta.json` (l'emprise de l'affiche, `{"bbox_l93": [x0, y0, x1, y1]}`), qu'aucun script du dépôt ne produit. `bbox.py` lit `data/raw/reze_contour.geojson`, un contour de Rezé en WGS 84, à obtenir à part. Natural Earth et `data/france/regions.json` : voir plus haut.
 - **Serveurs lents ou coupés.** Le service de l'IGN coupe parfois. `donnees_lf.py`, `relief.py`, `relief_voisins.py`, `fonds_marins.py`, `cours_ign.py`, `download_metropole.py`, `download_cosia_classes.py` et `download_blordiere.py` réessaient d'eux-mêmes ; les autres s'arrêtent, il suffit de les relancer. Seuls `relief.py` et `donnees_lf.py` reprennent là où ils s'étaient arrêtés ; les autres recommencent l'étape. Overpass (OpenStreetMap) est souvent surchargé : les scripts essaient plusieurs serveurs. Si Overpass ne répond pas, `download_zones_humides.py` reprend les zones OpenStreetMap du fichier existant.
 - **Certificats.** `relief_voisins.py`, `occupation.py`, `fonds_marins.py` et l'étape `fonds` de `donnees_lf.py` utilisent le fichier de certificats donné par `SSL_CERT_FILE`, `/etc/ssl/cert.pem` sinon (l'emplacement sur Mac). Sous Linux ou derrière un proxy d'entreprise, donner le bon fichier, par exemple `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`.

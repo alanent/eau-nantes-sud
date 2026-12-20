@@ -9,8 +9,12 @@ Ce dossier contient l'application publiée sur https://rezeau.web.app. [`site/`]
 | Adresse | Fichier | Ce qu'on y trouve |
 |---|---|---|
 | [/nantes](https://rezeau.web.app/nantes) | [`site/nantes.html`](site/nantes.html) | Nantes Métropole : le calcul de la crue tourne dans le navigateur (WebGL2), scénarios ou dates réelles depuis 1975 |
-| [/redon/](https://rezeau.web.app/redon/) | [`site/redon/index.html`](site/redon/index.html) | Redon et les marais de la Vilaine et de l'Oust, en 2D et en 3D |
+| [/redon/](https://rezeau.web.app/redon/) | [`site/redon/index.html`](site/redon/index.html) | Redon et les marais de la Vilaine et de l'Oust, en 2D et en 3D ; dans le panneau, vingt ans de crues (un clic met la carte au niveau d'une crue) |
+| [/redon/crues.html](https://rezeau.web.app/redon/crues.html) | [`site/redon/crues.html`](site/redon/crues.html) | l'étude « Vingt ans de crues à Redon », faite par `app_lieu.py redon` depuis [docs/CRUES_REDON.md](../docs/CRUES_REDON.md) |
 | [/quimper/](https://rezeau.web.app/quimper/) | [`site/quimper/index.html`](site/quimper/index.html) | Quimper, l'Odet, le Steïr et le Jet, en 2D et en 3D |
+| [/quimperle/](https://rezeau.web.app/quimperle/) | [`site/quimperle/index.html`](site/quimperle/index.html) | Quimperlé, l'Ellé, l'Isole et la Laïta |
+| [/rennes/](https://rezeau.web.app/rennes/) | [`site/rennes/index.html`](site/rennes/index.html) | Rennes, la Vilaine, l'Ille, la Flume et la Seiche |
+| [/brest/](https://rezeau.web.app/brest/) | [`site/brest/index.html`](site/brest/index.html) | Brest et la rade, jusqu'à un tsunami d'école de 15 m |
 | /methode.html | [`site/methode.html`](site/methode.html) | méthode, sources et limites de la page de Nantes (lien depuis la page de Nantes) |
 
 L'adresse `/` mène à `/nantes` : c'est réglé dans [`firebase.json`](../firebase.json), qui publie le dossier `app/site/`.
@@ -33,7 +37,7 @@ L'adresse `/` mène à `/nantes` : c'est réglé dans [`firebase.json`](../fireb
 | `repos_fin.bin`, `repos_rapide.bin` | les rivières déjà en eau au départ du calcul | la page elle-même, via `serveur_local.py` |
 | `resultats/` | les scénarios connus calculés d'avance ; **non versionné** (environ 100 Mo) | la page elle-même, via `serveur_local.py` |
 
-**Fichiers de `/redon/` et `/quimper/`** (un dossier par lieu, tous faits par `app_lieu.py`) : `index.html`, `meta.json` (cadre, stations, niveaux, textes), `grille.png` (relief et niveau de mise en eau de chaque case de 5 m), `base.png` (Quimper seulement : la surface de l'eau d'été), `poids.png` et `poids4.png` (poids des stations), `sol.jpg` (sol peint), `photo_00.jpg` … `photo_11.jpg` (photo aérienne), `bati.bin` (bâtiments). Le détail des formats est en tête de [`scripts/app_lieu.py`](scripts/app_lieu.py).
+**Fichiers des pages « lieu »** (`/redon/`, `/quimper/`, `/quimperle/`, `/rennes/`, `/brest/` : un dossier par lieu, tous faits par `app_lieu.py`) : `index.html`, `meta.json` (cadre, stations, niveaux, textes), `grille.png` (relief et niveau de mise en eau de chaque case de 5 m), `base.png` (sauf Redon : la surface de l'eau d'été, et où la mer arrive), `poids.png` et `poids4.png` (poids des stations), `sol.jpg` (sol peint), `photo_00.jpg` … `photo_11.jpg` (photo aérienne au pas de 2,5 m ; plus fine, la page la demande à l'IGN quand on zoome), `bati.bin` (bâtiments). Le détail des formats est en tête de [`scripts/app_lieu.py`](scripts/app_lieu.py).
 
 ## Les scripts : `app/scripts/`
 
@@ -44,8 +48,8 @@ L'adresse `/` mène à `/nantes` : c'est réglé dans [`firebase.json`](../fireb
 | [`app_rues.py`](scripts/app_rues.py) | Pose les rues nommées d'OpenStreetMap sur la grille de 30 m, pour la liste « Rues concernées » (`local` : sans retélécharger). | `data/osm/rues.json`, `app/site/rues.json` |
 | [`download_historique.py`](scripts/download_historique.py) | Télécharge les débits et hauteurs quotidiens (Hub'Eau) et la pluie à Nantes-Bouguenais (Météo-France) depuis 1975. | `data/historique/*.csv`, `data/historique/series.json` |
 | [`app_historique.py`](scripts/app_historique.py) | Assemble l'historique jour par jour et repère les épisodes marquants. | `app/site/historique.json`, `data/historique/firestore/` |
-| [`app_lieu.py`](scripts/app_lieu.py) | Fabrique une page « lieu » : `redon` ou `quimper`. Lance le modèle d'eau du lieu à 61 niveaux, télécharge la photo aérienne, copie la page commune. | `app/site/redon/` ou `app/site/quimper/` |
-| [`app_lieu/page.html`](scripts/app_lieu/page.html) | La page commune à Redon et Quimper. Ce qui change d'un lieu à l'autre est dans son `meta.json`. | copiée en `app/site/<lieu>/index.html` |
+| [`app_lieu.py`](scripts/app_lieu.py) | Fabrique une page « lieu » : `redon`, `quimper`, `quimperle`, `rennes` ou `brest`. Lance le modèle d'eau du lieu à 61 niveaux (81 à Brest), télécharge la photo aérienne, copie la page commune. | `app/site/<lieu>/` |
+| [`app_lieu/page.html`](scripts/app_lieu/page.html) | La page commune aux cinq lieux. Ce qui change d'un lieu à l'autre est dans son `meta.json`. | copiée en `app/site/<lieu>/index.html` |
 | [`serveur_local.py`](scripts/serveur_local.py) | Sert `app/site/` sur http://localhost:8766 aux mêmes adresses qu'en ligne, et accepte que la page y enregistre ses fichiers précalculés. | `repos_*.bin`, `resultats/*.bin` |
 | [`previsions_vigicrues.py`](scripts/previsions_vigicrues.py) | Relève les prévisions Vigicrues (Loire à Nantes et à Montjean, Sèvre à Vertou). Lancé toutes les heures par GitHub Actions. | `previsions.json`, dans la branche `previsions` |
 | [`firestore_historique.py`](scripts/firestore_historique.py) | Copie l'historique, par année, dans la base Firestore (facultatif : la page lit `historique.json`). | documents `mesures/<année>` |
@@ -82,6 +86,8 @@ BATI=1 .venv/bin/python simulation/nantes/nm_talwegs.py
 ZONE=redon .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg batiments communes lieux
 .venv/bin/python simulation/redon/redon_niveaux.py
 .venv/bin/python app/scripts/app_lieu.py redon        # PHOTO=0 : garder la photo ; REFAIRE=1 : refaire les 61 niveaux
+.venv/bin/python simulation/redon/redon_crues.py      # l'étude sur vingt ans : elle lit les hectares de meta.json, d'où un second passage
+PHOTO=0 .venv/bin/python app/scripts/app_lieu.py redon   # le résumé de l'étude dans le panneau, et /redon/crues.html
 
 # Quimper
 ZONE=quimper .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg
@@ -90,6 +96,13 @@ ZONE=quimper_ville .venv/bin/python telechargement/donnees_lf.py lidar   # data/
 .venv/bin/python simulation/quimper/quimper_niveaux.py
 #   quimper_eau.py lit aussi data/quimper/mer_5m.npy, écrit par « ZONE=quimper python cartes/lieux/zone.py » (voir cartes/lieux/)
 .venv/bin/python app/scripts/app_lieu.py quimper
+
+# Quimperlé, Rennes, Brest : le modèle générique (simulation/lieux/)
+for l in quimperle rennes brest; do
+  ZONE=$l .venv/bin/python telechargement/donnees_lf.py mnt cosia wfs rpg batiments communes lieux
+  .venv/bin/python simulation/lieux/niveaux.py $l
+  .venv/bin/python app/scripts/app_lieu.py $l
+done
 
 # les fichiers que la page de Nantes calcule elle-même
 python3 app/scripts/serveur_local.py
@@ -103,13 +116,13 @@ firebase deploy --only hosting
 
 ## Bon à savoir
 
-**Essayer le site chez soi.** `python3 app/scripts/serveur_local.py` suffit (bibliothèque standard, port 8766 par défaut, ou `python3 app/scripts/serveur_local.py 8080`). Les adresses sont celles du site : http://localhost:8766/nantes, /redon/, /quimper/. Le serveur n'écoute que la machine locale ; il n'accepte d'écrire que `repos_*.bin` et `resultats/*.bin`.
+**Essayer le site chez soi.** `python3 app/scripts/serveur_local.py` suffit (bibliothèque standard, port 8766 par défaut, ou `python3 app/scripts/serveur_local.py 8080`). Les adresses sont celles du site : http://localhost:8766/nantes, /redon/, /quimper/, /quimperle/, /rennes/, /brest/. Le serveur n'écoute que la machine locale ; il n'accepte d'écrire que `repos_*.bin` et `resultats/*.bin`.
 
 **Fichiers précalculés.** Sans `repos_*.bin`, la page refait la mise en eau des rivières à l'ouverture (environ une demi-minute). Sans `resultats/`, elle calcule chaque scénario au lieu de le lire. `app/site/resultats/` n'est pas dans le dépôt (voir [`.gitignore`](../.gitignore)) mais il est publié par `firebase deploy` s'il existe sur la machine. Quand le calcul change, augmenter `MODELE` dans `site/nantes.html` : les anciens résultats sont alors ignorés.
 
 **Cache du navigateur.** `firebase.json` demande de garder les `.jpg`, `.png` et `.json` une heure. Quand des fichiers de données de `/nantes` changent, augmenter `VER` dans `site/nantes.html`.
 
-**Redon et Quimper partagent une seule page.** Pour la modifier, éditer `scripts/app_lieu/page.html`, puis relancer `app_lieu.py redon` et `app_lieu.py quimper` (avec `PHOTO=0` pour ne pas retélécharger la photo). Ne pas éditer `site/redon/index.html` ni `site/quimper/index.html` : ils sont écrasés à chaque passage. Les niveaux de mise en eau sont gardés dans `data/<lieu>/seuil_app.npy` ; `REFAIRE=1` les recalcule. Les modèles d'eau eux-mêmes sont dans [`simulation/redon/`](../simulation/redon/) et [`simulation/quimper/`](../simulation/quimper/).
+**Les pages « lieu » partagent une seule page.** Pour la modifier, éditer `scripts/app_lieu/page.html`, puis relancer `app_lieu.py` pour chaque lieu (avec `PHOTO=0` pour ne pas retélécharger la photo). Ne pas éditer `site/<lieu>/index.html` : ils sont écrasés à chaque passage. Les niveaux de mise en eau sont gardés dans `data/<lieu>/seuil_app.npy` ; `REFAIRE=1` les recalcule. Les modèles d'eau eux-mêmes sont dans [`simulation/redon/`](../simulation/redon/), [`simulation/quimper/`](../simulation/quimper/) et [`simulation/lieux/`](../simulation/lieux/).
 
 **Prévisions Vigicrues.** Vigicrues ne laisse pas une page hébergée ailleurs lire ses prévisions. La tâche [`.github/workflows/previsions.yml`](../.github/workflows/previsions.yml) lance donc `previsions_vigicrues.py` toutes les heures et pousse `previsions.json` dans la branche `previsions`, que la page de Nantes lit sur raw.githubusercontent.com (constante `PREV_URL` dans `site/nantes.html`). **Ne supprimez pas la branche `previsions`** : elle n'a pas de code, mais la page en a besoin. Elle est réécrite à chaque passage, en un seul commit.
 

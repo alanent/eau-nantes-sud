@@ -1,12 +1,15 @@
-# Rezeau : l'eau en données ouvertes, de Nantes à Quimper
+# Rezeau : l'eau en données ouvertes, de Nantes à Brest
 
-**▶ Application en ligne : https://rezeau.web.app**, trois lieux, sans installation :
+**▶ Application en ligne : https://rezeau.web.app**, six lieux, sans installation :
 
 | Page | Ce qu'on y fait |
 |---|---|
 | **[/nantes](https://rezeau.web.app/nantes)** | Nantes Métropole : la crue se calcule dans le navigateur (pluie, Loire, Sèvre, Erdre), scénarios ou dates réelles depuis 1975 |
-| **[/redon](https://rezeau.web.app/redon/)** | Redon et les marais de la Vilaine et de l'Oust : l'eau de l'été à la crue de janvier 2025, en 2D et en 3D |
+| **[/redon](https://rezeau.web.app/redon/)** | Redon et les marais de la Vilaine et de l'Oust : l'eau de l'été à la crue de janvier 2025, en 2D et en 3D, et [vingt ans de crues](https://rezeau.web.app/redon/crues.html) (2005-2026) |
 | **[/quimper](https://rezeau.web.app/quimper/)** | Quimper, l'Odet, le Steïr et le Jet : l'eau de l'été à la crue de janvier 2026, en 2D et en 3D |
+| **[/quimperle](https://rezeau.web.app/quimperle/)** | Quimperlé, l'Ellé, l'Isole et la Laïta : l'eau de l'été aux crues de février 2014 |
+| **[/rennes](https://rezeau.web.app/rennes/)** | Rennes, la Vilaine, l'Ille, la Flume et la Seiche : l'eau de l'été à la crue de janvier 2025 |
+| **[/brest](https://rezeau.web.app/brest/)** | Brest et la rade : la mer de la pleine mer ordinaire à celle de février 2024, puis un tsunami d'école de 15 m (statique, sans la vague) |
 
 [![L'application sur toute Nantes Métropole : fond en couleurs naturelles, cours d'eau et axes de ruissellement en bleu](docs/img/app_metropole.jpg)](https://rezeau.web.app)
 
@@ -21,8 +24,8 @@ Ce dépôt rassemble le code d'une étude menée entièrement sur des **données
 | Je veux… | Aller voir |
 |---|---|
 | comprendre la méthode de Nantes | ce README, puis [docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md) |
-| savoir comment sont faites les pages Redon et Quimper | [Redon et Quimper](#redon-et-quimper), puis `simulation/redon/redon_eau.py` et `simulation/quimper/quimper_eau.py` |
-| lancer l'application chez moi | `python3 app/scripts/serveur_local.py`, puis http://localhost:8766/nantes, /redon/, /quimper/ |
+| savoir comment sont faites les pages Redon, Quimper, Quimperlé, Rennes et Brest | [Les pages « lieu »](#les-pages--lieu-), puis `simulation/redon/redon_eau.py`, `simulation/quimper/quimper_eau.py` et `simulation/lieux/eau.py` |
+| lancer l'application chez moi | `python3 app/scripts/serveur_local.py`, puis http://localhost:8766/nantes, /redon/, /quimper/, /quimperle/, /rennes/, /brest/ |
 | retrouver un script | [Organisation du dépôt](#organisation-du-dépôt), puis le README de chaque dossier |
 | les formules du modèle, une à une | [docs/FORMULES.md](docs/FORMULES.md) |
 | voir les affiches et les cartes de France | [docs/galerie/index.html](docs/galerie/index.html) (aperçus à taille réelle) et [cartes/README.md](cartes/README.md) |
@@ -44,6 +47,7 @@ simulation/          les modèles d'eau
   nantes/            inondation 2D, Loire à Nantes, estuaire 1D, chemins de la pluie
   redon/             la Vilaine et l'Oust dans leurs marais
   quimper/           l'Odet, le Steïr et le Jet dans la ville
+  lieux/             le modèle générique : Quimperlé, Rennes, Brest
   reze_v0/           la toute première démo, sur Rezé
 cartes/              affiches, vues en relief (Blender) et films
   nantes/  france/  lieux/  redon/
@@ -56,8 +60,8 @@ Chaque dossier a son README : ce que fait chaque script, dans quel ordre les lan
 
 | | Fichier | Rôle |
 |---|---|---|
-| [app/](app/README.md) | `app/site/nantes.html`, `app/site/redon/`, `app/site/quimper/` | les trois pages ; `app/site/methode.html` explique la méthode |
-| [simulation/](simulation/README.md) | `simulation/nantes/inondation.py`, `loire_modele.py`, `estuaire_1d.py` ; `simulation/redon/redon_eau.py` ; `simulation/quimper/quimper_eau.py` | les modèles |
+| [app/](app/README.md) | `app/site/nantes.html`, `app/site/redon/`, `app/site/quimper/`, `quimperle/`, `rennes/`, `brest/` | les six pages ; `app/site/methode.html` explique la méthode |
+| [simulation/](simulation/README.md) | `simulation/nantes/inondation.py`, `loire_modele.py`, `estuaire_1d.py` ; `simulation/redon/redon_eau.py` ; `simulation/quimper/quimper_eau.py` ; `simulation/lieux/eau.py` | les modèles |
 | [cartes/](cartes/README.md) | `cartes/nantes/affiche_nm.py`, `cartes/france/carte.py`, `cartes/lieux/zone.py`, `cartes/redon/redon_3d.py` | les affiches et les vues 3D |
 | [telechargement/](telechargement/README.md) | `telechargement/download_metropole.py`, `telechargement/donnees_lf.py` | les données de base |
 | | `firebase.json`, `.firebaserc`, `firestore.rules` | le site : `/` mène à `/nantes` ; `firebase deploy --only hosting` publie `app/site/` |
@@ -165,9 +169,9 @@ Le travail avance en cinq étages. Chacun s'appuie sur le précédent et peut ê
 
 Les formules, et pourquoi celles-là : **[docs/FORMULES.md](docs/FORMULES.md)**. La méthode complète du modèle d'inondation (équations, paramètres, calage, table de transfert de la mer, limites) : **[docs/MODELE_INONDATION.md](docs/MODELE_INONDATION.md)**.
 
-## Redon et Quimper
+## Les pages « lieu »
 
-Deux pages de l'application qui partagent tout : une seule page (`app/scripts/app_lieu/page.html`), un seul script de données (`app/scripts/app_lieu.py redon|quimper`), les textes et les stations dans `meta.json`. Pas de simulation ici : un **modèle statique** de l'étendue d'un niveau d'eau, au pas de 5 m, calculé d'avance à 61 niveaux. Le navigateur n'a plus qu'à afficher, en 2D ou en 3D, l'eau du niveau choisi.
+Cinq pages de l'application qui partagent tout : une seule page (`app/scripts/app_lieu/page.html`), un seul script de données (`app/scripts/app_lieu.py redon|quimper|quimperle|rennes|brest`), les textes et les stations dans `meta.json`. Pas de simulation ici : un **modèle statique** de l'étendue d'un niveau d'eau, au pas de 5 m, calculé d'avance à 61 niveaux (81 à Brest). Le navigateur n'a plus qu'à afficher, en 2D ou en 3D, l'eau du niveau choisi.
 
 | | Redon (`simulation/redon/redon_eau.py`) | Quimper (`simulation/quimper/quimper_eau.py`) |
 |---|---|---|
@@ -177,7 +181,18 @@ Deux pages de l'application qui partagent tout : une seule page (`app/scripts/ap
 | Crue de référence | 30 janvier 2025 | 21 janvier 2026 |
 | Particularités | — | les murs des quais lus dans le LiDAR à 2 m ; la marée n'entre que par l'Odet, le Steïr et le Jet |
 
-Dans les deux cas, une case est en eau si elle est sous le niveau **et** reliée à la rivière par d'autres cases en eau : une prairie derrière une digue reste sèche. Le curseur va de l'été (0) à l'hiver ordinaire (1), à la crue de référence (2) et à cette crue + 1 m (3). Ni la durée de la crue, ni le réseau pluvial, ni les batardeaux posés pendant les crues ne sont pris en compte.
+Quimperlé, Rennes et Brest prennent un **modèle générique** ([`simulation/lieux/eau.py`](simulation/lieux/eau.py)), celui de Quimper sans les murs des quais, avec la mer à part. Chaque lieu tient en quelques lignes dans [`simulation/lieux/lieux.py`](simulation/lieux/lieux.py) : son cadre, ses stations Hub'Eau, la station qui donne le niveau de la mer, ses rivières principales et sa crue de référence.
+
+| | Quimperlé | Rennes | Brest |
+|---|---|---|---|
+| Cadre | 14 × 13 km | 19 × 19 km | 20 × 15 km, la rade jusqu'au goulet |
+| Stations | l'Ellé à Arzano ; l'Isole et la Laïta à Quimperlé | la Vilaine à Cesson-Sévigné ; l'Ille à Saint-Grégoire ; la Flume à Pacé ; la Seiche à Bruz | le marégraphe de la Penfeld (zéro des cartes marines à −3,635 m NGF, Shom) |
+| Crue de référence | février 2014 | janvier 2025 | février 2024 (la plus haute mer de la série Hub'Eau, qui commence en juillet 2023) |
+| La mer | la marée remonte la Laïta jusqu'à Quimperlé | — | la mer gagne toute case plus basse qu'elle qui la touche ; les rivières restent à leur niveau d'été |
+
+À Brest, le curseur va un cran plus loin : **un tsunami d'école**, la mer tenue 15 m au-dessus d'une pleine mer ordinaire, le temps de remplir tout ce qui est plus bas. Ce n'est pas la vague : une vraie vague passe en quelques minutes, ralentit sur la pente et se brise sur les bâtiments, mais peut aussi monter plus haut dans les vallées. La page le dit. Partout, une basse terre qui prendrait la surface d'été d'un ruisseau plus haut qu'elle (en ville plate) prend celle du lit plus bas où elle s'égoutte. Quand on zoome sur la photo aérienne, la page demande à l'IGN une image plus fine de la zone vue (jusqu'à 20 cm), en 2D comme en 3D.
+
+Dans tous les cas, une case est en eau si elle est sous le niveau **et** reliée à la rivière par d'autres cases en eau : une prairie derrière une digue reste sèche. Le curseur va de l'été (0) à l'hiver ordinaire (1), à la crue de référence (2) et à cette crue + 1 m (3), puis au tsunami à Brest (4). Ni la durée de la crue, ni le réseau pluvial, ni les batardeaux posés pendant les crues ne sont pris en compte.
 
 ## Ce que ce travail ne dit pas
 
@@ -203,8 +218,9 @@ Dans les deux cas, une case est en eau si elle est sous le niveau **et** reliée
 | Bassins versants | BD TOPAGE (Sandre) | Licence Ouverte |
 | Noms de cours d'eau complémentaires | © les contributeurs d'OpenStreetMap | ODbL |
 | Limites et centres des communes | geo.api.gouv.fr | Licence Ouverte |
-| Hauteurs d'eau de Redon (Vilaine, Oust) et de Quimper (Odet, Steïr, Jet) | Hub'Eau (SCHAPI, DREAL Bretagne, Institut d'aménagement de la Vilaine) | Licence Ouverte Etalab 2.0 |
-| Parcelles agricoles (sol peint de Redon et Quimper) | Registre parcellaire graphique (ASP, IGN) | Licence Ouverte Etalab 2.0 |
+| Hauteurs d'eau de Redon (Vilaine, Oust), de Quimper (Odet, Steïr, Jet), de Quimperlé (Ellé, Isole, Laïta), de Rennes (Vilaine, Ille, Flume, Seiche) ; marégraphe de Brest | Hub'Eau (SCHAPI, DREAL Bretagne, Institut d'aménagement de la Vilaine) | Licence Ouverte Etalab 2.0 |
+| Zéro hydrographique de Brest en IGN69 | Shom, Références Altimétriques Maritimes | Licence Ouverte Etalab 2.0 |
+| Parcelles agricoles (sol peint des pages « lieu ») | Registre parcellaire graphique (ASP, IGN) | Licence Ouverte Etalab 2.0 |
 
 Les données ne sont pas dans le dépôt (plusieurs gigaoctets) : les scripts de `telechargement/` et, pour les mesures, ceux de chaque modèle les retéléchargent dans `data/`.
 
@@ -215,15 +231,15 @@ Tout se lance depuis la racine du dépôt, avec Python 3.12 :
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-python3 app/scripts/serveur_local.py          # l'application sur http://localhost:8766/nantes, /redon/, /quimper/ (mêmes adresses qu'en ligne)
+python3 app/scripts/serveur_local.py          # l'application sur http://localhost:8766/nantes, /redon/, /quimper/, /quimperle/, /rennes/, /brest/ (mêmes adresses qu'en ligne)
 ```
 
 L'application fonctionne telle quelle : ses données sont dans `app/site/`. Pour les refaire, ou pour refaire les modèles et les affiches, les commandes, dans l'ordre, sont dans le README de chaque dossier :
 
 | Pour refaire… | Voir |
 |---|---|
-| les données des trois pages, puis publier (`firebase deploy --only hosting`) | [app/README.md](app/README.md#pour-tout-refaire-dans-lordre) |
-| le modèle 2D de Nantes Sud-Loire, la Loire à Nantes, l'estuaire, les chemins de la pluie, Redon, Quimper | [simulation/README.md](simulation/README.md) |
+| les données des six pages, puis publier (`firebase deploy --only hosting`) | [app/README.md](app/README.md#pour-tout-refaire-dans-lordre) |
+| le modèle 2D de Nantes Sud-Loire, la Loire à Nantes, l'estuaire, les chemins de la pluie, Redon, Quimper, Quimperlé, Rennes, Brest | [simulation/README.md](simulation/README.md) |
 | les affiches, les vues en relief, les films | [cartes/README.md](cartes/README.md) |
 | les fonds géographiques (relief, BD TOPO, occupation du sol, OpenStreetMap) | [telechargement/README.md](telechargement/README.md) |
 

@@ -1,6 +1,6 @@
 """Sert l'application (app/site/) en local comme en ligne, et accepte d'y écrire les fichiers que la page calcule elle-même sur la carte graphique.
 
-    python3 app/scripts/serveur_local.py            ->  http://localhost:8766/nantes, /redon/, /quimper/
+    python3 app/scripts/serveur_local.py            ->  http://localhost:8766/nantes, /redon/, /quimper/, /quimperle/, /rennes/, /brest/
 
 Les adresses sont celles du site (firebase.json) : / et /nantes servent app/site/nantes.html, /nantes/ renvoie vers /nantes.
 

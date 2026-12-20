@@ -112,7 +112,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 #adrL{list-style:none;margin:4px 0 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22)}#adrL button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;min-height:38px;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--txt);cursor:pointer}#adrL button:hover,#adrL button:focus{background:var(--sel)}#adrL .none{font-size:13px;color:var(--dim);padding:8px}
 #pin{position:fixed;z-index:3;pointer-events:none;width:0;height:0}#pin i{position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:3px solid #b85300;box-shadow:0 2px 8px rgba(0,0,0,.6)}#pin i:after{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#b85300}
 #zoom{position:fixed;right:348px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:5}
-#nav{display:flex;gap:4px;margin:0 40px 12px 0;font-size:13px}#nav a{flex:1;text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);color:var(--txt);text-decoration:none;background:var(--soft)}#nav a[aria-current=page]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
+#nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 40px 12px 0;font-size:13px}#nav a{text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);color:var(--txt);text-decoration:none;background:var(--soft)}#nav a[aria-current=page]{background:var(--w);border-color:var(--w);color:var(--onw);font-weight:500}
 #b3d[aria-pressed="true"]{background:var(--w)!important;color:var(--onw)!important}
 #hint3d{position:fixed;left:calc(50% + 52px);top:14px;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--dim);display:none;z-index:4;pointer-events:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:22px;cursor:pointer}
@@ -163,7 +163,7 @@ body.noR #zoom{right:14px;top:68px}body.noR #scale{right:70px;top:76px}
 <aside id="panel">
  <button class="pt" id="cL" aria-label="Replier le panneau de simulation" title="Replier">‹</button>
  <button id="tog" aria-expanded="true">▾ commandes</button>
- <nav id="nav" aria-label="Lieux"><a href="/nantes" aria-current="page">Nantes</a><a href="/redon/">Redon</a><a href="/quimper/">Quimper</a></nav>
+ <nav id="nav" aria-label="Lieux"><a href="/nantes" aria-current="page">Nantes</a><a href="/redon/">Redon</a><a href="/quimper/">Quimper</a><a href="/quimperle/">Quimperlé</a><a href="/rennes/">Rennes</a><a href="/brest/">Brest</a></nav>
  <h1><small>NANTES MÉTROPOLE</small>Où va l'eau ?</h1>
  <p class="sub">Choisis ce qui arrive, appuie sur Lancer, et regarde où va l'eau, jour après jour.</p>
  <details id="vigi" hidden><summary><b>En direct</b> <span id="vgS">chargement…</span></summary>
@@ -408,8 +408,8 @@ const cv = $("map"); const gl = cv.getContext("webgl2", {antialias: false, premu
 const fail = m => { $("lmsg").textContent = m; $("bar").style.display = "none"; };
 if (!gl || !gl.getExtension("EXT_color_buffer_float")) fail("Ce navigateur ne permet pas le calcul sur la carte graphique (WebGL2 avec textures flottantes). Essaie Chrome, Edge, Firefox ou Safari récent sur ordinateur.");
 const VS = `#version 300 es
-in vec2 p; uniform vec4 R; uniform vec4 V; out vec2 w;
-void main(){ w = mix(R.xy, R.zw, p); gl_Position = vec4((w.x - V.x) * V.z, (w.y - V.y) * V.w, 0., 1.); }`;
+in vec2 p; uniform vec4 R; uniform vec4 V; out vec2 w, q;
+void main(){ w = mix(R.xy, R.zw, p); q = vec2(p.x, 1. - p.y); gl_Position = vec4((w.x - V.x) * V.z, (w.y - V.y) * V.w, 0., 1.); }`;
 const T3V = `#version 300 es
 precision highp float; uniform highp sampler2D Z, S, A; uniform mat4 M4; uniform ivec2 N; uniform int st, mode, mx; uniform float ex, dx;
 out vec2 w; out float sh, hh, pm, bt;
@@ -496,9 +496,9 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 11) == 0) v = 0.;
   o = vec4(v, s.g + inf, max(s.b, v), 0.); }`;
 const BASE = `#version 300 es
-precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w; out vec4 o;
+precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w, q; out vec4 o;
 vec3 clair(vec3 c){ c = pow(c, vec3(.72)) * 1.12; float g = dot(c, vec3(.3, .59, .11)); return clamp(mix(vec3(g), c, 1.15), 0., 1.); }   // la photo d'hiver de l'IGN est sombre : on l'éclaircit
-void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); vec3 c = clair(texture(T, uv).rgb); float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
+void main(){ vec2 uv = q; vec3 c = clair(texture(T, uv).rgb);   // q, pas w : en float32, les coordonnées Lambert-93 n'ont qu'un pas de 0,5 m float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
@@ -904,7 +904,7 @@ function hdCheck() { if (!M || D3.on || HD.busy || V.s < 0.3) return; const dpr 
  const B = M.bbox, x0 = Math.max(V.cx - hw * 1.3, B[0]), x1 = Math.min(V.cx + hw * 1.3, B[2]), y0 = Math.max(V.cy - hh * 1.3, B[1]), y1 = Math.min(V.cy + hh * 1.3, B[3]); if (x1 - x0 < 50 || y1 - y0 < 50) return;
  const k = Math.max(1, (x1 - x0) / res / 2048, (y1 - y0) / res / 2048), r2 = res * k, w = Math.round((x1 - x0) / r2), h = Math.round((y1 - y0) / r2); HD.busy = true;
  const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => { HD.busy = false; HD.since = performance.now() + 4000; };
- im.onload = () => { if (HD.t) gl.deleteTexture(HD.t); HD.t = tex(w, h, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR); HD.r = [x0, y0, x1, y1]; HD.res = r2; HD.busy = false; };
+ im.onload = () => { if (HD.t) gl.deleteTexture(HD.t); HD.t = tex(w, h, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im, gl.LINEAR); HD.r = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)]; HD.res = r2; HD.busy = false; };   // l'emprise demandée à l'IGN
  im.src = `https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG:2154&BBOX=${Math.round(x0)},${Math.round(y0)},${Math.round(x1)},${Math.round(y1)}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg`; HD.r0 = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)]; }
 // Recherche par adresse (géocodage de l'IGN, Base adresse nationale) : les réponses donnent directement des coordonnées Lambert-93
 let PIN = null, adrT = 0, adrN = 0;
