@@ -9,10 +9,8 @@ __pycache__/
 .claude/
 .firebase/
 # résultats des scénarios connus : calculés par l'application elle-même (voir README), publiés avec elle
-app/resultats/
+app/site/resultats/
 
 # clés de compte de service (Firestore)
 cle-service*.json
 *service-account*.json
-france/data/
-france/__pycache__/

@@ -25,8 +25,8 @@ Dans Blender, l'origine est au centre de l'emprise et l'exagération verticale e
    Résultat : 4,96 km² avec plus de 10 cm d'eau, dont 1,46 km² avec plus de 30 cm.
 
 ## Fichiers
-- `scripts/download.py` : téléchargement · `scripts/hydro.py` : rastérisation, remplissage, solveur · `scripts/pluie.py` : lancement de la pluie
-- `scripts/water_meshes.py` : passage des rasters d'eau en maillages · `scripts/cartes.py` : cartes 2D
+- `telechargement/download.py` : téléchargement · `simulation/reze_v0/hydro.py` : rastérisation, remplissage, solveur · `simulation/reze_v0/pluie.py` : lancement de la pluie
+- `simulation/reze_v0/water_meshes.py` : passage des rasters d'eau en maillages · `simulation/reze_v0/cartes.py` : cartes 2D
 - `reze_hydro.blend` (non publié, 264 Mo) : scène Blender (scène « Reze_Hydro », caméras Cam_Reze, Cam_Confluence, Cam_Ville ; animation de la pluie sur les images 1 à 144)
 - `out/` : rendus et cartes (non publiés ici, voir le lien Drive en tête de page)
 

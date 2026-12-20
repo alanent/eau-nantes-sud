@@ -8,26 +8,26 @@ C'est un **outil de scénario** : les résultats donnent des ordres de grandeur 
 ## 1. Chaîne de traitement
 
 ```
-download*.py ─► data/            (LiDAR HD IGN, BD TOPO, CoSIA, OCS 2022, Hub'Eau)
-inondation_prep.py ─► data/crues/grille.npz            grille 10 m (passée à 20 m avec --dx20)
-download_estuaire.py ─► data/estuaire/*.csv            marée mesurée à Nantes et Mauves, débit à Montjean
-estuaire_1d.py calage ─► data/estuaire/calage.json      modèle 1D Saint-Nazaire → Ancenis, calé
-estuaire_1d.py table  ─► data/estuaire/transfert_mer.json   effet d'une mer +1 m à Nantes selon le débit
-estuaire_1d.py figure ─► out/estuaire_mer_plus_1m.png
-inondation.py <sc> --dx20 ─► data/crues/sim_<sc>_20.npz   hauteurs d'eau (cm) + séries des forçages
-inondation_rendu.py <sc> carte ─► out/inondation_<sc>_20.png   carte des hauteurs maximales
-inondation_film.py <sc> ─► out/film_*.mp4                film plein cadre de Nantes Sud-Loire
+telechargement/download*.py ─► data/                     (LiDAR HD IGN, BD TOPO, CoSIA, OCS 2022)
+simulation/nantes/inondation_prep.py ─► data/crues/grille.npz           grille 10 m (passée à 20 m avec --dx20)
+simulation/nantes/download_estuaire.py ─► data/estuaire/*.csv           marée mesurée à Nantes et Mauves, débit à Montjean (Hub'Eau)
+simulation/nantes/estuaire_1d.py calage ─► data/estuaire/calage.json     modèle 1D Saint-Nazaire → Ancenis, calé
+simulation/nantes/estuaire_1d.py table  ─► data/estuaire/transfert_mer.json   effet d'une mer +1 m à Nantes selon le débit
+simulation/nantes/estuaire_1d.py figure ─► out/estuaire_mer_plus_1m.png
+simulation/nantes/inondation.py <sc> --dx20 ─► data/crues/sim_<sc>_20.npz   hauteurs d'eau (cm) + séries des forçages
+cartes/nantes/inondation_rendu.py <sc> carte ─► out/inondation_<sc>_20.png   carte des hauteurs maximales
+cartes/nantes/inondation_film.py <sc> ─► out/film_*.mp4               film plein cadre de Nantes Sud-Loire
 ```
 
 Pour tout relancer (environnement Python dans `.venv`, voir § 7) :
 
 ```bash
-.venv/bin/python scripts/inondation_prep.py
-.venv/bin/python scripts/download_estuaire.py
-.venv/bin/python scripts/estuaire_1d.py calage
-.venv/bin/python scripts/estuaire_1d.py table
-.venv/bin/python scripts/inondation.py s7 --dx20
-.venv/bin/python scripts/inondation_film.py s7
+.venv/bin/python simulation/nantes/inondation_prep.py
+.venv/bin/python simulation/nantes/download_estuaire.py
+.venv/bin/python simulation/nantes/estuaire_1d.py calage
+.venv/bin/python simulation/nantes/estuaire_1d.py table
+.venv/bin/python simulation/nantes/inondation.py s7 --dx20
+.venv/bin/python cartes/nantes/inondation_film.py s7
 ```
 
 Durées de calcul sur un Mac récent, en maille 20 m :
@@ -197,7 +197,7 @@ Dans s6 et s7, le pic de la Loire est une **hypothèse**. On suppose qu'une part
 
 | Script | Vue | Sortie |
 |---|---|---|
-| `inondation_film.py s3…s7` | tout Nantes Sud-Loire, 1920×1080 | `out/film_*.mp4` |
+| `cartes/nantes/inondation_film.py s3…s7` | tout Nantes Sud-Loire, 1920×1080 | `out/film_*.mp4` |
 
 Blender est lancé en arrière-plan (`-b --factory-startup`), sans jamais toucher à une session ouverte.
 
