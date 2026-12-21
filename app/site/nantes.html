@@ -498,7 +498,9 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
 const BASE = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float th; in vec2 w, q; out vec4 o;
 vec3 clair(vec3 c){ c = pow(c, vec3(.72)) * 1.12; float g = dot(c, vec3(.3, .59, .11)); return clamp(mix(vec3(g), c, 1.15), 0., 1.); }   // la photo d'hiver de l'IGN est sombre : on l'éclaircit
-void main(){ vec2 uv = q; vec3 c = clair(texture(T, uv).rgb);   // q, pas w : en float32, les coordonnées Lambert-93 n'ont qu'un pas de 0,5 m float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
+// q, pas w : en float32, les coordonnées Lambert-93 n'ont qu'un pas de 0,5 m
+void main(){ vec2 uv = q; vec3 c = clair(texture(T, uv).rgb);
+ float g = dot(c, vec3(.3, .59, .11)); vec3 l = .42 + .58 * pow(mix(vec3(g), c, .55), vec3(.5)); o = vec4(mix(c, l, th), 1.); }`;
 const SOL = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec4 R; uniform float al; in vec2 w; out vec4 o;
 void main(){ vec2 uv = vec2((w.x - R.x) / (R.z - R.x), (R.w - w.y) / (R.w - R.y)); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
