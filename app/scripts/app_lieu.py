@@ -56,7 +56,7 @@ LIEUX = {
                    points=["Neuf crues (Redon au-dessus de 3,5 m) en vingt hivers, toutes entre le 24 décembre et le 21 février.",
                            "Un mois de pluie fait la crue : les trois plus grandes ont reçu 203 à 215 mm dans les 30 jours d'avant.",
                            "Janvier 2025 (5,14 m) est venu de la Vilaine amont, après les pluies sur Rennes ; février 2014 (4,63 m), de l'Oust.",
-                           "Pas un record : 5,46 m en 1936, 5,35 m en 1995. Une crue comme 2025 revient à peu près une fois en 20 à 30 ans.",
+                           "Pas un record : 5,46 m en 1936, 5,35 m en 1995. D'après les repères de crue, une crue comme 2025 revient à peu près une fois en 20 à 25 ans.",
                            "Pas de tendance mesurable sur vingt ans, même si trois des quatre plus hautes crues datent de 2019 ou après."],
                    legende="Le plus haut niveau de chaque hiver à Redon (m NGF). Cliquez une barre ou une crue : la carte prend ce niveau.",
                    aria="Le plus haut niveau de chaque hiver à Redon, de 2005-06 à 2025-26",

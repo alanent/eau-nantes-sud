@@ -4,7 +4,7 @@
 
 Ce dossier contient les calculs : où va la pluie, jusqu'où monte l'eau, comment la marée remonte la Loire. Il y a un sous-dossier par terrain d'étude : Nantes, Redon, Quimper, un modèle générique pour Quimperlé, Rennes et Brest, et la toute première démo sur Rezé. Les scripts lisent les fonds géographiques téléchargés par [telechargement/](../telechargement/) et écrivent leurs résultats dans `data/` ; l'application ([app/](../app/)) et les affiches ([cartes/](../cartes/)) les reprennent ensuite.
 
-Les équations sont expliquées dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md) (modèle 2D, estuaire 1D, scénarios) et [docs/FORMULES.md](../docs/FORMULES.md) (chemins de la pluie, imperméabilité, Loire à Nantes, mer plus haute). Pour les pages « lieu », voir aussi la section [Les pages « lieu »](../README.md#les-pages--lieu-) du README racine.
+Les équations sont expliquées dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md) (modèle 2D, estuaire 1D, scénarios) et [docs/FORMULES.md](../docs/FORMULES.md) (chemins de la pluie, imperméabilité, Loire à Nantes, mer plus haute). Pour les pages « lieu », voir aussi [docs/LIEUX.md](../docs/LIEUX.md).
 
 Tout se lance **depuis la racine du dépôt**, avec `.venv/bin/python <chemin>`. `data/` et `out/` restent sur la machine : ils ne sont pas dans le dépôt.
 
@@ -164,4 +164,4 @@ for l in quimperle rennes brest; do .venv/bin/python simulation/lieux/niveaux.py
   - `data/quimper/mer_5m.npy`, lu par `quimper_eau.py` : la mer du cadre de Quimper. Il est écrit, et gardé en cache, par `cartes/lieux/zone.py` lancé avec `ZONE=quimper`.
   - `data/france/polices/avenir_*.ttf`, pour l'affiche de `redon_eau.py` seulement : des polices Avenir Next tirées de macOS. Le calcul de l'eau n'en a pas besoin.
 - **Deux scripts écrivent `acc_5m.npy`** à deux endroits différents : `nantes/hydrographie.py` dans sa zone (`data/ext` ou `data/grand`), `reze_v0/reseau.py` à la racine de `data/`. Ils ne se gênent pas.
-- **Le modèle 2D n'est pas calé sur une crue observée**, et les scénarios extrêmes sont des hypothèses. Les limites sont détaillées dans le [README racine](../README.md#ce-que-ce-travail-ne-dit-pas) et dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md).
+- **Le modèle 2D n'est pas calé sur une crue observée**, et les scénarios extrêmes sont des hypothèses. Les limites sont détaillées dans [docs/NANTES.md](../docs/NANTES.md#ce-que-ce-travail-ne-dit-pas) et dans [docs/MODELE_INONDATION.md](../docs/MODELE_INONDATION.md).

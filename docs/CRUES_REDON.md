@@ -6,11 +6,11 @@ Script : `simulation/redon/redon_crues.py`. Il écrit `data/redon/crues/crues.js
 
 ## En bref
 
-- **Neuf crues en vingt hivers.** On compte ici comme crue un passage de Redon au-dessus de 3,5 m NGF. Les neuf se regroupent sur cinq hivers : un hiver très humide en apporte souvent deux, à quelques semaines d'écart. Entre 2014 et 2019, en revanche, cinq hivers de suite sont restés sous 2,8 m.
+- **Neuf crues en vingt hivers.** On compte ici comme crue un passage de Redon au-dessus de 3,5 m NGF. Les neuf se regroupent sur six hivers : un hiver très humide en apporte souvent deux, à quelques semaines d'écart. De 2014-15 à 2017-18, en revanche, quatre hivers de suite sont restés sous 2,8 m (2018-19, incomplet, est écarté).
 - **Toujours en plein hiver.** Les neuf crues culminent entre le 24 décembre et le 21 février, dont six en janvier.
-- **Un mois de pluie fait la crue.** La hauteur maximale de l'hiver suit d'abord la pluie des 30 jours qui précèdent le pic (corrélation de rang ρ = 0,71). Les trois plus grandes crues ont reçu 203 à 215 mm en un mois. Les crues de 3,6 m en avaient reçu 110 à 125 mm.
+- **Un mois de pluie fait la crue.** La hauteur maximale de l'hiver suit d'abord la pluie des 30 jours qui précèdent le pic (corrélation de rang ρ = 0,71). Les trois plus grandes crues ont reçu 203 à 215 mm en un mois. Les crues de 3,6 m en avaient reçu 109 à 125 mm.
 - **D'où vient l'eau.** Au pic, la Vilaine amont (Rennes, mesurée à Guichen) et l'Oust apportent chacune environ 40 % de l'eau. Le Don, l'Aff et l'Arz apportent le reste. **Janvier 2025 se distingue par la Vilaine** : 488 m³/s à Guichen, contre 150 à 365 m³/s pour toutes les autres crues. Février 2014 était au contraire une crue de l'Oust (461 m³/s).
-- **2025 n'est pas un record historique.** À Redon, l'eau est montée à 5,14 m. Les repères de crue indiquent 5,46 m en 1936, 5,35 m en 1995 et 5,34 m en 2001. Une crue de ce niveau revient à peu près une fois en 20 à 30 ans.
+- **2025 n'est pas un record historique.** À Redon, l'eau est montée à 5,14 m. Les repères de crue indiquent 5,46 m en 1936, 5,35 m en 1995 et 5,34 m en 2001. D'après les repères de crue, un tel niveau revient à peu près une fois en 20 à 25 ans.
 - **Au-delà de 4,6 m, la ville est touchée.** D'après le modèle de l'application, les marais sont presque pleins vers 4,6 m (environ 5 500 ha). Monter de 4,63 m (2014) à 5,14 m (2025) n'ajoute que 4 % de surface en eau. Mais le nombre de bâtiments touchés passe de 200 à 570 environ, à Redon, à Saint-Nicolas-de-Redon et dans les hameaux des bords de marais.
 - **Pas de tendance mesurable sur vingt ans.** Le niveau maximal de l'hiver n'a pas de tendance significative (τ de Kendall = 0,05, p = 0,77). Pourtant, trois des quatre plus hautes crues de la période datent de 2019 ou après, et deux hivers de suite (2024-25 et 2025-26) ont dépassé 4,2 m. Vingt ans de mesures ne suffisent pas pour trancher.
 
