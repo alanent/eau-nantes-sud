@@ -26,7 +26,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
 | Bateaux, pontons, trains, poteaux et portiques des voies | relevés dans le nuage de points du LiDAR (`jumeau_objets.py`) : place, taille et silhouette réelles, le jour du vol ; teintes de la photo aérienne ; détail dessiné |
-| Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf quatre œuvres au dessin simplifié |
+| Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf douze œuvres et lieux connus au dessin simplifié (fontaine de la place Royale, colonne Louis XVI, monument des Cinquante Otages, miroir d'eau…) |
 | Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
 | Abris, auvents, hangars absents de la carte | contour et hauteur relevés au LiDAR ; volume à toit plat, murs supposés pleins |
 | Feuillage selon la saison, arbres penchés par le vent | illustration : calendrier moyen des feuillus à Nantes, pas une observation ; la force et la direction du vent, elles, sont celles de la météo |
@@ -219,14 +219,15 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 
 - **Sur l'eau :** 322 bateaux et 57 pontons, dont 77 bateaux de plus de 15 m : les péniches de l'Erdre et du canal Saint-Félix, les ports de l'Erdre et de Trentemoult. Chaque bateau garde son contour, sa hauteur par tranche de 1,25 m (coque, cabine, mât) et les teintes de la photo aérienne. Ceux de la Loire montent avec la marée, ceux de la Sèvre suivent sa retenue.
 - **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
-- **Statues et œuvres d'art :** 131 œuvres et monuments nommés d'OpenStreetMap, dont 35 à la hauteur mesurée. Quatre ont un dessin à elles, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune.
+- **Statues, œuvres d'art et lieux connus :** 153 œuvres et monuments nommés d'OpenStreetMap, dont 43 à la hauteur mesurée. Depuis le 23 décembre 2026, ceux qu'OpenStreetMap relève en surface et non en point y sont aussi (statue de Cambronne, les deux « Éloges » de Philippe Ramette, L'absence…), avec la colonne Louis XVI, le miroir d'eau et le Dragon (`osm_lieux.json`, 0,1 Mo). Douze ont un dessin à eux, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune, la fontaine de la place Royale (La Loire et ses Affluents), la colonne Louis XVI, le monument aux Cinquante Otages, Éloge du pas de côté, Éloge de la transgression, le miroir d'eau, le Dragon, L'absence. Leur place, et leur contour quand il est relevé, sont réels ; les proportions viennent de la hauteur mesurée (ou des 28 m qu'OpenStreetMap donne pour la colonne) ; le détail des figures est supposé.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
 - **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
 **Limites.**
 - Bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
 - Deux bateaux amarrés à couple peuvent ne faire qu'un ; un amas trop mince, trop creux ou collé à la rive est écarté.
-- Les 118 œuvres posées sur un bâtiment (plaques, bustes de façade, statues d'attique) ne sont pas montrées : rien ne dit à quelle hauteur du mur elles se trouvent.
+- Les œuvres en plusieurs morceaux (relations d'OpenStreetMap : Mémorial de l'abolition de l'esclavage, Ping-Pong Park, Miroirs des temps…) ne sont pas dessinées : leur milieu ne dit pas où elles sont. Le monument aux Cinquante Otages est tourné vers le sud par supposition. Les jets du miroir d'eau sont figés ; le vrai alterne miroir, brume et jets.
+- Les 120 œuvres posées sur un bâtiment (plaques, bustes de façade, statues d'attique) ne sont pas montrées : rien ne dit à quelle hauteur du mur elles se trouvent.
 - Le LiDAR a parfois pris une œuvre pour un arbre : l'arbre reste alors dessiné à la même place (Résolution des forces en présence).
 - Dans les cimetières, les dalles plates comptent comme du sol : seuls ressortent les monuments de plus de 30 cm, en boîtes de 2,4 m au plus.
 - Les constructions absentes de la carte ont un toit plat et des murs pleins : on ne sait ni la pente du toit, ni si l'abri est ouvert dessous. Seules les parties larges de 2 m et de 10 m² au moins sont gardées ; un feuillage dense classé « bâtiment » par erreur peut s'y glisser.
@@ -304,7 +305,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | Lot | Livré | Reste |
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
-| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte | rails et quais de la gare, fils des caténaires, autres œuvres au dessin propre |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre | rails et quais de la gare, fils des caténaires, Mémorial de l'abolition de l'esclavage, hôtel de ville, préfecture, marché de Talensac, Cité des Congrès (à modeler dans Blender) |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |

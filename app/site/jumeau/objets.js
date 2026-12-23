@@ -7,8 +7,8 @@ import {batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 const VER = new URL(import.meta.url).search, URL_ = new URL("couches/objets.json", import.meta.url).href;
 const fmt = (v, n = 0) => v.toLocaleString("fr-FR", {minimumFractionDigits: n, maximumFractionDigits: n});
 const COQUES = [[.03, .035, .04], [.03, .05, .11], [.04, .09, .07], [.16, .04, .035], [.10, .10, .10], [.30, .30, .29]], VITRE = [.03, .045, .055], BRONZE = [.10, .14, .11], PIERRE = [.45, .42, .36], ACIER = [.20, .21, .21], CORTEN = [.24, .11, .06], BOIS = [.33, .22, .12];
-const GENRES = {statue: "Statue", bust: "Buste", sculpture: "Sculpture", installation: "Installation", war_memorial: "Monument aux morts", memorial: "Monument commémoratif", stele: "Stèle", stone: "Pierre commémorative", inscription: "Inscription", architecture: "Œuvre", lacquerware: "Œuvre", fountain: "Fontaine"};
-const TYPE = {statue: 4.2, bust: 2.4, sculpture: 3, installation: 2.5, war_memorial: 4, memorial: 3, stele: 1.8, stone: 1.2, inscription: 1.2};      // hauteur supposée, socle compris, quand le LiDAR n'a rien mesuré
+const GENRES = {statue: "Statue", bust: "Buste", sculpture: "Sculpture", installation: "Installation", war_memorial: "Monument aux morts", memorial: "Monument commémoratif", stele: "Stèle", stone: "Pierre commémorative", inscription: "Inscription", architecture: "Œuvre", lacquerware: "Œuvre", plant: "Œuvre", fountain: "Fontaine", monument: "Monument", attraction: "Lieu remarquable"};
+const TYPE = {statue: 4.2, bust: 2.4, sculpture: 3, installation: 2.5, war_memorial: 4, memorial: 3, stele: 1.8, stone: 1.2, inscription: 1.2, monument: 6, attraction: 1.8, fountain: .5};      // hauteur supposée, socle compris, quand le LiDAR n'a rien mesuré
 
 /** Un maillage qu'on remplit pièce par pièce ; `debut` et `fin` encadrent un objet, pour retrouver sous le doigt celui qu'on touche. */
 function tas() {
@@ -48,7 +48,39 @@ function portique(T, [x1, y1, x2, y2, z, h]) { const L = Math.hypot(x2 - x1, y2 
 const HAUTES = {"Lunar Tree": 12, "Résolution des forces en présence": 7};      // hauteurs connues de ces œuvres, que le LiDAR n'a pas isolées
 /** Une construction que le LiDAR voit et que la carte n'a pas : son contour, son toit plat à la hauteur relevée, la teinte de la photo aérienne. */
 function abri(T, q) { const [z, h, r, g, b, c] = q, l = []; for (let i = 0; i < c.length; i += 2) l.push([c[i], -c[i + 1]]); const toit = ton(r, g, b); T.debut({abri: q}, 0, z, 0, 0); T.pose(prisme(l, -.3, h - .08), [.5, .48, .44]); T.pose(prisme(l, h - .08, h), toit.map(v => v * .9)); T.fin(); }
-const PROPRES = {      // quelques œuvres ont un dessin à elles, simplifié
+const GRANIT = [.34, .34, .35], MARBRE = [.76, .75, .70], EAU = [.05, .11, .13], NOIR = [.06, .06, .06];
+/** Une silhouette debout de hauteur h, les pieds en (x, y, z), penchée de `p` vers l'avant. */
+function debout(T, c, x, y, z, h, p = 0) { T.pose(Y(h * .1, h * .5, 6, h * .08), c, x, y + h * .25, z); T.pose(Y(h * .12, h * .32, 8, h * .1), c, x + p * h * .3, y + h * .66, z, 0, 0, -p); T.pose(S(h * .07, 8), c, x + p * h * .55, y + h * .9, z); }
+/** Une figure assise, tournée vers l'angle a. */
+function assise(T, c, x, y, z, h, a) { T.pose(B(h * .5, h * .3, h * .42), c, x, y + h * .15, z, 0, a); T.pose(Y(h * .16, h * .42, 8, h * .13), c, x, y + h * .5, z); T.pose(S(h * .11, 8), c, x, y + h * .8, z); }
+/** Le contour relevé d'un objet, ramené autour de sa place : [[x, z]…]. */
+const tour = q => { const l = []; for (let i = 0; i < q.c.length - 2; i += 2) l.push([q.c[i] - q.x, -(q.c[i + 1] - q.y)]); return l; };
+const PROPRES = {      // quelques œuvres et lieux connus ont un dessin à eux, simplifié
+  // la fontaine de la place Royale : trois bassins de granit, la Ville de Nantes en marbre au sommet, la Loire et ses affluents en bronze
+  "La Loire et ses Affluents": (T, H) => { const k = H / 8;
+    T.pose(Y(8.2 * k, .9 * k, 28), GRANIT, 0, .45 * k); T.pose(Y(7.7 * k, .04, 28), EAU, 0, .92 * k); T.pose(Y(4.1 * k, .5 * k, 16), GRANIT, 0, 1.15 * k); T.pose(Y(3.1 * k, 1.75 * k, 12), GRANIT, 0, 1.78 * k);
+    T.pose(Y(3 * k, .5 * k, 20, 4.3 * k), GRANIT, 0, 2.9 * k); T.pose(Y(4.05 * k, .04, 20), EAU, 0, 3.17 * k); T.pose(Y(1.3 * k, 1.9 * k, 10, 1 * k), GRANIT, 0, 4.1 * k); T.pose(Y(1.1 * k, .35 * k, 16, 2.1 * k), GRANIT, 0, 5.2 * k); T.pose(Y(1.9 * k, .04, 16), EAU, 0, 5.39 * k);
+    T.pose(Y(.6 * k, .7 * k, 8), MARBRE, 0, 5.72 * k); debout(T, MARBRE, 0, 6.05 * k, 0, 1.95 * k);
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566 + .3; assise(T, BRONZE, 3.65 * k * Math.cos(a), 1.4 * k, 3.65 * k * Math.sin(a), 1.7 * k, -a); }
+    for (let i = 0; i < 8; i++) { const a = i * .7854; T.pose(Y(.28 * k, .7 * k, 6), BRONZE, 6.3 * k * Math.cos(a), 1.25 * k, 6.3 * k * Math.sin(a)); T.pose(S(.3 * k, 6), BRONZE, 6.3 * k * Math.cos(a), 1.8 * k, 6.3 * k * Math.sin(a)); } },
+  // la colonne de la place Maréchal-Foch : un socle, un fût dorique, la statue de Louis XVI au sommet
+  "Colonne Louis XVI": (T, H, q) => { const k = H / 28, a = q.c ? Math.atan2(q.c[3] - q.c[1], q.c[2] - q.c[0]) : 0, P = [.52, .50, .44];
+    T.pose(B(6.4 * k, .5 * k, 6.4 * k), GRANIT, 0, .25 * k, 0, 0, a); T.pose(B(4.2 * k, 5 * k, 4.2 * k), P, 0, 3 * k, 0, 0, a); T.pose(B(4.8 * k, .4 * k, 4.8 * k), P, 0, 5.7 * k, 0, 0, a);
+    T.pose(Y(1.3 * k, 16.8 * k, 18, 1.1 * k), P, 0, 14.3 * k); T.pose(Y(1.1 * k, .5 * k, 18, 1.7 * k), P, 0, 22.95 * k); T.pose(B(3.2 * k, .45 * k, 3.2 * k), P, 0, 23.42 * k, 0, 0, a); T.pose(Y(.8 * k, .9 * k, 10), P, 0, 24.1 * k); debout(T, P, 0, 24.55 * k, 0, 3.45 * k); },
+  // le monument de la place du Pont-Morand : une flèche de bronze entre deux grandes figures
+  "Monument aux Cinquante Otages et à la Résistance": (T, H) => { T.pose(B(11, .6, 5.5), PIERRE, 0, .3); T.pose(B(2, 1.4, 2), PIERRE, 0, 1.3); T.pose(Y(.75, H - 2, 4, .05), BRONZE, 0, 2 + (H - 2) / 2, 0, 0, Math.PI / 4);
+    for (const x of [-3.6, 3.6]) { T.pose(B(1.6, 1.5, 1.6), PIERRE, x, 1.35); debout(T, BRONZE, x, 2.1, 0, Math.min(4.8, H * .36)); } },
+  // place du Bouffay : un homme en costume sur un socle, un pied dans le vide
+  "Éloge du pas de côté": (T, H) => { const s = H * .56, f = H - s; T.pose(B(1.25, s, 1.25), PIERRE, 0, s / 2); T.pose(B(1.45, .14, 1.45), PIERRE, 0, s - .07); T.pose(Y(f * .05, f * .5, 6), NOIR, .42, s + f * .25); T.pose(Y(f * .05, f * .46, 6), NOIR, .42 + f * .2, s + f * .4, 0, 0, 0, -1.15); T.pose(Y(f * .12, f * .32, 8, f * .1), NOIR, .46, s + f * .66, 0, 0, 0, -.1); T.pose(S(f * .07, 8), NOIR, .5, s + f * .9); },
+  // cours Cambronne : une écolière grimpe sur un socle vide
+  "Éloge de la transgression": (T, H) => { const s = Math.max(1.5, H); T.pose(B(1.1, s, 1.1), PIERRE, 0, s / 2); T.pose(B(1.3, .12, 1.3), PIERRE, 0, s - .06); T.pose(Y(.12, .5, 8, .1), NOIR, .68, s - .12); T.pose(S(.1, 8), NOIR, .66, s + .26); for (const z of [-.16, .16]) T.pose(B(.5, .07, .07), NOIR, .42, s + .05, z); T.pose(Y(.05, .6, 6), NOIR, .7, s - .68, .08); T.pose(Y(.05, .45, 6), NOIR, .74, s - .5, -.1, 0, 0, .5); },
+  // devant le château : une lame d'eau de 2 cm sur du granit, et ses jets
+  "Miroir d'eau": (T, H, q) => { if (!q.c) return; const l = tour(q); T.pose(prisme(l, -.3, .03), GRANIT); T.pose(prisme(l.map(([x, z]) => [x * .985, z * .985]), .03, .05), EAU);
+    if (l.length === 4) for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { const u = (i + .5) / 4, v = (j + .5) / 8, x = (1 - u) * (1 - v) * l[0][0] + u * (1 - v) * l[1][0] + u * v * l[2][0] + (1 - u) * v * l[3][0], z = (1 - u) * (1 - v) * l[0][1] + u * (1 - v) * l[1][1] + u * v * l[2][1] + (1 - u) * v * l[3][1]; T.pose(Y(.06, .8, 5, .02), [.62, .70, .72], x, .45, z); } },
+  // au pied du château : le dragon de bois de l'aire de jeux, suivant son contour
+  "Le Dragon": (T, H, q) => { if (!q.c) return; const l = tour(q), bois = [.36, .24, .13]; T.pose(prisme(l, 0, H * .7), bois); T.pose(prisme(l.map(([x, z]) => [x * .93, z * .93]), H * .7, H), bois.map(v => v * 1.25)); },
+  // devant l'école d'architecture : un volume bleu aux formes molles
+  "L'absence": (T, H, q) => { const l = q.c ? tour(q) : [[-4, -3], [4, 3]], X = l.map(p => p[0]), Z = l.map(p => p[1]), a = (Math.max(...X) - Math.min(...X)) / 2, b = (Math.max(...Z) - Math.min(...Z)) / 2, bleu = [.03, .15, .45], g = S(1, 14); g.scale(a, 2.3, b); T.pose(g, bleu, 0, 1.6); const h = S(1, 10); h.scale(a * .35, 1.2, b * .4); T.pose(h, bleu, -a * .3, 3.7); },
   "Lunar Tree": (T, H) => { const blanc = [.82, .82, .80], br = (x, y, z, l, r, ax, az, n) => { T.pose(Y(r, l, 6, r * .6), blanc, x + Math.sin(az) * Math.cos(ax) * l / 2, y + Math.cos(az) * l / 2, z + Math.sin(az) * Math.sin(ax) * l / 2, 0, -ax, -az); if (n > 0) { const X = x + Math.sin(az) * Math.cos(ax) * l, Yh = y + Math.cos(az) * l, Z = z + Math.sin(az) * Math.sin(ax) * l; for (const k of [0, 1, 2]) br(X, Yh, Z, l * .68, r * .6, ax + 2.1 * k + n, az * .6 + .55, n - 1); } }; br(0, 0, 0, H * .38, H * .04, 0, 0, 3); },
   "Résolution des forces en présence": (T, H) => { const r = Math.max(2.6, H / 2), g = 2.399963; for (let i = 0; i < 120; i++) { const t = Math.acos(1 - 2 * (i + .5) / 120), f = g * i; T.pose(Y(.24, r * 1.95, 5, .05), BOIS.map(v => v * (.75 + .5 * (i % 3) / 2)), 0, r + .4, 0, 0, f, t); } T.pose(S(r * .5, 10), BOIS, 0, r + .4); },
   "Le Pendule": (T, H) => { T.pose(B(.12, 7, .12), ACIER, 0, H - 3.5, 0, 0, 0, .12); T.pose(Y(.5, .18, 14), ACIER, .42, H - 7, 0, Math.PI / 2); },
@@ -57,7 +89,7 @@ const PROPRES = {      // quelques œuvres ont un dessin à elles, simplifié
 function oeuvre(T, q) {
   const H = q.h || HAUTES[q.n] || TYPE[q.s] || 3, pierre = /pierre|stone|granit|marbre|marble|calcaire|tuffeau/i.test(q.m || "") || /stele|stone|inscription|memorial/.test(q.s), k = pierre ? PIERRE : /acier|steel|corten|metal|métal|fer|alumin/i.test(q.m || "") ? CORTEN : BRONZE;
   T.debut({oeuvre: q}, q.x, q.z, -q.y, 0);
-  if (PROPRES[q.n]) PROPRES[q.n](T, H);
+  if (PROPRES[q.n]) PROPRES[q.n](T, H, q);
   else if (/équestre/i.test(q.n)) { const s = H * .5; T.pose(B(s * .95, s, s * .45), PIERRE, 0, s / 2); T.pose(B(s * .62, s * .26, s * .2), k, 0, s * 1.42); for (const [x, z] of [[-.24, -.07], [-.24, .07], [.24, -.07], [.24, .07]]) T.pose(B(s * .06, s * .32, s * .06), k, x * s, s * 1.16, z * s); T.pose(B(s * .12, s * .3, s * .12), k, s * .32, s * 1.62, 0, 0, 0, -.5); T.pose(S(s * .09, 6), k, s * .42, s * 1.78); T.pose(Y(s * .09, s * .34, 6, s * .07), k, -.02 * s, s * 1.7); T.pose(S(s * .07, 6), k, -.02 * s, s * 1.93); }
   else if (q.s === "statue") { const s = H * .45, f = H - s; T.pose(B(Math.max(.7, s * .5), s, Math.max(.7, s * .5)), PIERRE, 0, s / 2); T.pose(Y(f * .14, f * .62, 8, f * .1), k, 0, s + f * .31); T.pose(Y(f * .1, f * .2, 8, f * .13), k, 0, s + f * .72); T.pose(S(f * .085, 8), k, 0, s + f * .915); }
   else if (q.s === "bust") { const s = H * .72; T.pose(Y(.28, s, 8, .22), PIERRE, 0, s / 2); T.pose(Y(.3, (H - s) * .45, 8, .16), k, 0, s + (H - s) * .22); T.pose(S((H - s) * .3, 8), k, 0, s + (H - s) * .7); }
@@ -88,7 +120,7 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     else if (o.train) fiche("Train", L([["Longueur", `${fmt(o.train.L)} m`], ["Hauteur", `${fmt(o.train.h, 1)} m`]]), `Ce train était à cet endroit ${VOL()} : le LiDAR de l'IGN l'a vu. Ce n'est pas la circulation du moment. Les voitures sont un modèle type.`);
     else if (o.abri) fiche("Construction absente de la carte", L([["Hauteur", `${fmt(o.abri[1], 1)} m`]]), "Abri, auvent, hangar ou tribune : le LiDAR de l'IGN voit ici un toit qu'aucun bâtiment de la carte ne couvre. Le volume est simple, à toit plat ; on ne sait pas s'il est ouvert dessous.");
     else if (o.poteau || o.portique) fiche(o.poteau ? "Poteau de caténaire" : "Portique de caténaire", [], "Position et hauteur relevées au LiDAR de l'IGN. La forme est un modèle type ; les fils ne sont pas dessinés.");
-    else { const q = o.oeuvre; fiche(q.n, L([["Genre", GENRES[q.s] || "Œuvre"], ["De", q.de], ["Date", q.an], ["Hauteur", q.h ? `${fmt(q.h, 1)} m, mesurée au LiDAR` : null]]), `L'œuvre est à sa place (© les contributeurs d'OpenStreetMap, ODbL). ${PROPRES[q.n] ? "Son dessin est simplifié." : "Sa forme est un modèle type, pas une copie."}`); }
+    else { const q = o.oeuvre; fiche(q.n, L([["Genre", GENRES[q.s] || "Œuvre"], ["De", q.de], ["Date", q.an], ["Hauteur", q.h ? `${fmt(q.h, 1)} m, ${q.hs ? "d'après OpenStreetMap" : "mesurée au LiDAR"}` : null]]), `L'œuvre est à sa place (© les contributeurs d'OpenStreetMap, ODbL). ${PROPRES[q.n] ? "Son dessin est simplifié." : "Sa forme est un modèle type, pas une copie."}`); }
     return true; }
   return {nom: "objets", clic, get visible() { return voir; }, montre(v) { voir = v; for (const m of M) m.visible = v; if (tombes) tombes.visible = v; ombre(); demande(); },
     anime() { const e = eau?.(); if (!e) return false; for (const m of M) { const y = [e.loire, e.sevre][m.userData.nappe]; if (y != null && Math.abs(y - m.position.y) > .001) { m.position.y = y; m.updateMatrixWorld(); } } return false; }};

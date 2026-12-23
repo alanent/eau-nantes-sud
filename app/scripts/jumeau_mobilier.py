@@ -33,6 +33,7 @@ def commun():                                                      # ce que tous
     if os.path.exists(B + "osm.json"):
         for e in json.load(open(B + "osm.json"))["elements"]:
             t = e.get("tags", {}); k = next((NAT[a + "=" + t[a]] for a in ("amenity", "barrier", "highway", "leisure", "advertising") if a + "=" + t.get(a, "") in NAT), None)
+            if k == 7 and t.get("name") in ("La Loire et ses Affluents", "Miroir d'eau"): continue      # ces deux fontaines ont leur dessin à elles, dans objets.js
             if k is None or t.get("indoor") == "yes" or t.get("location") == "indoor": continue
             if e["type"] == "node": p, an = V(e["lon"], e["lat"]), None
             elif e.get("geometry"): q = xy([(c["lon"], c["lat"]) for c in e["geometry"]]); p = q.mean(0); d = max(zip(q, q[1:]), key=lambda s: math.dist(*s)); an = math.atan2(d[1][1] - d[0][1], d[1][0] - d[0][0])

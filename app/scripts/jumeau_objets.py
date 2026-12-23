@@ -196,23 +196,35 @@ def oeuvres():
     """Statues, sculptures, installations et monuments commémoratifs d'OpenStreetMap, avec leur hauteur relevée au LiDAR quand il les voit."""
     import rasterio, shapely
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm.json"))["elements"]; out = []; vus = set(); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); cache = {}; bilan = {"mesurée": 0, "type": 0, "sur un bâtiment": 0}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm.json"))["elements"]; out = []; vus = set()
+    if os.path.exists("data/jumeau/brut/mobilier/osm_lieux.json"): E = E + [e for e in json.load(open("data/jumeau/brut/mobilier/osm_lieux.json"))["elements"] if e.get("tags", {}).get("historic") == "monument" or e.get("tags", {}).get("name") in LIEUX]      # monuments et lieux connus (telechargement/mobilier.py)
+    mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); cache = {}; bilan = {"mesurée": 0, "type": 0, "sur un bâtiment": 0}
     for e in E:
-        t = e.get("tags", {}); art = t.get("tourism") == "artwork"; mem = t.get("historic") == "memorial"
-        if not (art or mem) or not t.get("name"): continue
-        sorte = t.get("artwork_type") or (t.get("memorial") if mem else None) or ("memorial" if mem else "sculpture")
+        t = e.get("tags", {}); art = t.get("tourism") == "artwork"; mem = t.get("historic") == "memorial"; lieu = t.get("historic") == "monument" or t.get("name") in LIEUX
+        if not (art or mem or lieu) or not t.get("name"): continue
+        sorte = t.get("artwork_type") or (t.get("memorial") if mem else None) or ("memorial" if mem else "monument" if t.get("historic") == "monument" else "fountain" if t.get("amenity") == "fountain" else "attraction" if lieu else "sculpture")
         if sorte in SANS or sorte in PLAQUES: continue
-        lo, la = (e["lon"], e["lat"]) if "lon" in e else (e.get("center", {}).get("lon"), e.get("center", {}).get("lat"))
-        if lo is None: continue
+        b = e.get("bounds"); lo, la = (e["lon"], e["lat"]) if "lon" in e else ((b["minlon"] + b["maxlon"]) / 2, (b["minlat"] + b["maxlat"]) / 2) if b else (e.get("center", {}).get("lon"), e.get("center", {}).get("lat"))      # un objet dessiné en surface : le milieu de son cadre
+        if lo is None or e["type"] == "relation": continue          # une œuvre en plusieurs morceaux : son milieu ne dit rien
+        tour = None
+        if b and e.get("geometry"):
+            g = np.array([tr.transform(c["lon"], c["lat"]) for c in e["geometry"]]) - O; l = float(np.hypot(*(g.max(0) - g.min(0))))
+            if l > 60 and t.get("name") not in LIEUX: continue                                    # une emprise de plus de 60 m n'est pas un objet : son milieu ne dit rien
+            if l > 6: tour = [round(float(v), 1) for v in g.ravel()]
         X, Y = tr.transform(lo, la); n = next((k for k in CARRES if CADRES[k][0] <= X < CADRES[k][2] and CADRES[k][1] <= Y < CADRES[k][3]), None)
         if n is None or (t["name"], round(X / 3), round(Y / 3)) in vus: continue
         vus.add((t["name"], round(X / 3), round(Y / 3)))
         if n not in cache: q = np.load(f"{W}{n}.npz"); G = [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]; cache[n] = (q["x"], q["y"], q["h"], q["k"], shapely.union_all(G) if G else shapely.Polygon())
         x, y, h, k, bati = cache[n]; sol = float(next(mnt.sample([(X, Y)]))[0]); px, py = X - O[0], Y - O[1]; m = (np.hypot(x - px, y - py) < 2.2) & np.isin(k, (1, 64, 67)) & (h > .6) & (h < 16); dessus = bati.distance(shapely.Point(X, Y)) < .8; haut = None
+        if t.get("name") in LIEUX or sorte == "monument": dessus = False      # un lieu choisi : on le dessine, même si la carte en a fait une emprise
+        connue = None
+        try: connue = float(str(t.get("height", "")).replace(",", ".").replace("m", "")) if sorte == "monument" else None
+        except ValueError: pass
         if dessus: sol = float(max(v[0] for v in mns.sample([(X + a, Y + b) for a in (-.5, 0, .5) for b in (-.5, 0, .5)]))) - 2.4; bilan["sur un bâtiment"] += 1      # une statue de façade ou d'attique : son sommet est celui que voit le LiDAR
+        elif connue: haut = connue; bilan["type"] += 1
         elif m.sum() >= 6: haut = round(float(np.percentile(h[m], 97)), 1); bilan["mesurée"] += 1
         else: bilan["type"] += 1
-        out.append({"n": t["name"], "s": sorte, "x": round(px, 1), "y": round(py, 1), "z": round(sol, 2), "h": haut, "b": dessus, "de": t.get("artist_name", "").replace(";", ", ") or None, "an": (t.get("start_date") or "")[:4] or None, "m": t.get("material") or None, "w": t.get("wikidata") or None, "o": f"{e['type']}/{e['id']}"})
+        out.append({"n": t["name"], "s": sorte, "x": round(px, 1), "y": round(py, 1), "z": round(sol, 2), "h": haut, "b": dessus, "de": t.get("artist_name", "").replace(";", ", ") or None, "an": (t.get("start_date") or "")[:4] or None, "m": t.get("material") or None, "w": t.get("wikidata") or None, "o": f"{e['type']}/{e['id']}", "hs": bool(connue and haut == connue) or None, "c": tour})
     json.dump(out, open(W + "oeuvres.json", "w"), ensure_ascii=False); import collections
     print("  %d œuvres et monuments · hauteur %s · %s" % (len(out), bilan, dict(collections.Counter(q["s"] for q in out).most_common(8))))
 
@@ -291,6 +303,7 @@ def tombes():
 
 # ------------------------------------------------------------------ le fichier de la page
 PLAFOND = {"bust": 4.5, "stele": 4., "stone": 3., "inscription": 3., "statue": 12.}; DEJA_OEUVRES = {"Les Anneaux"}
+LIEUX = {"Miroir d'eau", "Le Dragon"}                             # lieux connus qui ne sont ni une œuvre ni un monument dans OpenStreetMap, et que la page dessine
 
 
 def ecrit():
@@ -299,7 +312,7 @@ def ecrit():
     bat = [[int(q["s"] == "ponton"), q["x"], q["y"], q["a"], q["L"], q["l"], q["h"], G[q["e"]], q["n"] or 0, [v for t in q["t"] for v in t]] for q in B]
     oe = [{k: v for k, v in q.items() if v not in (None, False) and k != "b"} for q in Œ if not q["b"] and not q["n"].startswith("Plaque") and q["n"] not in DEJA_OEUVRES]
     for q in oe:
-        if q.get("h") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
+        if q.get("h") and not q.get("hs") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
     out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu)]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json"))}
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 

@@ -29,6 +29,7 @@ def nm(k):
     return lit(b + "/exports/geojson?where=" + urllib.parse.quote(f"in_bbox({g}, {S:.5f}, {O:.5f}, {N:.5f}, {E:.5f})"))
 
 
+LIEUX = ["historic=monument", "tourism=attraction", "tourism=viewpoint", "man_made=obelisk", "waterway=waterfall", "historic=ship", "historic=city_gate"]      # lieux connus que les œuvres d'art ne couvrent pas : osm_lieux.json
 VIE = ["outdoor_seating=yes", "leisure=outdoor_seating", "railway=platform", "attraction=carousel", "shop=kiosk", "man_made=flagpole"]      # terrasses, quais de tram, manèges, kiosques : osm_vie.json
 
 
@@ -43,6 +44,6 @@ def osm(tags=OSM):
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     with cf.ThreadPoolExecutor(4) as x:
-        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE))]:
+        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX))]:
             try: print(r.result(), flush=True)
             except Exception as e: print("ÉCHEC", repr(e))
