@@ -282,5 +282,5 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle), rejouer la veille (demande un robot GitHub) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief | soleil et ombre des rues et des toits, sols imperméables avec les chemins de la pluie |
-| 5. L'usage | lien partageable, deux visites guidées | curseur avant / après, confort au téléphone |
+| 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |
