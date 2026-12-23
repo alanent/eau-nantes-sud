@@ -4,14 +4,15 @@ Entrées : data/jumeau/ile/<carré>/bati.npz, facades.json, batiments.json (cart
 Sortie : data/jumeau/ile/ile/ville_releve.json, repère « île » (x est, y nord depuis 354500, 6688350 ; z altitude NGF), par bâtiment :
     toits   triangles du toit, tels que roofer les a reconstruits
     murs    un par façade : a, b (ses deux bouts, l'extérieur à droite de a vers b), z0, z1, libre, sol (terrain devant le mur),
-            tour (son contour dans son plan : x depuis a, z), haut (sa hauteur tous les 50 cm, de a vers b), n (son numéro dans facades.json)
+            tour (son contour dans son plan : x depuis a, z), haut et bas (son dessus et son dessous tous les 50 cm, de a vers b), n (son numéro dans facades.json)
 Les numéros de façade changent si toits.py est relancé sur le carré : blender_ville.py ne s'en sert que pour quelques murs nommés, à revoir alors."""
 import json, sys
 import numpy as np, rasterio, shapely
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
 D = "data/jumeau/ile/"; O = np.array([354500., 6688350.]); B_ = "BATIMENT0000000"
 QUOI = {"hotel_de_ville": ("v34", B_ + "302931572"), "prefecture": ("v34", B_ + "302930352"), "prefecture_aile": ("v34", B_ + "302930353"),
-        "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675")}
+        "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675"),
+        "bourse": ("c22", B_ + "302930989")}
 
 
 def releve(carre, cle):
@@ -25,8 +26,9 @@ def releve(carre, cle):
         if g.is_empty: continue
         g = max(g.geoms, key=lambda p: p.area) if hasattr(g, "geoms") else g; g = shapely.simplify(g, .04); tour = [(round(x, 2), round(z, 2)) for x, z in shapely.geometry.polygon.orient(g, 1).exterior.coords[:-1]]
         X = np.arange(.25, L, .5); haut = [round(max((shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds or [0, 0, 0, 0])[3], 0), 2) if not shapely.LineString([(x, -100), (x, 500)]).intersection(g).is_empty else 0 for x in X]
+        bas = [round(shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds[1], 2) if h else 0 for x, h in zip(X, haut)]
         sol = float(np.median([v[0] for v in mnt.sample([tuple(a + u * t + n * 1.5 + O) for t in np.linspace(.5, L - .5, max(2, int(L)))])]))
-        murs.append(dict(n=i, a=np.round(a, 2).tolist(), b=np.round(e, 2).tolist(), z0=f["z0"], z1=f["z1"], libre=f["libre"], sol=round(sol, 2), tour=tour, haut=haut))
+        murs.append(dict(n=i, a=np.round(a, 2).tolist(), b=np.round(e, 2).tolist(), z0=f["z0"], z1=f["z1"], libre=f["libre"], sol=round(sol, 2), tour=tour, haut=haut, bas=bas))
     return dict(id=cle, carre=carre, zsol=B[k]["zsol"], ztoit=B[k]["ztoit"], toits=toits, murs=murs)
 
 
