@@ -1,5 +1,6 @@
 // Le tableau « En direct » : ce que la ville mesure en ce moment (météo, Loire, trafic, parkings, air, pollens), chaque valeur avec son heure et sa source.
 // Les parkings et les parcs-relais ont aussi leur panneau sur la maquette, avec le nombre de places libres. Une source qui ne répond pas est dite, jamais remplacée.
+// Quand la maquette montre un moment passé, le tableau, les panneaux et le trafic prennent le relevé gardé le plus proche (branche « memoire », écrite par app/scripts/jumeau_memoire.py).
 import * as THREE from "three";
 import {$, el, fmt, json, l93} from "./outils.js";
 import * as FIL from "./direct.js";
@@ -17,19 +18,44 @@ const ETAT = {5: "ouvert", 2: "réservé aux abonnés", 1: "fermé", 0: "comptag
 const E = {lu: {}, rate: new Set(), fait: 0}, jour = t => new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "long", timeZone: "Europe/Paris"});
 const nomP = s => s.toLowerCase().replace(/(^|[\s\-'+])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase()).replace(/^P\+r/, "P+R");
 
+// ------------------------------------------------------------------ la mémoire : les relevés gardés par le robot, lus à la demande
+const MEM = "https://raw.githubusercontent.com/alanent/eau-nantes-sud/memoire/", ECART = 2 * 36e5, LETTRES = {F: "Fluide", D: "Dense", S: "Saturé", B: "Bloqué"};
+const P = {noms: [], t: [], lu: 0, vu: false, cache: new Map()}, tDe = n => Date.UTC(+n.slice(0, 4), n.slice(5, 7) - 1, +n.slice(8, 10), +n.slice(11, 13), +n.slice(13, 15));
+async function index() { if (Date.now() - P.lu < 10 * MIN) return; P.lu = Date.now(); try { const d = await json(MEM + "index.json", {cache: "no-cache"}); P.noms = d.releves; P.t = d.releves.map(tDe); } catch (e) { console.info("mémoire du direct :", e.message); } P.vu = true; }
+/** Un relevé gardé, remis dans la forme des réponses en direct. `brut` garde le trafic axe par axe, pour la circulation. */
+function etatDe(R) {
+  const S = {lu: {}, rate: new Set(R.pannes), fait: 1, t: Date.parse(R.t), brut: R};
+  if (R.trafic) { const n = {}; for (const c of R.trafic.e) { const k = LETTRES[c] || "Indéterminé"; n[k] = (n[k] || 0) + 1; } S.trafic = Object.entries(n).map(([k, v]) => ({etat_trafic: k, n: v, h: R.trafic.h})); }
+  for (const k of ["parkings", "relais"]) if (R[k]) S[k] = R[k].map(p => ({nom_complet: p[0], location: {lon: p[2], lat: p[3]}, grp_disponible: p[4], grp_exploitation: p[5], grp_complet: p[6], grp_statut: p[7], grp_horodatage: p[8]}));
+  if (R.air) S.air = R.air; if (R.pollens) { S.pollens = [...R.pollens.emission.map(n => ({name: n, state: 1})), ...Array(Math.max(R.pollens.n - R.pollens.emission.length, 0)).fill({name: "", state: 0})]; S.pollensDate = {metas: {default: {data_processed: R.pollens.date}}}; }
+  for (const k of ["trafic", "parkings", "relais", "air", "pollens"]) if (S[k]) S.lu[k] = S.t; return S;
+}
+/** Le relevé gardé le plus proche de l'instant t, à moins de deux heures ; null s'il n'y en a pas, ou pas encore (« pret » est alors appelé à son arrivée). */
+function passe(t, pret) {
+  if (Date.now() - P.lu > 10 * MIN) index().then(pret); let b = -1, d = ECART; for (let i = 0; i < P.t.length; i++) { const e = Math.abs(P.t[i] - t); if (e < d) { d = e; b = i; } } if (b < 0) return null;
+  const n = P.noms[b], c = P.cache.get(n); if (c?.S) return c.S; if (c && (c.cours || Date.now() - c.rate < MIN)) return null; const q = {cours: true}; P.cache.set(n, q);
+  json(MEM + n + ".json").then(R => { q.S = etatDe(R); }).catch(e => { q.rate = Date.now(); console.info("mémoire du direct,", n, ":", e.message); }).finally(() => { q.cours = false; pret?.(); }); return null;
+}
+
 async function charge() {
   E.fait = Date.now(); await Promise.all(Object.entries(SRC).map(([k, u]) => json(u).then(d => { E[k] = d.results || d; E.lu[k] = Date.now(); E.rate.delete(k); }).catch(e => { console.info("en direct,", k, ":", e.message); E.rate.add(k); })));
 }
 /** Les parkings des deux listes, posés dans la maquette : [{nom, relais, x, z, libres, places, etat, t}]. */
-function parkings() {
+function parkings(E) {
   const l = []; for (const [k, relais] of [["parkings", false], ["relais", true]]) for (const r of E[k] || []) { if (!r.location) continue; const [X, Y] = l93(r.location.lon, r.location.lat), x = X - O[0], z = -(Y - O[1]); if (x < -3300 || x > 5700 || z < -5650 || z > 3350) continue;
     l.push({nom: nomP(r.nom_complet || r.grp_nom), relais, x, z, libres: r.grp_disponible, places: r.grp_exploitation, plein: r.grp_complet, etat: +r.grp_statut, t: Date.parse(r.grp_horodatage), adresse: r.adresse}); } return l;
 }
 /** Le total d'une liste : places libres et places en tout des parkings ouverts, et l'heure du relevé le plus récent. */
-function total(k) { const R = (E[k] || []).filter(r => +r.grp_statut === 5 && r.grp_exploitation > 0); return R.length ? {n: R.length, libres: R.reduce((s, r) => s + Math.max(r.grp_disponible, 0), 0), places: R.reduce((s, r) => s + r.grp_exploitation, 0), t: Math.max(...R.map(r => Date.parse(r.grp_horodatage) || 0))} : null; }
+function total(E, k) { const R = (E[k] || []).filter(r => +r.grp_statut === 5 && r.grp_exploitation > 0); return R.length ? {n: R.length, libres: R.reduce((s, r) => s + Math.max(r.grp_disponible, 0), 0), places: R.reduce((s, r) => s + r.grp_exploitation, 0), t: Math.max(...R.map(r => Date.parse(r.grp_horodatage) || 0))} : null; }
 
 export function tableau({etat, demande, fiche, alt}) {
-  const {sc, cam} = etat, G = new THREE.Group(); G.name = "parkings"; G.visible = false; sc.add(G); let voir = false, minuteur = null, dl = null;
+  const {sc, cam} = etat, G = new THREE.Group(); G.name = "parkings"; G.visible = false; sc.add(G); let voir = false, minuteur = null, dl = null, du = 0;
+  /** L'instant passé que montre la maquette, ou null : maintenant (ou une prévision, pour laquelle rien n'est mesuré). */
+  const moment = () => { const f = etat.fil; return f?.oui && !f.ici && f.t < Date.now() ? f.t : null; };
+  const maj = () => { if (du) return; du = requestAnimationFrame(() => { du = 0; if (voir) pose(); if (dl?.isConnected && !$("fiche").hidden) ecrit(); demande(); }); };
+  /** Les mesures à montrer : celles de maintenant, ou le relevé gardé le plus proche du moment montré (null s'il n'y en a pas). */
+  const source = () => { const t = moment(); return t == null ? E : passe(t, maj); };
+  etat.filMaj = maj; etat.memoire = t => passe(t, maj);
   const pan = new Map();      // un panneau par parking : la place libre en chiffres, une barre pour la part libre, jamais la couleur seule
   function dessine(p) {
     const c = document.createElement("canvas"); c.width = 320; c.height = 112; const g = c.getContext("2d"), ouvert = p.etat === 5, part = ouvert && p.places ? Math.min(Math.max(p.libres / p.places, 0), 1) : 0, complet = ouvert && p.libres <= Math.max(p.plein || 0, 0), teinte = !ouvert ? "#6b7480" : complet || part < .08 ? "#b3261e" : part < .25 ? "#a65a00" : "#1e7a3c";
@@ -38,39 +64,44 @@ export function tableau({etat, demande, fiche, alt}) {
     g.fillStyle = "rgba(20, 35, 45, .16)"; g.fillRect(14, 92, 292, 8); g.fillStyle = teinte; g.fillRect(14, 92, 292 * part, 8); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function pose() {
-    const vus = new Set(); for (const p of parkings()) { const k = (p.relais ? "r" : "p") + p.nom; vus.add(k); let s = pan.get(k);
+    const vus = new Set(); for (const p of parkings(source() || {})) { const k = (p.relais ? "r" : "p") + p.nom; vus.add(k); let s = pan.get(k);
       if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({sizeAttenuation: false, depthTest: false, transparent: true, fog: false, toneMapped: false})); s.scale.set(.1, .035, 1); s.center.set(.5, 0); s.renderOrder = 30; const m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 1, 6), new THREE.MeshBasicMaterial({color: 0x1f5fa8, fog: false})); m.name = "mat"; G.add(s, m); s.userData.mat = m; pan.set(k, s); }
       const y = Math.max(alt(p.x, p.z), 0), cle = `${p.libres}|${p.etat}`; if (s.userData.cle !== cle) { s.material.map?.dispose(); s.material.map = dessine(p); s.material.needsUpdate = true; s.userData.cle = cle; }
       s.userData.p = p; s.position.set(p.x, y + 34, p.z); s.userData.mat.position.set(p.x, y + 17, p.z); s.userData.mat.scale.set(1, 34, 1); }
     for (const [k, s] of pan) if (!vus.has(k)) { G.remove(s, s.userData.mat); s.material.map?.dispose(); pan.delete(k); } demande();
   }
   // ------------------------------------------------------------------ le tableau
-  const sous = (...t) => el("small", {}, t.filter(Boolean).join(" · ")), ligne = (t, v, ...s) => [el("dt", {}, t), el("dd", {}, v, sous(...s))], muet = (t, k, src) => ligne(t, E.lu[k] ? "ne répond plus" : E.fait && E.rate.has(k) ? "ne répond pas" : "chargement…", src);
+  const sous = (...t) => el("small", {}, t.filter(Boolean).join(" · ")), ligne = (t, v, ...s) => [el("dt", {}, t), el("dd", {}, v, sous(...s))], muet = (E, t, k, src) => ligne(t, E.brut ? "ne répondait pas à ce moment" : E.lu[k] ? "ne répond plus" : E.fait && E.rate.has(k) ? "ne répond pas" : "chargement…", src);
   function lignes() {
-    const n = Date.now(), L = [], me = FIL.meteo(n), lo = FIL.loire(n), d = FIL.D.obs.at(-1);
-    L.push(...(me ? ligne("Météo", me.texte, "prévision de l'heure", "Open-Meteo") : ligne("Météo", "ne répond pas", "Open-Meteo")));
-    L.push(...(lo ? ligne("Loire à Nantes", `${fmt(lo.h, 2)} m à l'échelle, ${lo.genre}`, d ? `dernière mesure ${FIL.quand(d[0], true)}` : null, lo.genre === "mesurée" ? "Hub'Eau" : "Vigicrues") : ligne("Loire à Nantes", "pas de donnée", "Hub'Eau")));
+    const tp = moment(), n = tp ?? Date.now(), E = source(), L = [], me = FIL.meteo(n), lo = FIL.loire(n), d = FIL.D.obs.at(-1);
+    L.push(...(me ? ligne("Météo", me.texte, tp ? "heure recalculée par le modèle" : "prévision de l'heure", "Open-Meteo") : ligne("Météo", tp ? "pas de donnée pour ce moment" : "ne répond pas", "Open-Meteo")));
+    L.push(...(lo ? ligne("Loire à Nantes", `${fmt(lo.h, 2)} m à l'échelle, ${lo.genre}`, !tp && d ? `dernière mesure ${FIL.quand(d[0], true)}` : null, lo.genre === "mesurée" ? "Hub'Eau" : "Vigicrues") : ligne("Loire à Nantes", "pas de donnée", "Hub'Eau")));
+    if (!E) { L.push(...ligne("Trafic, parkings, air et pollens", P.vu && !P.cache.get(P.noms.find((x, i) => Math.abs(P.t[i] - n) < ECART))?.cours ? "pas de relevé gardé autour de ce moment" : "chargement…", P.vu && P.t.length ? P.t.length > 1 ? `${P.t.length} relevés gardés, du ${FIL.quand(P.t[0])} au ${FIL.quand(P.t.at(-1))}` : `un seul relevé gardé, ${FIL.quand(P.t[0])}` : null, "mémoire du projet")); return L; }
     if (E.trafic && !E.rate.has("trafic")) { const T = Object.fromEntries(E.trafic.map(r => [r.etat_trafic, r.n])), f = T["Fluide"] || 0, de = T["Dense"] || 0, sa = (T["Saturé"] || 0) + (T["Bloqué"] || 0), m = f + de + sa, h = Math.max(...E.trafic.map(r => Date.parse(r.h) || 0));
-      L.push(...ligne("Trafic routier", m ? `${fmt(f)} axes fluides, ${fmt(de)} denses, ${fmt(sa)} saturés ou bloqués` : "aucun axe mesuré en ce moment", m ? `${fmt(T["Indéterminé"] || 0)} axes sans mesure` : null, h ? FIL.quand(h, true) : null, "Nantes Métropole")); } else L.push(...muet("Trafic routier", "trafic", "Nantes Métropole"));
-    for (const [k, t] of [["parkings", "Parkings du centre"], ["relais", "Parcs-relais"]]) { const q = !E.rate.has(k) && total(k); L.push(...(q ? ligne(t, `${fmt(q.libres)} places libres sur ${fmt(q.places)}`, `${q.n} ouverts`, FIL.quand(q.t, true), "Nantes Métropole") : muet(t, k, "Nantes Métropole"))); }
+      L.push(...ligne("Trafic routier", m ? `${fmt(f)} axes fluides, ${fmt(de)} denses, ${fmt(sa)} saturés ou bloqués` : "aucun axe mesuré en ce moment", m ? `${fmt(T["Indéterminé"] || 0)} axes sans mesure` : null, h ? FIL.quand(h, true) : null, "Nantes Métropole")); } else L.push(...muet(E, "Trafic routier", "trafic", "Nantes Métropole"));
+    for (const [k, t] of [["parkings", "Parkings du centre"], ["relais", "Parcs-relais"]]) { const q = !E.rate.has(k) && total(E, k); L.push(...(q ? ligne(t, `${fmt(q.libres)} places libres sur ${fmt(q.places)}`, `${q.n} ouverts`, FIL.quand(q.t, true), "Nantes Métropole") : muet(E, t, k, "Nantes Métropole"))); }
     if (E.air && !E.rate.has("air")) { const auj = new Date(n).toLocaleDateString("sv-SE", {timeZone: "Europe/Paris"}), a = E.air.find(r => r.date_ech === auj) || E.air.find(r => r.date_ech < auj);
-      L.push(...(a ? ligne("Qualité de l'air", `${a.lib_qual} (${a.code_qual} sur 6)`, a.date_ech === auj ? (a.etat_indice === "Prévisionnelle" ? "prévision du jour" : "indice du jour") : `indice du ${jour(a.date_ech)}`, "Air Pays de la Loire") : ligne("Qualité de l'air", "pas d'indice publié", "Air Pays de la Loire"))); } else L.push(...muet("Qualité de l'air", "air", "Air Pays de la Loire"));
-    if (E.pollens && !E.rate.has("pollens")) { const p = E.pollens.filter(r => r.state > 0).map(r => r.name.toLowerCase()), q = E.pollensDate?.metas?.default?.data_processed;
-      L.push(...ligne("Pollens", p.length ? `en émission : ${p.join(", ")}` : "aucune émission", `${E.pollens.length} espèces suivies`, q ? `relevé du ${jour(q)}` : null, "Pollinarium de Nantes")); } else L.push(...muet("Pollens", "pollens", "Pollinarium de Nantes"));
+      L.push(...(a ? ligne("Qualité de l'air", `${a.lib_qual} (${a.code_qual} sur 6)`, a.date_ech === auj ? (a.etat_indice === "Prévisionnelle" ? "prévision du jour" : "indice du jour") : `indice du ${jour(a.date_ech)}`, "Air Pays de la Loire") : ligne("Qualité de l'air", "pas d'indice publié", "Air Pays de la Loire"))); } else L.push(...muet(E, "Qualité de l'air", "air", "Air Pays de la Loire"));
+    if (E.pollens && !E.rate.has("pollens")) { const p = E.pollens.filter(r => r.state > 0).map(r => r.name.toLowerCase()), q = E.pollensDate?.metas?.default?.data_processed;      // E.pollensDate : null si la date n'a pas pu être lue
+      L.push(...ligne("Pollens", p.length ? `en émission : ${p.join(", ")}` : "aucune émission", `${E.pollens.length} espèces suivies`, q ? `relevé du ${jour(q)}` : null, "Pollinarium de Nantes")); } else L.push(...muet(E, "Pollens", "pollens", "Pollinarium de Nantes"));
     return L;
   }
-  const NOTE = "Les valeurs sont celles de maintenant, même si la maquette montre une autre heure. Trafic, parkings, air et pollens : données ouvertes de Nantes Métropole, lues par votre navigateur. Trams et bus : dans Couches, « La ville en mouvement ».";
-  async function rafraichit() { await charge(); if (voir) pose(); if (dl?.isConnected && !$("fiche").hidden) dl.replaceChildren(...lignes()); else dl = null; if (!voir && !dl) { clearInterval(minuteur); minuteur = null; } }
+  const NOTE = "Trafic, parkings, air et pollens : données ouvertes de Nantes Métropole, lues par votre navigateur. Pour revoir les 48 dernières heures, glissez l'heure vers la gauche, dans la barre du bas. Trams et bus : dans Couches, « La ville en mouvement ».", AVENIR = "La maquette montre une prévision : météo et Loire sont celles du moment montré, mais trafic, parkings, air et pollens restent ceux de maintenant. ";
+  /** Le titre et la note du tableau disent toujours de quand sont les valeurs. */
+  function entete() { const t = moment(), S = t == null ? null : source(), f = etat.fil;
+    return t == null ? ["En direct", (f?.oui && !f.ici ? AVENIR : "") + NOTE] : [S ? `Mesures gardées : ${FIL.quand(S.t)}` : `Moment passé : ${FIL.quand(t)}`, S ? `La maquette montre un moment passé (${FIL.quand(t)}). Trafic, parkings, air et pollens sont ceux du relevé gardé le plus proche, noté ${FIL.quand(S.t)} par le robot du projet : ce ne sont pas les valeurs de maintenant. Le robot passe quand GitHub le lance, en général toutes les 30 minutes à quelques heures ; entre deux relevés, rien n'est inventé. Pour revenir à maintenant : « Revenir à maintenant », près de l'heure.` : "La maquette montre un moment passé. Le robot du projet garde trois jours de relevés, notés quand GitHub le lance ; il n'en a pas à moins de deux heures de ce moment."]; }
+  function ecrit() { const [t, n] = entete(), f = $("fiche"); dl.replaceChildren(...lignes()); const h = f.querySelector("h2"), p = f.querySelector("p.note"); if (h && h.textContent !== t) h.textContent = t; if (p && p.textContent !== n) p.textContent = n; }
+  async function rafraichit() { await charge(); if (voir) pose(); if (dl?.isConnected && !$("fiche").hidden) ecrit(); else dl = null; if (!voir && !dl) { clearInterval(minuteur); minuteur = null; } }
   const suis = () => { if (!minuteur) minuteur = setInterval(() => { if (!document.hidden) rafraichit(); }, 2 * MIN); if (Date.now() - E.fait > 2 * MIN) return rafraichit(); return Promise.resolve(); };
-  function ouvre() { fiche("En direct", lignes(), NOTE, {texte: voir ? "Retirer les parkings de la maquette" : "Montrer les parkings sur la maquette", fait: () => { api.montre(!voir); ouvre(); etat.couchesMaj?.(); }}); dl = $("fiche").querySelector("dl"); dl.classList.add("direct"); suis(); }
+  function ouvre() { fiche(...entete().slice(0, 1), lignes(), entete()[1], {texte: voir ? "Retirer les parkings de la maquette" : "Montrer les parkings sur la maquette", fait: () => { api.montre(!voir); ouvre(); etat.couchesMaj?.(); }}); dl = $("fiche").querySelector("dl"); dl.classList.add("direct"); suis(); }
   // ------------------------------------------------------------------ les panneaux
   const rayon = new THREE.Raycaster(), pt = new THREE.Vector2();
   const api = {
     get visible() { return voir; }, ouvre,
     async montre(v) { voir = v; G.visible = v; if (v) { await suis(); pose(); } demande(); },
-    legende() { const p = total("parkings"), r = total("relais"); return [el("p", {class: "note"}, p || r ? `Places libres en ce moment : ${p ? fmt(p.libres) + " dans les parkings du centre" : ""}${p && r ? ", " : ""}${r ? fmt(r.libres) + " dans les parcs-relais" : ""}. Le chiffre du panneau est le nombre de places libres ; la barre, la part libre. Source : Nantes Métropole.` : E.rate.has("parkings") ? "Les parkings ne répondent pas pour le moment." : "Chargement…")]; },
+    legende() { const S = source(), t = moment(); if (!S) return [el("p", {class: "note"}, "Pas de relevé gardé autour du moment montré : les panneaux sont retirés.")]; const p = total(S, "parkings"), r = total(S, "relais"); return [el("p", {class: "note"}, p || r ? `Places libres ${t == null ? "en ce moment" : "au relevé gardé (" + FIL.quand(S.t, true) + ")"} : ${p ? fmt(p.libres) + " dans les parkings du centre" : ""}${p && r ? ", " : ""}${r ? fmt(r.libres) + " dans les parcs-relais" : ""}. Le chiffre du panneau est le nombre de places libres ; la barre, la part libre. Source : Nantes Métropole.` : E.rate.has("parkings") ? "Les parkings ne répondent pas pour le moment." : "Chargement…")]; },
     anime() { return false; },
     clic(px, py) { if (!voir || etat.monde) return false; pt.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); rayon.setFromCamera(pt, cam); const h = rayon.intersectObjects([...pan.values()], false)[0]; if (!h) return false; const p = h.object.userData.p, o = p.etat === 5;
-      fiche(p.relais ? p.nom : "Parking " + p.nom, [["Places libres", o ? fmt(p.libres) : null], ["Places en tout", p.places ? fmt(p.places) : null], ["État", ETAT[p.etat] || "inconnu"], ["Adresse", p.adresse], ["Relevé", p.t ? FIL.quand(p.t, true) : null]].flatMap(([a, b]) => b ? [el("dt", {}, a), el("dd", {}, b)] : []), "Mesuré : comptage des entrées et sorties, publié par Nantes Métropole et relu toutes les deux minutes. Le panneau est posé à l'adresse du parking, pas sur son entrée."); return true; }};
+      fiche(p.relais ? p.nom : "Parking " + p.nom, [["Places libres", o ? fmt(p.libres) : null], ["Places en tout", p.places ? fmt(p.places) : null], ["État", ETAT[p.etat] || "inconnu"], ["Adresse", p.adresse], ["Relevé", p.t ? FIL.quand(p.t, true) : null]].flatMap(([a, b]) => b ? [el("dt", {}, a), el("dd", {}, b)] : []), moment() == null ? "Mesuré : comptage des entrées et sorties, publié par Nantes Métropole et relu toutes les deux minutes. Le panneau est posé à l'adresse du parking, pas sur son entrée." : "Mesuré, puis gardé par le robot du projet : c'est le comptage publié par Nantes Métropole à l'heure du relevé, pas celui de maintenant."); return true; }};
   return api;
 }

@@ -182,7 +182,9 @@ export async function montre(id, situation) { if (actif?.id !== id) await choisi
 export function instant(q) { if (actif?.genre === "crue" && CR.F) { CR.joue = false; va(q === "debut" ? 0 : CR.S.km2.indexOf(Math.max(...CR.S.km2))); } }
 /** La ville en mouvement : des modules branchés par scene.js, {nom, visible(), montre(v), legende() → éléments}. */
 const VIVANTES = []; export function branche(v) { VIVANTES.push(v); panneau(); }
-const basculeVie = async (v, oui = !v.visible()) => { const p = v.montre(oui); panneau(); try { await p; } catch (e) { console.info(v.nom, ":", e.message); aide(`${v.nom} : le chargement a échoué. Réessayez dans un instant.`); } panneau(); };
+/** Allume une couche en mouvement à l'ouverture, sauf si le visiteur l'avait retirée la dernière fois. */
+export function allume(id) { const v = VIVANTES.find(v => v.id === id); let non = false; try { non = localStorage.getItem("jumeau-" + id) === "non"; } catch { /* rien */ } return v && !non && !v.visible() ? basculeVie(v, true, false) : null; }
+const basculeVie = async (v, oui = !v.visible(), choisi = true) => { if (choisi && v.id === "trafic") try { localStorage.setItem("jumeau-trafic", oui ? "oui" : "non"); } catch { /* rien */ } const p = v.montre(oui); panneau(); try { await p; } catch (e) { console.info(v.nom, ":", e.message); aide(`${v.nom} : le chargement a échoué. Réessayez dans un instant.`); } panneau(); };
 setInterval(() => { if ($("couches").hidden || document.hidden) return; for (const v of VIVANTES) if (v.visible()) document.getElementById("vie-" + v.id)?.replaceChildren(...v.legende()); }, 4000);
 /** En haut de la vue : une étiquette par couche affichée. Son nom rouvre la légende, sa croix la retire. */
 function pastilles() {

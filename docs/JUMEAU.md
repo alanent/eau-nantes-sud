@@ -122,7 +122,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Deux rendus
 
-La page s'ouvre toujours en rendu léger. Le bouton « Détaillé » change de rendu sans recharger la page, pour la visite en cours. `/jumeau/?rendu=detaille` ouvre directement en détaillé.
+Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en direct, avec la couche « Circulation ». Elle s'ouvre en rendu détaillé sur un ordinateur et en rendu léger au téléphone. Le bouton « Détaillé » change de rendu sans recharger la page ; ce choix, et celui de retirer la circulation, sont gardés dans le navigateur pour la fois suivante. `/jumeau/?rendu=detaille` ou `?rendu=leger` l'emporte.
 
 | | Détaillé | Léger |
 |---|---|---|
@@ -293,7 +293,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
 | La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte | rails et quais de la gare, fils des caténaires, autres œuvres au dessin propre |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
-| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle), rejouer la veille (demande un robot GitHub) ; avions écartés |
+| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |

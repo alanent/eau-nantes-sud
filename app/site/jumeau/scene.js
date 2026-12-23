@@ -23,7 +23,7 @@ import {tableau} from "./tableau.js";
 import {mesure} from "./mesure.js";
 import {visites} from "./visites.js";
 import {nouvelles} from "./nouvelles.js";
-import {branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
+import {allume, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
 import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
 
@@ -92,7 +92,7 @@ async function leau() {
   regleHeure(U.heure); }
 
 // ------------------------------------------------------------------ caméra : en l'air on tourne autour d'un point ; au sol on marche
-let finBouge = false, reflet = true, nImg = 0; export const V = {mode: "ciel", x: 10, z: -20, d: 430, yaw: -.5, pitch: .34, px: 0, pz: 0, ry: 0, rp: 0, loupe: 1}; const W = {...V}; let sale = 2, mouv = 0, omb = true;
+let finBouge = false, reflet = true, nImg = 0; export const V = {mode: "ciel", x: 940, z: -790, d: 400, yaw: 0, pitch: .6, px: 0, pz: 0, ry: 0, rp: 0, loupe: 1}; const W = {...V}; let sale = 2, mouv = 0, omb = true;
 export const demande = () => { sale = Math.max(sale, 2); }; const ombre = () => { omb = true; };
 /** Où poser le pied : sur le tablier si on y est déjà presque, sinon au sol. `pied` est l'altitude du dernier pas. */
 let pied = 99; const NIV = () => eau?.[0]?.position.y ?? -9;
@@ -186,7 +186,7 @@ function reperes() { const c = $("heure"), d = fil.oui; c.min = d ? -FIL.PASSE :
 /** Place la maquette à un instant (en millisecondes), ou maintenant. */
 export function place(t) {
   const n = Date.now(); fil.ici = t == null || Math.abs(t - n) < 9e5; fil.t = fil.ici ? n : t; const q = FIL.local(fil.t), me = FIL.meteo(fil.t), lo = FIL.loire(fil.t); DATE.jour = q.jour; DATE.dec = q.dec; U.heure = q.h; if (me) regleMeteo(me); else regleHeure(q.h);
-  const c = $("heure"); reperes(); c.value = (fil.t - n) / 36e5; const txt = fil.ici ? "Maintenant" : FIL.quand(fil.t, true); $("heureTxt").textContent = txt; c.setAttribute("aria-valuetext", txt); $("revenir").hidden = fil.ici; if (lo) nivelle(lo.z, FIL.pente(fil.t)); dire(me, lo); cadran?.(); }
+  const c = $("heure"); reperes(); c.value = (fil.t - n) / 36e5; const txt = fil.ici ? "Maintenant" : FIL.quand(fil.t, true); $("heureTxt").textContent = txt; c.setAttribute("aria-valuetext", txt); $("revenir").hidden = fil.ici; if (lo) nivelle(lo.z, FIL.pente(fil.t)); dire(me, lo); cadran?.(); etat.filMaj?.(); }
 function dire(me = FIL.meteo(Date.now()), lo = FIL.loire(Date.now())) { const f = fil.oui && !fil.ici, av = f && fil.t > Date.now(); $("direct").textContent = me ? `${f ? av ? "Météo prévue" : "Météo passée" : "En ce moment"} : ${me.texte}` : FIL.D.fait ? "Météo en direct indisponible pour le moment" : ""; const b = $("loireDit"); b.hidden = !lo && !FIL.D.obs.length; b.textContent = lo ? `Loire à Nantes : ${fmt(lo.h, 1)} m, ${lo.genre}` : "Loire à Nantes : pas de donnée"; }
 async function recharge(premier) { const m = await FIL.charge(); if (premier && m.length === 3) { if (fil.oui) choisit("soleil"); return aide("Les données en direct ne répondent pas. La maquette montre un jour ensoleillé."); } if (m.length && premier) aide(`Ne répond pas pour le moment : ${m.join(", ")}.`); suit(); }
 function suit() { if (document.hidden) return; if (fil.oui) place(fil.ici ? null : fil.t); else { const l = FIL.loire(Date.now()); if (l) nivelle(l.z, FIL.pente(Date.now())); dire(); cadran?.(); } }
@@ -201,7 +201,8 @@ $("loireDit").onclick = ficheLoire;
 
 PLANS.forEach(([t, f]) => $("vues").append(el("button", {type: "button", onclick: f}, t))); $("heure").addEventListener("input", e => { if (fil.oui) place(Date.now() + e.target.value * 36e5); else { fil.touche = true; regleHeure(+e.target.value); } }); $("infos").onclick = () => ouvreSources(VILLE.index?.reel);
 couches({sc, cam, demande, aide}); branche({id: "mobilier", nom: "Trottoirs et mobilier", discret: true, visible: () => meubles.visible, async montre(v) { meubles.montre(v); }}); const metre = mesure({etat, demande, fiche, aide, alt, touche: (px, py) => vise(px, py, [...sols(), ...batis(), ...PONTS, ...EMBLEMES])?.point}); etat.ajouts.unshift(metre); $("mesurer").onclick = () => { tFiche++; metre.active(!metre.actif); };
-const vif = tableau({etat, demande, fiche, alt}); etat.ajouts.push(vif); etat.couchesMaj = () => panneau(); $("direct").onclick = () => { tFiche++; vif.ouvre(); }; new ResizeObserver(([e]) => document.documentElement.style.setProperty("--barre", Math.round(e.target.offsetHeight) + "px")).observe($("barre"));      // au téléphone, la fiche se pose juste au-dessus de la barre, quelle que soit sa hauteur branche({id: "parkings", nom: "Parkings : places libres", visible: () => vif.visible, montre: v => vif.montre(v), legende: () => vif.legende()});
+const vif = tableau({etat, demande, fiche, alt}); etat.ajouts.push(vif); etat.couchesMaj = () => panneau(); $("direct").onclick = () => { tFiche++; vif.ouvre(); }; new ResizeObserver(([e]) => document.documentElement.style.setProperty("--barre", Math.round(e.target.offsetHeight) + "px")).observe($("barre"));      // au téléphone, la fiche se pose juste au-dessus de la barre, quelle que soit sa hauteur
+branche({id: "parkings", nom: "Parkings : places libres", visible: () => vif.visible, montre: v => vif.montre(v), legende: () => vif.legende()});
 branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: true, visible: () => choses.visible, async montre(v) { choses.montre(v); }}); { let T = null, voulu = false, prep = null, essai = 0;      // la circulation : chargée seulement quand on la demande
   branche({id: "trafic", nom: "Circulation", visible: () => voulu, async montre(v) { voulu = v; try { prep ||= import("./circulation.js" + VER + (essai ? "&essai=" + essai : "")).then(({trafic}) => T = trafic({etat, demande, aide, fiche, lignes, U})); await prep; } catch (e) { prep = null; voulu = false; essai++; throw e; } await T.montre(voulu); },
     legende() { if (!T) return [el("h3", {}, "Circulation"), el("p", {class: "note"}, "Chargement…")]; const L = T.legende; return [el("h3", {}, "Circulation"), el("p", {class: "note"}, `${L.jour ? `${new Date(L.jour + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}).replace(/^./, c => c.toUpperCase())}, ` : ""}${L.heure}`), ...L.lignes.flatMap(([n, s, t]) => [el("p", {class: "vie"}, el("b", {}, n), ` ${s === "simulé" ? {Voitures: "simulées", Vélos: "simulés", Piétons: "simulés"}[n] || s : s}`), el("p", {class: "note"}, t)]), el("p", {class: "note"}, "Sources : " + L.sources.map(([n, l]) => `${n} (${l})`).join(" ; ") + "."), el("p", {class: "note"}, datesDe("circulation"))]; }}); } U.heure = +$("heure").value; regleRendu(RENDU.leger, false); regleMeteo(M); choisit("direct"); recharge(true); vues(); pose(1); requestAnimationFrame(boucle);
@@ -212,4 +213,4 @@ branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: 
   if (ok && v[2] !== "sol" && n[2] >= 25) { const o = {mode: "ciel", x: n[0], z: n[1], d: clip(n[2], 25, 5200), yaw: n[3], pitch: clip(n[4], .1, 1.5)}; Object.assign(V, o); Object.assign(W, o); }
   else if (ok && v[2] === "sol") { const o = {mode: "ciel", x: n[0], z: n[1], d: 140, yaw: n[3], pitch: .5}; Object.assign(V, o); Object.assign(W, o); }
   etat.lien = async () => { try { if (q.m && TEMPS[q.m]) { choisit(q.m); if (isFinite(+q.h)) { $("heure").value = clip(+q.h, 0, 24); fil.touche = true; regleHeure(clip(+q.h, 0, 24)); } } if (ok && v[2] === "sol") auSol(n[0], n[1], n[3], clip(n[4], -1.2, 1.2)); if (q.c && /^[\w-]+$/.test(q.c)) await choisitCouche(q.c); } catch (e) { console.info("lien :", e.message); } setInterval(ecrit, 1500); }; }
-ville().then(() => etat.lien()).catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });
+ville().then(() => etat.lien()).then(() => allume("trafic")).catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });
