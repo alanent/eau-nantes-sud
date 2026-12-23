@@ -30,6 +30,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Serres du Jardin des plantes, Manufacture des tabacs | même habillage sur le relevé LiDAR (`blender_ville.py`). Serres : le Palmarium et deux serres basses, entièrement vitrés sur un muret ; le choix de ces trois bâtiments vient de la photo aérienne (toits clairs et nervurés), le vitrage est supposé. Manufacture : corps principal et quatre ailes, rez-de-chaussée à baies cintrées et deux étages de fenêtres droites d'après les photos de rue ; nombre de fenêtres et façades sur cour supposés ; passerelles rouges, lucarnes et souches absentes |
 | Lieu Unique, lycée Clemenceau | même habillage sur le relevé LiDAR (`blender_ville.py`) ; la place et le nom de ces lieux viennent d'OpenStreetMap. Lieu Unique : enduit gris à bandeaux et bardage à lames de verre du mur sud d'après les photos de rue, grandes baies d'atelier supposées ; la tour LU reste un modèle à part. Lycée : aucune photo relue, tout le dessin des façades est supposé (trois rangs de fenêtres droites) |
 | École d'architecture, École des beaux-arts | même habillage. École d'architecture : ossature de béton et parois translucides d'après les photos de rue ; hauteur des étages et trame supposées, rampe et terrasses non détaillées. Beaux-Arts : sheds et pignons en dents de scie du LiDAR, habillage translucide et rez-de-chaussée vitré d'après les photos. À cette occasion, `ville_releve.py` reprend tous les morceaux d'un mur et non plus le seul plus grand : cela referme des pans qui manquaient au CHU, à la Manufacture, au Muséum et au lycée |
+| Gare de l'État, médiathèque Jacques-Demy | même habillage. Gare de l'État : ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites, d'après les photos de rue ; pavillon central non détaillé. Médiathèque : murs blancs, arcades et grandes baies sombres d'après les photos du quai ; façades sur cour supposées, verrière de l'entrée absente |
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -315,20 +316,21 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | Lot | Livré | Reste |
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
-| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 50 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |
 
-### Les 50 lieux connus à remodeler
+### Les 100 lieux à remodeler
 
-Liste demandée le 23 décembre 2026 : des bâtiments, mais aussi des places et des jardins. Ils sont faits dans cet ordre, deux par mise en ligne. La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
+Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des bâtiments, des places, des jardins, et tout ce qui n'est aujourd'hui qu'une surface plane dans la maquette (terrains de sport, aires de jeux, pontons, quais de tramway, parvis, cimetières). Deux lieux par mise en ligne. Ordre de travail : les bâtiments 5 à 9 déjà relevés, puis ce qui est plat aujourd'hui (10 à 37 et 51 à 90), enfin les autres bâtiments (38 à 50 et 91 à 100). La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
 
 - **Un bâtiment** garde son volume et ses toits du LiDAR ; ses murs sont recomposés (`blender_ville.py`).
 - **Une place** reçoit ses monuments (fontaine, statue, colonne), et les façades qui l'entourent quand elles forment un ensemble.
 - **Un jardin** reçoit ses bassins, kiosques, statues, grilles et allées ; les arbres restent ceux du relevé.
+- **Une famille de surfaces** (« tous les terrains de football », « tous les pontons ») compte pour un lieu : chaque emprise d'OpenStreetMap reçoit son équipement type (buts, filets, paniers, abris, passerelles). Le nombre entre parenthèses est celui des emprises trouvées dans les carrés livrés.
 
 | N° | Lieu | Genre | Place (x, y) | État |
 |---|---|---|---|---|
@@ -336,12 +338,12 @@ Liste demandée le 23 décembre 2026 : des bâtiments, mais aussi des places et 
 | 2 | Lycée Clemenceau | bâtiment | 1728, 1392 | en ligne (v50) |
 | 3 | École d'architecture | bâtiment | 720, 134 | en ligne (v51) |
 | 4 | École des beaux-arts (halles Alstom) | bâtiment | 450, 83 | en ligne (v51) |
-| 5 | Gare de l'État (Maison des syndicats) | bâtiment | 545, -154 | à faire |
-| 6 | Médiathèque Jacques-Demy | bâtiment | 378, 611 | à faire |
+| 5 | Gare de l'État (Maison des syndicats) | bâtiment | 545, -154 | en ligne (v52) |
+| 6 | Médiathèque Jacques-Demy | bâtiment | 378, 611 | en ligne (v52) |
 | 7 | Stade Marcel-Saupin | bâtiment | 2191, 728 | à faire |
 | 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | à faire |
 | 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | à faire |
-| 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | à faire |
+| 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | colonne déjà dessinée ; reste la place |
 | 11 | Place Royale et sa fontaine | place | 704, 997 | à faire |
 | 12 | Place Graslin et sa fontaine | place | 372, 830 | à faire |
 | 13 | Cours Cambronne | place | 313, 700 | à faire |
@@ -363,7 +365,7 @@ Liste demandée le 23 décembre 2026 : des bâtiments, mais aussi des places et 
 | 29 | Parc des Oblates | jardin | -1443, -540 | à faire |
 | 30 | Square Maurice-Schwob | jardin | -1085, -435 | à faire |
 | 31 | Jardin des douves du château | jardin | 1392, 1107 | à faire |
-| 32 | Square Élisa-Mercœur et miroir d'eau | jardin | 1346, 956 | à faire |
+| 32 | Square Élisa-Mercœur et miroir d'eau | jardin | 1346, 956 | miroir d'eau déjà dessiné ; reste le square |
 | 33 | Square Jean-Baptiste-Daviais | jardin | 720, 676 | à faire |
 | 34 | La Psalette et son jardin | jardin | 1361, 1295 | à faire |
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
@@ -382,3 +384,53 @@ Liste demandée le 23 décembre 2026 : des bâtiments, mais aussi des places et 
 | 48 | Conservatoire | bâtiment | 2604, 108 | à faire |
 | 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | à faire |
 | 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |
+| 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | à faire |
+| 52 | Courts de tennis (21) : filets, grillages | surface | partout | à faire |
+| 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | à faire |
+| 54 | Stades de Procé et Pascal-Laporte : pistes, tribunes | surface | -1062, 1818 | à faire |
+| 55 | Plaine de jeux de Beaulieu : piste d'athlétisme, rugby | surface | 2595, 312 | à faire |
+| 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | à faire |
+| 57 | Aires de jeux (130) : structures types | surface | partout | à faire |
+| 58 | Aire de jeux du château et Feydball | surface | 1260, 895 | à faire |
+| 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | à faire |
+| 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | à faire |
+| 61 | Pontons de la Loire : Belem, Navibus, gare maritime | surface | -98, 306 | pontons déjà en volumes du LiDAR ; à détailler |
+| 62 | Port Saint-Félix et ses pontons | surface | 1887, 847 | pontons déjà en volumes du LiDAR ; à détailler |
+| 63 | Quais et pontons de l'Erdre | surface | 1221, 2414 | pontons déjà en volumes du LiDAR ; à détailler |
+| 64 | Port et cale de Trentemoult | surface | -1033, -1056 | pontons déjà en volumes du LiDAR ; à détailler |
+| 65 | Cales de mise à l'eau (16) | surface | partout | à faire |
+| 66 | Piles de l'ancien pont transbordeur | surface | 83, 385 | à faire |
+| 67 | Pointe ouest de l'île | surface | -626, -614 | à faire |
+| 68 | Belvédères de l'Hermitage et de Lusançay | surface | -1096, -454 | à faire |
+| 69 | Stations de tramway (68 quais) : abris, bancs | surface | partout | à faire |
+| 70 | Gare routière et pôle Foch-Cathédrale | surface | 2173, 1131 | à faire |
+| 71 | Parvis nord et sud de la gare | surface | 1941, 1229 | à faire |
+| 72 | Place de la Petite-Hollande et son marché | surface | 549, 594 | à faire |
+| 73 | Cours du Champ-de-Mars | surface | 1711, 891 | à faire |
+| 74 | Jardin des Fonderies | surface | 1664, -80 | à faire |
+| 75 | Parkings de surface (59) : marquage | surface | partout | à faire |
+| 76 | Marchés de plein air (20) : étals | surface | partout | à faire |
+| 77 | Parvis Neptune et cours Franklin-Roosevelt | surface | 1148, 859 | à faire |
+| 78 | Cimetière Miséricorde | surface | 42, 1973 | tombes déjà en volumes du LiDAR ; à détailler |
+| 79 | Cimetière de la Bouteillerie | surface | 2112, 1720 | tombes déjà en volumes du LiDAR ; à détailler |
+| 80 | Cimetières Sainte-Anne | surface | -1258, -97 | tombes déjà en volumes du LiDAR ; à détailler |
+| 81 | Cimetières Saint-Pierre et Saint-Paul de Rezé | surface | 110, -1673 | tombes déjà en volumes du LiDAR ; à détailler |
+| 82 | Remparts : enceinte gallo-romaine, courtine Saint-Laurent, tour de l'Évêché | surface | 1355, 1416 | à faire |
+| 83 | Porte Sauvetout | surface | 747, 1207 | à faire |
+| 84 | Statues des places et des cours (15) | surface | partout | déjà en volumes simples ; à dessiner une à une |
+| 85 | Fontaines (37), dont les fontaines Wallace | surface | partout | à faire |
+| 86 | Monuments aux morts de 1870 et de 1914-1918 | surface | 1265, 1693 | à faire |
+| 87 | Œuvres du Voyage à Nantes encore absentes | surface | partout | 153 œuvres déjà placées, 12 dessinées ; reste les œuvres en plusieurs morceaux |
+| 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | à faire |
+| 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | à faire |
+| 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | à faire |
+| 91 | Sucrerie Béghin-Say | bâtiment | 1071, -642 | à faire |
+| 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | à faire |
+| 93 | Manoir de la Touche | bâtiment | 85, 745 | à faire |
+| 94 | Piscine et gymnase Léo-Lagrange | bâtiment | 554, 441 | à faire |
+| 95 | Piscine de la Petite-Amazonie | bâtiment | 2711, 1070 | à faire |
+| 96 | Temple protestant | bâtiment | 311, 1488 | à faire |
+| 97 | Église Sainte-Madeleine | bâtiment | 1311, -116 | à faire |
+| 98 | Château de la Persagotière | bâtiment | 2114, -1593 | à faire |
+| 99 | Gare de Rezé Pont-Rousseau | bâtiment | 1235, -1437 | à faire |
+| 100 | L'Auditorium de Rezé | bâtiment | 772, -2253 | à faire |

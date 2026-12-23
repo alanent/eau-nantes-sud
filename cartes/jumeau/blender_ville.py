@@ -86,8 +86,9 @@ FEN.update(hv_arc={**_f, **dict(a=.62, h=2.7, c=.62, n=4, tr=(.42, .74))}, hv_ha
            bo_bas={**_f, **dict(a=.6, h=3.2, tr=(.3, .62), cor=2, ch=.2)}, bo_haut={**_f, **dict(a=.6, h=2.3, tr=(.4,), ch=.18)},
            mu_bas={**_f, **dict(a=.62, h=2.4, tr=(.5,), ch=.16)}, mu_haut={**_f, **dict(a=.62, h=2.6, tr=(.36, .68), cor=1, ch=.18)},
            lu_bas={**_f, **dict(a=1.3, h=3.6, tr=(.33, .66), ch=.08, cc=BET_S, cadre=FER, b=4, app=0)}, lu_haut={**_f, **dict(a=1.3, h=2.4, tr=(.5,), ch=.08, cc=BET_S, cadre=FER, b=4, app=0)},
+           ge_fen={**_f, **dict(a=.42, h=2.3, tr=(.5,), ch=.05, cc=NOIR, cadre=NOIR, app=0)}, md_arc={**_f, **dict(a=1.25, h=3.3, c=1.25, n=6, tr=(.6,), ch=.12, cc=BLANC, cadre=NOIR, app=0, b=4)}, md_baie={**_f, **dict(a=1.9, h=6.2, tr=(.25, .5, .75), ch=.14, cc=NOIR, cadre=NOIR, vit=lin((54, 66, 74)), app=0, b=4)},
            pa_fen={**_f, **dict(a=.62, h=2.1, tr=(.3,), ch=.12, fer=1, cc=TUF_S)}, pa_bas={**_f, **dict(a=.7, h=2.3, tr=(.72,), ch=.12, cc=TUF_S)})
-MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_")})
+MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_")})
 
 
 def pilastre(s, x, z0, z1, l=.5, d=.16): s.boite((x, -d / 2 + .02, z0), (l, d, z1 - z0), TUF, "orne", dessous=False); s.boite((x, -d / 2, z0), (l + .14, d + .1, .4), TUF_S, "orne", dessous=False); s.boite((x, -d / 2, z1 - .45), (l, d + .06, .45), TUF_S, "orne", evase=(1.25, 1.6))      # base, fût, chapiteau
@@ -270,6 +271,21 @@ ARTS = {**_c, **dict(mur=(lin((204, 210, 212)), "tole"), nu=(lin((204, 210, 212)
 def beaux_arts(): return releve("ecole_beaux_arts", "beaux_arts", (449., 82.), ARTS)
 
 
+# -- la gare de l'État (Maison des syndicats) : au sud, l'ancienne façade de la gare (mur 2590, carré c21), à baies cintrées ; le reste est l'extension sombre à fenêtres étroites, sur un rez-de-chaussée clair. D'après les photos de rue.
+ANTHRA = lin((74, 76, 80)); GE_SUD = dict(mur=(TUF, "tuffeau"), nu=(TUF_S, "tuffeau"), zr=lambda g: g + .5, pas=4.8, niveaux=[("hv_arc", .8, 4.6), ("hv_haute", 6.2, 10.)], bandeaux=[(5.2, .14, .3)], socle=(GRANIT, "bossage"), corniche=(.3, .6), plat=1.5, bas=5.)
+GARE_ETAT = dict(zr=lambda g: g + 3.3, pas=3.1, niveaux=[("ge_fen", .7, 3.2), ("ge_fen", 3.9, 6.4)], mur=(ANTHRA, "peint"), nu=(ANTHRA, "peint"), toit=(GRIS_T, "zinc"), socle=(BLANC, "peint"), bas=5., murs={k: GE_SUD for k in (2590, 2650, 2630)})
+
+
+def gare_etat(): return releve("gare_de_l_etat", "gare_etat", (545., -159.), GARE_ETAT)
+
+
+# -- la médiathèque Jacques-Demy : murs blancs, arcades au rez-de-chaussée, grandes baies sombres en saillie aux étages, d'après les photos de rue du quai.
+MEDIA = dict(zr=lambda g: g + .3, pas=6.4, niveaux=[("md_arc", .4, 4.4), ("md_baie", 8.6, 15.6)], mur=(BLANC, "peint"), nu=(BLANC, "peint"), toit=(GRIS_T, "zinc"), socle=(BET_C, "beton"), orne=BET_C, bandeaux=[(5.6, .1, .22)], bas=7.)
+
+
+def mediatheque(): return releve("mediatheque_jacques_demy", "mediatheque", (378., 610.), MEDIA)
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -320,7 +336,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -337,6 +353,8 @@ FICHE = {                                                            # bâtiment
     "lycee_clemenceau": dict(masque=[BAT + "303963172"], source="Volume, toits d'ardoise, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom du bâtiment : OpenStreetMap (ODbL). Supposé, non mesuré : tout le dessin des façades (trois rangs de fenêtres droites, une travée tous les 3,4 m, soubassement, corniche), faute de photo de rue relue ; le pavillon d'entrée et son horloge ne sont pas détaillés." + NOM),
     "ecole_architecture": dict(masque=[BAT + "302929976"], source="Volume, terrasses et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Ossature de béton et parois translucides : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom, année (2009) et architectes (Lacaton et Vassal) : OpenStreetMap (ODbL). Supposé, non mesuré : la hauteur des étages (4,6 m), la trame des poteaux (8 m) ; la rampe extérieure et les terrasses ouvertes ne sont pas détaillées." + NOM),
     "ecole_beaux_arts": dict(masque=[BAT + "302923339"], source="Volume, sheds et pignons en dents de scie : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Habillage translucide et rez-de-chaussée vitré : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom, année (2017) et architecte (Franklin Azzi) : OpenStreetMap (ODbL). Supposé, non mesuré : la hauteur du rez-de-chaussée vitré, la trame des montants ; les versants vitrés des sheds ne sont pas distingués." + NOM),
+    "gare_de_l_etat": dict(masque=[BAT + "302923053"], source="Volume, toits et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites sur un rez-de-chaussée clair : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom et année (1887) : OpenStreetMap (ODbL). Supposé, non mesuré : le nombre et la place des baies (une travée tous les 4,8 m au sud, 3,1 m ailleurs) ; le pavillon central n'est pas détaillé." + NOM),
+    "mediatheque_jacques_demy": dict(masque=[BAT + "302923047"], source="Volume, toits et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Murs blancs, arcades du rez-de-chaussée, grandes baies sombres des étages : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : le nombre et la place des baies (une travée tous les 6,4 m), les façades sur la cour ; la verrière de l'entrée manque." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
