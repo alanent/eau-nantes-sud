@@ -217,6 +217,26 @@ MUSEUM = dict(zr=lambda g: g + 1.8, pas=3.8, niveaux=[("mu_bas", 1., 4.2), ("mu_
 def museum(): return releve("museum", "museum", (196., 776.), MUSEUM)
 
 
+# -- les serres du Jardin des plantes : le Palmarium et deux serres basses. Tout est vitré, murs et toits, sur un muret ; le choix des trois bâtiments vient de la photo aérienne.
+VERRE_S = lin((158, 186, 178)); SERRE = dict(zr=lambda g: g, niveaux=[], toit=(VERRE_S, "verriere"), mur=(VERRE_S, "verriere"), nu=(VERRE_S, "verriere"), rubans=[], socle=(TUF_S, "moellon"), pied=.7, court=0., seuil=2., bas=1.5)
+
+
+def serres():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((1828., 1620.)); s = Bat("serres_jardin_des_plantes", *o, 0., lambda u, v: J["palmarium"]["zsol"])
+    for k in ("palmarium", "serre_croix", "serre_ronde"): ajoute(s, J[k], o, SERRE)
+    return s
+
+
+# -- la Manufacture des tabacs : le corps principal et ses quatre ailes. Rez-de-chaussée à baies cintrées, deux étages de fenêtres droites, d'après les photos de rue.
+MANU = dict(zr=lambda g: g + .6, pas=3.6, niveaux=[("hv_arc", .9, 4.6), ("hv_haute", 5.3, 9.2), ("mu_bas", 9.9, 13.)], etage=2, bandeaux=[(4.75, .16, .34), (9.3, .12, .26)], socle=(GRANIT, "bossage"), corniche=(.36, .7), bas=7., plat=2.)
+
+
+def manufacture():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((2412., 1452.)); s = Bat("manufacture_des_tabacs", *o, 0., lambda u, v: J["manufacture_0"]["zsol"])
+    for k in range(5): ajoute(s, J[f"manufacture_{k}"], o, MANU)
+    return s
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -267,7 +287,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -278,6 +298,8 @@ FICHE = {                                                            # bâtiment
     "memorial_abolition": dict(masque=[], source="Place et longueur de la fente de l'esplanade (90 m), place de l'escalier : OpenStreetMap, relevé du 23 décembre 2026 ; altitude de l'esplanade : LiDAR HD 2024. Supposé, non mesuré : la hauteur, la largeur et la pente des plaques de verre qui sortent du sol, le dessin de l'escalier. Le passage sous le quai et les 2 000 plaques de verre posées dans le sol ne sont pas modelés."),
     "chu_hotel_dieu": dict(masque=[BAT + "302930176"], source="Volume en croix, toits, place et hauteur de chaque mur (jusqu'à 44 m) : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Supposé, non mesuré : tout le dessin des façades (un bandeau vitré par étage de 3,6 m, des trumeaux tous les 3,2 m), faute de photo de rue relue ; les autres bâtiments de l'hôpital restent tels quels." + NOM),
     "museum": dict(masque=[BAT + "302928354"], source="Volume, toits (dont le pavillon central), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement, deux étages de fenêtres droites, corniche : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,8 m), porte sur le square, façades sur la cour ; les chaînes d'angle et les oculus des pavillons manquent." + NOM),
+    "serres_jardin_des_plantes": dict(masque=[BAT + "303962972", BAT + "303962896", BAT + "303962988"], source="Volume, toits et murs du Palmarium (8 m) et de deux serres basses : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Le choix de ces trois bâtiments comme serres vitrées vient de la photo aérienne de l'IGN, où leurs toits sont clairs et nervurés ; une quatrième construction voisine, au toit sombre, est laissée telle quelle. Supposé, non mesuré : le vitrage (trame type), le muret, les portes." + NOM),
+    "manufacture_des_tabacs": dict(masque=[BAT + c for c in ("303962621", "303962618", "303962622", "303962626", "303962627")], source="Volume, toits, place et hauteur de chaque mur du corps principal et de quatre ailes : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Rez-de-chaussée à baies cintrées, deux étages de fenêtres droites, bandeaux, corniche : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,6 m), façades sur les cours ; les passerelles rouges, les lucarnes et les souches manquent." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
