@@ -759,9 +759,12 @@ def colore(s, c, uni):
 TRENTEMOULT = (353050, 6687080, 353560, 6687480); PECHEURS = [(172, 194, 208), (182, 122, 90), (216, 176, 108), (218, 176, 160), (92, 122, 160), (162, 84, 70), (150, 174, 146), (228, 212, 174), (112, 164, 172), (226, 224, 216), (204, 150, 96), (124, 114, 98)]
 
 
+RUE_AUSSI = {"v32", "v33"}                                         # l'île Feydeau et Commerce : des parcelles en lanière, dont la façade sur rue, étroite, passait pour un pignon aveugle
+
+
 def cote_rue(F, B, O_):
     """Les murs de maison qui donnent sur une rue ou un quai : une rue à moins de 20 m droit devant, ou la Loire à moins de 35 m, sans bâtiment entre les deux. role_de leur met des fenêtres même quand la maison présente son petit côté.
-    Réservé à Rezé et aux carrés faits après : ceux de l'île et du centre, relus et livrés avant, gardent leurs façades."""
+    Réservé à Rezé, aux carrés faits après et à ceux de RUE_AUSSI ; les autres carrés de l'île et du centre, relus et livrés avant, gardent leurs façades."""
     from shapely.strtree import STRtree
     c = CADRES[nom]; Z = shapely.box(*c).buffer(120); G = []
     for q, g in json.load(open(D + "batiments_nantes.json")):
@@ -805,7 +808,7 @@ def styles(F, B):
         x_, y_ = ce[i] + O
         if s["genre"] in ("maison", "ancien") and s["peau"] == "enduit" and TRENTEMOULT[0] < x_ < TRENTEMOULT[2] and TRENTEMOULT[1] < y_ < TRENTEMOULT[3] and s["i"] % 10 < 7: s["mur"] = PECHEURS[s["i"] // 10 % len(PECHEURS)]
         O_[i] = dict(s, emprise=float(emp[i]), centre=ce[i])
-    if nom[0] in "rn":
+    if nom[0] in "rn" or nom in RUE_AUSSI:
         o = cote_rue(F, B, O_)
         for v in O_.values(): v["cote_rue"] = o
     return O_

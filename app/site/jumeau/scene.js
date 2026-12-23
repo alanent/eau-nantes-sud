@@ -23,7 +23,7 @@ import {tableau} from "./tableau.js";
 import {mesure} from "./mesure.js";
 import {visites} from "./visites.js";
 import {nouvelles} from "./nouvelles.js";
-import {allume, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
+import {ouverture, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
 import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
 
@@ -213,4 +213,4 @@ branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: 
   if (ok && v[2] !== "sol" && n[2] >= 25) { const o = {mode: "ciel", x: n[0], z: n[1], d: clip(n[2], 25, 5200), yaw: n[3], pitch: clip(n[4], .1, 1.5)}; Object.assign(V, o); Object.assign(W, o); }
   else if (ok && v[2] === "sol") { const o = {mode: "ciel", x: n[0], z: n[1], d: 140, yaw: n[3], pitch: .5}; Object.assign(V, o); Object.assign(W, o); }
   etat.lien = async () => { try { if (q.m && TEMPS[q.m]) { choisit(q.m); if (isFinite(+q.h)) { $("heure").value = clip(+q.h, 0, 24); fil.touche = true; regleHeure(clip(+q.h, 0, 24)); } } if (ok && v[2] === "sol") auSol(n[0], n[1], n[3], clip(n[4], -1.2, 1.2)); if (q.c && /^[\w-]+$/.test(q.c)) await choisitCouche(q.c); } catch (e) { console.info("lien :", e.message); } setInterval(ecrit, 1500); }; }
-ville().then(() => etat.lien()).then(() => allume("trafic")).catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });
+ville().then(() => etat.lien()).then(() => ouverture()).catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });

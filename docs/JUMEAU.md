@@ -24,6 +24,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
+| Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
 | Bateaux, pontons, trains, poteaux et portiques des voies | relevés dans le nuage de points du LiDAR (`jumeau_objets.py`) : place, taille et silhouette réelles, le jour du vol ; teintes de la photo aérienne ; détail dessiné |
 | Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf quatre œuvres au dessin simplifié |
 | Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
@@ -122,7 +123,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Deux rendus
 
-Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en direct, avec la couche « Circulation ». Elle s'ouvre en rendu détaillé sur un ordinateur et en rendu léger au téléphone. Le bouton « Détaillé » change de rendu sans recharger la page ; ce choix, et celui de retirer la circulation, sont gardés dans le navigateur pour la fois suivante. `/jumeau/?rendu=detaille` ou `?rendu=leger` l'emporte.
+Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en direct, avec tout ce qui fait vivre la ville : « Circulation » (trams, bus, voitures, vélos, piétons), « Tram et bus », « Services et équipements », trottoirs et mobilier. Elle s'ouvre en rendu détaillé sur un ordinateur, et en rendu léger au téléphone et sur une petite machine (quatre cœurs ou moins, ou 4 Go de mémoire ou moins, quand le navigateur le dit), pour ne pas ramer. Le bouton « Détaillé » change de rendu sans recharger la page ; ce choix, et celui de retirer une de ces couches, sont gardés dans le navigateur pour la fois suivante. `/jumeau/?rendu=detaille` ou `?rendu=leger` l'emporte.
 
 | | Détaillé | Léger |
 |---|---|---|
@@ -237,6 +238,16 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Vent.** Les arbres penchent du côté où le vent souffle, jusqu'à 10 % de leur hauteur à 80 km/h, avec des rafales. L'en-tête dit d'où vient le vent. L'eau de la Loire ne suit que sa force, pas sa direction.
 - **Arrivée au sol.** « Au sol » et le double-clic posent à 3 m au moins des murs et tournent le regard vers le cap le plus proche où la vue porte à 35 m : on n'arrive plus face à un mur.
 
+## Façades prises pour des murs cachés (île Feydeau, Commerce)
+
+`toits.py` mesure la part « à l'air libre » d'un mur à 1,2 m devant lui, sur le relief de surface du LiDAR. Sur l'île Feydeau et autour de Commerce, l'emprise de la BD TOPO est en retrait du vrai bâtiment : à 1,2 m, le relief montre encore le toit. Les façades sur rue passaient donc pour des murs cachés et restaient nues, sans fenêtres.
+
+`cartes/jumeau/libre.py <carrés>` refait cette mesure à 2,5 m, 4 m et 6 m, à condition qu'aucune autre emprise ne sépare le mur du point : un mur mitoyen reste caché. Dans `facades.py`, `RUE_AUSSI` donne aussi à ces carrés la règle « côté rue » de Rezé : une façade étroite qui donne sur une rue reçoit des fenêtres, même perpendiculaire aux longs murs du bâtiment. Puis `facades_ile.py` (habille, atlas) et `assembler.py`.
+
+- Fait le 23 décembre 2026 pour `v32` et `v33` : 1 900 → 2 166 et 3 882 → 4 528 murs habillés.
+- Aucune nouvelle photo n'entre : les murs dégagés sont dessinés, ou composés à partir de photos du même bâtiment déjà relues. La part de vraies photos de ces deux carrés baisse donc un peu (1,7 % → 1,4 % pour `v33`), parce que la surface habillée augmente.
+- Les autres carrés du centre ont sans doute le même défaut par endroits : ils n'ont pas été refaits.
+
 ## Soleil et sols
 
 Deux familles de couches calculées, dans Couches, « Soleil et sols ».
@@ -260,6 +271,8 @@ Deux familles de couches calculées, dans Couches, « Soleil et sols ».
 ## Trottoirs et mobilier de rue
 
 `telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Le bouton « Trottoirs et mobilier », dans Couches, masque le tout.
+
+Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 0,3 Mo) ajoute les terrasses de café déclarées (165), les quais de tram avec leurs abris, les manèges et les kiosques. Les quais de la gare n'en font pas partie : ils ont leur propre dessin. Beaucoup de terrasses réelles manquent au relevé : la maquette n'en invente pas.
 
 ## « La ville aujourd'hui »
 

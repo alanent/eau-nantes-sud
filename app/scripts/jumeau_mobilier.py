@@ -6,7 +6,7 @@
 Trottoirs : calculés, aucun relevé public n'en donne le contour. Une bande le long des chaussées de la BD TOPO, prolongée jusqu'aux façades proches, coupée par les murs, l'eau, les rails et l'herbe.
 La largeur est donc approchée ; la bordure fait 12 cm et s'abaisse aux passages piétons.
 Mobilier : positions réelles. Nantes Métropole (Licence Ouverte) : passages piétons, places de stationnement, arceaux et abris vélos, toilettes, lampadaires.
-OpenStreetMap (ODbL) : bancs, corbeilles, potelets, abris, fontaines… : fichiers à part, <carré>_osm.bin, pour que cette licence ne s'étende pas au reste. Voir telechargement/mobilier.py.
+OpenStreetMap (ODbL) : bancs, corbeilles, potelets, abris, fontaines, terrasses de café, quais de tram, manèges, kiosques… : fichiers à part, <carré>_osm.bin, pour que cette licence ne s'étende pas au reste. Voir telechargement/mobilier.py.
 Voitures garées : une place sur deux ou trois, tirée au sort : illustration.
 
 Un fichier = du gzip : longueur de l'en-tête (4 octets), en-tête JSON, puis les colonnes, alignées sur 4 octets. Repère : le centre du carré, x vers l'est, y l'altitude, z vers le sud ; centimètres (int16 : ± 327 m)."""
@@ -18,7 +18,7 @@ from pyproj import Transformer
 sys.dont_write_bytecode = True; ICI = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location("jci", os.path.join(ICI, "jumeau_circulation.py")); JC = importlib.util.module_from_spec(_s); _s.loader.exec_module(JC)
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
 D, B, S = "data/jumeau/ile/", "data/jumeau/brut/mobilier/", "app/site/jumeau/mobilier/"; O = np.array((354500, 6688350)); V = Transformer.from_crs(4326, 2154, always_xy=True).transform
-TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine"]; HB = .12
+TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine", "terrasse", "quai", "manege", "kiosque"]; HB = .12
 NAT = {"amenity=bench": 0, "amenity=waste_basket": 1, "barrier=bollard": 2, "amenity=shelter": 4, "highway=bus_stop": 10, "amenity=drinking_water": 16, "amenity=fountain": 7, "leisure=picnic_table": 13, "highway=traffic_signals": 9, "amenity=post_box": 8, "amenity=recycling": 11, "amenity=bicycle_rental": 15, "advertising=column": 12}
 
 
@@ -43,6 +43,24 @@ def commun():                                                      # ce que tous
             if "direction" in t and t["direction"].replace(".", "").isdigit(): an = math.radians(-float(t["direction"]))      # le banc regarde vers « direction » (depuis le nord) ; son long côté est en travers
             if k == 4 and t.get("shelter_type") in ("gazebo", "picnic_shelter", "basic_hut"): continue
             G["osm"].append((k, *p, 1, an))
+    if os.path.exists(B + "osm_vie.json"):                         # terrasses, quais de tram, manèges, kiosques (telechargement/mobilier.py)
+        abris = [q[1:3] for q in G["osm"] if q[0] == 4]
+        for e in json.load(open(B + "osm_vie.json"))["elements"]:
+            t = e.get("tags", {}); k = 17 if t.get("outdoor_seating") == "yes" or t.get("leisure") == "outdoor_seating" else 18 if t.get("railway") == "platform" else 19 if t.get("attraction") == "carousel" else 20 if t.get("shop") == "kiosk" else None
+            if k is None or t.get("indoor") == "yes" or t.get("location") in ("indoor", "underground") or str(t.get("layer", "0")).startswith("-") or str(t.get("level", "0")) not in ("0", "0.0", ""): continue
+            if e["type"] == "node": q, p = None, V(e["lon"], e["lat"])
+            elif e.get("geometry"): q = xy([(c["lon"], c["lat"]) for c in e["geometry"]]); p = q.mean(0)
+            else: continue
+            if k != 18: G["osm"].append((k, *p, 1, None)); continue
+            if q is None or t.get("train") == "yes" or t.get("tram") != "yes" and t.get("light_rail") != "yes": continue      # les quais de la gare ont leur propre dessin
+            if len(q) > 3 and math.dist(q[0], q[-1]) < .5: r = np.array(shapely.Polygon(q).minimum_rotated_rectangle.exterior.coords)[:4]; r = r if math.dist(r[0], r[1]) < math.dist(r[1], r[2]) else np.roll(r, 1, 0); l = shapely.LineString([(r[0] + r[1]) / 2, (r[2] + r[3]) / 2])      # un quai dessiné en surface : son axe
+            else: l = shapely.LineString(q)
+            if l.length < 8: continue
+            for s_ in np.arange(3, l.length - 2.9, 6):             # une dalle de 6 m tous les 6 m
+                a, b_ = l.interpolate(s_ - .5).coords[0], l.interpolate(s_ + .5).coords[0]; G["osm"].append((18, *l.interpolate(s_).coords[0], 1, math.atan2(b_[1] - a[1], b_[0] - a[0])))
+            for s_ in ([] if l.length < 14 else [l.length / 2] if l.length < 45 else [l.length * .3, l.length * .7]):      # ses abris, là où il n'y en a pas déjà un à moins de 15 m
+                m = l.interpolate(s_).coords[0]; a, b_ = l.interpolate(s_ - .5).coords[0], l.interpolate(s_ + .5).coords[0]
+                if all(math.dist(m, w) > 15 for w in abris): G["osm"].append((4, *m, 1, math.atan2(b_[1] - a[1], b_[0] - a[0]))); abris.append(m)
     return G
 
 
@@ -129,10 +147,10 @@ def carre(nom):
             p = np.array((x, y), float)
             if not (c[0] <= x < c[2] and c[1] <= y < c[3]): continue
             pt = shapely.Point(p); ligne = av_(p); vr = ligne[-1] - p; loin = np.hypot(*vr); vers = math.atan2(vr[1], vr[0]) if loin > .05 else 0.
-            if bat.distance(pt) < .15: q = shapely.get_coordinates(shapely.shortest_line(pt, bat.boundary))[-1]; w = q - p if bat.contains(pt) else p - q; w = w / (np.hypot(*w) + 1e-6); p = q + w * (.45 if k != 4 else 1.); pt = shapely.Point(p)
+            if bat.distance(pt) < .15: q = shapely.get_coordinates(shapely.shortest_line(pt, bat.boundary))[-1]; w = q - p if bat.contains(pt) else p - q; w = w / (np.hypot(*w) + 1e-6); p = q + w * (2.2 if k == 17 else .45 if k != 4 else 1.); pt = shapely.Point(p)      # une terrasse relevée sur le café lui-même se pose devant sa façade
             if bat.contains(pt) or G["eau"].contains(pt): continue
             if k in (2, 9, 10, 1, 8) and ch.contains(pt) and k != 2: q = shapely.get_coordinates(shapely.shortest_line(pt, bord))[-1]; w = q - p; p = q + w / (np.hypot(*w) + 1e-6) * .35; pt = shapely.Point(p)      # un poteau relevé au milieu de la chaussée revient sur le trottoir
-            a = an if an is not None else (vers - math.pi / 2 if k in (0, 4, 5, 6, 13, 15) else vers)      # long côté le long de la rue
+            a = an if an is not None else (vers - math.pi / 2 if k in (0, 4, 5, 6, 13, 15, 17) else vers)      # long côté le long de la rue
             z = float(h(*(p - o))[0]) + (HB * .6 if t.contains(pt) else 0.); m = min(max(1, n), 12)
             if k == 11:                                            # plusieurs bacs relevés au même point : alignés le long de la rue
                 u = np.array([math.cos(vers - math.pi / 2), math.sin(vers - math.pi / 2)]); libre = [p + u * 1.45 * j for j in (0, 1, -1, 2, -2, 3, -3) if not bat.contains(shapely.Point(p + u * 1.45 * j)) and all(math.dist(p + u * 1.45 * j, (q[1] + o[0], o[1] - q[3])) > 1.3 for q in s if q[0] == 11)]

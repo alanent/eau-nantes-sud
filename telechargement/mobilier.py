@@ -29,8 +29,11 @@ def nm(k):
     return lit(b + "/exports/geojson?where=" + urllib.parse.quote(f"in_bbox({g}, {S:.5f}, {O:.5f}, {N:.5f}, {E:.5f})"))
 
 
-def osm():
-    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join("nwr[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) for k in OSM) + ");out geom;"
+VIE = ["outdoor_seating=yes", "leisure=outdoor_seating", "railway=platform", "attraction=carousel", "shop=kiosk", "man_made=flagpole"]      # terrasses, quais de tram, manèges, kiosques : osm_vie.json
+
+
+def osm(tags=OSM):
+    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join("nwr[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) for k in tags) + ");out geom;"
     for h in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
         try: j = lit(h, urllib.parse.urlencode({"data": q}).encode()); assert j["elements"]; return j
         except (RuntimeError, AssertionError) as e: print(h, e)
@@ -40,6 +43,6 @@ def osm():
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     with cf.ThreadPoolExecutor(4) as x:
-        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm)]:
+        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE))]:
             try: print(r.result(), flush=True)
             except Exception as e: print("ÉCHEC", repr(e))
