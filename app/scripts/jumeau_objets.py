@@ -3,6 +3,7 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py bateaux      bateaux et pontons, sur l'eau de la maquette
     .venv/bin/python -I app/scripts/jumeau_objets.py trains       trains présents le jour du vol, poteaux des caténaires
     .venv/bin/python -I app/scripts/jumeau_objets.py oeuvres      statues et œuvres d'art d'OpenStreetMap, avec leur hauteur au LiDAR
+    .venv/bin/python -I app/scripts/jumeau_objets.py abris        constructions que le LiDAR classe « bâtiment » et qu'aucune emprise de la carte ne couvre : abris, auvents, hangars, tribunes
     .venv/bin/python -I app/scripts/jumeau_objets.py cimetieres   télécharge le contour des cimetières (BD TOPO de l'IGN, 44 Ko) dans data/jumeau/brut/cimetieres.geojson
     .venv/bin/python -I app/scripts/jumeau_objets.py tombes       app/site/jumeau/couches/tombes.bin : chapelles, stèles et tombes hautes des cimetières (contours : BD TOPO, data/jumeau/brut/cimetieres.geojson)
     .venv/bin/python -I app/scripts/jumeau_objets.py ecrit        app/site/jumeau/couches/objets.json, lu par objets.js
@@ -216,6 +217,39 @@ def oeuvres():
     print("  %d œuvres et monuments · hauteur %s · %s" % (len(out), bilan, dict(collections.Counter(q["s"] for q in out).most_common(8))))
 
 
+# ------------------------------------------------------------------ les constructions absentes de la carte
+def abris():
+    """Ce que le LiDAR classe « bâtiment » hors de toutes les emprises (à 1 m près) : on garde les parties larges d'au moins 2 m et de 10 m² ou plus, en prismes à toit plat.
+    Ni les débords de toit (trop minces), ni ce qui flotte (déjà pris par « bateaux »)."""
+    import shapely, rasterio.features as rf
+    from scipy import ndimage as ndi
+    G = []; t0 = time.time()
+    for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
+    A = shapely.STRtree(shapely.buffer(shapely.transform(np.array(G), lambda p: p[:, :2] - O), 1.)); eau = shapely.union_all([g for _, _, g in eaux()]); shapely.prepare(eau); T = []
+    for n in CARRES:
+        q = np.load(f"{W}{n}.npz"); k = (q["k"] == 6) & (q["h"] > 1.8) & (q["h"] < 45)
+        if k.sum() < 50: continue
+        P = shapely.points(q["x"][k], q["y"][k]); m = np.ones(k.sum(), bool); m[A.query(P, predicate="within")[0]] = False; m[m] = ~shapely.contains(eau, P[m]); T.append(np.c_[q["x"][k][m], q["y"][k][m], q["h"][k][m], (q["z"][k] - q["h"][k])[m], np.full(m.sum(), CARRES.index(n))])
+    T = np.concatenate(T); x, y, hm, nb, lab = cases(T[:, 0], T[:, 1], T[:, 2], lien=1); o = np.argsort(lab, kind="stable"); bornes = np.r_[0, np.cumsum(np.bincount(lab))]; import scipy.spatial as sp; arbre = sp.cKDTree(T[:, :2]); R = []; refus = {"petit": 0, "mince": 0}
+    for a in range(len(bornes) - 1):
+        K = o[bornes[a]:bornes[a + 1]]
+        if len(K) < 40: refus["petit"] += 1; continue
+        i = np.round((x[K] - x[K].min()) * 2).astype(int) + 3; j = np.round((y[K].max() - y[K]) * 2).astype(int) + 3; M = np.zeros((j.max() + 4, i.max() + 4), bool); M[j, i] = True; H = np.zeros(M.shape, "f4"); H[j, i] = hm[K]
+        M2 = ndi.binary_opening(ndi.binary_closing(M, iterations=1), structure=np.ones((3, 3)), iterations=2)      # ne garde que ce qui fait 2 m de large
+        if M2.sum() < 40: refus["mince"] += 1; continue
+        L2, nl = ndi.label(M2)
+        for e in range(1, nl + 1):
+            m = L2 == e
+            if m.sum() < 40: continue
+            g = max((shapely.geometry.shape(sh) for sh, v in rf.shapes(m.astype("u1"), mask=m) if v == 1), key=lambda g: g.area); g = shapely.simplify(shapely.Polygon(g.exterior), 1.2)
+            if g.is_empty or g.area < 40 or not g.is_valid: continue
+            c = np.array(g.exterior.coords[:-1]); X = x[K].min() + (c[:, 0] - 3) / 2 - .25; Y = y[K].max() - (c[:, 1] - 3) / 2 + .25; hh = H[m & M]; ct = (float(X.mean()), float(Y.mean())); _, pr = arbre.query(ct); jj, ii = np.nonzero(m & M)
+            px = x[K].min() + (ii - 3) / 2; py = y[K].max() - (jj - 3) / 2; rvb = np.median(photo(CARRES[int(T[pr, 4])], px[::3], py[::3]), 0).astype(int).tolist()
+            R.append([round(float(T[pr, 3]), 1), round(float(np.percentile(hh, 80)), 1), *rvb, [round(float(v), 1) for p_ in zip(X, Y) for v in p_]])
+    json.dump(R, open(W + "abris.json", "w")); S = np.array([shapely.Polygon(np.array(q[5]).reshape(-1, 2)).area for q in R])
+    print("  %d constructions absentes de la carte, %.1f ha (de %.0f à %.0f m², médiane %.0f m² ; hauteur médiane %.1f m) · refusées : %s · %.0f s" % (len(R), S.sum() / 1e4, S.min(), S.max(), np.median(S), np.median([q[1] for q in R]), refus, time.time() - t0))
+
+
 # ------------------------------------------------------------------ dans les cimetières
 def cimetieres():
     import urllib.request
@@ -266,10 +300,10 @@ def ecrit():
     oe = [{k: v for k, v in q.items() if v not in (None, False) and k != "b"} for q in Œ if not q["b"] and not q["n"].startswith("Plaque") and q["n"] not in DEJA_OEUVRES]
     for q in oe:
         if q.get("h") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
-    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu)].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe}
-    json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée)" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h"))))
+    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu)]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json"))}
+    json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "cimetieres": cimetieres, "tombes": tombes, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()

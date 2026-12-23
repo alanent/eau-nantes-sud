@@ -27,6 +27,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Bateaux, pontons, trains, poteaux et portiques des voies | relevés dans le nuage de points du LiDAR (`jumeau_objets.py`) : place, taille et silhouette réelles, le jour du vol ; teintes de la photo aérienne ; détail dessiné |
 | Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf quatre œuvres au dessin simplifié |
 | Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
+| Abris, auvents, hangars absents de la carte | contour et hauteur relevés au LiDAR ; volume à toit plat, murs supposés pleins |
 | Fenêtres éclairées, promeneurs | illustration |
 | Météo « en direct » | Open-Meteo ; les autres temps sont choisis à la main |
 
@@ -218,6 +219,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
 - **Statues et œuvres d'art :** 131 œuvres et monuments nommés d'OpenStreetMap, dont 35 à la hauteur mesurée. Quatre ont un dessin à elles, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
+- **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
 **Limites.**
 - Bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
@@ -225,6 +227,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - Les 118 œuvres posées sur un bâtiment (plaques, bustes de façade, statues d'attique) ne sont pas montrées : rien ne dit à quelle hauteur du mur elles se trouvent.
 - Le LiDAR a parfois pris une œuvre pour un arbre : l'arbre reste alors dessiné à la même place (Résolution des forces en présence).
 - Dans les cimetières, les dalles plates comptent comme du sol : seuls ressortent les monuments de plus de 30 cm, en boîtes de 2,4 m au plus.
+- Les constructions absentes de la carte ont un toit plat et des murs pleins : on ne sait ni la pente du toit, ni si l'abri est ouvert dessous. Seules les parties larges de 2 m et de 10 m² au moins sont gardées ; un feuillage dense classé « bâtiment » par erreur peut s'y glisser.
 - Les fils des caténaires, les rails et les quais de la gare ne sont pas modelés.
 
 ## Trottoirs et mobilier de rue
