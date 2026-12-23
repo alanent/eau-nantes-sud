@@ -35,8 +35,9 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+| Premier lot de dix (v60) : Halle 6, Trempo, sucrerie Béghin-Say, manoir de la Touche, piscines Léo-Lagrange et de la Petite-Amazonie, temple protestant, église Sainte-Madeleine, gare de Rezé Pont-Rousseau, Auditorium de Rezé | même habillage, sans photo de rue relue : volumes et toits du relevé ; brique, bardages, bandes vitrées, fenêtres et baies supposés, le bleu de Béghin-Say repris de mémoire |
 
-**Mise en ligne arrêtée le 23 décembre 2026 à la version 57.** Firebase refuse tout déploiement : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) est atteint. Les versions 58 et 59 sont commitées et poussées sur `jumeau-naoned`, vérifiées en local seulement. Il faut libérer de la place dans la console Firebase (supprimer d'anciennes versions, ou réduire le nombre de versions gardées) avant de relancer `firebase deploy --only hosting`.
+**Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -335,7 +336,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 
 ### Les 100 lieux à remodeler
 
-Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des bâtiments, des places, des jardins, et tout ce qui n'est aujourd'hui qu'une surface plane dans la maquette (terrains de sport, aires de jeux, pontons, quais de tramway, parvis, cimetières). Deux lieux par mise en ligne. Ordre de travail : les bâtiments 5 à 9 déjà relevés, puis ce qui est plat aujourd'hui (10 à 37 et 51 à 90), enfin les autres bâtiments (38 à 50 et 91 à 100). La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
+Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des bâtiments, des places, des jardins, et tout ce qui n'est aujourd'hui qu'une surface plane dans la maquette (terrains de sport, aires de jeux, pontons, quais de tramway, parvis, cimetières). Deux lieux par mise en ligne jusqu'à la version 59 ; ensuite, à la demande du 23 décembre au soir, dix travaux terminés par commit et par mise en ligne. Ordre de travail : les bâtiments 5 à 9 déjà relevés, puis ce qui est plat aujourd'hui (10 à 37 et 51 à 90), enfin les autres bâtiments (38 à 50 et 91 à 100). La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
 
 - **Un bâtiment** garde son volume et ses toits du LiDAR ; ses murs sont recomposés (`blender_ville.py`).
 - **Une place** reçoit ses monuments (fontaine, statue, colonne), et les façades qui l'entourent quand elles forment un ensemble.
@@ -381,18 +382,18 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
 | 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
-| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | modelé (v58), en attente de mise en ligne |
+| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | en ligne (v58) |
 | 39 | Planétarium | bâtiment | -834, -315 | à faire |
-| 40 | Église Sainte-Anne | bâtiment | -998, -223 | modelé (v58), en attente de mise en ligne |
-| 41 | CAP 44 | bâtiment | -974, -563 | modelé (v58), en attente de mise en ligne |
-| 42 | Hôtel de Région | bâtiment | 3176, 468 | modelé (v59), en attente de mise en ligne |
-| 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | modelé (v59), en attente de mise en ligne |
-| 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | modelé (v59), en attente de mise en ligne |
-| 45 | Immeuble CGA | bâtiment | 252, 948 | modelé (v59), en attente de mise en ligne |
-| 46 | Halle 6 | bâtiment | 400, 34 | à faire |
-| 47 | Trempo et la Fabrique | bâtiment | 283, -113 | à faire |
-| 48 | Conservatoire | bâtiment | 2604, 108 | modelé (v59), en attente de mise en ligne |
-| 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | modelé (v59), en attente de mise en ligne |
+| 40 | Église Sainte-Anne | bâtiment | -998, -223 | en ligne (v58) |
+| 41 | CAP 44 | bâtiment | -974, -563 | en ligne (v58) |
+| 42 | Hôtel de Région | bâtiment | 3176, 468 | en ligne (v59) |
+| 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | en ligne (v59) |
+| 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | en ligne (v59) |
+| 45 | Immeuble CGA | bâtiment | 252, 948 | en ligne (v59) |
+| 46 | Halle 6 | bâtiment | 400, 34 | en ligne (v60) |
+| 47 | Trempo et la Fabrique | bâtiment | 283, -113 | en ligne (v60) |
+| 48 | Conservatoire | bâtiment | 2604, 108 | en ligne (v59) |
+| 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | en ligne (v59) |
 | 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |
 | 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | en ligne (v55) |
 | 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55), sans les grillages |
@@ -434,13 +435,126 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | à faire |
 | 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | à faire |
 | 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | à faire |
-| 91 | Sucrerie Béghin-Say | bâtiment | 1071, -642 | à faire |
+| 91 | Sucrerie Béghin-Say | bâtiment | 1071, -642 | en ligne (v60) |
 | 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | à faire |
-| 93 | Manoir de la Touche | bâtiment | 85, 745 | à faire |
-| 94 | Piscine et gymnase Léo-Lagrange | bâtiment | 554, 441 | à faire |
-| 95 | Piscine de la Petite-Amazonie | bâtiment | 2711, 1070 | à faire |
-| 96 | Temple protestant | bâtiment | 311, 1488 | à faire |
-| 97 | Église Sainte-Madeleine | bâtiment | 1311, -116 | à faire |
+| 93 | Manoir de la Touche | bâtiment | 85, 745 | en ligne (v60) |
+| 94 | Piscine et gymnase Léo-Lagrange | bâtiment | 554, 441 | en ligne (v60) |
+| 95 | Piscine de la Petite-Amazonie | bâtiment | 2711, 1070 | en ligne (v60) |
+| 96 | Temple protestant | bâtiment | 311, 1488 | en ligne (v60) |
+| 97 | Église Sainte-Madeleine | bâtiment | 1311, -116 | en ligne (v60) |
 | 98 | Château de la Persagotière | bâtiment | 2114, -1593 | à faire |
-| 99 | Gare de Rezé Pont-Rousseau | bâtiment | 1235, -1437 | à faire |
-| 100 | L'Auditorium de Rezé | bâtiment | 772, -2253 | à faire |
+| 99 | Gare de Rezé Pont-Rousseau | bâtiment | 1235, -1437 | en ligne (v60) |
+| 100 | L'Auditorium de Rezé | bâtiment | 772, -2253 | en ligne (v60) |
+
+### Les 100 travaux suivants (101 à 200)
+
+Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix lots de dix : un lot n'est commité et mis en ligne qu'une fois ses dix travaux terminés et vérifiés dans la page. Les places viennent d'OpenStreetMap (ODbL). Un travail infaisable (carré non livré, emprise introuvable, lieu déjà modelé) est remplacé par le suivant de la réserve, et sa ligne le dit. Sans photo de rue déjà relue, une façade est supposée, et la fiche le dit.
+
+| N° | Travail | Lot | Genre | Place (x, y) | État |
+|---|---|---|---|---|---|
+| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | à faire |
+| 102 | Église Saint-Marc de Malakoff | Lot 11 | bâtiment | 2992, 775 | à faire |
+| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | à faire |
+| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | à faire |
+| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | à faire |
+| 106 | Chapelle Notre-Dame-de-Bonsecours | Lot 11 | bâtiment | 1047, 808 | à faire |
+| 107 | Monastère Sainte-Claire | Lot 11 | bâtiment | 552, 2189 | à faire |
+| 108 | Ancienne chapelle du Martray | Lot 11 | bâtiment | 563, 1532 | à faire |
+| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | à faire |
+| 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | à faire |
+| 111 | Hôtel de La Villestreux | Lot 12 | bâtiment | 791, 698 | à faire |
+| 112 | Maison Charron | Lot 12 | bâtiment | 771, 737 | à faire |
+| 113 | Hôtel Grou | Lot 12 | bâtiment | 779, 720 | à faire |
+| 114 | Hôtel Deurbroucq | Lot 12 | bâtiment | 726, 561 | à faire |
+| 115 | Hôtel d'Aux | Lot 12 | bâtiment | 1293, 1500 | à faire |
+| 116 | Hôtel Ceineray | Lot 12 | bâtiment | 1396, 1531 | à faire |
+| 117 | Hôtel Cottin de Melleville | Lot 12 | bâtiment | 1281, 1525 | à faire |
+| 118 | Maison du Chapitre | Lot 12 | bâtiment | 1381, 1558 | à faire |
+| 119 | Hôtel Saint-Aignan | Lot 12 | bâtiment | 1120, 1395 | à faire |
+| 120 | Hôtel Scheult | Lot 12 | bâtiment | 389, 709 | à faire |
+| 121 | Musée de l'Imprimerie | Lot 13 | bâtiment | 389, 587 | à faire |
+| 122 | Maison des Hommes et des techniques | Lot 13 | bâtiment | 62, 17 | à faire |
+| 123 | Manoir de la Hautière | Lot 13 | bâtiment | -1228, -218 | à faire |
+| 124 | Cinéma Katorza | Lot 13 | bâtiment | 362, 897 | à faire |
+| 125 | Centre chorégraphique national | Lot 13 | bâtiment | 444, 2252 | à faire |
+| 126 | Théâtre Beaulieu | Lot 13 | bâtiment | 2470, -312 | à faire |
+| 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | à faire |
+| 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | à faire |
+| 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | à faire |
+| 130 | Ateliers de Bitche | Lot 13 | bâtiment | 1908, 588 | à faire |
+| 131 | Hôtel Vauloup | Lot 14 | bâtiment | -684, 748 | à faire |
+| 132 | Hôtel Philippe | Lot 14 | bâtiment | -689, 638 | à faire |
+| 133 | Hôtel Maës | Lot 14 | bâtiment | -722, 732 | à faire |
+| 134 | Hôtel Blon-et-Amouroux | Lot 14 | bâtiment | -741, 692 | à faire |
+| 135 | Hôtel Allard | Lot 14 | bâtiment | -634, 693 | à faire |
+| 136 | Gare de Chantenay | Lot 14 | bâtiment | -2134, -794 | à faire |
+| 137 | Bibliothèque de Chantenay | Lot 14 | bâtiment | -1725, 213 | à faire |
+| 138 | La Fabrique Bellevue-Chantenay | Lot 14 | bâtiment | -1703, -551 | à faire |
+| 139 | Hôtel Durbé | Lot 14 | bâtiment | -161, 374 | à faire |
+| 140 | Hôtel O'Riordan | Lot 14 | bâtiment | 72, 460 | à faire |
+| 141 | Jeanne d'Arc à cheval | Lot 15 | objet | 1960, 2484 | à faire |
+| 142 | Jacques Cassard | Lot 15 | objet | -741, -297 | à faire |
+| 143 | Aristide Briand | Lot 15 | objet | 405, 1282 | à faire |
+| 144 | Anne de Bretagne | Lot 15 | objet | 1492, 1243 | à faire |
+| 145 | Arthur III | Lot 15 | objet | 1476, 1236 | à faire |
+| 146 | Olivier de Clisson | Lot 15 | objet | 1289, 1685 | à faire |
+| 147 | La Délivrance | Lot 15 | objet | 1203, 1822 | à faire |
+| 148 | Général de Gaulle | Lot 15 | objet | 977, 1582 | à faire |
+| 149 | Jules Verne enfant et le capitaine Nemo | Lot 15 | objet | -756, -316 | à faire |
+| 150 | Henri le Navigateur | Lot 15 | objet | 685, 813 | à faire |
+| 151 | Gymnase Gaston-Turpin | Lot 16 | bâtiment | 2058, 1904 | à faire |
+| 152 | Halle de tennis de l'île | Lot 16 | bâtiment | 1847, -235 | à faire |
+| 153 | Gymnase Jean-Yves-Leroy | Lot 16 | bâtiment | 1953, -1250 | à faire |
+| 154 | Complexe sportif de Malakoff | Lot 16 | bâtiment | 2949, 858 | à faire |
+| 155 | Gymnase Sully | Lot 16 | bâtiment | 1397, 1882 | à faire |
+| 156 | Salle Christiane-Moreau | Lot 16 | bâtiment | -941, 1008 | à faire |
+| 157 | Gymnase La Similienne | Lot 16 | bâtiment | 413, 2029 | à faire |
+| 158 | Tribunes du stade Pascal-Laporte | Lot 16 | bâtiment | -987, 2737 | à faire |
+| 159 | Mâts d'éclairage des stades (LiDAR) | Lot 16 | objet | partout | à faire |
+| 160 | Grillages des courts de tennis et pare-ballons | Lot 16 | objet | partout | à faire |
+| 161 | Gare Nord | Lot 17 | ouvrage | 1941, 1229 | à faire |
+| 162 | Gare Sud | Lot 17 | ouvrage | 1924, 1090 | à faire |
+| 163 | Pont Anne-de-Bretagne : garde-corps et candélabres | Lot 17 | ouvrage | 73, 288 | à faire |
+| 164 | Pont Haudaudine | Lot 17 | ouvrage | 882, 262 | à faire |
+| 165 | Pont Aristide-Briand | Lot 17 | ouvrage | 1892, 403 | à faire |
+| 166 | Pont Willy-Brandt | Lot 17 | ouvrage | 2370, 549 | à faire |
+| 167 | Pont de Pirmil | Lot 17 | ouvrage | 1243, -881 | à faire |
+| 168 | Passerelle Victor-Schoelcher | Lot 17 | ouvrage | 417, 377 | à faire |
+| 169 | Rails du tramway en relief et plate-forme engazonnée | Lot 17 | ouvrage | partout | à faire |
+| 170 | Mâts et fils des caténaires du tramway | Lot 17 | ouvrage | partout | à faire |
+| 171 | Allées des parcs en stabilisé | Lot 18 | surface | partout | à faire |
+| 172 | Massifs, pelouses nettes et potagers | Lot 18 | surface | partout | à faire |
+| 173 | Bassins et mares des parcs, avec leur margelle | Lot 18 | surface | partout | à faire |
+| 174 | Escaliers dessinés marche par marche | Lot 18 | surface | partout | à faire |
+| 175 | Parc des Capucins | Lot 18 | surface | 453, 2114 | à faire |
+| 176 | Square de la Bourse | Lot 18 | surface | 636, 733 | à faire |
+| 177 | Square Amiral-Halgan | Lot 18 | surface | 1005, 1270 | à faire |
+| 178 | Parc de la Balinière | Lot 18 | surface | 916, -2550 | à faire |
+| 179 | Parc Paul-Allain | Lot 18 | surface | 229, -2472 | à faire |
+| 180 | Parc du Grand Blottereau | Lot 18 | surface | 4559, 2192 | à faire |
+| 181 | Pistes cyclables peintes | Lot 19 | surface | partout | à faire |
+| 182 | Couloirs de bus | Lot 19 | surface | partout | à faire |
+| 183 | Marquage des places de stationnement | Lot 19 | surface | partout | à faire |
+| 184 | Place Sainte-Croix | Lot 19 | surface | 1001, 1037 | à faire |
+| 185 | Place Félix-Fournier | Lot 19 | surface | 748, 1009 | à faire |
+| 186 | Cours Désiré-Colombe et Mauduit | Lot 19 | surface | -96, 740 | à faire |
+| 187 | Place Aimé-Delrue | Lot 19 | surface | 1302, 287 | à faire |
+| 188 | Place de Jacksonville | Lot 19 | surface | -457, 181 | à faire |
+| 189 | Place du 8-Mai-1945 à Rezé | Lot 19 | surface | 1047, -1820 | à faire |
+| 190 | Place Saint-Félix | Lot 19 | surface | 985, 2785 | à faire |
+| 191 | Châteaux d'eau et réservoirs | Lot 20 | divers | partout | à faire |
+| 192 | Pylônes et antennes (LiDAR) | Lot 20 | divers | partout | à faire |
+| 193 | Grues de chantier présentes le jour du vol (LiDAR) | Lot 20 | divers | partout | à faire |
+| 194 | Verrières et lanterneaux des grands toits | Lot 20 | divers | partout | à faire |
+| 195 | Ancien couvent de la Visitation | Lot 20 | divers | 1532, 1559 | à faire |
+| 196 | Hôtel Urvoy de Saint-Bedan | Lot 20 | divers | 1233, 1649 | à faire |
+| 197 | Hôtel Mellient | Lot 20 | divers | 1221, 1667 | à faire |
+| 198 | Hôtel Leglas-Maurice | Lot 20 | divers | 557, 2522 | à faire |
+| 199 | Folie de la Gibraye | Lot 20 | divers | 3811, -20 | à faire |
+| 200 | Château du Grand Blottereau | Lot 20 | divers | 4363, 2059 | à faire |
+
+Les lots : 11, églises et chapelles ; 12, hôtels particuliers du centre et de l'île Feydeau ; 13, culture et savoir ; 14, place Mellinet et Chantenay ; 15, statues et monuments, dessinés un à un (précise le n° 84) ; 16, sport et équipements ; 17, gares, ponts et tramway ; 18, parcs et jardins ; 19, sols de la ville ; 20, toits, silhouettes et dernières demeures.
+
+**Réserve :** hôtel Garreau, maison Trochon, hôtel Cazenove de Pradines, hôtel de la Pilorgerie, ancienne salle de Bel-Air, La Maison des Isles, médiathèque Diderot de Rezé, cinéma Saint-Paul, piscine de la Durantière, pont de la Motte-Rouge.
+
+**Déjà modelés, donc absents :** Notre-Dame de Bon-Port, Saint-Donatien, Saint-Clément, Saint-Similien, Saint-Félix, Saint-Pasquier, Toutes-Aides, Toutes-Joies, mosquée Assalam, palais Dobrée, château, ponts (leurs volumes).
