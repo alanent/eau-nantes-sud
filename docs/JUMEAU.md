@@ -24,6 +24,9 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
+| Bateaux, pontons, trains, poteaux et portiques des voies | relevés dans le nuage de points du LiDAR (`jumeau_objets.py`) : place, taille et silhouette réelles, le jour du vol ; teintes de la photo aérienne ; détail dessiné |
+| Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf quatre œuvres au dessin simplifié |
+| Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
 | Fenêtres éclairées, promeneurs | illustration |
 | Météo « en direct » | Open-Meteo ; les autres temps sont choisis à la main |
 
@@ -206,6 +209,23 @@ Les écarts de 2026 suivent le fleuve : + 10 cm à Trentemoult, 0 à Pirmil, −
 ## Chercher une adresse
 
 Le champ en haut de la page trouve les adresses, les rues et les lieux, puis y pose une épingle. `app/scripts/jumeau_recherche.py` prépare les 59 181 adresses de la Base Adresse Nationale que la caméra peut atteindre, dont 6 015 à Rezé (260 Ko). Tout se cherche dans le navigateur : le texte saisi ne part nulle part. Si un numéro manque dans la base, la page montre le plus proche et le dit.
+
+## Bateaux, trains, œuvres d'art et cimetières
+
+Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les ponts. `app/scripts/jumeau_objets.py` relit les 108 nuages de points pour y retrouver le reste, sans nouveau téléchargement (sauf le contour des cimetières, 44 Ko). `objets.js` le dessine, et le bouton « Bateaux, trains, œuvres et cimetières », dans Couches, le masque.
+
+- **Sur l'eau :** 322 bateaux et 57 pontons, dont 77 bateaux de plus de 15 m : les péniches de l'Erdre et du canal Saint-Félix, les ports de l'Erdre et de Trentemoult. Chaque bateau garde son contour, sa hauteur par tranche de 1,25 m (coque, cabine, mât) et les teintes de la photo aérienne. Ceux de la Loire montent avec la marée, ceux de la Sèvre suivent sa retenue.
+- **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
+- **Statues et œuvres d'art :** 131 œuvres et monuments nommés d'OpenStreetMap, dont 35 à la hauteur mesurée. Quatre ont un dessin à elles, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune.
+- **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
+
+**Limites.**
+- Bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
+- Deux bateaux amarrés à couple peuvent ne faire qu'un ; un amas trop mince, trop creux ou collé à la rive est écarté.
+- Les 118 œuvres posées sur un bâtiment (plaques, bustes de façade, statues d'attique) ne sont pas montrées : rien ne dit à quelle hauteur du mur elles se trouvent.
+- Le LiDAR a parfois pris une œuvre pour un arbre : l'arbre reste alors dessiné à la même place (Résolution des forces en présence).
+- Dans les cimetières, les dalles plates comptent comme du sol : seuls ressortent les monuments de plus de 30 cm, en boîtes de 2,4 m au plus.
+- Les fils des caténaires, les rails et les quais de la gare ne sont pas modelés.
 
 ## Trottoirs et mobilier de rue
 

@@ -18,6 +18,7 @@ import {datesDe, ouvreSources} from "./sources.js";
 import {interieurs, peutEntrer, visite} from "./interieurs.js";
 import {U} from "./matieres.js";
 import {mobilier} from "./mobilier.js";
+import {objets} from "./objets.js";
 import {nouvelles} from "./nouvelles.js";
 import {branche, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
@@ -150,7 +151,7 @@ export function rends(r) { tFiche++; if (!r) { pique(null); return; } const loin
 /** Dans la rue la plus proche, à quelques pas de l'adresse et du côté le plus dégagé, le regard tourné vers elle. */
 async function descends(r) { const p = await rueProche(r.x, r.z); let [x, z] = p || rue(); if (p) { const y = appui(x, z) + 1.7, libre = [1, -1].map(s => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(s * p[2], 0, s * p[3])); ray.far = 16; const h = ray.intersectObjects(batis(), false)[0]; ray.far = Infinity; return h ? h.distance : 16; }), s = libre[0] >= libre[1] ? 1 : -1, d = clip(Math.max(...libre) - 2, 0, 13); x += s * p[2] * d; z += s * p[3] * d; } $("fiche").hidden = true; auSol(x, z, Math.atan2(r.x - x, -(r.z - z)), .06); }
 recherche({va: rends, aide}); interieurs({etat, entre, demande, aide, fiche, lignes, U});
-const meubles = mobilier({etat, demande, ombre, fiche, lignes}); etat.ajouts.push(meubles); etat.mobilier = meubles; nouvelles({va: rends});
+const meubles = mobilier({etat, demande, ombre, fiche, lignes}); etat.ajouts.push(meubles); etat.mobilier = meubles; const choses = objets({etat, demande, ombre, fiche, lignes, eau: () => ({loire: eau?.[0]?.position.y, sevre: retenu?.position.y})}); etat.ajouts.push(choses); nouvelles({va: rends});
 
 // ------------------------------------------------------------------ image
 let net = true, conseil = false; function taille() { const r = Math.min(devicePixelRatio || 1, RENDU.leger ? TEL ? 1.25 : 1 : 1.6) * (net ? 1 : qual); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 60 : 48; R.setPixelRatio(r); R.setSize(innerWidth, innerHeight, false); compo.setPixelRatio(r); compo.setSize(innerWidth, innerHeight); demande(); } addEventListener("resize", taille);
@@ -186,7 +187,7 @@ export function ficheLoire() { tFiche++;
 $("loireDit").onclick = ficheLoire;
 
 PLANS.forEach(([t, f]) => $("vues").append(el("button", {type: "button", onclick: f}, t))); $("heure").addEventListener("input", e => { if (fil.oui) place(Date.now() + e.target.value * 36e5); else { fil.touche = true; regleHeure(+e.target.value); } }); $("infos").onclick = () => ouvreSources(VILLE.index?.reel);
-couches({sc, cam, demande, aide}); branche({id: "mobilier", nom: "Trottoirs et mobilier", discret: true, visible: () => meubles.visible, async montre(v) { meubles.montre(v); }}); { let T = null, voulu = false, prep = null, essai = 0;      // la circulation : chargée seulement quand on la demande
+couches({sc, cam, demande, aide}); branche({id: "mobilier", nom: "Trottoirs et mobilier", discret: true, visible: () => meubles.visible, async montre(v) { meubles.montre(v); }}); branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: true, visible: () => choses.visible, async montre(v) { choses.montre(v); }}); { let T = null, voulu = false, prep = null, essai = 0;      // la circulation : chargée seulement quand on la demande
   branche({id: "trafic", nom: "Circulation", visible: () => voulu, async montre(v) { voulu = v; try { prep ||= import("./circulation.js" + VER + (essai ? "&essai=" + essai : "")).then(({trafic}) => T = trafic({etat, demande, aide, fiche, lignes, U})); await prep; } catch (e) { prep = null; voulu = false; essai++; throw e; } await T.montre(voulu); },
     legende() { if (!T) return [el("h3", {}, "Circulation"), el("p", {class: "note"}, "Chargement…")]; const L = T.legende; return [el("h3", {}, "Circulation"), el("p", {class: "note"}, `${L.jour ? `${new Date(L.jour + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}).replace(/^./, c => c.toUpperCase())}, ` : ""}${L.heure}`), ...L.lignes.flatMap(([n, s, t]) => [el("p", {class: "vie"}, el("b", {}, n), ` ${s === "simulé" ? {Voitures: "simulées", Vélos: "simulés", Piétons: "simulés"}[n] || s : s}`), el("p", {class: "note"}, t)]), el("p", {class: "note"}, "Sources : " + L.sources.map(([n, l]) => `${n} (${l})`).join(" ; ") + "."), el("p", {class: "note"}, datesDe("circulation"))]; }}); } U.heure = +$("heure").value; regleRendu(RENDU.leger, false); regleMeteo(M); choisit("direct"); recharge(true); vues(); pose(1); requestAnimationFrame(boucle);
 ville().catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });
