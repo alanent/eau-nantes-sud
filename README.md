@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | **[Nantes Métropole](https://rezeau.web.app/nantes)** | la crue calculée en direct : pluie, Loire, Sèvre, Erdre ; scénarios ou dates réelles depuis 1975 |
+| **[Le jumeau de Nantes](https://rezeau.web.app/jumeau-naoned)** | la ville en 3D d'après le LiDAR, du ciel à la rue : trams et bus en direct, météo, Loire, intérieurs à visiter ([la méthode](docs/JUMEAU.md)) |
 | **[Redon](https://rezeau.web.app/redon/)** | les marais de la Vilaine et de l'Oust, et [vingt ans de crues](https://rezeau.web.app/redon/crues.html) |
 | **[Quimper](https://rezeau.web.app/quimper/)** · **[Quimperlé](https://rezeau.web.app/quimperle/)** · **[Rennes](https://rezeau.web.app/rennes/)** | de l'eau d'été à une grande crue récente (Quimper 2026, Quimperlé 2014, Rennes 2025), et un mètre de plus |
 | **[Brest](https://rezeau.web.app/brest/)** | la rade, de la pleine mer à la plus haute mer mesurée (février 2024), jusqu'à un tsunami d'école de 15 m |

@@ -1,0 +1,62 @@
+# Relève les alertes et les événements du jour à Nantes et Rezé toutes les 6 heures et les ajoute à l'historique de la branche « nouvelles ».
+# Ces données disparaissent de la source : la branche en est la seule mémoire. Commits normaux, jamais de --force ; en cas de doute, arrêt en erreur.
+# La page les lit à https://raw.githubusercontent.com/<dépôt>/nouvelles/index.json (et AAAA-MM.json à côté)
+name: Nouvelles de la ville
+on:
+  schedule:
+    - cron: "43 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nouvelles
+  cancel-in-progress: false
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HISTORIQUE: ${{ github.workspace }}/../nouvelles
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/scripts
+            app/site/jumeau/couches/nouvelles
+      - name: Récupérer l'historique
+        run: |
+          depot="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          code=0; git ls-remote --exit-code --heads "$depot" refs/heads/nouvelles > /dev/null || code=$?
+          if [ "$code" = 0 ]; then                      # la branche existe : elle doit se lire en entier
+            git clone -q --depth 1 --single-branch --branch nouvelles "$depot" "$HISTORIQUE"
+            test -s "$HISTORIQUE/index.json"
+          elif [ "$code" = 2 ]; then                    # 2 = le dépôt a répondu, la branche n'existe pas : première fois
+            git init -q -b nouvelles "$HISTORIQUE"
+            git -C "$HISTORIQUE" remote add origin "$depot"
+            if [ -s app/site/jumeau/couches/nouvelles/index.json ]; then cp app/site/jumeau/couches/nouvelles/*.json "$HISTORIQUE/"; fi
+          else
+            echo "::error::Le dépôt ne répond pas (code $code) : on ne repart pas de zéro"; exit 1
+          fi
+      - name: Relever les nouvelles
+        id: releve
+        run: |
+          code=0; python3 app/scripts/jumeau_nouvelles.py "$HISTORIQUE" || code=$?   # 3 = une des deux sources en panne, l'autre est rangée
+          if [ "$code" != 0 ] && [ "$code" != 3 ]; then exit "$code"; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          python3 app/scripts/jumeau_nouvelles.py verifier "$HISTORIQUE"
+      - name: Publier dans la branche nouvelles
+        run: |
+          cd "$HISTORIQUE"
+          git add -- '*.json'
+          if git rev-parse -q --verify HEAD > /dev/null; then
+            change="$(git diff --cached --name-only)"; age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+            if [ -z "$change" ] || { [ "$change" = index.json ] && [ "$age" -lt 86400 ]; }; then echo "Rien de nouveau"; exit 0; fi
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Nouvelles du $(date -u +%F)"
+          git push -q origin nouvelles
+      - name: Signaler une source en panne
+        if: steps.releve.outputs.code == '3'
+        run: |
+          echo "::error::Une des deux sources ne répond pas ; l'autre a été rangée"; exit 1

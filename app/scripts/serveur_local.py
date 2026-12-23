@@ -22,12 +22,16 @@ class Gestion(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):                                  # comme firebase.json : / et /nantes, c'est la page de Nantes
         if path.split("?")[0] in ("/", "/nantes", "/index.html"): path = "/nantes.html"
+        if path.split("?")[0] == "/jumeau-naoned": path = "/jumeau/index.html"
         return super().translate_path(path)
 
     def send_head(self):                                             # comme firebase.json : /nantes/ renvoie vers /nantes (sinon meta.json… seraient cherchés dans /nantes/)
         if self.path.split("?")[0] == "/nantes/":
             self.send_response(301); self.send_header("Location", "/nantes" + self.path[len("/nantes/"):]); self.end_headers(); return None
         return super().send_head()
+
+    def end_headers(self):                                           # le navigateur redemande à chaque fois si le fichier a changé : jamais une vieille version pendant qu'on travaille
+        self.send_header("Cache-Control", "no-cache"); super().end_headers()
 
     def do_PUT(self):
         m = ECRITS.match(self.path.split("?")[0]); n = int(self.headers.get("Content-Length") or 0)

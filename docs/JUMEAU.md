@@ -1,0 +1,170 @@
+# La maquette réaliste de Nantes (`/jumeau/`)
+
+[← Retour au README](../README.md) · [Les données en direct](JUMEAU_DIRECT.md)
+
+Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naoned), où l'on se déplace dans le cœur de Nantes et le nord de Rezé, du ciel jusqu'à la rue. Ce qui se mesure est mesuré ; ce qui est dessiné est dit.
+
+## Ce qui est réel, ce qui est dessiné
+
+| Élément | D'où il vient |
+|---|---|
+| Relief, quais | LiDAR HD de l'IGN (mars et avril 2024), à 50 cm |
+| Toits et volumes | reconstruits par [`roofer`](https://github.com/3DBAG/roofer) sur le nuage de points, à partir des emprises de la BD TOPO |
+| Bâtiment disparu depuis sa fiche | absent de la maquette : le LiDAR ne voit que du sol à sa place |
+| Bâtiment plus récent que le vol, ou dont le LiDAR n'a pas permis de refaire le toit | un volume simple, sur l'emprise de la carte. Sa hauteur vient de la BD TOPO, ou de ses voisins quand elle est inconnue ; sa fiche le dit |
+| Couleur du sol et des toits | photo aérienne de l'IGN, redressée, ombres relevées ; ce que la photo cache est recopié du sol voisin |
+| Arbres | un par houppier vu par le LiDAR : place, hauteur et largeur mesurées. Quand la cime dépasse un quai, le pied est ramené sur la berge. Essence tirée de l'inventaire de la ville quand un arbre y est noté tout près, sinon déduite de la forme |
+| Façades | photo de rue Panoramax quand elle est nette et bien calée ; sinon façade composée d'après l'usage, l'époque et la hauteur |
+| Ponts | tabliers au LiDAR, chaussée sur la photo aérienne, piles et dessous d'après des photos ; certaines piles et l'espacement des poteaux du viaduc sont supposés |
+| Éclairage public | position, hauteur et modèle des mâts : inventaire de Nantes Métropole (7 703 hors ponts et hors Nefs, dont 2 244 à Rezé) ; leur forme est simplifiée |
+| Éléphant, Carrousel, grues, Anneaux, Palais de justice, bateaux | modelés dans Blender d'après leurs dimensions au LiDAR et la photo aérienne |
+| Maison Radieuse, mairie, églises Saint-Pierre et Saint-Paul de Rezé | modelées dans Blender (`blender_reze.py`) : volumes au LiDAR. Aucune photo libre ne montre la Maison Radieuse ni la mairie : la répartition des couleurs, les pilotis, les fenêtres et les portes sont supposés |
+| Églises et monuments du centre et de l'anneau, gare, palais Dobrée | modelés dans Blender (`blender_*.py`) : volumes au LiDAR, dessin d'après les photos de rue. La façade de Saint-Clément, en travaux sur les photos, et une partie des fenêtres de Dobrée sont supposées |
+| Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
+| Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
+| Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
+| Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
+| Fenêtres éclairées, promeneurs | illustration |
+| Météo « en direct » | Open-Meteo ; les autres temps sont choisis à la main |
+
+## Refaire la maquette
+
+La ville est découpée en 108 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
+
+```bash
+.venv/bin/python -I telechargement/download_metropole.py wfs # bâtiments, rues et eau de la BD TOPO
+.venv/bin/python -I telechargement/lidar_brut.py relief      # MNS et MNT à 50 cm
+.venv/bin/python -I telechargement/lidar_brut.py buses       # referme deux fausses tranchées du MNT, à relancer après « relief »
+.venv/bin/python -I telechargement/lidar_brut.py lidar       # les dalles de points
+.venv/bin/python -I cartes/jumeau/ile.py volumes             # emprises, toits, contrôle
+.venv/bin/python -I cartes/jumeau/ile.py rives               # une seule rive pour toute la ville
+.venv/bin/python -I cartes/jumeau/ile.py sol                 # terrain, photo, arbres
+.venv/bin/python -I telechargement/panoramax_ile.py liste <zone>    # puis « choix » et « photos »
+.venv/bin/python -I cartes/jumeau/facades_ile.py <carrés>    # photos redressées, murs composés
+.venv/bin/python -I cartes/jumeau/relecture.py planches <dossier> <carrés>     # à relire à l'œil : visages, plaques, défauts
+.venv/bin/python -I cartes/jumeau/relecture.py range <notes.json> <carrés>
+.venv/bin/python -I cartes/jumeau/facades_ile.py <carrés>    # refait les murs refusés
+.venv/bin/python -I cartes/jumeau/ile.py assemble            # fichiers de la page
+.venv/bin/python -I cartes/jumeau/interieurs.py              # intérieurs, dans l'ordre des bâtiments assemblés
+```
+
+`assemble` refuse un carré dont les photos n'ont pas été relues.
+
+`roofer` se place dans `data/outils/roofer/`. Les façades, les ponts, les arbres et le paysage lointain ont chacun leur script dans `cartes/jumeau/` ; l'en-tête de chacun dit ce qu'il lit et ce qu'il écrit.
+
+Deux choses se règlent sur toute l'île et non carré par carré. La rive est un seul contour, tracé sur les masques d'eau réunis (`sol.py`, étapes `masque` et `rive`) ; le LiDAR classe parfois en eau une pelouse synthétique, donc une eau trop haute n'est gardée que si la carte de l'IGN ou l'écho du fleuve la confirme. La clarté du sol est accordée d'un carré à l'autre par leurs bords communs (`raccord.py`) : 0,9 % d'écart moyen, 8 % au pire (un bord entre Pirmil et l'île) ; 3,3 % au pire à Rezé. `raccord.py r20 r21…` n'accorde que ces carrés et laisse leur teinte aux autres, déjà assemblés. `ile.py assemble` sans carré réaccorde et réassemble toute la ville. `ile.py refait <carré>` refait le sol d'un carré déjà livré.
+
+## De quand datent les données
+Les données n'ont pas toutes le même âge. Le bouton « Sources » de la page donne la date de chacune, et la légende d'une couche rappelle les siennes. Les principales :
+
+- **Relief, toits, arbres :** LiDAR volé les 21 et 23 mars et le 12 avril 2024.
+- **Couleur du sol et des toits :** photo aérienne du 15 mai 2025.
+- **Bâtiments, rues, rails, eau :** BD TOPO, édition du 15 septembre 2026.
+- **Vraies photos de façades :** prises du 1er avril 2025 au 28 octobre 2026.
+- **Horaires des trams et des bus :** valables du 3 décembre 2026 au 7 mars 2027.
+- **Les plus anciennes :** bois dessinés d'après des photos de 2009, zones humides inventoriées de 2009 à 2014, carte des remontées de nappe de 2018.
+
+Tout est dans le registre `app/scripts/jumeau_sources.json`. Une date que nous n'avons pas pu prouver n'y figure pas, ou sa réserve dit qu'elle est déduite.
+
+## Mettre à jour
+
+**En direct, sans rien faire.** La page relit elle-même la Loire, la Sèvre, la météo, la fluidité des axes et les retards des trams et des bus. La prévision de la Loire est relevée par un robot du projet, toutes les 4 à 14 heures.
+
+**Une commande par source.** `jumeau_maj.py` dit ce qui a vieilli, puis met à jour ce qui peut l'être simplement.
+
+```bash
+.venv/bin/python -I app/scripts/jumeau_maj.py controler           # qui a publié plus récent ? (une minute, rien n'est téléchargé)
+.venv/bin/python -I app/scripts/jumeau_maj.py plan gtfs_naolib    # ce qui serait téléchargé et relancé
+.venv/bin/python -I app/scripts/jumeau_maj.py maj gtfs_naolib     # le fait
+.venv/bin/python -I app/scripts/jumeau_maj.py dates               # réécrit seulement les dates montrées par la page
+.venv/bin/python -I app/scripts/jumeau_maj.py essai               # vérifie la commande « maj » avec une source fictive
+```
+
+`maj` garde l'ancienne version dans `data/jumeau/avant/`, télécharge, compare la taille et le nombre d'objets, relance les étapes et le vérificateur, puis augmente le numéro de version de la page. Si une seule de ces étapes échoue, l'ancienne version est remise. Elle refuse de commencer si la maquette ne passe déjà pas son vérificateur, par exemple pendant l'ajout d'un quartier.
+
+| Mise à jour | Sources |
+|---|---|
+| Simple, avec `maj` | adresses, lieux nommés, monuments historiques, horaires, comptages de vélos, énergie, PLUm, arbres, bois, haies, zones humides, sites naturels, lieux frais, argiles, nappes, sites classés |
+| À la main, un script est à corriger d'abord | BDNB, recensement, revenus, prix de vente, contours des quartiers, équipements, zones climatiques, îlot de chaleur, bruit, crues passées |
+| Lourde, jamais lancée toute seule | LiDAR, relief, photo aérienne, occupation du sol, bâtiments, rues et rails, eau, lampadaires, photos de rue |
+
+Pour les deux dernières lignes, `plan <source>` donne la marche à suivre.
+
+**Carré par carré, pour les bâtiments.** L'IGN publie une nouvelle BD TOPO tous les trois mois. La commande suivante compte les bâtiments créés ou modifiés depuis notre édition, puis donne les carrés à refaire et leurs commandes. Elle ne voit pas les bâtiments retirés.
+
+```bash
+.venv/bin/python -I app/scripts/jumeau_maj.py carres
+```
+
+Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Quatre sources avaient une version plus récente : les adresses, les prix de vente (premier semestre 2026), et les débits et la pluie des crues passées.
+
+## Comment la page charge la ville
+
+`app/site/jumeau/carres.js` affiche d'abord toute l'île en version légère, puis remplace les carrés proches par leur version détaillée. Les images existent en trois tailles (1024, 2048 et 4096 px) et la plus fine n'est chargée que de près.
+
+## Ce qui reste imparfait
+
+- 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
+- 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
+- Les vraies photos couvrent 2,3 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
+- Aux raccords entre carrés, les deux côtés diffèrent de plus de 10 cm sur 194 m, pour 91,6 km mesurés : l'écluse du canal Saint-Félix, où l'eau change de niveau, et quelques mètres de berge ou de rue.
+- À Rezé, les vraies photos ne couvrent que 0,1 % des façades : 27 murs. Presque toutes les photos libres y viennent de caméras embarquées, dont l'orientation n'est pas fiable. Le reste est dessiné.
+- Entre Rezé et Nantes, le sol se raccorde sans marche à terre ; les fonds du fleuve diffèrent, sous l'eau.
+- Les dix derniers mètres du pont de la Morinière sont pris dans le terrain. Les sacristies de Saint-Paul recoupent un peu l'église modelée.
+- Le pont Anne-de-Bretagne est l'ancien, sans les travaux ni le nouvel ouvrage.
+- Hors de l'île, les murs ont une couleur supposée et les petites annexes sont omises.
+- Les modèles 3D se chargent compressés (`.glb.bin`, du gzip lu par la page).
+
+## Deux rendus
+
+La page s'ouvre toujours en rendu léger. Le bouton « Détaillé » change de rendu sans recharger la page, pour la visite en cours. `/jumeau/?rendu=detaille` ouvre directement en détaillé.
+
+| | Détaillé | Léger |
+|---|---|---|
+| Finesse de l'image | jusqu'à 1,6 point par pixel | 1 |
+| La Loire | reflète la ville, redessinée une seconde fois | reflète le ciel |
+| Page au repos | l'eau bouge en continu | rien n'est recalculé, sauf la pluie et la neige |
+| Images par seconde | celles de l'écran | 30 au plus |
+| Quartiers en détail | jusqu'à 900 m | jusqu'à 380 m |
+| Ombres | pendant le mouvement | à l'arrêt |
+
+Mesuré le 23 décembre 2026 sur un Mac M4 déjà occupé par d'autres calculs, fenêtre de 1024 × 768 : une image prend 17 ms au lieu de 48 devant les Machines, 24 au lieu de 80 au-dessus du centre. Les photos de sol, de toits et de façades prennent 341 Mo au lieu de 1 559, et 134 au lieu de 1 045 (estimation d'après la taille des images).
+
+Le réglage est dans `rendu.js` ; `carres.js`, `scene.js` et `circulation.js` le lisent à chaque usage.
+
+## Mettre en ligne
+
+La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Quand un fichier change, augmenter `?v=` dans `index.html`, et là seulement.
+
+## Chercher une adresse
+
+Le champ en haut de la page trouve les adresses, les rues et les lieux, puis y pose une épingle. `app/scripts/jumeau_recherche.py` prépare les 59 181 adresses de la Base Adresse Nationale que la caméra peut atteindre, dont 6 015 à Rezé (260 Ko). Tout se cherche dans le navigateur : le texte saisi ne part nulle part. Si un numéro manque dans la base, la page montre le plus proche et le dit.
+
+## Trottoirs et mobilier de rue
+
+`telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Le bouton « Trottoirs et mobilier », dans Couches, masque le tout.
+
+## « La ville aujourd'hui »
+
+L'encart lit en direct les alertes et l'agenda de Nantes Métropole : titre, date, lieu et lien, rien d'autre. Un clic mène au lieu sur la maquette. Aucun article de presse n'est repris : les conditions des journaux l'interdisent.
+
+**L'historique.** Ces sources n'ont pas de passé : `app/scripts/jumeau_nouvelles.py` les note au fil des jours, un fichier par mois. La tâche `.github/workflows/nouvelles.yml` le lance toutes les six heures et range le résultat dans la branche `nouvelles`. GitHub ne lance une tâche planifiée que depuis la branche `main`. Sans elle, la page montre la copie livrée dans `couches/nouvelles/`. L'historique commence le 23 décembre 2026.
+
+**Avant cette date**, l'encart montre la « Chronologie de Nantes » de Wikipédia (CC BY-SA 4.0), refaite par `jumeau_nouvelles.py chronologie`.
+
+## Entrer dans les bâtiments
+
+Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (touche E) ouvre une visite. `app/site/jumeau/interieurs.js` gère l'invitation, le bandeau et la sortie ; `interieurs/` fabrique les pièces dans le navigateur ; `cartes/jumeau/interieurs.py` prépare l'emprise, les étages et la porte de chaque bâtiment.
+
+- **89 % des bâtiments** des carrés assemblés se visitent (35 876 sur 40 337). Les autres sont trop petits ou n'ont pas de données.
+- **Mesuré ou repris de la maquette :** emprise, hauteur, façades et fenêtres.
+- **Imaginé :** pièces, cloisons, meubles et place exacte des portes. Le bandeau de la visite le dit toujours.
+- **Neuf lieux ont un intérieur modelé, simplifié :** passage Pommeraye, cathédrale, théâtre Graslin, palais de justice, Nefs, musée d'Arts, Saint-Nicolas, Sainte-Croix et château.
+- Après chaque réassemblage d'un carré, relancer `cartes/jumeau/interieurs.py <carré>` : le rang des bâtiments doit rester le même.
+
+## Où en est la maquette (23 décembre 2026)
+
+- **Couverture détaillée :** 108 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne et le nord de Rezé (Trentemoult, Pont-Rousseau, le centre) ; 40 337 bâtiments, dont 9 022 à Rezé. Autour, la ville reste en volumes simples.
+- **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
+- **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
+- **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.

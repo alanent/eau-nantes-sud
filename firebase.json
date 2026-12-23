@@ -3,7 +3,8 @@
     "public": "app/site",
     "ignore": [
       "firebase.json",
-      "**/.*"
+      "**/.*",
+      "jumeau/donnees/**"
     ],
     "headers": [
       {
@@ -28,6 +29,11 @@
         "type": 301
       },
       {
+        "source": "/jumeau-naoned/",
+        "destination": "/jumeau-naoned",
+        "type": 301
+      },
+      {
         "source": "/index.html",
         "destination": "/nantes",
         "type": 301
@@ -37,6 +43,10 @@
       {
         "source": "/nantes",
         "destination": "/nantes.html"
+      },
+      {
+        "source": "/jumeau-naoned",
+        "destination": "/jumeau/index.html"
       }
     ]
   },

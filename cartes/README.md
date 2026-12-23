@@ -162,3 +162,7 @@ $BLENDER -b --factory-startup --python cartes/redon/redon_3d_crue.py
   `telechargement/bbox.py`, `telechargement/download.py` et `simulation/reze_v0/reseau.py`, et `data/ortho_reze_50cm.jpg` (voir plus haut).
 - Les affiches sont lourdes (300 dpi, jusqu'à 100 × 70 cm) : prévoir plusieurs Go de mémoire. Les rendus en pleine définition
   sont sur le Drive cité dans le [README principal](../README.md).
+
+## La maquette réaliste de Nantes : `jumeau/`
+
+Les scripts de `cartes/jumeau/` fabriquent la ville en 3D de la page `/jumeau-naoned` : toits, sol, façades, arbres, ponts, monuments, intérieurs. L'ordre des commandes est dans [docs/JUMEAU.md](../docs/JUMEAU.md) ; l'en-tête de chaque script dit ce qu'il lit et ce qu'il écrit.

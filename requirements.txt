@@ -11,3 +11,5 @@ requests==2.34.2
 scikit-image==0.26.0
 imageio==2.38.2
 pandas==3.1.2
+laspy==2.7.0
+lazrs==0.8.2

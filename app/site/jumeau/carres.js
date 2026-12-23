@@ -1,0 +1,200 @@
+// La ville par carrés de 500 m : au loin une version légère de toute l'île, et autour de la caméra les carrés détaillés,
+// chargés du plus proche au plus lointain, avec des images de plus en plus fines quand on s'approche. Les fichiers viennent de cartes/jumeau/assembler*.py.
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {clip, json} from "./outils.js";
+import {U, noir, matiere} from "./matieres.js";
+import {RENDU} from "./rendu.js";
+
+const TEL = Math.min(innerWidth, innerHeight) < 600, VER = new URL(import.meta.url).search, RACINE = "tuiles/", C = 500;
+const RAYON = () => RENDU.leger ? 380 : TEL ? 420 : 900;                                       // en mètres, jusqu'où un carré est montré en détail
+// [taille d'image, jusqu'à quelle distance] ; la dernière sert partout ailleurs
+const LEGER = {sol: [[2048, 140], [1024, 1e9]], toits: [[2048, 90], [1024, 1e9]], facades: [[2048, 60], [1024, 1e9]]}, FINESSE = TEL ? {sol: [[2048, 160], [1024, 1e9]], toits: [[2048, 120], [1024, 1e9]], facades: [[2048, 90], [1024, 1e9]]}
+  : {sol: [[4096, 230], [2048, 600], [1024, 1e9]], toits: [[4096, 170], [2048, 600], [1024, 1e9]], facades: [[4096, 110], [2048, 380], [1024, 1e9]]};
+export const VILLE = {arrive: null, carres: new Map(), index: null, loin: new Map(), total: 0, prets: 0};
+let sc, R, cam, demande, ombre;
+
+// ------------------------------------------------------------------ fichiers
+async function gz(u) { const r = await fetch(RACINE + u + VER); if (!r.ok) throw new Error(u); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }
+const glb = async f => new GLTFLoader().parseAsync(await gz(f + ".bin"), "");
+/** Lit un maillage de cartes/jumeau/fichiers.py : colonnes en écarts, indices comptés depuis le dernier sommet vu. */
+async function maillage(u) {
+  const b = await gz(u), t = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t))), n = h.n, g = new THREE.BufferGeometry(); let o = 4 + t; const col = T => { const a = new T(b, o, n); o += a.byteLength; return a; };
+  const P = new Float32Array(3 * n); for (const [k, e] of [[0, h.pas], [2, -h.pas], [1, h.pasz]]) { let v = 0; if (h.s) { const a = new Uint8Array(b, o, 2 * n); o += 2 * n; for (let i = 0; i < n; i++) { const d = a[i] | a[n + i] << 8; v = (v + (d >> 1 ^ -(d & 1))) << 16 >> 16; P[3 * i + k] = v * e; } continue; } const a = col(Int16Array); for (let i = 0; i < n; i++) { v = (v + a[i]) << 16 >> 16; P[3 * i + k] = v * e; } }
+  const uv = new Uint16Array(2 * n); for (const k of [0, 1]) { const a = col(Uint16Array); let v = 0; for (let i = 0; i < n; i++) uv[2 * i + k] = v = (v + a[i]) & 65535; } const num = col(Uint16Array); for (let i = 1; i < n; i++) num[i] += num[i - 1];
+  const N = new Int8Array(4 * n); if (!h.plat) for (const [k, e] of [[0, 1], [2, -1], [1, 1]]) { const a = col(Int8Array); for (let i = 0; i < n; i++) N[4 * i + k] = e * a[i]; } const J = col(Uint8Array); o += -o & 3;
+  let ix; if (h.s) { const a = new Uint8Array(b, o, 4 * h.ni), m = h.ni; ix = new Uint32Array(m); for (let i = 0; i < m; i++) ix[i] = a[i] | a[m + i] << 8 | a[2 * m + i] << 16 | a[3 * m + i] << 24; } else ix = new Uint32Array(b, o, h.ni); for (let i = 0, vus = 0; i < h.ni; i++) { const c = ix[i]; ix[i] = vus - c; if (!c) vus++; }
+  if (h.plat) planes(P, N, ix); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2, true)); g.setAttribute("normal", new THREE.BufferAttribute(N, 4, true)); g.setAttribute("jour", new THREE.BufferAttribute(J, 1, true)); g.userData = {num, morceaux: h.morceaux, uv}; return g;
+}
+/** Normales de faces planes, d'après leurs triangles : les sommets ne sont jamais partagés entre deux orientations. */
+function planes(P, N, ix) {
+  const F = new Float32Array(P.length); for (let i = 0; i < ix.length; i += 3) { const a = 3 * ix[i], b = 3 * ix[i + 1], c = 3 * ix[i + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { F[k] += x; F[k + 1] += y; F[k + 2] += z; } }
+  for (let i = 0, k = 0; i < F.length; i += 3, k += 4) { const l = 127 / (Math.hypot(F[i], F[i + 1], F[i + 2]) || 1); N[k] = Math.round(F[i] * l); N[k + 1] = Math.round(F[i + 1] * l); N[k + 2] = Math.round(F[i + 2] * l); }
+}
+const absent = p => p.catch(e => { console.info("pièce absente :", e.message || e); return null; });
+/** Une image, décodée hors du fil principal ; elle est libérée dès qu'elle est sur la carte graphique. */
+async function photo(u, srgb = true, aniso = 4, cote = 0) {
+  const lis = async o => { const r = await fetch(RACINE + u + VER, o); if (!r.ok) throw new Error(u); return createImageBitmap(await r.blob(), {premultiplyAlpha: "none", colorSpaceConversion: "none", ...(cote && {resizeWidth: cote, resizeHeight: cote, resizeQuality: "medium"})}); };
+  let im; try { im = await lis(); } catch (e) { await new Promise(ok => setTimeout(ok, 900)); im = await lis({cache: "reload"}); }      // image coupée ou mémoire pleine un instant : un second essai suffit presque toujours
+  const t = new THREE.Texture(im); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; im.close(); }; await envoie(t); return t;
+}
+const file = []; let occupe = false;                                 // une image envoyée à la carte par tour de boucle : pas d'à-coup
+function envoie(t) { return new Promise(ok => { file.push([t, ok]); if (!occupe) { occupe = true; setTimeout(vide, 0); } }); }
+function vide() { const e = file.shift(); if (!e) { occupe = false; return; } R.initTexture(e[0]); e[1](); setTimeout(vide, 24); }
+
+// ------------------------------------------------------------------ un carré
+/** Ombre des murs et des toits : three.js y accrocherait l'image de la surface, inutile ici, et la relirait parfois après qu'on l'a libérée. */
+const OMBRE = Object.defineProperty(new THREE.MeshDepthMaterial(), "map", {get: () => null, set() {}});
+const choix = (genre, d, act) => { for (const [t, m] of (RENDU.leger ? LEGER : FINESSE)[genre]) if (d < (act >= t ? m * 1.25 : m)) return t; };      // on ne revient à une image plus floue qu'un peu plus loin : pas de va-et-vient
+class Carre {
+  constructor(nom, i) { Object.assign(this, {nom, i, x: i.o[0], z: -i.o[1], etat: 0, g: null, im: {}, info: null, arbres: null, alt: null, d: 1e9}); }
+  distance(p) { return Math.hypot(Math.max(Math.abs(p.x - this.x) - C / 2, 0), Math.max(Math.abs(p.z - this.z) - C / 2, 0), Math.max(p.y - 25, 0)); }
+  async charge() {
+    this.etat = 1; const f = this.nom + "/", mort = () => this.etat !== 1;
+    try {
+      const [inf, gs, gb, tj, tm, arb, tl] = await Promise.all([json(RACINE + f + "info.json" + VER), maillage(f + "sol.bin"), maillage(f + "bati.bin"), photo(f + "jour.webp", false), absent(photo(f + "matiere.webp", false)), absent(json(RACINE + f + "arbres.json" + VER)), this.i.lampes ? absent(photo(f + "lampes.webp", false)) : null]);
+      const pages = inf.pages || [], [ts, tt, tb, ...tf] = await Promise.all([photo(f + "sol_1024.webp"), photo(f + "toits_1024.webp"), this.i.bord ? absent(photo(f + "toits_bord_2048.webp")) : null, ...pages.map(k => photo(f + `facades_${k}_1024.webp`)), ...pages.map(k => photo(f + `nuit_${k}_1024.webp`, false))]);
+      if (mort()) { for (const t of [tj, tm, tl, ts, tt, tb, ...tf]) t?.dispose(); return; }
+      const P = {uJour: {value: tj}, uMat: {value: tm || tj}, uLampes: {value: tl || noir}, uBati: {value: noir}}, mats = {}; this.propres = P; gb.setAttribute("num", new THREE.BufferAttribute(gb.userData.num, 1)); this.fixes = [tj, tm, tl, tb, ...tf.slice(pages.length)].filter(Boolean);
+      const solM = new THREE.Mesh(gs, matiere({map: ts, roughness: .96, metalness: 0}, "sol", P)); solM.receiveShadow = true; this.im.sol = {genre: "sol", f: f + "sol", t: 1024, m: solM.material};
+      mats.toit = matiere({map: tt, roughness: .82, side: THREE.DoubleSide}, "toit", P); this.im.toits = {genre: "toits", f: f + "toits", t: 1024, m: mats.toit}; mats.toit_pres = tb ? matiere({map: tb, roughness: .85, side: THREE.DoubleSide}, "toit", P) : matiere({color: 0x8d8a84, roughness: .85, side: THREE.DoubleSide}, "mur", P); mats.mur = matiere({color: 0xb9b2a6, roughness: .9, side: THREE.DoubleSide}, "mur", P);
+      pages.forEach((k, j) => { const n = "facades_" + k; mats[n] = matiere({map: tf[j], emissiveMap: tf[pages.length + j], emissive: 0xffffff, roughness: .86}, "facade", P); this.im[n] = {genre: "facades", f: f + n, t: 1024, m: mats[n]}; });
+      const l = gb.userData.morceaux.map((m, j) => { gb.addGroup(m.a, m.n, j); return mats[m.m] || mats.mur; }); const bati = new THREE.Mesh(gb, l); bati.castShadow = bati.receiveShadow = true; bati.customDepthMaterial = OMBRE; bati.userData.carre = this;
+      Object.assign(this, {info: inf, sol: solM, bati, arbres: arb, g: new THREE.Group()}); this.g.position.set(this.x, 0, this.z); this.g.add(solM, bati); this.g.updateMatrixWorld(true); sc.add(this.g); this.etat = 2; for (const m of VILLE.loin.get(this.nom) || []) m.visible = false; VILLE.prets++; VILLE.arrive?.(this); rebat(); affine(); ombre(); der.x = 1e9; demande();
+    } catch (e) { console.info("carré", this.nom, "pas chargé :", e.message); this.etat = 3; this.essai = performance.now(); der.x = 1e9; demande(); setTimeout(() => { der.x = 1e9; demande(); }, 21000); }      // au repos, aucune image ne relancerait le chargement
+  }
+  enleve() {
+    if (this.etat === 2) { sc.remove(this.g); for (const m of [this.sol, this.bati]) { m.geometry.dispose(); for (const q of [m.material].flat()) { q.map?.dispose(); q.dispose(); } } for (const t of this.fixes) t.dispose(); if (this.propres.uBati.value.image.width > 1) this.propres.uBati.value.dispose(); for (const m of VILLE.loin.get(this.nom) || []) m.visible = true; VILLE.prets--; }
+    Object.assign(this, {etat: 0, g: null, im: {}, sol: null, bati: null, arbres: null, alt: null}); rebat(); ombre(); demande();
+  }
+  altitude(x, z) { // sol tous les mètres, tiré du maillage au premier besoin
+    if (!this.alt) this.alt = hauteurs(this.sol.geometry); const n = 501, d = this.alt, u = clip(x - this.x + 250, 0, n - 1.001), v = clip(z - this.z + 250, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + n] * (1 - a) + d[k + n + 1] * a) * b;
+  }
+}
+function hauteurs(g) {
+  const n = 501, d = new Float32Array(n * n).fill(NaN), p = g.attributes.position.array, ix = g.index.array;
+  for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], ax = p[a] + 250, az = p[a + 2] + 250, bx = p[b] + 250, bz = p[b + 2] + 250, cx = p[c] + 250, cz = p[c + 2] + 250, D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(D) < 1e-6) continue;
+    for (let j = Math.max(0, Math.ceil(Math.min(az, bz, cz) - 1e-4)); j <= Math.min(n - 1, Math.max(az, bz, cz) + 1e-4); j++) for (let i = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 1e-4)); i <= Math.min(n - 1, Math.max(ax, bx, cx) + 1e-4); i++) { const u = ((bz - cz) * (i - cx) + (cx - bx) * (j - cz)) / D, v = ((cz - az) * (i - cx) + (ax - cx) * (j - cz)) / D; if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0002) { const h = u * p[a + 1] + v * p[b + 1] + (1 - u - v) * p[c + 1]; if (!(d[j * n + i] > h)) d[j * n + i] = h; } } }
+  for (let k = 0; k < n * n; k++) if (isNaN(d[k])) d[k] = k ? d[k - 1] : 5; return d;
+}
+export const carreEn = (x, z) => { for (const c of VILLE.carres.values()) if (c.etat === 2 && Math.abs(x - c.x) <= C / 2 && Math.abs(z - c.z) <= C / 2) return c; return null; };
+/** Altitude du sol : au plus fin dans un carré chargé, sinon dans le relief à 8 m de tout l'alentour. */
+export function altitude(x, z) {
+  const c = carreEn(x, z); if (c) return c.altitude(x, z); const r = VILLE.relief; if (!r) return 6;
+  const u = clip((x - r.x0) / r.pas - .5, 0, r.l - 1.001), v = clip((z - r.z0) / r.pas - .5, 0, r.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * r.l + i; return ((r.d[k] * (1 - a) + r.d[k + 1] * a) * (1 - b) + (r.d[k + r.l] * (1 - a) + r.d[k + r.l + 1] * a) * b) * r.dz + r.z;
+}
+export const PONTS = [], EMBLEMES = [];
+/** Altitude du tablier de pont au-dessus d'un point, ou null. */
+export function tablier(x, z) {
+  const y = -z; let h = null; for (const t of VILLE.index?.tabliers || []) { const b = t.b ??= [0, 1].flatMap(k => { const l = t.flatMap(c => [c[k], c[k + 2]]); return [Math.min(...l), Math.max(...l)]; }); if (x < b[0] || x > b[1] || y < b[2] || y > b[3]) continue;
+    for (let i = 0; i + 1 < t.length; i++) { const p = t[i], q = t[i + 1], P = [[p[0], p[1], p[4]], [p[2], p[3], p[4]], [q[2], q[3], q[4]], [q[0], q[1], q[4]]]; for (const [A, B, C] of [[P[0], P[1], P[2]], [P[0], P[2], P[3]]]) { const D = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(D) < 1e-6) continue; const u = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / D, v = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / D; if (u >= -1e-3 && v >= -1e-3 && u + v <= 1.001) h = Math.max(h ?? -99, u * A[2] + v * B[2] + (1 - u - v) * C[2]); } } }
+  return h; }
+export const batis = () => [...VILLE.carres.values()].filter(c => c.etat === 2).map(c => c.bati), sols = () => [...VILLE.carres.values()].filter(c => c.etat === 2).map(c => c.sol);
+
+// ------------------------------------------------------------------ que montrer, et à quelle finesse
+const der = new THREE.Vector3(1e9, 0, 0), av = new THREE.Vector3(), vers = new THREE.Vector3(); let tour = 0;
+/** À appeler à chaque image : ne travaille que si la caméra a bougé, ou de temps en temps. */
+export function suis(cible) {
+  if (!VILLE.index) return; if (enVol < auPlus) lointain(); if ((++tour % 30 && der.distanceTo(cam.position) < 12)) return; der.copy(cam.position); cam.getWorldDirection(av); const l = []; for (const b of BOULES) b.geometry = b.userData.formes[b.boundingSphere.distanceToPoint(cam.position) < 150 ? 1 : 0];
+  for (const c of VILLE.carres.values()) { c.d = c.distance(cam.position); vers.set(c.x - cam.position.x, 0, c.z - cam.position.z); c.rang = c.d + (vers.length() > 400 && vers.normalize().dot(av) < .2 ? 500 : 0) + Math.hypot(c.x - cible.x, c.z - cible.z) * .3; if (c.etat && c.d > RAYON() * 1.25) c.enleve(); else if ((c.etat === 0 || (c.etat === 3 && performance.now() - c.essai > 2e4)) && c.d < RAYON()) l.push(c); }
+  let n = 2 - [...VILLE.carres.values()].filter(c => c.etat === 1).length; for (const c of l.sort((a, b) => a.rang - b.rang)) if (n-- > 0) c.charge(); affine();
+}
+let enCours = 0; function affine() { // la meilleure image utile de chaque surface, trois chargements à la fois, les carrés proches d'abord
+  const l = []; for (const c of VILLE.carres.values()) if (c.etat === 2) for (const e of Object.values(c.im)) { const t = choix(e.genre, c.d, e.t); if (t !== e.t && !e.occupe) l.push([t < e.t ? -1 : c.d, e, t, c]); }
+  for (const [, e, t, c] of l.sort((a, b) => a[0] - b[0])) { if (enCours >= 3) break; enCours++; e.occupe = true; photo(`${e.f}_${t}.webp`, true, t > 2000 ? 8 : 4).then(im => { if (c.etat !== 2 || !Object.values(c.im).includes(e)) { im.dispose(); return; } e.m.map.dispose(); e.m.map = im; e.t = t; demande(); }).catch(x => console.info(x.message)).finally(() => { e.occupe = false; enCours--; affine(); }); }
+}
+
+// ------------------------------------------------------------------ arbres : une forme par essence et par finesse, répétée sur tous les carrés chargés
+const ARB = []; let modeles = null; const derN = new THREE.Vector3(1e9, 0, 0);
+async function lesArbres() {
+  const g = await absent(glb("ile/arbres.glb")); if (!g) return; const parNom = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) (parNom[o.name] || (parNom[o.parent?.name] ??= o), parNom[o.name] = o); });
+  const mu = new Map(), mat = m => { if (!mu.has(m)) { const c = m.clone(); c.side = THREE.DoubleSide; c.roughness = .8; c.metalness = 0; if (c.map) { c.alphaTest = .4; c.alphaToCoverage = true; c.transparent = false; c.map.anisotropy = 4; } c.onBeforeCompile = s => { Object.assign(s.uniforms, {uVent: U.uVent, uForce: U.uForce, uNeige: U.uNeige});
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uVent, uForce;").replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .5; transformed.xz += vec2(sin(uVent * 1.3 + ph + position.y * 5.) + .5 * sin(uVent * 3.1 + position.x * 9.), cos(uVent * 1.1 + ph + position.x * 4.)) * .014 * uForce * position.y;\n#endif");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNeige;").replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0")).replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vec3(.84, .92, .92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .79, .85), uNeige * .45);")
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n#if NUM_SUN_LIGHTS > 0\nreflectedLight.directDiffuse += diffuseColor.rgb * vec3(.95, 1.05, .5) * sunLights[0].color * (.02 + .075 * max(dot(-normal, sunLights[0].direction), 0.));\n#endif"); }; mu.set(m, c); } return mu.get(m); };
+  VILLE.index.types.forEach(([t, max]) => { if (!max) { ARB.push({niv: [], l: []}); return; } const niv = [0, 1, 2].map(i => parNom[`${t}_${i}`]).filter(Boolean).map((o, i, l) => { const ms = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material), cap = i < l.length - 1 ? Math.min(max, i ? 2600 : 400) : max, im = new THREE.InstancedMesh(o.geometry, ms, cap); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.userData.cap = cap; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); sc.add(im); return im; }); ARB.push({niv, l: []}); }); modeles = true; rebat(); }
+/** L'arbre proche touché par un rayon, avant la distance `max` : sa boule de feuillage, en gros. */
+export function arbresPres(rayon, max) { let r = null, m = Math.min(max, 420); const b = new THREE.Sphere(), p = new THREE.Vector3(); if (montres) for (const A of ARB) for (const a of A.l) { b.center.set(a.x, a.y + a.h * .62, a.z); b.radius = a.h * .3; if (!rayon.intersectSphere(b, p)) continue; const d = p.distanceTo(rayon.origin); if (d < m) { m = d; r = a; } } return r; }
+let montres = true; /** Les arbres s'effacent quand ils cacheraient la donnée. */
+export function arbresVisibles(v) { if (v === montres) return; montres = v; for (const A of ARB) for (const im of A.niv) im.visible = v && im.count > 0; for (const [n, l] of VILLE.loin) for (const m of l) if (m.isInstancedMesh) m.layers.set(v ? 1 : 3); ombre(); demande(); }
+const M4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), pv = new THREE.Vector3(), ev = new THREE.Vector3();
+function instances(c) { // les arbres d'un carré, prêts à poser
+  if (c.inst) return c.inst; const T = VILLE.index.types.map(t => t[0]); c.inst = T.map(() => []); for (const a of c.arbres?.a || []) { const v = a[7], k = T.indexOf(c.arbres.types[a[5]]); if (k < 0) continue; M4.compose(pv.set(a[0] + c.x, a[2], -a[1] + c.z), q4.setFromAxisAngle(HAUT, a[6]), ev.set(a[4], a[3], a[4])); c.inst[k].push({x: a[0] + c.x, y: a[2], z: -a[1] + c.z, h: a[3], m: Float32Array.from(M4.elements), c: [.82 + .3 * v, .86 + .2 * v, .78 + .18 * v]}); } return c.inst; }
+function rebat() { if (!modeles) return; for (const A of ARB) A.l = []; for (const c of VILLE.carres.values()) { if (c.etat !== 2) { c.inst = null; continue; } instances(c).forEach((l, k) => { ARB[k].l.push(...l); }); } niveaux(true); }
+export function niveaux(force) {
+  if (!modeles || (!force && derN.distanceTo(cam.position) < Math.max(4, cam.position.y * .04))) return; derN.copy(cam.position); const s = RENDU.leger ? .35 : TEL ? .45 : 1;
+  for (const A of ARB) { if (!A.niv.length) continue; const n = A.niv.map(() => 0), der_ = A.niv.length - 1; for (const a of A.l) { const d = Math.hypot(a.x - derN.x, a.y - derN.y, a.z - derN.z) / Math.max(a.h, 4); let i = Math.min(d < 16 * s ? 0 : d < 60 * s ? 1 : 2, der_); while (i < der_ && n[i] >= A.niv[i].userData.cap) i++; const im = A.niv[i]; if (n[i] >= im.userData.cap) continue; im.instanceMatrix.array.set(a.m, 16 * n[i]); im.instanceColor.array.set(a.c, 3 * n[i]++); }
+    A.niv.forEach((im, i) => { im.count = n[i]; im.visible = montres && n[i] > 0; for (const b of [im.instanceMatrix, im.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, n[i] * b.itemSize); b.needsUpdate = true; } }); } ombre(); }
+
+// ------------------------------------------------------------------ le lointain : toute l'île et ses rives, en léger, rangées par carré pour s'éteindre quand le détail arrive
+function morceaux(g, mat, ombres) {
+  const p = g.attributes.position.array, ix = g.index.array, bo = new THREE.Box3(), v = new THREE.Vector3();
+  for (const q of g.userData.morceaux) { if (!q.n) continue; const h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); const l = ix.subarray(q.a, q.a + q.n); h.setIndex(new THREE.BufferAttribute(l, 1)); bo.makeEmpty(); for (const i of l) bo.expandByPoint(v.fromArray(p, 3 * i)); h.boundingBox = bo.clone(); h.boundingSphere = bo.getBoundingSphere(new THREE.Sphere()); pose(q.m, new THREE.Mesh(h, typeof mat === "function" ? mat(q) : mat), ombres); }
+}
+function pose(nom, m, ombres) { m.castShadow = ombres; m.customDepthMaterial = OMBRE; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); if (!VILLE.loin.has(nom)) VILLE.loin.set(nom, []); VILLE.loin.get(nom).push(m); m.visible = VILLE.carres.get(nom)?.etat !== 2; sc.add(m); }
+/** Les photos du lointain : une seule, large, couvre tout dès l'ouverture ; les fines ne viennent que là où l'on regarde. */
+const SOLS = [], nomPhoto = p => "ile/" + (RENDU.leger ? p.f.replace(/_\d+\./, "_2048.") : p.f), loin = p => photo(nomPhoto(p), true, RENDU.leger ? 2 : 8);
+/** Change de rendu : tout ce qui dépend de la distance est revu, et les photos du lointain sont relues à la bonne taille, une par une. */
+export async function change() { der.set(1e9, 0, 0); tour = -1; niveaux(true); const but = RENDU.leger; for (const p of SOLS) { if (RENDU.leger !== but) return; if (p.t && p.nom !== nomPhoto(p)) await finesse(p); } }
+async function finesse(p) { const nom = nomPhoto(p); p.occupe = true; try { const t = await loin(p); if (nom !== nomPhoto(p)) { t.dispose(); return; } const v = p.t; p.t = t; p.nom = nom; for (const q of SOLS) if (q === p || !q.t && p.large) { q.m.map = t; q.boite.copy(q === p ? ENTIERE : dansLarge(q)); } v?.dispose(); demande(); } catch (e) { p.echec = performance.now(); console.info("photo du lointain :", e.message); } finally { p.occupe = false; } }
+const ENTIERE = new THREE.Vector4(1, 1, 0, 0), dansLarge = p => { const g = SOLS.find(q => q.large).b, b = p.b, l = g[2] - g[0], h = g[3] - g[1]; return new THREE.Vector4((b[2] - b[0]) / l, (b[3] - b[1]) / h, (b[0] - g[0]) / l, (b[1] - g[1]) / h); };      // où tombe une photo fine dans la large
+async function terrainLoin() {
+  const I = VILLE.index, n = I.photos.length - 1; for (const [i, p] of I.photos.entries()) { const boite = new THREE.Vector4(1, 1, 0, 0); SOLS.push({...p, large: i === n, boite, t: null, m: matiere({roughness: 1}, "loin", {uBoite: {value: boite}})}); }
+  const L = SOLS[n], [g, r, t] = await Promise.all([maillage("ile/sol.bin"), gz("ile/relief.bin"), loin(L)]); VILLE.relief = {...I.relief, d: new Uint8Array(r)}; L.t = t; L.nom = nomPhoto(L); for (const p of SOLS) { p.m.map = t; if (p !== L) p.boite.copy(dansLarge(p)); } morceaux(g, q => SOLS[q.p || 0].m, false); }
+
+// ------------------------------------------------------------------ les lots du lointain : bâtiments et arbres par pavés de 1500 m, monuments un fichier à la fois
+const LOTS = [], tronc = new THREE.Frustum(), vueM = new THREE.Matrix4(), boiteL = new THREE.Box3(), auPlus = 4; let enVol = 0;
+/** Jusqu'où charger : là où la brume n'a pas encore tout effacé. Quand on monte, elle recule, et l'on charge plus loin. */
+const PORTEE = () => Math.min(12000, 1.25 / Math.max(sc.fog.density, 1e-5)) * (RENDU.leger ? .8 : 1);
+/** Distance de la caméra à une boîte au sol [x0, z0, x1, z1], ou Infinity si elle n'est pas dans l'image ; tout près, on charge même derrière soi. */
+function vueDe(b, h = 60) { const p = cam.position, d = Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.z, 0, p.z - b[3])); if (d < 500) return d; boiteL.min.set(b[0], -5, b[1]); boiteL.max.set(b[2], h + 5, b[3]); return tronc.intersectsBox(boiteL) ? d : Infinity; }
+/** Choisit ce qui manque dans l'image et le demande, du plus proche au plus lointain. Rend ce qui reste à faire. */
+function lointain() {
+  if (!LOTS.length) return []; tronc.setFromProjectionMatrix(vueM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const R_ = PORTEE(), t = performance.now(), l = [];
+  for (const q of LOTS) { if (q.etat && !(q.etat === 3 && t - q.essai > 2e4)) continue; const d = vueDe(q.b, q.h); if (d < R_) l.push([d, q]); }
+  for (const p of SOLS) { if (p.t || p.occupe || t - (p.echec ?? -1e9) < 2e4) continue; const d = vueDe(p.b); if (d < Math.min(R_, 3500)) l.push([d + 300, {photo: p}]); }
+  l.sort((a, b) => a[0] - b[0]); for (const [, q] of l) { if (enVol >= auPlus) break; enVol++; const fini = () => { enVol--; demande(); }; if (q.photo) { finesse(q.photo).then(fini); continue; } q.etat = 1; q.promesse = q.va().then(() => { q.etat = 2; }).catch(e => { console.info("lointain :", e.message); q.etat = 3; q.essai = performance.now(); setTimeout(demande, 21000); }).finally(fini); }
+  return l; }
+async function batiLoin(k) { const b = await maillage(`ile/bati_${k}.bin`), n = b.attributes.position.count, u = b.userData.uv, c = new Float32Array(3 * n), co = new THREE.Color(); for (let i = 0; i < n; i++) { co.setRGB((u[2 * i] >> 8) / 255, (u[2 * i] & 255) / 255, (u[2 * i + 1] >> 8) / 255, THREE.SRGBColorSpace); c.set([co.r, co.g, co.b], 3 * i); } b.setAttribute("color", new THREE.BufferAttribute(c, 3)); morceaux(b, BLOC ??= matiere({vertexColors: true, roughness: .9, side: THREE.DoubleSide}, "bloc"), true); ombre(); } let BLOC = null;
+/** Les arbres au loin : une boule de feuillage à facettes par houppier (x, z, pied en 1/4 m, hauteur, rayon, teinte), sans tronc visible. */
+const BOULES = []; let FEUILLE = null; function feuillage() { if (FEUILLE) return FEUILLE;
+  const G = [new THREE.IcosahedronGeometry(1.08, 0), new THREE.IcosahedronGeometry(1, 3)], m = new THREE.MeshStandardMaterial({roughness: 1, flatShading: false});
+  for (const g of G) { const p = g.attributes.position, f = g === G[1] ? 1 : .6; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + f * (.14 * Math.sin(x * 5 + z * 4) * Math.cos(y * 5 + x * 3) + .09 * Math.sin(x * 11 - z * 9 + y * 13)); p.setXYZ(i, x * k, Math.max(y, -.8) * k, z * k); } if (g === G[1]) { const n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } } else g.computeVertexNormals(); }
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, {uGrain: U.uGrain, uNeige: U.uNeige}); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vF; varying float vH;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvF = (instanceMatrix * vec4(position, 1.)).xyz; vH = position.y;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vF; varying float vH; uniform sampler2D uGrain; uniform float uNeige;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= (.45 + 1.1 * texture2D(uGrain, vF.xz / 9. + vF.y / 13.).r) * mix(.55, 1.1, smoothstep(-.8, .7, vH)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .79, .85), uNeige * .45);"); };
+  cam.layers.enable(1); return FEUILLE = {G, m}; }
+async function arbresLoin(k, l) {
+  const b = await gz(`ile/arbres_${k}.bin`), n = b.byteLength / 10, X = new Int16Array(b, 0, 3 * n), H = new Uint8Array(b, 6 * n, 4 * n), {G, m} = feuillage(), co = new THREE.Color();
+  for (const q of l) { if (!q.n) continue; const im = new THREE.InstancedMesh(G[0], m, q.n); im.userData.formes = G; BOULES.push(im); for (let j = 0; j < q.n; j++) { const i = q.a + j, h = H[4 * i] / 4, r = H[4 * i + 1] / 8, t = H[4 * i + 2] / 255, tronc = Math.min(h * .22, 2.5); M4.makeScale(r, (h - tronc) / 1.8, r); M4.setPosition(X[3 * i] / 4, X[3 * i + 2] / 20 + tronc + (h - tronc) / 1.8 * .8, -X[3 * i + 1] / 4); im.setMatrixAt(j, M4); co.setRGB(.10 + .055 * t, .145 + .05 * t, .055 + .03 * t); im.setColorAt(j, co); } im.computeBoundingSphere(); im.layers.set(montres ? 1 : 3); pose(q.m, im, false);      // couche 1 : pas dans le reflet de la Loire
+     } }
+/** Les têtes des lampadaires : des points chauds, au moins un pixel et demi de large pour qu'on lise les rues de loin. */
+async function lampes() {
+  if (!VILLE.index.lampes) return; const a = new Int16Array(await gz("ile/lampes.bin")), n = a.length / 3, p = new Float32Array(3 * n); for (let i = 0; i < n; i++) { p[3 * i] = a[3 * i] / 4; p[3 * i + 1] = a[3 * i + 2] / 20; p[3 * i + 2] = -a[3 * i + 1] / 4; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  const m = new THREE.ShaderMaterial({uniforms: {uNuit: U.uNuit, uH: {value: 900}}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "uniform float uNuit, uH; varying float vF; void main() { vec4 q = modelViewMatrix * vec4(position, 1.); gl_Position = uNuit < .02 ? vec4(2., 2., 2., 1.) : projectionMatrix * q; float t = 2.6 * uH / -q.z; gl_PointSize = clamp(t, 2.2, 90.); vF = uNuit * min(1., pow(t / 2.2, .7)) * exp(q.z / 5200.); }",
+    fragmentShader: "varying float vF; void main() { float r = length(gl_PointCoord - .5) * 2.; float a = exp(-9. * r * r) + .22 * max(0., 1. - r) * max(0., 1. - r); gl_FragColor = vec4(vec3(1., .72, .42) * 1.7 * a * vF, 1.); }"});
+  const o = new THREE.Points(g, m); o.onBeforeRender = r => { m.uniforms.uH.value = r.getDrawingBufferSize(new THREE.Vector2()).y; }; sc.add(o); }
+/** Les monuments modelés suivent les couches d'informations comme les autres bâtiments : la ville pâlit, la donnée les colore ; sans donnée ils restent gris.
+ *  Et le soir, une loggia de la Maison Radieuse sur deux environ s'allume : ses vitres sont les parties sombres et grises de l'image. Illustration, comme les autres fenêtres. */
+const monument = m => { if (m.userData.monument) return; m.userData.monument = true; const loge = m.name === "loge"; m.onBeforeCompile = s => { for (const k of ["uNuit", "uVoile", "uMode", "uCarte", "uCadre"]) s.uniforms[k] = U[k];
+  s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLieu; varying float vAllume;").replace("#include <begin_vertex>", `#include <begin_vertex>
+    vec4 lieu = vec4(transformed, 1.), coin = vec4(0., 0., 0., 1.);
+    #ifdef USE_INSTANCING
+      lieu = instanceMatrix * lieu; coin = instanceMatrix * coin;
+    #endif
+    vLieu = (modelMatrix * lieu).xyz; coin = modelMatrix * coin; vAllume = fract(sin(dot(floor(coin.xyz * 2. + .5), vec3(12.98, 41.7, 78.2))) * 4375.85);`);
+  s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vLieu; varying float vAllume; uniform float uNuit, uVoile; uniform int uMode; uniform sampler2D uCarte; uniform vec4 uCadre; float vitreM;").replace("#include <color_fragment>", `#include <color_fragment>
+    vitreM = ${loge ? "(1. - smoothstep(.05, .16, dot(diffuseColor.rgb, vec3(.33)))) * smoothstep(.5, .75, diffuseColor.b / max(diffuseColor.r, .001))" : "0."};
+    vec3 versNous = cross(dFdx(vLieu), dFdy(vLieu)); vec2 dedans = length(versNous.xz) > abs(versNous.y) ? normalize(versNous.xz) * 1.6 : vec2(0.); vec4 donnee = uMode == 0 ? vec4(0.) : textureLod(uCarte, (vLieu.xz - dedans - uCadre.xy) / uCadre.zw, 0.);
+    float clarte = dot(diffuseColor.rgb, vec3(.3, .52, .18)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(mix(.40, clarte, .5)), donnee.rgb * mix(1., clamp(clarte / .32, .35, 1.5), .45), donnee.a * (uMode == 1 ? .78 : 1.)), uVoile);`)
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .42) * uNuit * vitreM * (vAllume > .55 ? .3 + vAllume : .015);"); }; m.customProgramCacheKey = () => "monument" + loge; };
+export const modele = async (f, o = {}) => { const g = await absent(glb(f)); if (!g) return null; g.scene.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; if (x.material.map) x.material.map.anisotropy = 8; if (/emblemes/.test(f)) monument(x.material); } }); if (o.lieu) g.scene.position.set(...o.lieu); g.scene.updateMatrixWorld(true); sc.add(g.scene); ombre(); demande(); return g.scene; };
+
+/** Démarre : le lointain d'abord (rend la main dès qu'il est affichable), puis les carrés autour de la caméra. */
+export async function ouvre(o, avance, eau, montre) {
+  ({sc, R, cam, demande, ombre} = o); U.uLampes.value ||= noir; U.uJour.value ||= noir; U.uMat.value ||= noir; const I = VILLE.index = await json(RACINE + "ile/ile.json" + VER); for (const [n, i] of Object.entries(I.carres)) VILLE.carres.set(n, new Carre(n, i)); VILLE.total = VILLE.carres.size;
+  avance("La ville, vue de loin…", .15); await terrainLoin(); avance("Les bâtiments et la Loire…", .5);
+  for (const [k, q] of I.lots.entries()) { if (!q.b) continue; const i = k; LOTS.push({b: q.b, h: q.h, va: () => Promise.all([q.bati && batiLoin(i), q.arbres.length && arbresLoin(i, q.arbres)])}); }
+  for (const {f, b} of I.modeles) LOTS.push({b, h: 90, va: async () => { const g = await modele("ile/" + f); if (!g) throw new Error(f); g.traverse(o => o.isMesh && (f === "ponts.glb" ? PONTS : /^emblemes/.test(f) ? EMBLEMES : []).push(o)); }});
+  const mer = eau(); for (let k = 0; k < 40; k++) { const l = lointain().filter(([d]) => d < 1200); if (!l.length && !LOTS.some(q => q.etat === 1 && vueDe(q.b, q.h) < 1200)) break; await Promise.race([...LOTS.filter(q => q.etat === 1).map(q => q.promesse), new Promise(ok => setTimeout(ok, 500))]); }      // d'abord ce qui est tout près
+  await mer; montre(); return Promise.all([lesArbres(), absent(lampes())]); }

@@ -1,0 +1,17 @@
+// Les lieux marquants qu'on visite, avec leurs portes dans la ville. Le reste (lieux.js, lieux/) n'est chargé qu'à la première visite.
+// Repère d'un lieu : origine (E, N) en mètres dans le repère du jumeau, azimut du regard en entrant, altitude du sol intérieur ;
+// x va vers la droite, v vers le fond. L'azimut est compté depuis l'est, dans le sens inverse des aiguilles d'une montre.
+export function cadre(E, N, az, base) { const a = az * Math.PI / 180, I = [Math.cos(a), Math.sin(a)], u = [I[1], -I[0]]; return {base, angle: Math.atan2(u[1], u[0]), I, monde: (x, v) => [E + u[0] * x + I[0] * v, -(N + u[1] * x + I[1] * v)], local: (X, Z) => { const e = X - E, n = -Z - N; return [e * u[0] + n * u[1], e * I[0] + n * I[1]]; }}; }
+/** portes : [x, v, altitude du seuil dehors, sens d'entrée (0 : droit devant), x et v de la même porte vue du dedans]. On ressort par la plus proche. */
+const lieu = (cle, titre, noms, ori, portes) => { const P = cadre(...ori), l = {cle, titre, noms, ori, portes: [], entrees: []}; for (const [x, v, y = P.base, tour = 0, xi = x, vi = v] of portes) { const s = Math.sin(tour), c = Math.cos(tour), [X, Z] = P.monde(x, v), [Xs, Zs] = P.monde(x - 2.4 * s, v - 2.4 * c), [X0, Z0] = P.monde(0, 0), [Xd, Zd] = P.monde(-s, -c); l.portes.push([X, y, Z]); l.entrees.push({dedans: [xi, vi], debut: [xi + 2.2 * s, vi + 2.2 * c, y - P.base], regard: [s, c], sortie: [Xs, y + .6, Zs, Math.atan2(Xd - X0, -(Zd - Z0))]}); } return l; };
+export const LIEUX = [
+  lieu("pommeraye", "Passage Pommeraye", ["pommeraye"], [635.1, 829.5, 151.4, 7.3], [[0, 0], [0, 102.8, 15.5, Math.PI], [20.6, 60.6, 11.38, -Math.PI / 2, 21, 56]]),
+  lieu("cathedrale", "Cathédrale Saint-Pierre-et-Saint-Paul", ["cathédrale", "cathedrale"], [1282.33, 1345.46, 10.55, 18.9], [[0, 0]]),
+  lieu("graslin", "Théâtre Graslin", ["graslin"], [393.75, 854.25, 85.4, 22.85], [[0, 0]]),
+  lieu("palais", "Palais de justice", ["palais de justice", "palais_de_justice"], [410.7, 235.72, -84.34, 8.85], [[0, 0]]),
+  lieu("nefs", "Les Nefs et les Machines de l'île", ["nefs", "machines de l'île", "elephant", "éléphant"], [148, 75, -76.49, 6.2], [[-3.4, 0], [5.75, 40, 6.2, -Math.PI / 2]]),
+  lieu("musee", "Musée d'Arts", ["musée d'arts", "musee d'arts", "musee_arts", "beaux-arts"], [1571.37, 1449.9, 116.8, 19.42], [[0, 0]]),
+  lieu("saint_nicolas", "Basilique Saint-Nicolas", ["saint-nicolas", "saint_nicolas"], [743.0, 1025.96, 88.9, 12.3], [[0, 0]]),
+  lieu("sainte_croix", "Église Sainte-Croix", ["sainte-croix", "sainte_croix"], [1010.38, 1037.35, 3.8, 10.5], [[0, 0]]),
+  lieu("chateau", "Château, Grand Gouvernement", ["château", "chateau"], [1350.52, 1119.18, 157.5, 15.42], [[0, 0, 12.9]]),
+];

@@ -147,3 +147,13 @@ Les commandes des autres cadres sont dans le README de [cartes/lieux/](../cartes
 | Côtes et lacs | Natural Earth | domaine public |
 
 Les cartes qui en sont tirées doivent citer leur source, en particulier l'IGN et les contributeurs d'OpenStreetMap.
+
+## Pour la maquette de Nantes
+
+| Script | Ce qu'il télécharge |
+|---|---|
+| `lidar_brut.py relief buses lidar` | relief à 50 cm et dalles de points LiDAR HD de l'IGN (plusieurs gigaoctets) |
+| `panoramax_ile.py liste choix photos <zone>` | photos de rue Panoramax sous Licence Ouverte Etalab 2.0 seulement (plusieurs gigaoctets) |
+| `mobilier.py` | mobilier urbain de Nantes Métropole (Licence Ouverte) et d'OpenStreetMap (ODbL), 16 Mo |
+
+La suite est dans [docs/JUMEAU.md](../docs/JUMEAU.md).

@@ -11,6 +11,10 @@ __pycache__/
 # résultats des scénarios connus : calculés par l'application elle-même (voir README), publiés avec elle
 app/site/resultats/
 
+# intermédiaires du jumeau : relus par les scripts, pas par la page ; ils gardent des noms que les couches publiées retirent
+app/site/jumeau/donnees/
+roofer.log.json
+
 # clés de compte de service (Firestore)
 cle-service*.json
 *service-account*.json

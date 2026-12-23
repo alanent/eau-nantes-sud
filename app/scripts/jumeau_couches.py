@@ -1,0 +1,444 @@
+"""Prépare les couches d'informations de la maquette (app/site/jumeau/couches/), à partir des données brutes et des fichiers de jumeau.py.
+
+    .venv/bin/python -I app/scripts/jumeau_couches.py                    toutes les étapes
+    .venv/bin/python -I app/scripts/jumeau_couches.py crues sources      seulement celles-ci
+    .venv/bin/python -I app/scripts/jumeau_couches.py verifier           relit tous les fichiers : tailles, bornes, cohérence
+
+  surfaces    les images de classes de jumeau.py, redessinées au pas de 4 m sur l'emprise de la maquette ; iris.png (« surfaces lcz bruit » : celles-ci seulement)
+  batiments   batiments_id.png (quel bâtiment, au pas de 3 m), batiments.bin (ses attributs, et le lien avec les bâtiments des carrés), batiments.json
+  iris        iris.json : population, revenus, prix, énergie, îlot de chaleur des IRIS présents
+  transport   transport.json : une ligne = des tracés continus, l'aller et le retour confondus quand ils suivent le même chemin
+  points      points.json : écoles, santé, commerces, lieux frais, sites classés…, sans nom de personne
+  arbres      arbres.bin + especes.json : l'inventaire des arbres de Nantes Métropole
+  crues       crue_*.bin, crue_sol.bin, crues.json : les simulations de /nantes, heure par heure, recadrées ; surfaces touchées recalculées avec la formule de la page
+  sources     sources.json : producteur, licence et limite de chaque couche
+
+Emprise : 9 × 9 km (Lambert 93). Repère de la maquette : origine (354500, 6688350), x vers l'est ; y vers le nord dans les fichiers JSON, z = -y dans la page.
+Vie privée : comme jumeau.py, ni propriétaire ni exploitant ; les noms d'officines, souvent des patronymes, sont remplacés par « Pharmacie ».
+"""
+import collections, datetime, gzip, importlib.util, json, math, os, re, shutil, struct, sys, tempfile, zipfile
+import numpy as np
+import pandas as pd
+import rasterio.features as rf
+from rasterio.transform import from_origin
+import shapely
+from shapely.strtree import STRtree
+from PIL import Image
+
+sys.dont_write_bytecode = True; ICI = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location("jumeau", os.path.join(ICI, "jumeau.py")); J = importlib.util.module_from_spec(_s); _s.loader.exec_module(J)      # se place aussi à la racine du projet
+C = "app/site/jumeau/couches/"; ILE = "data/jumeau/ile/"
+E = (351200, 6685000, 360200, 6694000); O = (354500, 6688350); BOITE = shapely.box(*E)
+R4, W4, H4 = 4, 2250, 2250; R3, W3, H3 = 3, 3000, 3000
+SURF = ["zones_humides", "plu", "boisements", "proteges", "lcz", "bruit_route", "bruit_fer"]; BRGM = ["argiles", "nappes"]
+USAGES = ["inconnu", "logement individuel", "logement collectif", "commerces, bureaux et services", "industrie et logistique", "agriculture", "annexe (garage, abri…)", "sport", "culte"]
+CHAUF = ["inconnu", "gaz", "électricité", "fioul", "bois", "réseau de chaleur"]
+
+
+def poids(nom): return f"{nom} {os.path.getsize(C + nom) / 1024:.0f} Ko"
+
+
+def ecrit(nom, d):
+    json.dump(d, open(C + nom, "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False); print(" ", poids(nom), flush=True)
+
+
+def ecrit_gz(nom, b):
+    with open(C + nom, "wb") as f: f.write(gzip.compress(b, 9, mtime=0))
+
+
+def numeros(nom):                                                  # une image de numéros : R + 256 V + 65536 B
+    a = np.asarray(Image.open(C + nom)).astype(int); return a[..., 0] | a[..., 1] << 8 | a[..., 2] << 16
+
+
+def rvb(a): return np.dstack([a & 255, a >> 8 & 255, a >> 16 & 255]).astype("u1")
+
+
+def cadres():                                                      # CADRES de cartes/jumeau/preparer.py, sans charger laspy
+    ns = {}; exec(open("cartes/jumeau/preparer.py").read().split("def relief")[0].replace("import laspy, numpy as np", "import numpy as np"), ns); return ns["CADRES"]
+
+
+# ------------------------------------------------------------------ surfaces
+def surfaces():
+    T = tempfile.mkdtemp() + "/"; donnees = J.D; cadre = ("X0", "Y0", "X1", "Y1", "R", "W", "H", "TR", "DOM", "D", "en_parallele"); avant = [getattr(J, k) for k in cadre]; argv = sys.argv
+    J.X0, J.Y0, J.X1, J.Y1, J.R, J.W, J.H, J.TR, J.DOM, J.D = *E, R4, W4, H4, from_origin(E[0], E[3], R4, R4), BOITE, T
+    def un_par_un(L):                                              # au lieu de tout lancer ensemble : chaque lecture prend plusieurs Go
+        for f in L:
+            if f.__name__ != "brgm": en_parallele([f])
+    en_parallele, J.en_parallele = J.en_parallele, un_par_un; sys.argv = [a for a in argv if a != "iris"]; J.surfaces(); sys.argv = argv      # « iris » est ici le nom d'une autre étape
+    for k, v in zip(cadre, avant): setattr(J, k, v)
+    noms = json.load(open(donnees + "iris_noms.json"))
+    if os.path.exists(T + "iris_noms.json"): assert json.load(open(T + "iris_noms.json")) == noms, "numéros d'IRIS différents de donnees/"
+    for n in SURF + ["iris"]:
+        if os.path.exists(T + n + ".png"): shutil.copy(T + n + ".png", C + n + ".png"); print(" ", poids(n + ".png"))
+    shutil.rmtree(T)
+    for n in BRGM:                                                 # source grossière (24 m) : la case de 12 m où tombe le centre de chaque case de 4 m
+        a = np.asarray(Image.open(donnees + n + ".png")); i = ((6705000 - (E[3] - R4 * (np.arange(H4) + .5))) // 12).astype(int); j = ((E[0] + R4 * (np.arange(W4) + .5) - 328000) // 12).astype(int)
+        Image.fromarray(a[np.ix_(i, j)]).save(C + n + ".png", optimize=True); print(" ", poids(n + ".png"))
+
+
+# ------------------------------------------------------------------ bâtiments
+def batiments():
+    P, hh = J.lit_bati(); A = J.lit_attributs(); assert len(P) == len(A["hab"])
+    G = np.array([shapely.Polygon(p) for p in P]); L = np.flatnonzero(shapely.intersects(G, BOITE)); n = len(L); G = shapely.make_valid(G[L]); aire = shapely.area(G); print(" ", n, "bâtiments dans l'emprise")
+    # l'image : les grands d'abord, les petits par-dessus ; un bâtiment qui n'attrape aucun centre de case prend celle de son point intérieur
+    o = np.argsort(-aire); a = rf.rasterize(((G[k], int(k) + 1) for k in o), out_shape=(H3, W3), transform=from_origin(E[0], E[3], R3, R3), fill=0, dtype="int32")
+    xy = shapely.get_coordinates(shapely.point_on_surface(G)); i, j = ((E[3] - xy[:, 1]) // R3).astype(int), ((xy[:, 0] - E[0]) // R3).astype(int); dans = (i >= 0) & (i < H3) & (j >= 0) & (j < W3)
+    vu = np.isin(np.arange(1, n + 1), a); p = np.flatnonzero(~vu & dans); q = p[a[i[p], j[p]] == 0]; a[i[q], j[q]] = q + 1; print("  sans aucune case :", int((~np.isin(np.arange(1, n + 1), a) & dans).sum()))
+    Image.fromarray(rvb(a)).save(C + "batiments_id.png", optimize=True); print(" ", poids("batiments_id.png"))
+    # le lien avec les bâtiments des carrés : le polygone de bati.bin qui contient leur point intérieur (le plus ressemblant s'il y en a plusieurs), sinon celui qu'ils recouvrent le plus, à 30 % au moins
+    N = {q["cleabs"]: g for q, g in json.load(open(ILE + "batiments_nantes.json"))}; carres, ids = {}, []
+    for c in cadres(): l = json.load(open(ILE + c + "/batiments.json")); carres[c] = [len(ids), len(l)]; ids += [b["id"] for b in l]
+    M = len(ids); K = shapely.make_valid(np.array([shapely.Polygon(N[k][0], N[k][1:]) for k in ids])); s = shapely.area(K); i, j = STRtree(G).query(K, predicate="intersects")
+    inter = shapely.area(shapely.intersection(K[i], G[j])); dedans = shapely.contains(G[j], shapely.point_on_surface(K)[i]); note = np.where(dedans, 1 + inter / (s[i] + aire[j] - inter), np.where(inter > .3 * s[i], inter / s[i], 0)); lien = np.zeros(M, "u4")
+    for k in np.argsort(note, kind="stable"):
+        if note[k] > 0: lien[i[k]] = j[k] + 1
+    g30 = s >= 30; print("  bâtiments des carrés :", M, "· reliés : %.1f %%" % (100 * (lien > 0).mean()), "· de 30 m² et plus : %.1f %% de %d" % (100 * (lien[g30] > 0).mean(), g30.sum()), "· de moins de 30 m² (absents de bati.bin pour la plupart) : %.1f %% de %d" % (100 * (lien[~g30] > 0).mean(), (~g30).sum()))
+    r = lambda k: np.minimum(np.round(A[k][L] * 10), 65535).astype("<u2"); cols = [r("hab"), r("log"), A["iris"][L].astype("<u2"), np.round(hh[L] * 10).astype("<u2"), *(A[k][L].astype("u1") for k in ("usage", "an", "dpe", "ch"))]
+    b = b"".join(c.tobytes() for c in cols); b += bytes(-len(b) % 4); ecrit_gz("batiments.bin", struct.pack("<4I", 0x3143414A, n, M, 0) + b + lien.tobytes()); print(" ", poids("batiments.bin")); ecrit("batiments.json", {"carres": carres, "n": n, "usages": USAGES, "chauffages": CHAUF})
+
+
+# ------------------------------------------------------------------ IRIS
+def iris():
+    d = json.load(open(J.D + "iris.json")); an = d["annees"][-1]; out = {}; petits = []
+    for i in np.unique(numeros("iris.png")):
+        if not i: continue
+        o = d["iris"][i - 1]; q = {k: o[k] for k in ("n", "vn", "pop", "j", "a", "log", "rev", "pauv", "est", "fg", "an", "pa", "na", "pm", "nm", "icu") if o.get(k) is not None}
+        for k, s in (("eh", "er"), ("gh", "gr")):
+            v = o.get(s)
+            if v and v[-1] and o.get("pop", 0) >= 100: q[k] = round(1000 * v[-1] / o["pop"])
+            elif v and v[-1]: petits.append(o["n"])
+        out[str(i)] = q
+    print("  IRIS :", len(out), "· année", an, "· électricité", sum("eh" in q for q in out.values()), "· gaz", sum("gh" in q for q in out.values()), "· moins de 100 habitants, énergie par habitant sans signification :", sorted(set(petits)))
+    out["annee_energie"] = an; ecrit("iris.json", out)
+
+
+# ------------------------------------------------------------------ transports
+TROU = [(355517.1, 6692357.4), (355457.9, 6691533.9)]              # ligne 2, entre Morrhonnière - Petit Port et Michelet - Sciences : les deux bouts de rail entre lesquels la BD TOPO n'a rien
+
+
+def transport():
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.spatial import cKDTree
+    z = zipfile.ZipFile(J.B + "gtfs.zip"); lit = lambda n, **k: pd.read_csv(z.open(n + ".txt"), dtype=str, keep_default_na=False, **k)      # la ligne « NA » n'est pas une valeur absente
+    st, ro, tr, cal, exc = lit("stops"), lit("routes"), lit("trips", usecols=["route_id", "service_id", "trip_id", "shape_id"]), lit("calendar"), lit("calendar_dates")
+    # le jour ordinaire : un jour de semaine dont le nombre total de voyages est le plus courant, au milieu de la période
+    actifs = collections.defaultdict(set); jour = lambda s: datetime.datetime.strptime(s, "%Y%m%d").date()
+    for r in cal.itertuples():
+        d, f = jour(r.start_date), jour(r.end_date)
+        while d <= f:
+            if r[2 + d.weekday()] == "1": actifs[d].add(r.service_id)
+            d += datetime.timedelta(1)
+    for r in exc.itertuples(): (actifs[jour(r.date)].add if r.exception_type == "1" else actifs[jour(r.date)].discard)(r.service_id)
+    nbs = tr.groupby("service_id").size().to_dict(); tot = {d: sum(nbs.get(s, 0) for s in a) for d, a in sorted(actifs.items()) if d.weekday() < 5}; mode = collections.Counter(tot.values()).most_common(1)[0][0]; j = [d for d in tot if tot[d] == mode]; ordi = j[len(j) // 2]
+    voy = tr[tr.service_id.isin(actifs[ordi])].groupby("route_id").size().to_dict(); print("  jour ordinaire :", ordi, "·", mode, "voyages (", len(j), "jours pareils )", flush=True)
+    # les parcours de chaque ligne : ceux qui font au moins 3 % de ses voyages (les autres sont des déviations ou des rentrées au dépôt)
+    rep = tr.drop_duplicates("shape_id"); nb = tr.groupby(["route_id", "shape_id"]).size().reset_index(name="n"); nb = nb[nb.n >= .03 * nb.groupby("route_id").n.transform("sum")].sort_values(["route_id", "n"], ascending=[True, False]); rep = rep[rep.shape_id.isin(nb.shape_id)]; garde = set(rep.trip_id); q = []
+    for c in lit("stop_times", usecols=["trip_id", "stop_id", "stop_sequence"], chunksize=1000000): q.append(c[c.trip_id.isin(garde)])
+    t = pd.concat(q); t["stop_sequence"] = t.stop_sequence.astype(int); suite = t.sort_values(["trip_id", "stop_sequence"]).groupby("trip_id").stop_id.agg(list).to_dict(); trip = dict(zip(rep.shape_id, rep.trip_id))
+    X, Y = J.L93.transform(st.stop_lon.astype(float).values, st.stop_lat.astype(float).values); X, Y = dict(zip(st.stop_id, X)), dict(zip(st.stop_id, Y)); nom = dict(zip(st.stop_id, st.stop_name)); ro = ro.set_index("route_id")
+    parcours = {r: [suite[trip[s]] for s in g.shape_id] for r, g in nb.groupby("route_id")}; loin = shapely.box(E[0] - 300, E[1] - 300, E[2] + 300, E[3] + 300); shapely.prepare(loin)
+    paires = collections.defaultdict(set)                          # par réseau : les paires d'arrêts voisins qui passent dans l'emprise
+    for r, L in parcours.items():
+        for l in L:
+            for a, b in zip(l, l[1:]):
+                if a != b and shapely.intersects(loin, shapely.LineString([(X[a], Y[a]), (X[b], Y[b])])): paires[ro.route_type[r]].add((a, b))
+    zone = shapely.box(E[0] - 12000, E[1] - 12000, E[2] + 12000, E[3] + 12000)
+    def graphe(lignes):                                            # le même que jumeau.py : (points, sens unique ?, poids)
+        ids = {}; pts = []; I, K, V = [], [], []
+        def nd(p):
+            k = (round(p[0], 1), round(p[1], 1))
+            if k not in ids: ids[k] = len(pts); pts.append(p)
+            return ids[k]
+        for p, sens, w in lignes:
+            p = shapely.get_coordinates(shapely.segmentize(shapely.LineString(p), 25))
+            for a, b in zip(p[:-1], p[1:]): i, k = nd(a), nd(b); d = max(math.dist(a, b), .01) * w; I.extend((i, k)); K.extend((k, i)); V.extend((d, d * (4 if sens else 1)))
+        return np.array(pts), csr_matrix((V, (I, K)), shape=(len(pts),) * 2)
+    PDS = {1: 3, 2: 1.3, 3: 1.1, 4: 1, 5: 1}; Q = {}; droits = []
+    rails = [shapely.get_coordinates(J.shape(f["geometry"])) for f in J.feats("voie_ferree.geojson") if f["properties"]["nature"] == "Tramway" and f["properties"]["etat_de_l_objet"] == "En service"]
+    route = [(p, s, PDS[c]) for c, s, _, p in J.routes() if zone.contains(shapely.Point(p[0][:2]))]; print("  tronçons de rue :", len(route), "· de rail :", len(rails), flush=True)
+    GR = graphe(route); a, b = cKDTree(GR[0]).query(TROU)[1]; d, pre = dijkstra(GR[1], directed=False, indices=a, return_predecessors=True); k = b; ch = [TROU[1]]      # le tronçon de rail que la BD TOPO n'a pas : par les rues, entre les deux bouts de voie
+    while k != a: ch.append(GR[0][k]); k = pre[k]
+    ch += [GR[0][a], TROU[0]]; rails.append(np.array(ch, float)); print("  tram, tronçon absent de la BD TOPO, tracé par les rues : %.0f m (%.0f m à vol d'oiseau)" % (shapely.LineString(ch).length, math.dist(*TROU)))
+    for modes, (pts, G) in ((("0",), graphe([(p, 0, 1) for p in rails])), (("3", "11"), GR)):
+        T = cKDTree(pts); pr = sorted(set().union(*(paires[m] for m in modes))); ua = {s: T.query((X[s], Y[s])) for p in pr for s in p}; dep = collections.defaultdict(list)
+        for a, b in pr: dep[ua[a][1]].append((a, b))
+        src = list(dep)
+        for o in range(0, len(src), 100):
+            lot = src[o:o + 100]; d, pre = dijkstra(G, indices=lot, return_predecessors=True, limit=20000)
+            for l, s in enumerate(lot):
+                for a, b in dep[s]:
+                    e = ua[b][1]; vol = math.dist((X[a], Y[a]), (X[b], Y[b])); ch = []
+                    if np.isfinite(d[l, e]) and ua[a][0] < 60 and ua[b][0] < 60:
+                        k = e
+                        while k != s and k >= 0: ch.append(k); k = pre[l, k]
+                        ch.append(s); c = pts[ch[::-1]]
+                        if len(ch) < 2 or np.hypot(*np.diff(c, axis=0).T).sum() > (2.5 if vol < 1000 else 8) * vol + 300: ch = []      # deux arrêts éloignés peuvent être séparés par la Loire
+                    if ch: Q[a, b] = shapely.get_coordinates(shapely.simplify(shapely.LineString(c), .3))
+                    else: droits.append((nom[a], nom[b]))
+    print("  paires d'arrêts :", {m: len(p) for m, p in paires.items()}, "· sans chemin, en ligne droite :", droits, flush=True)
+    for m in paires.values():
+        for a, b in m: Q.setdefault((a, b), np.array([(X[a], Y[a]), (X[b], Y[b])]))
+    # assemblage : chaque parcours, du plus fréquent au plus rare, n'ajoute que ce qui n'est pas déjà tracé à 6 m près
+    lignes, num, controle = [], {}, []
+    for r in sorted(parcours, key=lambda r: int(ro.route_sort_order[r])):
+        faits, deja, tout = [], set(), []                          # faits : listes de points
+        for l in parcours[r]:
+            suite_ = False                                         # le tracé en cours se prolonge-t-il ?
+            for a, b in zip(l, l[1:]):
+                if (a, b) not in Q: suite_ = False; continue
+                if (a, b) in deja: suite_ = False; continue
+                deja.add((a, b)); p = shapely.LineString(Q[a, b])
+                if p.length < 1: continue
+                tout.append(p); vieux = shapely.MultiLineString([f for f in faits if len(f) > 1]) if faits else None; reste = p.difference(vieux.buffer(6)) if vieux else p
+                if vieux and vieux.distance(shapely.Point(p.coords[0])) < .05 and p.intersection(vieux.buffer(.05)).length < 1 and reste.length > p.length - 14: reste = p      # rien en commun que le point de départ : tel quel
+                for m in sorted((m for m in shapely.get_parts(reste) if m.length > 15), key=lambda m: p.project(shapely.Point(m.coords[0]))):
+                    c = [tuple(v) for v in m.coords]
+                    if vieux:                                      # les bouts coupés à 6 m rejoignent le tracé existant
+                        for k, bout in ((0, c[0]), (len(c), c[-1])):
+                            v = shapely.Point(bout); d = vieux.distance(v)
+                            if .05 < d < 6.5: u = shapely.shortest_line(v, vieux).coords[1]; c = [u, *c] if k == 0 else [*c, u]
+                    if suite_ and math.dist(faits[-1][-1], c[0]) < .06: faits[-1] += c[1:]
+                    else: faits.append(c)
+                    suite_ = math.dist(c[-1], p.coords[-1]) < .06
+                if reste.is_empty: suite_ = False
+        if not faits: continue
+        ml = shapely.line_merge(shapely.simplify(shapely.MultiLineString(faits), .3 if ro.route_type[r] == "0" else .8)); cou = [g for g in shapely.get_parts(shapely.intersection(ml, BOITE)) if g.geom_type == "LineString" and g.length > 5]
+        if not cou: continue
+        cou = [g for g in shapely.get_parts(shapely.line_merge(shapely.MultiLineString(cou)))]; cou.sort(key=lambda g: -g.length); num[r] = len(lignes); v = shapely.MultiLineString(cou)
+        for p in tout:
+            for g in (g for g in shapely.get_parts(shapely.intersection(p, BOITE)) if g.length > 0): controle.append((ro.route_short_name[r], float(shapely.distance(shapely.points(shapely.get_coordinates(shapely.segmentize(g, 10))), v).max())))
+        c = ro.route_color[r]; lignes.append([ro.route_short_name[r], ro.route_long_name[r], "#" + (c or "888888"), int(ro.route_type[r]), int(voy.get(r, 0)), [[round(float(v), 1) for v in (shapely.get_coordinates(g) - O).ravel()] for g in cou]])
+    e = np.array([d for _, d in controle]); print("  lignes :", len(lignes), "· polylignes :", sum(len(l[5]) for l in lignes), "· un parcours s'écarte du tracé de sa ligne de %.1f m au plus, %.1f m pour 99 %% des tronçons" % (e.max(), np.quantile(e, .99)), [c for c in controle if c[1] > 16][:12])
+    # arrêts : même nom, à moins de 120 m
+    sert = collections.defaultdict(set)
+    for r in num:
+        for l in parcours[r]:
+            for s in l:
+                if E[0] <= X[s] <= E[2] and E[1] <= Y[s] <= E[3]: sert[s].add(num[r])
+    par = collections.defaultdict(list); arrets = []
+    for s in sorted(sert): par[nom[s]].append(s)
+    for n, L in sorted(par.items()):
+        while L:
+            g = [L.pop(0)]
+            while k := [s for s in L if any(math.dist((X[s], Y[s]), (X[v], Y[v])) < 120 for v in g)]: g += k; L = [s for s in L if s not in k]
+            q = [s for s in g if any(lignes[i][3] == 0 for i in sert[s])] or g; arrets.append([round(float(np.mean([X[s] for s in q])) - O[0], 1), round(float(np.mean([Y[s] for s in q])) - O[1], 1), n, sorted(set().union(*(sert[s] for s in g)))])      # une station de tram reste au bord de ses rails
+    ecrit("transport.json", {"lignes": lignes, "arrets": arrets}); print("  arrêts :", len(arrets))
+
+
+# ------------------------------------------------------------------ points
+LIEU = re.compile(r"^(?:grande |la |selas )*pharmacie (?:(?:de la|de l|du|des|de toutes) |de (?:beaulieu|beautour|malakoff|paris|sevres)$|saint|sainte|(?:grande ouche|atout sud|place |prairie au duc|rond point|talensac|verte$))|^grande pharmacie de paris$", re.I)
+ENSEIGNES = {"aldi": "Aldi", "lidl": "Lidl", "auchan": "Auchan", "biocoop": "Biocoop", "carrefour": "Carrefour", "monoprix": "Monoprix", "galeries lafayette": "Galeries Lafayette", "chlorophylle": "Chlorophylle"}
+
+
+def points():
+    d = json.load(open(J.D + "points.json")); CAT = d["cat"]; P = []; ote = collections.Counter()
+    for c, x, y, nom, _, *info in d["p"]:
+        if not (E[0] <= x <= E[2] and E[1] <= y <= E[3]): continue
+        k = CAT[c]
+        if nom.lower().startswith("fin de droit"): ote["crèche fermée"] += 1; continue      # l'INSEE garde un temps les établissements dont l'autorisation a pris fin
+        if k == "pharmacie" and not LIEU.search(nom): ote["nom d'officine"] += 1; nom = "Pharmacie"      # souvent le patronyme du titulaire
+        if k == "marche":                                         # l'INSEE donne la société exploitante : on ne garde que les enseignes connues
+            v = next((v for m, v in ENSEIGNES.items() if m in nom.lower()), ""); ote["société de supermarché"] += not v; nom = v
+        if k in ("icpe", "seveso") and J.nom_de_personne(nom): ote["nom de personne"] += 1; nom = "Site classé"
+        P.append([c, x - O[0], y - O[1], nom, *info])
+    S = []
+    for n, t in (("znieff1", "ZNIEFF de type 1"), ("sic", "Natura 2000 (habitats)"), ("zps", "Natura 2000 (oiseaux)")):      # le point est placé dans la partie du site visible ici, pas au milieu du site entier
+        for f in J.feats(n + ".geojson"):
+            g = J.geom(f).intersection(BOITE); q = f["properties"]
+            if g.area > 1000: p = max(shapely.get_parts(g), key=shapely.area).representative_point(); S.append([round(p.x) - O[0], round(p.y) - O[1], q["nom_site"].capitalize() if q["nom_site"].isupper() else q["nom_site"], t, q["url_fiche"]])
+    ecrit("points.json", {"cat": CAT, "p": P, "sites": S}); print("  ", dict(collections.Counter(CAT[p[0]] for p in P)), "· sites :", len(S), "· ôtés :", dict(ote))
+
+
+# ------------------------------------------------------------------ arbres
+def arbres():
+    A = json.load(open(J.B + "arbres.json")); d = pd.DataFrame([{**{k: a[k] for k in ("lib_genre", "lib_espece", "lib_hauteur_totale", "annee_plantation")}, "lon": a["geo_point_2d"]["lon"], "lat": a["geo_point_2d"]["lat"]} for a in A]); del A
+    x, y = J.L93.transform(d.lon.values, d.lat.values); an = pd.to_numeric(d.annee_plantation, errors="coerce"); an = an.where(an.between(1500, 2027))
+    h = d.lib_hauteur_totale.map(J.HAUT); est = h.isna(); dec = (an // 10).fillna(0)      # hauteur absente : même règle que jumeau.py
+    for g in ([d.lib_genre, dec], [d.lib_genre]): h = h.fillna(h.groupby(g).transform("median"))
+    h = h.fillna(h.median()); genre = d.lib_genre.fillna("Inconnu"); esp = (genre + " " + d.lib_espece.fillna("").replace("sp.", "")).str.strip()
+    q = np.flatnonzero((x >= E[0]) & (x <= E[2]) & (y >= E[1]) & (y <= E[3])); q = q[np.lexsort((x[q] // 250, y[q] // 250))]; n = len(q); cod, noms = pd.factorize(esp.values[q], sort=True); G = dict(zip(esp.values[q], genre.values[q]))
+    cols = [np.round((x[q] - O[0]) * 4).astype("<i2"), np.round((y[q] - O[1]) * 4).astype("<i2"), cod.astype("<u2"), np.nan_to_num(an.values[q]).astype("<u2"), np.round(h.values[q] * 4).astype("u1"), np.zeros(n, "u1")]      # remarquable : l'inventaire n'a pas ce champ
+    ecrit_gz("arbres.bin", struct.pack("<2I", 0x3141414A, n) + b"".join(c.tobytes() for c in cols)); print(" ", poids("arbres.bin"), n, "arbres · année connue : %.0f %%" % (100 * np.isfinite(an.values[q]).mean()), "· hauteur estimée : %.0f %%" % (100 * est.values[q].mean()), "· espèce inconnue : %.0f %%" % (100 * (genre.values[q] == "Inconnu").mean()))
+    ecrit("especes.json", [[s, G[s]] for s in noms])
+
+
+# ------------------------------------------------------------------ crues : la lecture de /nantes (nantes.html), en Python
+class Nantes:
+    """La grille précise (30 m), les forçages et le décodage des résultats, recopiés de nantes.html : mêmes formules, mêmes arrondis."""
+    def __init__(s):
+        s.M = json.load(open("app/site/meta.json")); s.LO = json.load(open("app/site/loire.json")); s.HI = json.load(open("app/site/historique.json")); s.NW, s.NH, s.dx = s.M["W"], s.M["H"], s.M["dx"]
+        a = np.asarray(Image.open("app/site/grille_a.png").convert("RGB")).astype(int); b = np.asarray(Image.open("app/site/grille_b.png").convert("RGB")); assert a.shape[:2] == (s.NH, s.NW)
+        z = ((a[..., 0] << 8 | a[..., 1]) / 500 - 10).astype("f4"); s.bat = b[..., 0].astype(int); s.mk = b[..., 1].astype(int); z[s.mk & 1 > 0] = np.maximum(z[s.mk & 1 > 0], 0); s.z = z.astype("f8"); s.nErd = int((s.mk & 8 > 0).sum())
+        s.loire, s.erd = (s.mk & 1 > 0) & (s.mk & 8 == 0), s.mk & 8 > 0; s.zq = np.floor(s.z / .02 + .5).astype(int); s.lits(); s.fixe = s.mk & 13 > 0
+    def lits(s):                                                   # l'état de repos ajoute au lit des rivières les cases mouillées à moins de 3 cases d'un cours d'eau
+        from scipy.ndimage import maximum_filter
+        b = open("app/site/repos_fin.bin", "rb").read(); m, w, h, n = struct.unpack("<4I", b[:16]); assert (m, w, h, len(b)) == (0x52455030, s.NW, s.NH, 16 + 16 * n)
+        e = np.zeros(s.NW * s.NH); e[np.frombuffer(b, "<u4", n, 16)] = np.frombuffer(b, "<f4", n, 16 + 4 * n); e = e.reshape(s.NH, s.NW)
+        s.mk[maximum_filter((s.mk & 14 > 0).astype("u1"), 7, mode="constant").astype(bool) & (s.mk & 13 == 0) & (e > .05)] |= 4
+    # -- forçages
+    def scenario(s, P, DUR): s.P, s.DUR, s.ERS = P, DUR, None
+    @staticmethod
+    def bosse(t, t0, up, dn): return .5 - .5 * math.cos(math.pi * min(max((t - (t0 - up)) / up if t < t0 else 1 - (t - t0) / dn, 0), 1))
+    @staticmethod
+    def parJour(a, t): x = min(max(t / 24 - .5, 0), len(a) - 1); i = min(math.floor(x), len(a) - 2); return a[i] + (a[i + 1] - a[i]) * (x - i)
+    def maree(s, t):
+        T = s.M["tide"]; v = T["v"]; per = 24.84 / T["dt"]; x = (t - 72.25 - T["t0"]) / T["dt"]
+        if x > len(v) - 2: x -= math.ceil((x - (len(v) - 2)) / per) * per
+        i = math.floor(x); return v[0] if i < 0 else v[-1] if i >= len(v) - 1 else v[i] + (v[i + 1] - v[i]) * (x - i)
+    def astro(s, ms):
+        r = math.pi / 180; d = (ms - 946728000000) / 864e5; hu = ms % 864e5 / 36e5; S, h, p, N = 218.3165 + 13.17639648 * d, 280.4661 + .98564736 * d, 83.3535 + .11140353 * d, (125.0445 - .05295377 * d) * r; cN, sN = math.cos(N), math.sin(N); fm, um, m = 1 - .037 * cN, -2.1 * r * sN, 0
+        for n, (amp, ph) in s.LO["ondes"].items():
+            (a, b, c, e), k = s.LO["arg"][n]; v = (a * 15 * hu + b * S + c * h + e * p + k) * r; f = 1
+            if n in ("M2", "N2", "MS4"): f = fm; v += um
+            elif n in ("M4", "MN4"): f = fm * fm; v += 2 * um
+            elif n == "K2": f = 1.024 + .286 * cN; v -= 17.7 * r * sN
+            elif n == "K1": f = 1.006 + .115 * cN; v -= 8.9 * r * sN
+            elif n == "O1": f = 1.009 + .187 * cN; v += 10.8 * r * sN
+            m += f * amp * math.cos(v - ph)
+        return m
+    def loZm(s, q): p = s.LO["p"]; k = q / 1000; return p[0] + p[1] * k + p[2] * k * k + p[3] * math.sqrt(k)
+    def niveau(s, t):                                              # la mer plus haute (P.mer) n'est jamais réglée dans les résultats publiés
+        P = s.P; assert not P.get("mer"); clip = lambda x, a, b: min(max(x, a), b)
+        if P.get("qJ"): q = s.parJour(P["qJ"], t); p = s.LO["p"]; return s.loZm(q) + 1 / (1 + (q / 1000 / p[4]) ** p[5]) * s.astro(P["t0"] + t * 36e5) + s.parJour(P["resJ"], t) + P["sur"] * s.bosse(t, 72, 18, 18)
+        m = min(P["pic"], .9 + .35 * max(P["pic"] - .9, 0)); c = m + (P["pic"] - m) * s.bosse(t, 72, 48, 60); a = P["amort"] * (1 - .6 * clip((c - 2) / 4, 0, 1)); return c + a * (s.maree(t) - s.M["tide"]["mean"]) + P["sur"] * s.bosse(t, 72, 18, 18)
+    def qErdre(s, t):
+        P = s.P
+        if P.get("erJ"): return 2.1 * s.parJour(P["erJ"], t)
+        b = min(15 + .08 * P["sev"], P["sev"]); return 2.1 * .12 * (b + (P["sev"] - b) * s.bosse(t, 70, 40, 50))
+    def erdre(s, t):
+        E0 = s.M["erdre_z"]
+        if s.ERS is None:
+            A0 = max(s.nErd * s.dx * s.dx, 1e6) * 1.5; e = E0; s.ERS = [E0]
+            for k in range(s.DUR * 4):
+                qi = s.qErdre(k / 4); head = e - s.niveau(k / 4); A = A0 * (1 + max(e - E0, 0)); qo = min(150 * math.sqrt(head), max(qi + (e - E0) * A / 21600, 0), head * A / 900 + qi) if head > 0 else 0; e = min(max(e + (qi - qo) * 900 / A, E0), E0 + 3); s.ERS.append(e)
+        x = min(max(t * 4, 0), len(s.ERS) - 1); i = min(math.floor(x), len(s.ERS) - 2); e = s.ERS[i] + (s.ERS[i + 1] - s.ERS[i]) * (x - i); n = s.niveau(t); return max(e, n) if n > 6 else e
+    # -- dates réelles : la période simulée autour d'une date
+    def jour(s, d): return (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(s.HI["d0"])).days
+    def fenetre(s, i):
+        q, v, r, n = s.HI["q"], s.HI["s"], s.HI["r"], s.HI["n"]; i = min(max(i, 6), n - 6); m5 = lambda a: max(a[i + k] or 0 for k in range(-2, 3)); qm, sm = m5(q), m5(v); act = lambda k: (qm >= 2000 and (q[k] or 0) >= .7 * qm) or (sm >= 80 and (v[k] or 0) >= .3 * sm) or (r[k] or 0) >= 15; a, b = i - 2, i + 2
+        while a > i - 6 and a > 0 and act(a - 1): a -= 1
+        while b < i + 5 and b < n - 1 and act(b + 1): b += 1
+        return a, b
+    # -- images
+    def ouvre(s, id):
+        b = gzip.open(f"app/site/resultats/fin_{id}.bin").read(); m, w, h, nf, sl = struct.unpack("<5I", b[:20]); assert (m, w, h) == (0x3143454C, s.NW, s.NH); sg = json.loads(b[20:20 + sl]); P = sg[6]; assert sg[:4] == [1, 1, s.NW, s.NH] and nf == sg[4] + 1
+        if "i0" in P: P["t0"] = datetime.datetime.fromisoformat(s.HI["d0"] + "T00:00:00+00:00").timestamp() * 1000 + P["i0"] * 864e5      # la signature arrondit à 6 chiffres
+        s.scenario(P, sg[4]); o = 20 + (sl + 3 & ~3); ln = np.frombuffer(b, "<u4", nf, o + 4 * nf); o += 8 * nf; F = []
+        for l in ln: F.append(b[o:o + l]); o += int(l)
+        return F
+    @staticmethod
+    def varints(b):
+        a = np.frombuffer(b, "u1").astype("i8"); fin = np.flatnonzero(a < 128)
+        if not len(fin): return np.zeros(0, "i8")
+        deb = np.r_[0, fin[:-1] + 1]; rang = np.arange(len(a)) - np.repeat(deb, fin - deb + 1); return np.add.reduceat((a & 127) << 7 * rang, deb)
+    def applique(s, cur, fr):                                      # ajoute une image à l'état décodé
+        v = []; p = 0
+        for _ in range(2):
+            x = d = 0
+            while True:
+                o = fr[p]; p += 1; x |= (o & 127) << d; d += 7
+                if o < 128: break
+            v.append(x)
+        n, og = v; g = s.varints(fr[p:p + og]).reshape(-1, 2); w = s.varints(fr[p + og:]); assert len(g) == n and g[:, 1].sum() == len(w)
+        if n: r = g[:, 1]; f = np.cumsum(g.sum(1)); cur[np.repeat(f - np.r_[0, np.cumsum(r)[:-1]] - r, r) + np.arange(len(w))] += np.where(w & 1, -(w + 1 >> 1), w >> 1)
+    def hauteur(s, cur, t):                                        # aller(k) : la hauteur d'eau partout, la Loire et l'Erdre à leur niveau imposé
+        q = cur.reshape(s.NH, s.NW); h = np.where(q > 0, np.maximum((q + s.zq) * .02 - s.z, 0), 0); eta = s.niveau(t); sl = .015 + .035 * min(max((eta - 3) / 4, 0), 1); sec = h
+        h = np.where(s.loire, np.maximum(eta + sl * (s.M["bbox"][0] + .5 * s.dx - s.M["anne_x"] + np.arange(s.NW) * s.dx) / 1000 - s.z, 0), h); return sec, np.where(s.erd, np.maximum(s.erdre(t) - s.z, 0), h), eta
+    def chiffres(s, h):                                            # stats() : « sous l'eau » (km²) et « de quartiers bâtis touchés, plus de 20 cm » (ha)
+        m = ~s.fixe & (h > .05); return m.sum() * s.dx * s.dx / 1e6, (s.bat * (m & (h > .2) & (s.bat > 64))).sum() / 255 * s.dx * s.dx / 1e4
+
+
+def fenetre_crue(N):                                               # les cases de 30 m qui couvrent l'emprise : colonnes c0 à c1, lignes l0 à l1 (exclues)
+    x0, _, _, y1 = N.M["bbox"]; dx = int(N.dx); return (E[0] - x0) // dx, -((x0 - E[2]) // dx), (y1 - E[3]) // dx, -((E[1] - y1) // dx)
+
+
+def crues():
+    N = Nantes(); c0, c1, l0, l1 = fenetre_crue(N); l, h = c1 - c0, l1 - l0; F = np.s_[l0:l1, c0:c1]; X, Y = N.M["bbox"][0] + c0 * 30, N.M["bbox"][3] - l0 * 30; print("  fenêtre :", l, "×", h, "cases, coin nord-ouest", (X, Y), flush=True)
+    ecrit_gz("crue_sol.bin", np.round(N.z[F] * 100).astype("<i2").tobytes()); page = open("app/site/nantes.html").read(); L = []
+    for id, nom, d in re.findall(r'\{id:"(\w+)", n:\d, nom:"([^"]+)", d:"([^"]+)"', page): L.append((id, nom, d, None))
+    for e in N.HI["ev"]: a, _ = N.fenetre(N.jour(e["d"])); L.append((f"h{a}", e["t"], e["s"], (datetime.date.fromisoformat(N.HI["d0"]) + datetime.timedelta(a)).isoformat()))
+    fic = {f[4:-4] for f in os.listdir("app/site/resultats") if f.startswith("fin_")}; assert fic == {q[0] for q in L}, fic ^ {q[0] for q in L}
+    liste = []
+    for id, nom, d, debut in L:
+        fr = N.ouvre(id); cur = np.zeros(N.NW * N.NH, "i8"); S, km, ha, lo = [], [], [], []
+        for k, f in enumerate(fr):
+            N.applique(cur, f); sec, e, eta = N.hauteur(cur, k); a, b = N.chiffres(sec); km.append(a); ha.append(b); lo.append(eta); e = e[F]; S.append(np.where(e >= .03, np.round((N.z[F] + e) * 100), -32768).astype("<i2"))
+        S = np.stack(S)
+        for pas in (1, 2, 3):                                      # une image par heure ; toutes les 2 ou 3 heures si le fichier dépasse 1 Mo
+            s = S[::pas]; dif = np.concatenate([s[:1].view("<u2"), s[1:].view("<u2") - s[:-1].view("<u2")]).reshape(len(s), -1).view("u1").reshape(len(s), -1, 2)
+            z = gzip.compress(struct.pack("<4I", 0x3155434A, l, h, len(s)) + dif.transpose(0, 2, 1).tobytes(), 9, mtime=0)
+            if len(z) < 1e6: break
+        open(C + f"crue_{id}.bin", "wb").write(z); r = lambda a, n: [round(float(v), n) for v in a[::pas]]
+        liste.append({"id": id, "nom": nom, "d": d, "debut": debut, "pas_h": pas, "n": len(s), "km2": r(km, 4), "ha": r(ha, 3), "loire": r(lo, 4), "ko": round(len(z) / 1024)}); print("  %-10s %4d Ko, une image toutes les %d h, %d images · fin : %.1f km², %.0f ha, Loire %.2f m · plus fort : %.1f km², %.0f ha" % (id, len(z) / 1024, pas, len(s), km[-1], ha[-1], lo[-1], max(km), max(ha)), flush=True)
+    ecrit("crues.json", {"x0": X - O[0], "z0": O[1] - Y, "pas": 30, "l": l, "h": h, "sol": "crue_sol.bin", "liste": liste})
+
+
+# ------------------------------------------------------------------ sources
+def sources():
+    LO = "Licence Ouverte Etalab 2.0"; OD = "Open Database License (ODbL)"      # lues le 23 décembre 2026 sur data.gouv.fr, insee.fr, georisques.gouv.fr et data.nantesmetropole.fr
+    s = lambda a, b, c: {"source": a, "licence": b, "note": c}      # les dates des données n'y sont pas : elles viennent de jumeau_sources.json (voir jumeau_maj.py)
+    bd = "CSTB, Base de données nationale des bâtiments (BDNB) ouverte, millésime 2026-02-b"
+    ecrit("sources.json", {
+        "usage": s(bd + " ; IGN, BD TOPO", LO, "Un seul usage par bâtiment, le principal : une boutique au pied d'un immeuble n'apparaît pas."),
+        "epoque": s(bd + " (année de construction des fichiers fonciers)", LO, "L'année manque pour une partie des bâtiments ; celles d'avant 1771 sont ramenées à 1771."),
+        "energie": s(bd + " (étiquette représentative des logements)", LO, "Seuls les logements diagnostiqués ont une étiquette ; elle est celle du groupe de bâtiments, pas de chaque logement."),
+        "chauffage": s(bd + " (énergie de chauffage du diagnostic représentatif)", LO, "Connu seulement là où un diagnostic existe."),
+        "habitants": s("INSEE, recensement de la population 2023 par IRIS et carreaux de 200 m Filosofi 2021 ; répartition par bâtiment : calcul du projet", LO, "Estimation : les habitants d'un carreau sont partagés entre ses bâtiments selon leurs logements ; ce n'est pas un comptage."),
+        "revenus": s("INSEE, carreaux de 200 m Filosofi 2021, regroupés par IRIS", LO, "Moyenne par quartier, recomposée à partir de carreaux de 200 m dont certains sont estimés par l'INSEE."),
+        "prix": s("Demandes de valeurs foncières (DVF) géolocalisées, data.gouv.fr", LO, "Médiane par IRIS du prix au m² des ventes d'un seul logement, donnée à partir de 5 ventes."),
+        "conso": s("Agence ORE, consommation annuelle d'électricité et de gaz par IRIS, %d" % json.load(open(J.D + "iris.json"))["annees"][-1], LO, "Consommation résidentielle livrée, rapportée aux habitants du recensement 2023 ; bois, fioul et réseau de chaleur n'y sont pas."),
+        "icu": s("CSTB, cartographie nationale des indicateurs liés à l'îlot de chaleur urbain", LO, "Une seule valeur par grand quartier (les 7 premiers chiffres du code IRIS), calculée par un modèle pour une année type 2010-2020 : ce n'est pas la chaleur d'aujourd'hui."),
+        "zones_humides": s("SYLOA, zones humides du SAGE Estuaire de la Loire, portail data.paysdelaloire.fr", OD, "Inventaire d'étude : il ne remplace pas une délimitation réglementaire sur le terrain."),
+        "plu": s("Nantes Métropole, plan local d'urbanisme métropolitain (PLUm), Géoportail de l'urbanisme", LO, "Zones regroupées en grandes familles ; le centre historique n'a pas de zone dans ce fichier, et seul le règlement du PLUm fait foi."),
+        "boisements": s("IGN, BD Forêt version 2 et haies (service de la Géoplateforme)", LO, "Les bois sont dessinés d'après des photos aériennes de 2009 : certains ont changé depuis. Les haies sont élargies à 8 m pour rester visibles."),
+        "proteges": s("PatriNat, ZNIEFF de type 1 et sites Natura 2000, via la Géoplateforme", LO, "Contours établis à petite échelle (1:100 000 pour certains) : la limite n'est pas exacte à la parcelle."),
+        "lcz": s("Cerema, zones climatiques locales de Nantes d'après une image SPOT de 2022, data.gouv.fr", LO, "Type de quartier déduit d'une image satellite, pas une température mesurée."),
+        "bruit_route": s("Cerema, avec l'Université Gustave Eiffel, pour l'État, cartes de bruit stratégiques 2022 de la Loire-Atlantique, réseau routier non concédé (indicateur Lden)", LO, "Bruit modélisé, seulement autour des grands axes et au-dessus de 55 dB ; les rues ordinaires n'y sont pas."),
+        "bruit_fer": s("Cerema, avec l'Université Gustave Eiffel, pour l'État, cartes de bruit stratégiques 2022 de la Loire-Atlantique, réseau ferroviaire non concédé (indicateur Lden)", LO, "Bruit modélisé, seulement autour des grandes voies ferrées et au-dessus de 55 dB ; le tramway n'y est pas."),
+        "argiles": s("BRGM, exposition au retrait-gonflement des argiles, carte Géorisques de 2026", LO, "Carte régionale agrandie (pas de 24 m) : elle ne dit rien d'une parcelle précise."),
+        "nappes": s("BRGM, remontées de nappe, carte nationale de 2018, Géorisques", LO, "Carte à maille large, agrandie : elle indique une possibilité, pas une inondation constatée."),
+        "transport": s("Naolib, horaires GTFS du réseau, portail Nantes Métropole ; tracés : IGN, BD TOPO", OD, "Entre deux arrêts, le tracé est le plus court chemin par les rues ou les rails : il peut différer du trajet réel."),
+        "points": s("INSEE, base permanente des équipements 2025 ; Géorisques, installations classées ; Nantes Métropole, îlots de fraîcheur", LO, "Certains équipements sont placés à l'adresse ou à la rue près ; les noms de personnes sont ôtés."),
+        "arbres": s("Nantes Métropole, inventaire du patrimoine arboré", LO, "Seuls les arbres gérés par les collectivités y sont. Leur hauteur est donnée par classe."),
+        "crue": s("Simulation du projet (page /nantes, grille de 30 m) ; relief IGN LiDAR HD, débits et hauteurs Hub'Eau, pluie Météo-France", LO + " (données d'entrée)", "Modèle simplifié à but pédagogique, calé sur des niveaux mesurés : ce n'est ni une prévision ni une carte réglementaire.")})
+
+
+# ------------------------------------------------------------------ vérifications
+def verifier():
+    ok = True
+    def dit(nom, v, cond):
+        nonlocal ok; ok &= bool(cond); print(("  ✓ " if cond else "  ✗ ") + nom, v)
+    lit = lambda n: json.load(open(C + n)); un = lambda n: gzip.open(C + n).read(); mx = {"zones_humides": 8, "plu": 14, "boisements": 7, "proteges": 3, "lcz": 17, "bruit_route": 5, "bruit_fer": 5, "argiles": 3, "nappes": 2}
+    for n in SURF + BRGM:                                          # chaque image de classes face à celle de jumeau.py au pas de 12 m
+        im = Image.open(C + n + ".png"); a = np.asarray(im); g = np.asarray(Image.open(J.D + n + ".png")); i = ((6705000 - (E[3] - 4 * (np.arange(H4) + .5))) // 12).astype(int); j = ((E[0] + 4 * (np.arange(W4) + .5) - 328000) // 12).astype(int); e = (a == g[np.ix_(i, j)]).mean(); dit(n + ".png", (im.size, im.mode, "classes", np.unique(a).tolist(), "accord avec 12 m : %.1f %%" % (100 * e)), im.size == (W4, H4) and im.mode == "L" and a.max() <= mx[n] and e > .85)
+    noms = json.load(open(J.D + "iris_noms.json")); a = numeros("iris.png"); I = lit("iris.json"); dit("iris.png", (a.shape, len(np.unique(a)) - (a == 0).any()), a.shape == (H4, W4) and a.max() <= len(noms)); dit("iris.json", len(I) - 1, {int(k) for k in I if k.isdigit()} == set(np.unique(a)) - {0} and all(I[k]["n"] == noms[int(k) - 1]["n"] for k in I if k.isdigit()))
+    dit("kWh par habitant", {k: (min(v), int(np.median(v)), max(v)) for k in ("eh", "gh") for v in [[q[k] for q in I.values() if isinstance(q, dict) and k in q]]}, True); dit("prix à partir de 5 ventes", "", all((q.get("na", 5) >= 5 and q.get("nm", 5) >= 5) for q in I.values() if isinstance(q, dict)))
+    b = un("batiments.bin"); m, n, M, z = struct.unpack("<4I", b[:16]); t = 12 * n + (-12 * n % 4); dit("batiments.bin", (n, M, len(b)), m == 0x3143414A and z == 0 and len(b) == 16 + t + 4 * M); o = 16; V = {}
+    for k, ty in (("hab", "<u2"), ("log", "<u2"), ("iris", "<u2"), ("haut", "<u2"), ("usage", "u1"), ("an", "u1"), ("dpe", "u1"), ("ch", "u1")): V[k] = np.frombuffer(b, ty, n, o); o += n * np.dtype(ty).itemsize
+    lien = np.frombuffer(b, "<u4", M, 16 + t); B = lit("batiments.json"); cad = list(cadres()); dit("bornes des attributs", {k: int(v.max()) for k, v in V.items()}, V["usage"].max() < len(B["usages"]) and V["ch"].max() < len(B["chauffages"]) and V["dpe"].max() <= 7 and V["iris"].max() <= len(noms)); dit("habitants dans l'emprise", (int(V["hab"].sum() / 10), "recensement des IRIS touchés", sum(q.get("pop", 0) for q in I.values() if isinstance(q, dict))), True)
+    dit("carrés", len(B["carres"]), list(B["carres"]) == cad and B["n"] == n and sum(v[1] for v in B["carres"].values()) == M and lien.max() <= n); autre = [c for c in cad if os.path.exists(f"app/site/jumeau/tuiles/{c}/info.json") and [q["id"] for q in json.load(open(f"app/site/jumeau/tuiles/{c}/info.json"))["batiments"]] != [q["id"] for q in json.load(open(f"{ILE}{c}/batiments.json"))]]
+    long_ = [c for c in cad if len(json.load(open(f"{ILE}{c}/batiments.json"))) != B["carres"][c][1]]; dit("ordre des bâtiments dans tuiles/*/info.json, carrés différents", (autre, long_), not autre and not long_); a = numeros("batiments_id.png"); dit("batiments_id.png", (a.shape, int(a.max()), "bâtiments visibles : %.2f %%" % (100 * (len(np.unique(a)) - 1) / n)), a.shape == (H3, W3) and a.max() <= n and (len(np.unique(a)) - 1) / n > .98)
+    H = {q["cleabs"]: (q["hauteur"], g) for q, g in json.load(open(ILE + "batiments_nantes.json"))}; ids = [q["id"] for c in cad for q in json.load(open(f"{ILE}{c}/batiments.json"))]; k = [i for i in range(M) if lien[i] and H[ids[i]][0]]; e = np.array([abs(V["haut"][lien[i] - 1] / 10 - H[ids[i]][0]) for i in k]); dit("hauteur du bâtiment relié : même valeur à 1 m près", "%.1f %%" % (100 * (e < 1).mean()), (e < 1).mean() > .95)
+    p = shapely.get_coordinates(shapely.point_on_surface(np.array([shapely.Polygon(H[ids[i]][1][0], H[ids[i]][1][1:]) for i in k]))); v = a[((E[3] - p[:, 1]) // 3).astype(int), ((p[:, 0] - E[0]) // 3).astype(int)]; e = (v == lien[k]).mean(); dit("l'image donne le même numéro au milieu du bâtiment", "%.1f %%" % (100 * e), e > .95)
+    T = lit("transport.json"); xy = np.array([c for l in T["lignes"] for q in l[5] for c in zip(q[::2], q[1::2])]); dit("transport.json", (len(T["lignes"]), "lignes", len(T["arrets"]), "arrêts", xy.min(0).tolist(), xy.max(0).tolist()), xy[:, 0].min() >= -3300.1 and xy[:, 0].max() <= 5700.1 and xy[:, 1].min() >= -3350.1 and xy[:, 1].max() <= 5650.1 and all(0 <= i < len(T["lignes"]) for q in T["arrets"] for i in q[3]))
+    rails = shapely.MultiLineString([shapely.get_coordinates(J.shape(f["geometry"])) for f in J.feats("voie_ferree.geojson") if f["properties"]["nature"] == "Tramway" and f["properties"]["etat_de_l_objet"] == "En service"]); trou = shapely.LineString(TROU).buffer(150)
+    for l in T["lignes"]:
+        if l[3] == 0: g = [shapely.LineString(np.reshape(q, (-1, 2)) + O) for q in l[5]]; v = shapely.points(np.concatenate([shapely.get_coordinates(shapely.segmentize(q, 5)) for q in g])); d = shapely.distance(v[~shapely.contains(trou, v)], rails); dit("tram " + l[0], ("km %.1f" % (sum(q.length for q in g) / 1000), len(g), "polylignes, voyages", l[4], "écart aux rails au plus %.2f m (hors du tronçon absent de la BD TOPO : %d %% des points)" % (d.max(), 100 - 100 * len(d) / len(v))), d.max() < 7)
+    p = lit("points.json"); dit("points.json", (len(p["p"]), "points", len(p["sites"]), "sites"), all(-3300 <= q[1] <= 5700 and -3350 <= q[2] <= 5650 and 0 <= q[0] < len(p["cat"]) for q in p["p"]))
+    b = un("arbres.bin"); m, n = struct.unpack("<2I", b[:8]); x, y = np.frombuffer(b, "<i2", 2 * n, 8).reshape(2, n) / 4; esp = np.frombuffer(b, "<u2", n, 8 + 4 * n); S = lit("especes.json"); dit("arbres.bin", (n, "arbres", len(S), "espèces", x.min(), x.max(), y.min(), y.max()), m == 0x3141414A and len(b) == 8 + 10 * n and esp.max() == len(S) - 1 and x.min() >= -3300 and x.max() <= 5700)
+    q = lit("points.json"); mal = [p[3] for p in q["p"] if q["cat"][p[0]] in ("icpe", "seveso") and J.nom_de_personne(p[3]) or q["cat"][p[0]] == "pharmacie" and p[3] != "Pharmacie" and not LIEU.search(p[3])]; dit("aucun nom de personne dans les points", mal, not mal)
+    c = lit("crues.json"); l, h = c["l"], c["h"]; sol = np.frombuffer(un("crue_sol.bin"), "<i2").reshape(h, l); dit("fenêtre des crues", (c["x0"], c["z0"], l, h), c["x0"] <= -3300 and c["z0"] <= -3650 and c["x0"] + 30 * l >= 5700 and c["z0"] + 30 * h >= 3350)
+    for q in c["liste"]:
+        b = un(f"crue_{q['id']}.bin"); m, l_, h_, n = struct.unpack("<4I", b[:16]); a = np.frombuffer(b, "u1", offset=16).reshape(n, 2, h * l); s = np.cumsum(a[:, 0].astype("u2") | a[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2").reshape(n, h, l); e = np.where(s > -32768, s.astype(int) - sol, 0); k = [len(q[v]) for v in ("km2", "ha", "loire")]
+        dit(f"crue_{q['id']}.bin", (n, "images, pas", q["pas_h"], "h, eau de", int(e[s > -32768].min()), "à", int(e.max()), "cm,", q["ko"], "Ko"), (m, l_, h_, n) == (0x3155434A, l, h, q["n"]) and set(k) == {n} and e[s > -32768].min() >= 2 and q["ko"] < 977)
+    s = lit("sources.json"); cles = "usage epoque energie chauffage habitants revenus prix conso icu zones_humides plu boisements proteges lcz bruit_route bruit_fer argiles nappes transport points arbres crue".split(); dit("sources.json", len(s), list(s) == cles)
+    print("  total : %.1f Mo" % (sum(os.path.getsize(C + f) for f in os.listdir(C)) / 1e6)); print("tout est cohérent" if ok else "ÉCARTS À REGARDER"); return 0 if ok else 1
+
+
+ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("sources", sources)]
+if __name__ == "__main__":
+    if set(sys.argv[1:]) - {*dict(ETAPES), "verifier"}: sys.exit(f"étape inconnue ; au choix : {', '.join(dict(ETAPES))}, verifier")
+    os.makedirs(C, exist_ok=True); choix = [a for a in sys.argv[1:] if a in dict(ETAPES)]
+    for nom, f in ETAPES:
+        if nom in choix or len(sys.argv) < 2: print(nom, flush=True); f()
+    if "verifier" in sys.argv or len(sys.argv) < 2: sys.exit(verifier())
