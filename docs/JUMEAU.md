@@ -237,6 +237,19 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Vent.** Les arbres penchent du côté où le vent souffle, jusqu'à 10 % de leur hauteur à 80 km/h, avec des rafales. L'en-tête dit d'où vient le vent. L'eau de la Loire ne suit que sa force, pas sa direction.
 - **Arrivée au sol.** « Au sol » et le double-clic posent à 3 m au moins des murs et tournent le regard vers le cap le plus proche où la vue porte à 35 m : on n'arrive plus face à un mur.
 
+## Soleil et sols
+
+Deux familles de couches calculées, dans Couches, « Soleil et sols ».
+
+- **Heures de soleil, le 21 décembre et le 21 juin** (`jumeau_couches.py soleil`). Pour chaque quart d'heure où le soleil est à plus de 1,5° au-dessus de l'horizon, un point est à l'ombre si un obstacle, à moins de 1 024 m vers le soleil, dépasse le rayon. Le calcul se fait au pas de 1 m sur le relief de surface du LiDAR (toits et dessus des arbres compris), puis se moyenne par case de 4 m. Il couvre les 7 km sur 8 du relevé ; le reste de l'emprise est gris.
+- **Sols : ce qui absorbe la pluie** (`jumeau_couches.py sols`). L'occupation du sol CoSIA de l'IGN, au pas de 4 m : bâtiments, sols revêtus, sol nu, herbe, arbres, cultures, eau. Sur la terre ferme de la maquette, 51 % du sol est imperméable (22 % de bâtiments, 30 % de sols revêtus). À lire avec « Chemins de la pluie », à ajouter par-dessus.
+
+**Limites.**
+- Soleil visible par ciel clair : ni nuages, ni brume. Ce ne sont pas des heures d'ensoleillement mesurées.
+- Le LiDAR voit le dessus des arbres : leur ombre est comptée comme en feuilles, même le 21 décembre, et le sol sous eux n'est pas calculé.
+- Une case de 4 m mêle un trottoir étroit et le toit voisin : la couche se lit à l'échelle d'une rue, pas d'une fenêtre. L'orientation des toits n'est pas comptée : un pan nord « voit » le soleil autant qu'un pan sud.
+- CoSIA est une lecture automatique des photos aériennes : une cour gravillonnée ou un toit végétalisé peuvent être mal classés.
+
 ## Mesurer, comparer à la Loire, partager une vue
 
 - **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments.
@@ -281,6 +294,6 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte | rails et quais de la gare, fils des caténaires, autres œuvres au dessin propre |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle), rejouer la veille (demande un robot GitHub) ; avions écartés |
-| 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief | soleil et ombre des rues et des toits, sols imperméables avec les chemins de la pluie |
+| 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |

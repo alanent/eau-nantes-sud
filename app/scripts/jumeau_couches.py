@@ -574,6 +574,7 @@ def sources():
     LO = "Licence Ouverte Etalab 2.0"; OD = "Open Database License (ODbL)"      # lues le 23 décembre 2026 sur data.gouv.fr, insee.fr, georisques.gouv.fr et data.nantesmetropole.fr
     s = lambda a, b, c: {"source": a, "licence": b, "note": c}      # les dates des données n'y sont pas : elles viennent de jumeau_sources.json (voir jumeau_maj.py)
     bd = "CSTB, Base de données nationale des bâtiments (BDNB) ouverte, millésime 2026-02-b"; Q = json.load(open(C + "reperes.json")); zb, zh = sum(Q["ppri"]["bat"]), sum(Q["ppri"]["hab"]); fr = lambda v: f"{v:,}".replace(",", " ")
+    SOL_NOTE = "Heures où le soleil est visible, par ciel clair, sans compter les nuages. Le LiDAR voit le dessus des arbres : leur ombre est comptée comme en feuilles, même en hiver, et le sol sous eux n'est pas calculé. Moyenne par case de 4 m : un trottoir étroit se mêle au toit voisin."
     ecrit("sources.json", {
         "usage": s(bd + " ; IGN, BD TOPO", LO, "Un seul usage par bâtiment, le principal : une boutique au pied d'un immeuble n'apparaît pas."),
         "epoque": s(bd + " (année de construction des fichiers fonciers)", LO, "L'année manque pour une partie des bâtiments ; celles d'avant 1771 sont ramenées à 1771."),
@@ -598,8 +599,46 @@ def sources():
         "arbres": s("Nantes Métropole, inventaire du patrimoine arboré", LO, "Seuls les arbres gérés par les collectivités y sont. Leur hauteur est donnée par classe."),
         "ppri": s("DDTM de la Loire-Atlantique, plans de prévention des risques d'inondation : Loire aval dans l'agglomération nantaise (approuvé le 31 mars 2014) et Sèvre nantaise (approuvé le 3 décembre 1998)", LO, f"Dans ces zones, la maquette compte {fr(zb)} bâtiments, soit environ {fr(round(zh, -2))} habitants. Zones regroupées par hauteur d'eau ; le plan de la Sèvre est tracé au 1:25 000. Seuls les règlements des plans font foi."),
         "reperes": s("Base nationale des repères de crue (reperesdecrues.developpement-durable.gouv.fr), © Vigicrues, lue le 23 décembre 2026", "réutilisation libre en citant la source", "Marques, plaques et laisses relevées par l'État, des collectivités et des habitants ; certaines sont placées à quelques mètres près. Les niveaux sans altitude NGF ne sont pas tracés."),
+        "soleil_hiver": s("Calcul du projet (jumeau_couches.py soleil) sur le relief de surface du LiDAR HD de l'IGN, au pas de 1 m", LO + " (données d'entrée)", SOL_NOTE),
+        "soleil_ete": s("Calcul du projet (jumeau_couches.py soleil) sur le relief de surface du LiDAR HD de l'IGN, au pas de 1 m", LO + " (données d'entrée)", SOL_NOTE),
+        "sols": s("IGN, CoSIA, occupation du sol lue sur les photos aériennes, au pas de 4 m", LO, "Lecture automatique des photos : une cour gravillonnée ou un toit végétalisé peuvent être mal classés. Sous les arbres, on ne sait pas ce qu'il y a au sol."),
         "pluie": s("Calcul du projet (simulation/nantes/nm_talwegs.py) sur le relief IGN LiDAR HD moyenné à 4 m, bâtiments de la BD TOPO en obstacles, occupation du sol CoSIA", LO + " (données d'entrée)", "Chemins déduits du relief seul, tracés à partir d'un hectare drainé : les égouts, les bordures de trottoir et les murets n'y sont pas."),
         "crue": s("Simulation du projet (page /nantes, grille de 30 m) ; relief IGN LiDAR HD, débits et hauteurs Hub'Eau, pluie Météo-France", LO + " (données d'entrée)", "Modèle simplifié à but pédagogique, calé sur des niveaux mesurés : ce n'est ni une prévision ni une carte réglementaire.")})
+
+
+# ------------------------------------------------------------------ sols et soleil
+def sols():
+    """sols.png : l'occupation du sol CoSIA de l'IGN au pas de 4 m (data/nm/cosia_4m.npy, la grille de /nantes). 1 sol nu, 2 revêtu (routes, parkings, cours), 3 bâti, 4 eau, 5 arbres, 6 herbe, 7 cultures."""
+    a = np.load("data/nm/cosia_4m.npy", mmap_mode="r"); b = json.load(open("data/nm/meta.json"))["bbox_l93"]; assert a.shape == (round((b[3] - b[1]) / 4), round((b[2] - b[0]) / 4)); i, j = round((b[3] - E[3]) / 4), round((E[0] - b[0]) / 4); c = np.asarray(a[i:i + H4, j:j + W4]) + 1
+    Image.fromarray(c.astype("u1")).save(C + "sols.png", optimize=True); n = np.bincount(c.ravel(), minlength=8); terre = n.sum() - n[4]; print("  %s · hors eau : bâti %.0f %%, revêtu %.0f %%, sol nu %.0f %%, arbres %.0f %%, herbe %.0f %%, cultures %.0f %% · imperméable (bâti et revêtu) : %.0f %%" % (poids("sols.png"), *(100 * n[k] / terre for k in (3, 2, 1, 5, 6, 7)), 100 * (n[2] + n[3]) / terre))
+
+
+def astre(jour, minute):
+    """Hauteur et azimut du soleil à Nantes (radians, azimut depuis le nord vers l'est), le jour de l'année `jour`, à `minute` minutes UTC. Formules courantes de la NOAA."""
+    lat, lon = math.radians(47.2125), -1.5536; g = 2 * math.pi / 365 * (jour - 1 + (minute / 60 - 12) / 24)
+    eq = 229.18 * (.000075 + .001868 * math.cos(g) - .032077 * math.sin(g) - .014615 * math.cos(2 * g) - .040849 * math.sin(2 * g)); d = .006918 - .399912 * math.cos(g) + .070257 * math.sin(g) - .006758 * math.cos(2 * g) + .000907 * math.sin(2 * g) - .002697 * math.cos(3 * g) + .00148 * math.sin(3 * g)
+    h = math.radians((minute + eq + 4 * lon) / 4 - 180); el = math.asin(math.sin(lat) * math.sin(d) + math.cos(lat) * math.cos(d) * math.cos(h)); az = math.atan2(-math.sin(h), math.tan(d) * math.cos(lat) - math.sin(lat) * math.cos(h)) % (2 * math.pi); return el, az
+
+
+def soleil():
+    """soleil_hiver.png et soleil_ete.png : heures de soleil direct par ciel clair, le 21 décembre et le 21 juin, sur le relief de surface du LiDAR (toits et dessus des arbres compris), au pas de 1 m puis moyennées à 4 m.
+    Un point est à l'ombre quand un obstacle, à moins de 1 024 m dans la direction du soleil, dépasse la ligne qui va vers lui. Classes : 1 moins d'1 h, 2 de 1 à 3, 3 de 3 à 5, 4 de 5 à 8, 5 de 8 à 11, 6 plus de 11 ; 0 hors du relevé."""
+    import time, rasterio
+    t0 = time.time(); d = rasterio.open("data/jumeau/ile/MNS_nantes.tif"); b = d.bounds; h, l = round((b.top - b.bottom)), round((b.right - b.left)); H = np.empty((h, l), "f4"); f = d.height // h
+    for r in range(0, h, 1000): v = d.read(1, window=((r * f, (r + 1000) * f), (0, d.width))).astype("f4"); v[~np.isfinite(v) | (v < -50) | (v > 500)] = -50; H[r:r + 1000] = v.reshape(v.shape[0] // f, f, l, f).max((1, 3))      # au pas de 1 m, le plus haut des quatre points de 50 cm
+    G = np.empty_like(H); PAS, EPS = 15, .6
+    for nom, jour in (("hiver", 355), ("ete", 172)):
+        S = np.zeros(H.shape, "f4"); n = 0
+        for minute in range(0, 1440, PAS):
+            el, az = astre(jour, minute + PAS / 2)
+            if el < math.radians(1.5): continue
+            t = math.tan(el); u = (-math.cos(az), math.sin(az)); F = H.copy(); k = 1      # u : un pas vers le soleil, en (ligne, colonne)
+            while k < 1024 and k * t < 160:                                              # F : le plus haut de ce qui se dresse vers le soleil, rabaissé de la pente du rayon ; la portée double à chaque tour
+                dr, dc = round(k * u[0]), round(k * u[1]); G[:] = F; a = (slice(max(0, -dr), h - max(0, dr)), slice(max(0, -dc), l - max(0, dc))); c = (slice(max(0, dr), h - max(0, -dr)), slice(max(0, dc), l - max(0, -dc))); np.maximum(F[a], F[c] - k * t, out=G[a]); F, G = G, F; k *= 2
+            S += (F <= H + EPS) * (PAS / 60); n += 1
+        print("  %s : %d positions du soleil, jour de %.1f h · %.0f s" % (nom, n, n * PAS / 60, time.time() - t0), flush=True)
+        m = S.reshape(h // 4, 4, l // 4, 4).mean((1, 3)); c = 1 + np.digitize(m, [1, 3, 5, 8, 11]); out = np.zeros((H4, W4), "u1"); i, j = round((E[3] - b.top) / 4), round((b.left - E[0]) / 4); out[i:i + h // 4, j:j + l // 4] = c; Image.fromarray(out).save(C + f"soleil_{nom}.png", optimize=True)
+        np.save(f"data/jumeau/soleil_{nom}_1m.npy", (S * 4).round().astype("u1")); print("  %s · part de la surface par classe (1 à 6) : %s · moyenne %.1f h" % (poids(f"soleil_{nom}.png"), (np.bincount(c.ravel(), minlength=7)[1:] / c.size * 100).round(1).tolist(), S.mean()), flush=True)
 
 
 # ------------------------------------------------------------------ vérifications
@@ -640,11 +679,12 @@ def verifier():
         dit(f"bilan de {q['id']}", ("au plus fort", max(q.get("bat", [0])), "bâtiments,", max(q.get("hab", [0])), "habitants ; au début", q.get("bat", [None])[0]), len(q.get("bat", [])) == q["n"] == len(q.get("hab", [])) and q["bat"][0] <= 5 and max(q["bat"]) <= nb)
         b = un(f"crue_{q['id']}.bin"); m, l_, h_, n = struct.unpack("<4I", b[:16]); a = np.frombuffer(b, "u1", offset=16).reshape(n, 2, h * l); s = np.cumsum(a[:, 0].astype("u2") | a[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2").reshape(n, h, l); e = np.where(s > -32768, s.astype(int) - sol, 0); k = [len(q[v]) for v in ("km2", "ha", "loire")]
         dit(f"crue_{q['id']}.bin", (n, "images, pas", q["pas_h"], "h, eau de", int(e[s > -32768].min()), "à", int(e.max()), "cm,", q["ko"], "Ko"), (m, l_, h_, n) == (0x3155434A, l, h, q["n"]) and set(k) == {n} and e[s > -32768].min() >= 2 and q["ko"] < 977)
-    s = lit("sources.json"); cles = "usage epoque energie chauffage habitants revenus prix conso icu zones_humides plu boisements proteges lcz bruit_route bruit_fer argiles nappes transport points arbres ppri reperes pluie crue".split(); dit("sources.json", len(s), list(s) == cles)
+    for n, m_ in (("sols", 7), ("soleil_hiver", 6), ("soleil_ete", 6)): im = Image.open(C + n + ".png"); a = np.asarray(im); dit(n + ".png", (im.size, im.mode, "part par classe, en % :", (np.bincount(a.ravel(), minlength=m_ + 1) / a.size * 100).round(1).tolist()), im.size == (W4, H4) and im.mode == "L" and a.max() <= m_ and (a > 0).mean() > .5)
+    s = lit("sources.json"); cles = "usage epoque energie chauffage habitants revenus prix conso icu zones_humides plu boisements proteges lcz bruit_route bruit_fer argiles nappes transport points arbres ppri reperes soleil_hiver soleil_ete sols pluie crue".split(); dit("sources.json", len(s), list(s) == cles)
     print("  total : %.1f Mo" % (sum(os.path.getsize(C + f) for f in os.listdir(C)) / 1e6)); print("tout est cohérent" if ok else "ÉCARTS À REGARDER"); return 0 if ok else 1
 
 
-ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("pieds", pieds), ("pluie", pluie), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("bilan", bilan), ("sevre", sevre), ("vase", vase), ("officiel", officiel), ("sources", sources)]
+ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("pieds", pieds), ("pluie", pluie), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("bilan", bilan), ("sevre", sevre), ("vase", vase), ("officiel", officiel), ("sols", sols), ("soleil", soleil), ("sources", sources)]
 if __name__ == "__main__":
     if set(sys.argv[1:]) - {*dict(ETAPES), "verifier"}: sys.exit(f"étape inconnue ; au choix : {', '.join(dict(ETAPES))}, verifier")
     os.makedirs(C, exist_ok=True); choix = [a for a in sys.argv[1:] if a in dict(ETAPES)]
