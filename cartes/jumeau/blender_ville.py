@@ -1,4 +1,4 @@
-"""Le marché de Talensac (1937) et l'hôtel de ville de Nantes, modelés d'après le LiDAR (cotes, toits) et les photos de rue déjà relues de la maquette (composition des façades) :
+"""Lieux connus de Nantes : le marché de Talensac (1937), l'hôtel de ville, la préfecture et la Cité des Congrès, modelés d'après le LiDAR (cotes, toits) et les photos de rue déjà relues de la maquette (composition des façades) :
     .venv/bin/python -I cartes/jumeau/ville_releve.py        le relevé de l'hôtel de ville, d'abord
     /Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup --python cartes/jumeau/blender_ville.py -- [talensac|hotel...] </dev/null
 Entrée : data/jumeau/ile/ile/ville_releve.json (hôtel de ville). Sorties : data/jumeau/ile/ile/emblemes_ville.glb, repère « île », Y vers le haut, et emblemes_ville.json (place, sources, bâtiments remplacés).
@@ -6,6 +6,7 @@ Mécanique de blender_gare.py et des scripts dont il hérite : chaque bâtiment 
 Talensac : u descend la halle du nord-ouest au sud-est, v > 0 est le côté du nord-est. Tout y est dessiné à la main sur les cotes du LiDAR : nef voûtée en trois paliers, bas-côtés en gradins de 8 m, auvent, deux bouts à pans coupés.
 Hôtel de ville : le volume n'est pas redessiné. Les toits sont ceux que roofer a reconstruits au LiDAR, les murs gardent leur place et leur hauteur ; seule leur composition est refaite (soubassement de granit, baies cintrées,
 grandes croisées, pilastres, corniche), et la grille de la cour d'honneur est ajoutée. u vers l'est, v vers le nord.
+Préfecture et Cité des Congrès : même habillage que l'hôtel de ville, chacune avec son « style » (travées, niveaux, soubassement, avant-corps à colonnes, ou murs lisses à bandeaux vitrés).
 Avec un nom en argument, seul ce bâtiment est fait, dans $TMPDIR/ville_essai.glb ; « tout » fait les deux au même endroit. VILLE_BLEND=fichier.blend garde la scène complète, copies comprises."""
 import json, math, os, sys, time
 import bpy, numpy as np
@@ -14,6 +15,7 @@ import blender_gare as R
 A, C, G = R.A, R.C, R.G; B, lin, D, pi, cos, sin, rect, COPIES, MODELES = G.B, G.lin, G.D, G.pi, G.cos, G.sin, G.rect, G.COPIES, G.MODELES
 Bat, FEN, OPAQUES, modele = R.Bat, C.FEN, C.OPAQUES, C.modele
 BET, BET_C, BET_S, TOIT = lin((190, 186, 176)), lin((212, 209, 200)), lin((150, 147, 140)), lin((176, 176, 172)); VITRE, SOMBRE, NOIR, TOLE = lin((96, 118, 128)), lin((40, 46, 52)), lin((30, 31, 33)), lin((128, 136, 142)); BRIQUE = lin((158, 96, 74))
+ALU, ALU_C, BLANC, GRIS_T, BRONZE = lin((168, 172, 174)), lin((196, 200, 200)), lin((228, 228, 222)), lin((142, 146, 148)), lin((104, 100, 92))
 TUF, TUF_S, GRANIT, ARD, MENU, FER = lin((232, 226, 212)), lin((208, 200, 184)), lin((170, 160, 144)), G.ARDOISE, lin((224, 224, 218)), lin((36, 40, 42))
 
 
@@ -77,33 +79,68 @@ def t_pan(s, a, b, g, z, quoi):                                      # un pan de
 def talensac(): s = Bat("marche_talensac", 770.25, 1702.81, -23.65, SOL_T); t_nef(s); t_bas(s); t_bouts(s); return s
 
 
-# ---- l'hôtel de ville : origine dans la cour d'honneur
-_f = dict(p=.32, ch=.2, b=2, cadre=MENU, vit=SOMBRE, app=1, cc=TUF)
-FEN.update(hv_arc={**_f, **dict(a=.62, h=2.7, c=.62, n=4, tr=(.42, .74))}, hv_haute={**_f, **dict(a=.62, h=3.1, tr=(.34, .67), cor=1)}, hv_attique={**_f, **dict(a=.55, h=1.3, tr=(.5,), ch=.14)}, hv_porte={**_f, **dict(a=.85, h=3.4, c=.85, n=5, tr=(.7,), cadre=lin((70, 52, 40)), vit=lin((48, 38, 32)), app=0)})
-MODELES.update({k: C.fenetre for k in FEN if k[:3] == "hv_"}); OPAQUES.update({k: 1 for k in FEN if k[:3] == "hv_"})
-ZR, PLAFOND, BOUTS, FOND, COUR = 10.8, 29.5, (8552, 8568), (8569,), (8726, 8555)       # plancher du rez-de-chaussée ; plafond : roofer a monté un pan jusqu'à 37 m dans les arbres du nord-est, où le LiDAR ne voit rien au-dessus de 29 m ; murs nommés (numéros de facades.json, carré v34) : bouts d'aile sur la rue, fond et côtés de la cour d'honneur
+# ---- les bâtiments habillés : le volume, les toits et la place des murs restent ceux du relevé LiDAR (ville_releve.py) ; un « style » dit comment recomposer chaque mur
+_f = dict(p=.32, ch=.2, b=2, cadre=MENU, vit=SOMBRE, app=1, cc=TUF); _p = lin((70, 52, 40)), lin((48, 38, 32))
+FEN.update(hv_arc={**_f, **dict(a=.62, h=2.7, c=.62, n=4, tr=(.42, .74))}, hv_haute={**_f, **dict(a=.62, h=3.1, tr=(.34, .67), cor=1)}, hv_attique={**_f, **dict(a=.55, h=1.3, tr=(.5,), ch=.14)}, hv_porte={**_f, **dict(a=.85, h=3.4, c=.85, n=5, tr=(.7,), cadre=_p[0], vit=_p[1], app=0)},
+           pf_bas={**_f, **dict(a=.78, h=3.5, tr=(.3, .6), cor=2, fer=1, ch=.24)}, pf_haut={**_f, **dict(a=.78, h=3.3, tr=(.32, .64), cor=1, fer=1, ch=.24)}, pf_porte={**_f, **dict(a=1.05, h=4.2, c=1.05, n=5, tr=(.68,), cadre=_p[0], vit=_p[1], app=0, ch=.26)},
+           pa_fen={**_f, **dict(a=.62, h=2.1, tr=(.3,), ch=.12, fer=1, cc=TUF_S)}, pa_bas={**_f, **dict(a=.7, h=2.3, tr=(.72,), ch=.12, cc=TUF_S)})
+MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "cg_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "cg_")})
 
 
 def pilastre(s, x, z0, z1, l=.5, d=.16): s.boite((x, -d / 2 + .02, z0), (l, d, z1 - z0), TUF, "orne", dessous=False); s.boite((x, -d / 2, z0), (l + .14, d + .1, .4), TUF_S, "orne", dessous=False); s.boite((x, -d / 2, z1 - .45), (l, d + .06, .45), TUF_S, "orne", evase=(1.25, 1.6))      # base, fût, chapiteau
 
 
-def h_mur(s, m, o, zsol):
-    a, b = np.array(m["a"]) - o, np.array(m["b"]) - o; L = float(np.linalg.norm(b - a)); d = (b - a) / L; s.face(*((a + b) / 2), math.atan2(-d[0], d[1])); H = np.minimum(np.array(m["haut"]), PLAFOND); g = m["sol"]; n = m["n"]
-    P = [(x - L / 2, min(z, PLAFOND) if z > m["z0"] + .05 else min(m["z0"], g) - 1.2) for x, z in m["tour"]]
-    if m["z0"] >= PLAFOND - .1: s.fin(); return 0
-    if m["z0"] > zsol + 1 or L < 4 or H.max() - g < 6: s.mur(P, (), TUF_S, "tuffeau"); s.fin(); return 0      # mur de comble, refend, petit retour : nu
-    zr = max(ZR, g + .6); hm = lambda x, e=1.1: float(H[max(0, int((x + L / 2 - e) / .5)):int((x + L / 2 + e) / .5) + 1].min(initial=99)); nb = max(1, int((L - 1.) // 3.3)); p = (L - 1.) / nb; X = [(k + .5 - nb / 2) * p for k in range(nb)]; J = []; orne = n in BOUTS + FOND + COUR
+def portique(s, L, g, zr, zc, X, hf=2.6, av=1.15, d=1.0):            # avant-corps : socle, colonnes devant le mur, entablement, fronton triangulaire ; zc : le dessus de l'entablement
+    s.boite((0, -av / 2, g - .6), (L - .5, av, zr - g + .6), GRANIT, "bossage", dessous=False); s.boite((0, -av / 2, zc - 1.25), (L - .3, av + .1, 1.25), TUF_S, "orne"); C.corniche(s, -L / 2 + .15, L / 2 - .15, zc + .02, .3, .5, col=TUF_S) if False else None
+    for x in X: s.copie("colonne", (x, -av / 2, zr), 0., (d / .11, d / .11, zc - 1.25 - zr))
+    a = L / 2 - .1; V = [(-a, -av - .1, zc), (a, -av - .1, zc), (0, -av - .1, zc + hf), (-a, 0, zc), (a, 0, zc), (0, 0, zc + hf)]; s.faces(V, [(0, 1, 2)], TUF, "tuffeau"); s.faces(V, [(1, 4, 5, 2), (3, 0, 2, 5)], ARD, "ardoise")
+    s.faces([(-a + 1.2, -av - .16, zc + .25), (a - 1.2, -av - .16, zc + .25), (0, -av - .16, zc + hf - .5)], [(0, 1, 2)], TUF_S, "orne")      # tympan en retrait de teinte
+
+
+def habille(s, m, o, zsol, st):                                      # un mur du relevé, recomposé selon le style st ; rend le nombre de baies
+    a, b = np.array(m["a"]) - o, np.array(m["b"]) - o; L = float(np.linalg.norm(b - a)); d = (b - a) / L; s.face(*((a + b) / 2), math.atan2(-d[0], d[1])); pl = st.get("plafond", 99.); H = np.minimum(np.array(m["haut"]), pl); g = m["sol"]; n = m["n"]
+    P = [(x - L / 2, min(z, pl) if z > m["z0"] + .05 else min(m["z0"], g) - 1.2) for x, z in m["tour"]]; col, mat = st.get("mur", (TUF, "tuffeau")); N = st["niveaux"]
+    if m["z0"] >= pl - .1: s.fin(); return 0
+    if "rubans" in st and m["z0"] <= zsol + st.get("seuil", 1.) and H.max() - g >= st.get("bas", 6.):      # mur lisse à bandeaux vitrés filants : pas de travées
+        s.mur(P, (), col, mat); K = H[H > g + 1.]; t = float(K.min()) if len(K) else 0.; e = st.get("retrait", .5) if L > 3 else 0.
+        for off, h in st["rubans"]:
+            if t > g + off + h + .3: s.mur(rect(-L / 2 + e, L / 2 - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -.04); [s.mur(rect(-L / 2 + e, L / 2 - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -.07) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
+        if st.get("socle"): s.mur(rect(-L / 2, L / 2, min(m["z0"], g) - 1.2, g + st.get("pied", .8)), (), *st["socle"], -.05)
+        s.fin(); return 0
+    if m["z0"] > zsol + st.get("seuil", 1.) or L < st.get("court", 4.) or H.max() - g < st.get("bas", 6.) or n in st.get("nus", ()): s.mur(P, (), *st.get("nu", (TUF_S, mat))); s.fin(); return 0      # mur de comble, refend, petit retour : nu
+    zr = st["zr"](g); hm = lambda x, e=1.1: float(H[max(0, int((x + L / 2 - e) / .5)):int((x + L / 2 + e) / .5) + 1].min(initial=99)); pas = st.get("pas", 3.3); marge = st.get("marge", 1.); nb = max(1, int((L - marge) // pas)); p = (L - marge) / nb; X = [(k + .5 - nb / 2) * p for k in range(nb)]; J = []
+    quoi = st.get("ornes", {}).get(n); porte = st.get("portes", {}).get(n)
+    if quoi == "portique": nb = 3; X = [-pas, 0., pas]
     for x in X:
         t = hm(x)
-        if t > zr + 4.6: J.append(s.baie("hv_porte" if n in FOND and abs(x) < .1 else "hv_arc", x, zr + (.1 if n in FOND and abs(x) < .1 else .9)))
-        if t > zr + 9.2: J.append(s.baie("hv_haute", x, zr + 5.3))
-        if t > zr + 11.9: J.append(s.baie("hv_attique", x, zr + 9.8))
-        if zr - g > 1.5: s.mur(rect(x - .45, x + .45, g + (zr - g) * .45, g + (zr - g) * .45 + .5), (), SOMBRE, "verre", -.1)      # soupirail du soubassement
-    s.mur(P, J, TUF, "tuffeau"); s.mur(rect(-L / 2, L / 2, min(m["z0"], g) - 1.2, zr), (), GRANIT, "bossage", -.07); s.bandeau(-L / 2, L / 2, zr + .1, .12, .2, -.07, GRANIT * 1.1)
-    if H.min() > zr + 5.2: s.bandeau(-L / 2, L / 2, zr + 4.75, .16, .34, col=TUF_S)
-    if H.min() > zr + 9.4 and H.max() - H.min() < 1.3: C.corniche(s, -L / 2, L / 2, float(H.min()) + .02, .34, .75, col=TUF_S)
-    if orne and H.min() > zr + 9.4: [pilastre(s, x, zr + 4.9, zr + 9.15) for x in sorted({-L / 2 + .4, L / 2 - .4, *((X[k] + X[k + 1]) / 2 for k in range(nb - 1))})]
+        for k, (nom, appui, besoin) in enumerate(N):
+            if t > zr + besoin: mid = porte and k == 0 and abs(x) < .1; J.append(s.baie(porte if mid else nom, x, zr + (.1 if mid else appui)))
+        if st.get("soupirail") and zr - g > 1.5: s.mur(rect(x - .45, x + .45, g + (zr - g) * .45, g + (zr - g) * .45 + .5), (), SOMBRE, "verre", -.1)
+    s.mur(P, J, col, mat)
+    if st.get("socle"): s.mur(rect(-L / 2, L / 2, min(m["z0"], g) - 1.2, zr), (), *st["socle"], -.07); s.bandeau(-L / 2, L / 2, zr + .1, .12, .2, -.07, st["socle"][0] * 1.1)
+    for off, dd, hh in st.get("bandeaux", ()):
+        if H.min() > zr + off + .4: s.bandeau(-L / 2, L / 2, zr + off, dd, hh, col=TUF_S)
+    haut = N[min(len(N) - 1, st.get("etage", 1))][2]
+    if st.get("corniche") and H.min() > zr + haut and H.max() - H.min() < st.get("plat", 1.3): C.corniche(s, -L / 2, L / 2, float(H.min()) + .02, *st["corniche"], col=TUF_S)
+    if quoi == "pilastres" and H.min() > zr + haut: z0, z1 = st["pilastres"]; [pilastre(s, x, zr + z0, zr + z1) for x in sorted({-L / 2 + .4, L / 2 - .4, *((X[k] + X[k + 1]) / 2 for k in range(nb - 1))})]
+    if quoi == "portique": portique(s, L, g, zr, zr + st["entablement"], [-1.5 * pas, -.5 * pas, .5 * pas, 1.5 * pas])
     s.fin(); return len(J)
+
+
+def releve(nom, quoi, o, st):                                        # un bâtiment du relevé : toits repris tels quels, murs habillés
+    q = json.load(open(D + "ville_releve.json"))[quoi]; o = np.array(o, float); s = Bat(nom, *o, 0., lambda u, v: q["zsol"]); ajoute(s, q, o, st); return s
+
+
+def ajoute(s, q, o, st):
+    T = np.array(q["toits"]) - [*o, 0.]; T[:, :, 2] = np.minimum(T[:, :, 2], st.get("plafond", 99.)); col, mat = st.get("toit", (ARD, "ardoise"))
+    for t in T: nz = np.cross(t[1] - t[0], t[2] - t[0])[2]; s.faces([tuple(p) for p in (t if nz >= 0 else t[::-1])], [(0, 1, 2)], col, mat)
+    nb = sum(habille(s, m, o, q["zsol"], st) for m in q["murs"]); print("   ", s.nom, q["id"][-9:], ":", len(T), "triangles de toit,", len(q["murs"]), "murs,", nb, "baies", flush=True)
+
+
+# -- l'hôtel de ville : origine dans la cour d'honneur. Murs nommés (numéros de facades.json, carré v34) : bouts d'aile sur la rue, fond et côtés de la cour.
+# Plafond : roofer a monté un pan jusqu'à 37 m dans les arbres du nord-est, où le LiDAR ne voit rien au-dessus de 29 m.
+HOTEL = dict(zr=lambda g: max(10.8, g + .6), plafond=29.5, niveaux=[("hv_arc", .9, 4.6), ("hv_haute", 5.3, 9.2), ("hv_attique", 9.8, 11.9)], bandeaux=[(4.75, .16, .34)], socle=(GRANIT, "bossage"), soupirail=True, corniche=(.34, .75), pilastres=(4.9, 9.15),
+             ornes={8552: "pilastres", 8568: "pilastres", 8569: "pilastres", 8726: "pilastres", 8555: "pilastres"}, portes={8569: "hv_porte"})
 
 
 def h_grille(s, g=9.1):                                              # la grille de la cour d'honneur, sur la rue : piliers de pierre, barreaux, portail au milieu
@@ -114,16 +151,40 @@ def h_grille(s, g=9.1):                                              # la grille
     s.fin()
 
 
-def hotel():
-    q = json.load(open(D + "ville_releve.json"))["hotel_de_ville"]; o = np.array([965., 1340.]); s = Bat("hotel_de_ville", *o, 0., lambda u, v: q["zsol"]); T = np.array(q["toits"]) - [*o, 0.]; T[:, :, 2] = np.minimum(T[:, :, 2], PLAFOND)
-    for t in T: nz = np.cross(t[1] - t[0], t[2] - t[0])[2]; s.faces([tuple(p) for p in (t if nz >= 0 else t[::-1])], [(0, 1, 2)], ARD, "ardoise")
-    nb = sum(h_mur(s, m, o, q["zsol"]) for m in q["murs"]); h_grille(s); print("    hôtel de ville :", len(T), "triangles de toit,", len(q["murs"]), "murs,", nb, "baies", flush=True); return s
+def hotel(): s = releve("hotel_de_ville", "hotel_de_ville", (965., 1340.), HOTEL); h_grille(s); return s
+
+
+# -- la préfecture : l'ancien palais de la Chambre des comptes de Bretagne, et son aile du 20e siècle. Origine au milieu du palais.
+# Murs nommés (carré v34) : 462, avant-corps sur le quai Ceineray ; 448, avant-corps sur la cour. Le sol est à 7,8 m sur le quai et à 10,8 m sur la cour : le soubassement de granit rattrape la pente.
+PALAIS = dict(zr=lambda g: 12., seuil=4., pas=4.1, niveaux=[("pf_bas", 1., 5.), ("pf_haut", 6.1, 10.4)], bandeaux=[(5.5, .18, .36)], socle=(GRANIT, "bossage"), soupirail=True, corniche=(.42, .9), plat=4., bas=9., entablement=12.4,
+              ornes={462: "portique", 448: "portique"}, portes={462: "pf_porte", 448: "pf_porte"})
+AILE = dict(zr=lambda g: max(9., g + .3), pas=3.05, niveaux=[("pa_bas", .8, 3.4), ("pa_fen", 4.5, 7.), ("pa_fen", 8., 10.4), ("pa_fen", 11.4, 13.6)], etage=3, bandeaux=[(3.9, .12, .26)], socle=(GRANIT, "bossage"), corniche=(.3, .6), mur=(TUF_S, "tuffeau"), bas=9.)
+
+
+def prefecture():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((1134., 1612.)); s = Bat("prefecture", *o, 0., lambda u, v: J["prefecture"]["zsol"]); ajoute(s, J["prefecture"], o, PALAIS); ajoute(s, J["prefecture_aile"], o, AILE); return s
+
+
+# -- la Cité des Congrès : quatre volumes du relevé (grande halle, aile nord, auditorium rond, cage de scène). Origine entre la halle et l'auditorium.
+# Murs lisses, sans travées : bandeaux vitrés filants pour la halle, grand vitrage sous des lames de métal pour l'auditorium, bardage clair pour la scène.
+_c = dict(zr=lambda g: g, niveaux=[], toit=(GRIS_T, "zinc"), socle=(BET_S, "beton"), court=0., seuil=2.)
+C_HALLE = {**_c, **dict(mur=(BLANC, "peint"), nu=(BLANC, "peint"), rubans=[(1., 2.6), (5.3, 1.3), (9., 1.3), (12.7, 1.3)])}
+C_AUDIT = {**_c, **dict(mur=(ALU, "ventelle"), nu=(ALU_C, "tole"), rubans=[(.9, 12.)], vitre=BRONZE, menu=ALU_C, retrait=0.)}
+C_SCENE = {**_c, **dict(mur=(ALU_C, "tole"), nu=(ALU_C, "tole"), rubans=[(15.2, 1.)])}
+
+
+def congres():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((1840., 715.)); s = Bat("cite_des_congres", *o, 0., lambda u, v: J["congres_halle"]["zsol"])
+    for k, st in (("congres_halle", C_HALLE), ("congres_nord", C_HALLE), ("congres_auditorium", C_AUDIT), ("congres_scene", C_SCENE)): ajoute(s, J[k], o, st)
+    return s
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
+    "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
+    "cite_des_congres": dict(masque=[BAT + "302923943", BAT + "302932577", BAT + "302932676", BAT + "302932675"], source="Volume, toits (dont les sheds de la grande halle et la cage de scène de l'auditorium), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Bardage clair et bandeau vitré de la cage de scène, vitrage du bas de l'auditorium sous des lames de métal, bandeaux vitrés de la halle : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), peu nombreuses. Supposé, non mesuré : hauteur et nombre des bandeaux vitrés, toutes les façades que les photos ne montrent pas (dont la grande galerie d'entrée), les portes ; aucune enseigne n'est dessinée." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 

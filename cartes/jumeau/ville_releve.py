@@ -9,7 +9,9 @@ Les numéros de façade changent si toits.py est relancé sur le carré : blende
 import json, sys
 import numpy as np, rasterio, shapely
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
-D = "data/jumeau/ile/"; O = np.array([354500., 6688350.]); QUOI = {"hotel_de_ville": ("v34", "BATIMENT0000000302931572")}
+D = "data/jumeau/ile/"; O = np.array([354500., 6688350.]); B_ = "BATIMENT0000000"
+QUOI = {"hotel_de_ville": ("v34", B_ + "302931572"), "prefecture": ("v34", B_ + "302930352"), "prefecture_aile": ("v34", B_ + "302930353"),
+        "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675")}
 
 
 def releve(carre, cle):
