@@ -31,6 +31,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Lieu Unique, lycée Clemenceau | même habillage sur le relevé LiDAR (`blender_ville.py`) ; la place et le nom de ces lieux viennent d'OpenStreetMap. Lieu Unique : enduit gris à bandeaux et bardage à lames de verre du mur sud d'après les photos de rue, grandes baies d'atelier supposées ; la tour LU reste un modèle à part. Lycée : aucune photo relue, tout le dessin des façades est supposé (trois rangs de fenêtres droites) |
 | École d'architecture, École des beaux-arts | même habillage. École d'architecture : ossature de béton et parois translucides d'après les photos de rue ; hauteur des étages et trame supposées, rampe et terrasses non détaillées. Beaux-Arts : sheds et pignons en dents de scie du LiDAR, habillage translucide et rez-de-chaussée vitré d'après les photos. À cette occasion, `ville_releve.py` reprend tous les morceaux d'un mur et non plus le seul plus grand : cela referme des pans qui manquaient au CHU, à la Manufacture, au Muséum et au lycée |
 | Gare de l'État, médiathèque Jacques-Demy | même habillage. Gare de l'État : ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites, d'après les photos de rue ; pavillon central non détaillé. Médiathèque : murs blancs, arcades et grandes baies sombres d'après les photos du quai ; façades sur cour supposées, verrière de l'entrée absente |
+| Stade Marcel-Saupin, palais des sports de Beaulieu | Saupin est dessiné à la main : tribune nord et pente de son toit mesurées au LiDAR, emprise du terrain prise dans OpenStreetMap (`osm_plat.json`, 0,7 Mo, téléchargé le 23 décembre 2026 : terrains, pistes, bassins, pontons, cales) ; lignes, buts, gradins et nervures du toit sont un dessin type, les mâts d'éclairage manquent. Palais des sports : volume du relevé, bardage sombre et bandeaux vitrés supposés |
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -340,8 +341,8 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 4 | École des beaux-arts (halles Alstom) | bâtiment | 450, 83 | en ligne (v51) |
 | 5 | Gare de l'État (Maison des syndicats) | bâtiment | 545, -154 | en ligne (v52) |
 | 6 | Médiathèque Jacques-Demy | bâtiment | 378, 611 | en ligne (v52) |
-| 7 | Stade Marcel-Saupin | bâtiment | 2191, 728 | à faire |
-| 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | à faire |
+| 7 | Stade Marcel-Saupin | bâtiment | 2191, 728 | en ligne (v53) |
+| 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | en ligne (v53) |
 | 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | à faire |
 | 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | colonne déjà dessinée ; reste la place |
 | 11 | Place Royale et sa fontaine | place | 704, 997 | à faire |

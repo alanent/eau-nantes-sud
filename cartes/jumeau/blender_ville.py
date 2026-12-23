@@ -286,6 +286,13 @@ MEDIA = dict(zr=lambda g: g + .3, pas=6.4, niveaux=[("md_arc", .4, 4.4), ("md_ba
 def mediatheque(): return releve("mediatheque_jacques_demy", "mediatheque", (378., 610.), MEDIA)
 
 
+# -- le palais des sports de Beaulieu : grande salle à pans coupés, bardage sombre et bandeaux vitrés d'après deux photos de rue ; le reste est supposé.
+BEAULIEU = {**_c, **dict(mur=(ANTHRA, "tole"), nu=(ANTHRA, "tole"), rubans=[(.6, 3.2), (6.5, 2.2)], trumeaux=(6., .3), vitre=lin((70, 84, 92)), menu=ALU, retrait=.6, socle=(BET_S, "beton"), pied=.5)}
+
+
+def beaulieu(): return releve("palais_des_sports_beaulieu", "beaulieu", (2302., 301.), BEAULIEU)
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -326,6 +333,36 @@ def hangar():
     return s
 
 
+# ---- le stade Marcel-Saupin : le terrain (emprise d'OpenStreetMap) et la tribune nord, dessinés à la main sur les cotes du LiDAR. u suit le terrain vers l'est-sud-est, v > 0 est la tribune.
+def prisme(s, V, col, m):                                            # boîte quelconque à 8 sommets (4 du bas, puis 4 du haut dans le même ordre), faces tournées vers l'extérieur
+    V = [tuple(map(float, q)) for q in V]; c = np.mean(V, 0); F = []
+    for f in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): q = np.array([V[i] for i in f]); F.append(f if np.cross(q[1] - q[0], q[2] - q[0]) @ (q.mean(0) - c) > 0 else f[::-1])
+    s.faces(V, F, col, m)
+
+
+def terrain_foot(s, z, a, b, e=.12, col=lin((238, 238, 232))):       # lignes d'un terrain de football de demi-longueur a et de demi-largeur b, et ses deux buts
+    tr = lambda u0, v0, u1, v1: s.boite(((u0 + u1) / 2, (v0 + v1) / 2, z), (abs(u1 - u0) + e, abs(v1 - v0) + e, .03), col, "peint", dessous=False)
+    for v in (-b, b): tr(-a, v, a, v)
+    for u in (-a, 0., a): tr(u, -b, u, b)
+    for c in (-1, 1):
+        for d, l in ((16.5, 20.16), (5.5, 9.16)): tr(c * a, -l, c * (a - d), -l); tr(c * a, l, c * (a - d), l); tr(c * (a - d), -l, c * (a - d), l)
+        for v in (-3.72, 3.72): s.boite((c * (a + .06), v, z), (.12, .12, 2.5), col, "peint", dessous=False)
+        s.boite((c * (a + .06), 0, z + 2.44), (.12, 7.56, .12), col, "peint")
+    for t in np.linspace(0, 2 * pi, 28, endpoint=False): s.boite((9.15 * cos(t), 9.15 * sin(t), z), (2.1, e, .03), col, "peint", dessous=False, rz=t + pi / 2)
+
+
+def saupin():
+    g = 7.5; s = Bat("stade_marcel_saupin", 2182.1, 689.1, -16.2, lambda u, v: g); terrain_foot(s, g + .04, 52.5, 27.5)
+    u0, u1, v0, v1 = -53.4, 55.2, 35.3, 47.2; um, lu = (u0 + u1) / 2, u1 - u0      # la tribune : gradins de béton, mur du fond, toit en porte-à-faux qui descend vers l'arrière (21,0 m devant, 19,5 m derrière)
+    for k in range(10): vk = v0 + .6 + k * .95; s.boite((um, (vk + v1 - .6) / 2, g - .3), (lu - .8, v1 - .6 - vk, 1.5 + k * .65), BET_C, "beton", dessous=False); s.boite((um, vk + .55, g + 1.2 + k * .65), (lu - 3., .4, .38), GRIS_T, "peint", dessous=False)
+    s.boite((um, v0 + .3, g - .3), (lu, .6, 1.9), BET, "beton", dessous=False); s.boite((um, v1 - .3, g - .3), (lu, .6, 12.1), BET, "beton", dessous=False)
+    for u in (u0 + .2, u1 - .2): s.boite((u, (v0 + v1) / 2, g - .3), (.4, v1 - v0, 8.2), BET, "beton", dessous=False)
+    toit = lambda a, b, dz, ep: [(a, 33., 20.65 + dz), (b, 33., 20.65 + dz), (b, v1, 19.15 + dz), (a, v1, 19.15 + dz), (a, 33., 20.65 + dz + ep), (b, 33., 20.65 + dz + ep), (b, v1, 19.15 + dz + ep), (a, v1, 19.15 + dz + ep)]
+    prisme(s, toit(u0, u1, 0., .35), GRIS_T, "zinc")
+    for u in np.linspace(u0 + .4, u1 - .4, 14): prisme(s, toit(u - .22, u + .22, .35, .45), BET_C, "beton"); s.boite((u, v1 - .9, g - .3), (.5, .6, 12.1), BET_C, "beton", dessous=False)
+    return s
+
+
 # ---- le Mémorial de l'abolition de l'esclavage : ce qui dépasse de l'esplanade. u suit le quai de la Fosse vers l'est, v > 0 est la ville.
 def memorial():
     g = 7.42; s = Bat("memorial_abolition", 161.15, 427.05, 19.9, lambda u, v: g); L = 46.5; VERT = lin((122, 150, 142))
@@ -336,7 +373,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -355,6 +392,8 @@ FICHE = {                                                            # bâtiment
     "ecole_beaux_arts": dict(masque=[BAT + "302923339"], source="Volume, sheds et pignons en dents de scie : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Habillage translucide et rez-de-chaussée vitré : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom, année (2017) et architecte (Franklin Azzi) : OpenStreetMap (ODbL). Supposé, non mesuré : la hauteur du rez-de-chaussée vitré, la trame des montants ; les versants vitrés des sheds ne sont pas distingués." + NOM),
     "gare_de_l_etat": dict(masque=[BAT + "302923053"], source="Volume, toits et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites sur un rez-de-chaussée clair : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom et année (1887) : OpenStreetMap (ODbL). Supposé, non mesuré : le nombre et la place des baies (une travée tous les 4,8 m au sud, 3,1 m ailleurs) ; le pavillon central n'est pas détaillé." + NOM),
     "mediatheque_jacques_demy": dict(masque=[BAT + "302923047"], source="Volume, toits et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Murs blancs, arcades du rez-de-chaussée, grandes baies sombres des étages : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : le nombre et la place des baies (une travée tous les 6,4 m), les façades sur la cour ; la verrière de l'entrée manque." + NOM),
+    "stade_marcel_saupin": dict(masque=[BAT + "303962303"], source="Place et taille de la tribune nord, pente de son toit (21,0 m devant, 19,5 m derrière), niveau du terrain : LiDAR HD 2024. Emprise du terrain, nom du stade : OpenStreetMap (ODbL), relevé du 23 décembre 2026. Supposé, non mesuré : les lignes du terrain (105 m sur 55) et les buts, le nombre de gradins (dix) et leurs sièges, les nervures du toit ; les mâts d'éclairage manquent." + NOM),
+    "palais_des_sports_beaulieu": dict(masque=["BATIMENT0000000029186225"], source="Volume à pans coupés, toit et place de chaque mur de la grande salle : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Bardage sombre et vitrages : deux photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom : OpenStreetMap (ODbL) ; année (1973) : BD TOPO. Supposé, non mesuré : la hauteur et le nombre des bandeaux vitrés ; les salles annexes restent telles quelles." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
