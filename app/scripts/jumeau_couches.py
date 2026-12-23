@@ -14,6 +14,8 @@
   pluie       pluie.bin : les axes de ruissellement de /nantes, vers l'aval, hors des rivières
   crues       crue_*.bin, crue_sol.bin, crues.json : les simulations de /nantes, heure par heure, recadrées ; surfaces touchées recalculées avec la formule de la page
   bilan       complète crues.json : bâtiments et habitants touchés à chaque image (à relancer après « crues » ou « pieds »)
+  sevre       sevre.json : la Sèvre en amont du barrage de Pont-Rousseau, séparée de la Loire, avec son niveau de retenue
+  vase        vase.bin : les berges de la Loire sous le niveau du vol LiDAR, en pente figurée, pour la marée basse (après « sevre »)
   officiel    ppri.png : les zones des plans de prévention des inondations ; reperes.json : les repères de crue, face à nos simulations (après « crues »)
   sources     sources.json : producteur, licence et limite de chaque couche
 
@@ -346,6 +348,11 @@ class Nantes:
     def reportMer(s, c, m):                                        # la part d'une mer plus haute qui arrive à Nantes (table du modèle 1D de l'estuaire, recopiée de nantes.html)
         if not s.P.get("mer"): return 0
         K = s.MER; itp = lambda Y: float(np.interp(c, K["ix"], Y)); dm = itp(K["dm"]); f = min(max(m / (K["mp"] if m >= 0 else K["mb"]), 0), 1); return s.P["mer"] * (dm + (itp(K["dp"] if m >= 0 else K["db"]) - dm) * f)
+    FIL = {"c": [0.8, 1.5, 2.2, 2.75, 3.9], "ile": [0, 0.027, 0.086, 0.126, 0.2], "bel": [0, 0.104, 0.283, 0.336, 0.336], "am": [0, 0.1, 0.215, 0.26, 0.26]}
+    def crue(s, t):
+        P = s.P
+        if P.get("crJ"): return s.parJour(P["crJ"], t)
+        m0 = min(P["pic"], .9 + .35 * max(P["pic"] - .9, 0)); return m0 + (P["pic"] - m0) * s.bosse(t, 72, 48, 60)
     def niveau(s, t):
         P = s.P; clip = lambda x, a, b: min(max(x, a), b)
         if P.get("qJ"): q = s.parJour(P["qJ"], t); p = s.LO["p"]; c = s.loZm(q); m = s.astro(P["t0"] + t * 36e5); return c + 1 / (1 + (q / 1000 / p[4]) ** p[5]) * m + s.parJour(P["resJ"], t) + P["sur"] * s.bosse(t, 72, 18, 18) + s.reportMer(c, m)
@@ -392,7 +399,10 @@ class Nantes:
         if n: r = g[:, 1]; f = np.cumsum(g.sum(1)); cur[np.repeat(f - np.r_[0, np.cumsum(r)[:-1]] - r, r) + np.arange(len(w))] += np.where(w & 1, -(w + 1 >> 1), w >> 1)
     def hauteur(s, cur, t):                                        # aller(k) : la hauteur d'eau partout, la Loire et l'Erdre à leur niveau imposé
         q = cur.reshape(s.NH, s.NW); h = np.where(q > 0, np.maximum((q + s.zq) * .02 - s.z, 0), 0); eta = s.niveau(t); sl = .015 + .035 * min(max((eta - 3) / 4, 0), 1); sec = h
-        h = np.where(s.loire, np.maximum(eta + sl * (s.M["bbox"][0] + .5 * s.dx - s.M["anne_x"] + np.arange(s.NW) * s.dx) / 1000 - s.z, 0), h); return sec, np.where(s.erd, np.maximum(s.erdre(t) - s.z, 0), h), eta
+        k = (s.M["bbox"][0] + .5 * s.dx - s.M["anne_x"] + np.arange(s.NW) * s.dx) / 1000; fil = sl * k
+        if s.P.get("pente"):                                       # la ligne d'eau en trois pentes (FIL de nantes.html), selon le niveau moyen de la Loire sans la marée
+            c = s.loZm(s.parJour(s.P["qJ"], t)) if s.P.get("qJ") else s.crue(t); a, b, d = (float(np.interp(c, s.FIL["c"], s.FIL[v])) for v in ("ile", "bel", "am")); fil = sl * np.minimum(k + 3.3, 0) + a * np.clip(k, -3.3, 7.53) + b * np.clip(k - 7.53, 0, 3.18) + d * np.maximum(k - 10.71, 0)
+        h = np.where(s.loire, np.maximum(eta + fil - s.z, 0), h); return sec, np.where(s.erd, np.maximum(s.erdre(t) - s.z, 0), h), eta
     def chiffres(s, h):                                            # stats() : « sous l'eau » (km²) et « de quartiers bâtis touchés, plus de 20 cm » (ha)
         m = ~s.fixe & (h > .05); return m.sum() * s.dx * s.dx / 1e6, (s.bat * (m & (h > .2) & (s.bat > 64))).sum() / 255 * s.dx * s.dx / 1e4
 
@@ -441,6 +451,47 @@ def bilan():
             e = s_[case].astype(int); t = (sp > -32768) & (e > -32768) & (e - sp >= 20); q["bat"].append(int(t.sum())); q["hab"].append(int(round(hab[t].sum())))
         k = int(np.argmax(q["bat"])); print("  %-10s au plus fort (image %d) : %5d bâtiments, %6d habitants · à la première image : %d · à la dernière : %d" % (q["id"], k, q["bat"][k], q["hab"][k], q["bat"][0], q["bat"][-1]), flush=True)
     ecrit("crues.json", c)
+
+
+# ------------------------------------------------------------------ la Sèvre derrière son barrage
+BARRAGE = [(355978, 6687187), (356028, 6687236)]                   # BD TOPO, construction linéaire « Barrage de Pont Rousseau »
+RETENUE = 2.4                                                      # m NGF, ESTIMÉ : le barrage s'ouvre « environ 1 h avant et après la pleine mer » (EPTB Sèvre nantaise), soit 2,2 à 2,5 m à Nantes
+                                                                   # par marée moyenne (57 pleines mers de fin 2026), et reste fermé aux petites marées (pleine mer à 2,3 m). La cote réelle n'est pas publiée.
+
+
+def sevre():
+    """sevre.json : les nappes de tuiles/ile/eau.json, la Loire d'un côté, la Sèvre en amont du barrage de l'autre (même repère : x vers l'est, y vers le nord).
+    La page tient la Sèvre à max(Loire, retenue) : le barrage la retient à marée basse et s'efface quand la Loire monte plus haut."""
+    from shapely.ops import split
+    e = json.load(open("app/site/jumeau/tuiles/ile/eau.json")); G = [shapely.make_valid(shapely.Polygon(p[0], p[1:])) for p in e["polygones"]]; a, b = np.array(BARRAGE, float) - O; u = (b - a) / np.hypot(*(b - a)); coupe = shapely.LineString([a - 45 * u, b + 45 * u])
+    i = int(np.argmax([g.area for g in G])); P = sorted(shapely.get_parts(split(G[i], coupe)), key=shapely.area); assert len(P) >= 2 and P[-1].area > .9 * G[i].area, [round(q.area) for q in P]
+    S = [q for q in P[:-1] if q.area > 200]; am = shapely.Point(*(a + b) / 2 + 400 * np.array([u[1], -u[0]]) * np.sign(np.dot(S[0].centroid.coords[0] - (a + b) / 2, [u[1], -u[0]])))      # un point 400 m en amont du barrage
+    S += [g for k, g in enumerate(G) if k != i and g.distance(shapely.MultiPolygon(S)) < 400 and g.centroid.y < S[0].centroid.y + 200]; L = [P[-1]] + [g for k, g in enumerate(G) if k != i and not any(g.equals(q) for q in S)]
+    assert abs(sum(g.area for g in L + S) - sum(g.area for g in G)) < 50 and 5e4 < sum(g.area for g in S) < 4e5, (sum(g.area for g in S), sum(g.area for g in G))
+    an = lambda g: [[[round(x, 1), round(y, 1)] for x, y in r.coords[:-1]] for r in [g.exterior, *g.interiors]]
+    ecrit("sevre.json", {"retenue": RETENUE, "barrage": [[round(float(v), 1) for v in a], [round(float(v), 1) for v in b]], "loire": [an(q) for g in L for q in shapely.get_parts(g) if q.geom_type == "Polygon"], "sevre": [an(q) for g in S for q in shapely.get_parts(g) if q.geom_type == "Polygon"]})
+    print("  Loire : %d nappes, %.1f ha · Sèvre en amont du barrage : %d nappes, %.1f ha, de y = %d à %d" % (len(L), sum(g.area for g in L) / 1e4, len(S), sum(g.area for g in S) / 1e4, min(g.bounds[1] for g in S), max(g.bounds[3] for g in S)))
+
+
+VASE_L, VASE_HAUT, VASE_BAS = 20., 2.15, -2.6                      # largeur de la berge figurée (m) ; elle part du bord de l'eau le jour du vol LiDAR et descend sous la plus basse mer (-1,9 m)
+
+
+def vase():
+    """vase.bin : un ruban le long des rives de la Loire, du bord de l'eau du vol LiDAR (2,2 m) jusqu'à 20 m vers le large, où il passe sous la plus basse mer.
+    FIGURÉ : aucun relevé ouvert ne donne le fond de la Loire dans Nantes. La place des rives est réelle, la pente est imaginée (1 pour 4), la même partout, quais compris.
+    Fichier : « VAS1 », nombre de sommets, de triangles, altitude au bord puis au large (Float32) ; x, y en quarts de mètre (Int16, y vers le nord) ; la part de la descente (Uint8, 0 au bord, 255 au large) ; les triangles (Uint16)."""
+    q = json.load(open(C + "sevre.json")); a, b = np.array(q["barrage"]); cadre = shapely.box(E[0] - O[0], E[1] - O[1], E[2] - O[0], E[3] - O[1]).boundary.buffer(3); V = []; F = []; n = 0
+    for p in q["loire"]:
+        g = shapely.make_valid(shapely.Polygon(p[0], [t for t in p[1:] if shapely.Polygon(t).area > 2000]))      # sans les piles de pont
+        rive = shapely.boundary(g).difference(cadre).difference(shapely.LineString([a, b]).buffer(6)); r = shapely.segmentize(shapely.simplify(g.intersection(rive.buffer(VASE_L)), .7), 10.)
+        for t in shapely.get_parts(shapely.constrained_delaunay_triangles(r)):
+            c = shapely.get_coordinates(t)[:3]
+            if (c[1, 0] - c[0, 0]) * (c[2, 1] - c[0, 1]) - (c[1, 1] - c[0, 1]) * (c[2, 0] - c[0, 0]) < 0: c = c[::-1]
+            V.append(c); F.append([n, n + 1, n + 2]); n += 3
+    V = np.concatenate(V); u, inv = np.unique(np.round(V * 4).astype(int), axis=0, return_inverse=True); F = inv.reshape(-1)[np.array(F)]; assert len(u) < 65536 and np.abs(u).max() < 32768, len(u)
+    rives = shapely.union_all([shapely.boundary(shapely.Polygon(p[0], [t for t in p[1:] if shapely.Polygon(t).area > 2000])) for p in q["loire"]]).difference(cadre).difference(shapely.LineString([a, b]).buffer(6)); shapely.prepare(rives)
+    d = np.clip(shapely.distance(shapely.points(u / 4), rives) / VASE_L, 0, 1); k = np.round(d * 255).astype("u1"); pad = b"\0" * (-len(u) & 1)
+    ecrit_gz("vase.bin", struct.pack("<3I2f", 0x31534156, len(u), len(F), VASE_HAUT, VASE_BAS) + u.astype("<i2").tobytes() + k.tobytes() + pad + F.astype("<u2").tobytes()); print(" ", poids("vase.bin"), "·", len(u), "sommets,", len(F), "triangles, %.1f km de rives, %.1f ha" % (rives.length / 1000, sum(shapely.Polygon(u[f] / 4).area for f in F) / 1e4))
 
 
 # ------------------------------------------------------------------ cartes officielles et repères de crue
@@ -580,6 +631,9 @@ def verifier():
     b = un("pluie.bin"); m, nl, np_ = struct.unpack("<3I", b[:12]); o = 12 + 2 * nl + (2 * nl & 2); nn = np.frombuffer(b, "<u2", nl, 12); ef = np.frombuffer(b, "<f4", nl, o); xy = np.frombuffer(b, "<i2", 2 * np_, o + 4 * nl).reshape(-1, 2) / 2; dit("pluie.bin", (nl, "lignes", np_, "points, x", xy[:, 0].min(), xy[:, 0].max(), "y", xy[:, 1].min(), xy[:, 1].max()), m == 0x31554C50 and nn.sum() == np_ and nn.min() >= 2 and len(b) == o + 4 * nl + 4 * np_ and ef.min() > 0 and xy[:, 0].min() >= -3300.5 and xy[:, 0].max() <= 5700.5 and xy[:, 1].min() >= -3350.5 and xy[:, 1].max() <= 5650.5)
     a = np.asarray(Image.open(C + "ppri.png")); Q = lit("reperes.json"); dit("ppri.png", (a.shape, "classes", np.unique(a).tolist(), "bâtiments dans les zones", sum(Q["ppri"]["bat"])), a.shape == (H4, W4) and a.max() == len(PPRI) == len(Q["ppri"]["bat"]) and .05 < (a > 0).mean() < .25 and 1000 < sum(Q["ppri"]["bat"]) < nb / 10)
     alt = [m[2] for q in Q["p"] for m in q[5] if m[2] is not None]; sim = [abs(m[4] - m[2]) for q in Q["p"] for m in q[5] if m[2] is not None and m[4] is not None]; dit("reperes.json", (len(Q["p"]), "endroits,", len(alt), "niveaux de", min(alt), "à", max(alt), "m ; écart à nos simulations au pire", max(sim), "m", Q["accord"]), len(Q["p"]) >= 40 and all(-3300 <= q[0] <= 5700 and -3350 <= q[1] <= 5650 and q[6].startswith("https://www.reperesdecrues.developpement-durable.gouv.fr/") for q in Q["p"]) and 2 < min(alt) and max(alt) < 9 and max(sim) < 1 and Q["accord"]["2026"]["n"] >= 15)
+    Q = lit("sevre.json"); ha = lambda L: sum(shapely.Polygon(p[0], p[1:]).area for p in L) / 1e4; tu = json.load(open("app/site/jumeau/tuiles/ile/eau.json")); dit("sevre.json", ("Loire %.1f ha, Sèvre %.1f ha, retenue" % (ha(Q["loire"]), ha(Q["sevre"])), Q["retenue"], "m"), abs(ha(Q["loire"]) + ha(Q["sevre"]) - ha(tu["polygones"])) < .01 and 10 < ha(Q["sevre"]) < 40 and tu["niveau"] < Q["retenue"] < 3)
+    b = un("vase.bin"); m, ns, nf, haut, bas = struct.unpack("<3I2f", b[:20]); xy = np.frombuffer(b, "<i2", 2 * ns, 20).reshape(-1, 2) / 4; k = np.frombuffer(b, "u1", ns, 20 + 4 * ns); ix = np.frombuffer(b, "<u2", 3 * nf, 20 + 5 * ns + (ns & 1)); eau_ = shapely.union_all([shapely.Polygon(p[0], p[1:]) for p in Q["loire"]]).buffer(.6)
+    dit("vase.bin", (ns, "sommets,", nf, "triangles, de", round(haut, 2), "à", round(bas, 2), "m"), m == 0x31534156 and len(b) == 20 + 5 * ns + (ns & 1) + 6 * nf and ix.max() == ns - 1 and bas < -1.95 < tu["niveau"] - .2 < haut < tu["niveau"] and k.min() == 0 and k.max() == 255 and shapely.contains(eau_, shapely.points(xy)).mean() > .995)
     for q in c["liste"]:
         dit(f"bilan de {q['id']}", ("au plus fort", max(q.get("bat", [0])), "bâtiments,", max(q.get("hab", [0])), "habitants ; au début", q.get("bat", [None])[0]), len(q.get("bat", [])) == q["n"] == len(q.get("hab", [])) and q["bat"][0] <= 5 and max(q["bat"]) <= nb)
         b = un(f"crue_{q['id']}.bin"); m, l_, h_, n = struct.unpack("<4I", b[:16]); a = np.frombuffer(b, "u1", offset=16).reshape(n, 2, h * l); s = np.cumsum(a[:, 0].astype("u2") | a[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2").reshape(n, h, l); e = np.where(s > -32768, s.astype(int) - sol, 0); k = [len(q[v]) for v in ("km2", "ha", "loire")]
@@ -588,7 +642,7 @@ def verifier():
     print("  total : %.1f Mo" % (sum(os.path.getsize(C + f) for f in os.listdir(C)) / 1e6)); print("tout est cohérent" if ok else "ÉCARTS À REGARDER"); return 0 if ok else 1
 
 
-ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("pieds", pieds), ("pluie", pluie), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("bilan", bilan), ("officiel", officiel), ("sources", sources)]
+ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("pieds", pieds), ("pluie", pluie), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("bilan", bilan), ("sevre", sevre), ("vase", vase), ("officiel", officiel), ("sources", sources)]
 if __name__ == "__main__":
     if set(sys.argv[1:]) - {*dict(ETAPES), "verifier"}: sys.exit(f"étape inconnue ; au choix : {', '.join(dict(ETAPES))}, verifier")
     os.makedirs(C, exist_ok=True); choix = [a for a in sys.argv[1:] if a in dict(ETAPES)]

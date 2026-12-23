@@ -151,7 +151,34 @@ La couche « Crues et inondations » rejoue les calculs de la page [/nantes](NAN
 - Le pied vient du sol nu du LiDAR : une cave, un parking enterré ou un seuil surélevé ne sont pas connus.
 - Les habitants sont une estimation (voir la couche « Habitants par bâtiment »), pas un comptage.
 - Les chemins de la pluie viennent du relief seul, moyenné à 4 m : ni égouts, ni bordures de trottoir.
-- La Loire de la maquette reste plate. Le 23 décembre 2026 à marée basse, la station de Mauves lisait 3,46 m de plus que celle de Nantes, 17 km en aval : la pente n'est pas régulière, et la tracer demande une étude à part.
+
+**La Loire en pente, la Sèvre et les berges** (`jumeau_couches.py sevre vase`).
+
+- **La pente de la Loire.** Sur 6 809 jours communs, de 1999 à 2026, la pleine mer de la station de Bellevue (7,5 km en amont) dépasse celle du pont Anne-de-Bretagne d'autant plus que le débit est fort : rien en dessous de 300 m³/s, 0,95 m au-dessus de 5 000 m³/s. La page en tire une pente selon le débit de Montjean : nulle aux débits ordinaires, 9 cm par km vers 3 700 m³/s, 12 cm par km à 5 000 m³/s, 20 cm par km au plus. La nappe de la Loire penche d'autant autour du pont Anne-de-Bretagne, les bateaux suivent, et la fiche de la Loire donne la pente dès qu'elle atteint 2 cm par km.
+- **La Sèvre derrière son barrage.** Le barrage de Pont-Rousseau (1995, trois vannes de 21 m) retient la Sèvre jusqu'à l'écluse de Vertou et s'ouvre aux bateaux autour de la pleine mer (EPTB Sèvre nantaise). La maquette coupe donc la Sèvre de la Loire à cet endroit (21 ha) et la tient à la plus haute des deux valeurs : le niveau de la Loire, ou 2,4 m. Un mur figure le barrage.
+- **Les berges de marée basse.** Un ruban de 20 m longe les 44 km de rives de la Loire. Il part du bord de l'eau le jour du vol LiDAR (2,15 m) et descend à -2,6 m, sous la plus basse mer : à marée basse, la rive découvre au lieu de tomber à pic.
+
+**Limites.**
+- La pente vient des pleines mers. À marée basse, seules Nantes et Mauves publient encore leur hauteur en direct : la pente dans Nantes n'est alors pas connue, et la maquette garde celle de la pleine mer. Le 23 décembre 2026 à marée basse, Mauves lisait 3,46 m de plus que Nantes, 17 km en aval.
+- Le zéro de la station de Bellevue est relevé de 17 cm, par hypothèse : c'est ce qu'il faut pour que les pleines mers d'étiage soient de niveau entre les deux stations.
+- La cote de retenue du barrage n'est pas publiée. Les 2,4 m sont une estimation : le barrage s'ouvre environ une heure avant la pleine mer, quand la Loire est entre 2,2 et 2,5 m par marée moyenne, et il reste fermé aux petites marées, dont la pleine mer monte à 2,3 m.
+- Le barrage peut rester ouvert, en crue de la Sèvre notamment. Un jour de vol LiDAR, la Sèvre était à 1,4 m sur 3 km, comme la Loire à côté. La maquette ne sait pas quand il l'est.
+- La station de Vertou mesure au-dessus de la chaussée de Vertou (3,19 m au plus bas en un mois, sans marée) : elle ne donne pas le niveau de la Sèvre dans la maquette.
+- La pente des berges est imaginée, 1 pour 4, la même partout, quais compris. Aucun relevé ouvert ne donne le fond de la Loire dans Nantes ; sous les berges, il reste plat, à -4 m. La fiche des berges et celle du barrage disent ce qui est figuré.
+
+**Essai du 23 décembre 2026 : la même pente dans le calcul des crues.** Le calcul de /nantes impose à la Loire une pente de 1,5 à 5 cm par km. Un interrupteur (`&pente=2`, hors de la page publiée) y met la pente mesurée, en trois tronçons jusqu'à Mauves. Deux crues ont été recalculées ainsi, rangées dans `data/jumeau/crues/`, hors du site :
+
+| | Pente d'origine | Pente mesurée |
+|---|---|---|
+| Février 2026, 19 laisses : écart moyen | -0,10 m | +0,01 m |
+| Février 2026 : moitié des écarts sous | 0,08 m | 0,06 m |
+| Février 2026 : pire écart | 0,48 m | 0,20 m |
+| Février 2026 : bâtiments touchés au plus fort | 64 | 90 |
+| 1910, 6 repères : moitié des écarts sous | 0,44 m | 0,32 m |
+| 1910 : pire écart | 0,60 m | 0,76 m |
+| 1910 : bâtiments touchés au plus fort | 4 900 | 5 295 |
+
+En 2026, l'erreur qui grandissait vers l'amont (jusqu'à -0,48 m à Saint-Sébastien) disparaît. En 1910, les repères de la Loire s'améliorent, sauf celui de Saint-Sébastien (de -0,43 à +0,33 m), et celui de la Sèvre se dégrade (de +0,60 à +0,76 m). Les crues publiées gardent la pente d'origine : les 19 autres calculs ne sont pas refaits.
 
 **Cartes officielles et repères de crue** (`telechargement/inondation.py`, 1,5 Mo, puis `jumeau_couches.py officiel`).
 

@@ -323,6 +323,15 @@ function reportMer(c, m) { if (!P.mer) return 0; const dm = itp(c, MER.ix, MER.d
 function niveau(t) { if (P.qJ && LO) { const q = parJour(P.qJ, t), c = loZm(q), m = mareeAstro(P.t0 + t * 36e5); return c + loK(q) * m + (P.resJ ? parJour(P.resJ, t) : 0) + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
  const c = crue(t); const a = P.amort * (1 - 0.6 * clip((c - 2) / 4, 0, 1)), m = maree(t) - M.tide.mean; return c + a * m + P.sur * bosse(t, 72, 18, 18) + reportMer(c, m); }
 const pente = t => 0.015 + 0.035 * clip((niveau(t) - 3) / 4, 0, 1);
+// La ligne d'eau de la Loire d'aval en amont (P.pente = 2, essai du 23 décembre 2026 : ?ecrire-resultats&pente=2). La pente dépend de la crue du fleuve, pas de la marée :
+// elle vient des plus hautes eaux de chaque jour à Nantes, Bellevue, Thouaré et Mauves (Hub'Eau, 1999-2026, 6 809 jours), rangées par débit à Montjean,
+// et, au-delà de ce que ces années ont connu, des repères des crues de 1872 et 1910 (20 cm par km dans la traversée de Nantes).
+// c : le niveau moyen de la Loire à Nantes sans la marée. Pentes en m par km : du bas de l'île à Bellevue, de Bellevue à Thouaré, en amont de Thouaré.
+// Zéros des échelles : celui de Bellevue est pris 17 cm plus haut que le zéro publié, celui de Thouaré 5 cm plus bas, pour que la pleine mer d'étiage soit de niveau.
+const FIL = {c: [0.8, 1.5, 2.2, 2.75, 3.9], ile: [0, 0.027, 0.086, 0.126, 0.2], bel: [0, 0.104, 0.283, 0.336, 0.336], am: [0, 0.1, 0.215, 0.26, 0.26], km: [-3.3, 7.53, 10.71]};
+const fond = t => P.qJ && LO ? loZm(parJour(P.qJ, t)) : crue(t);
+const pentes = t => { const c = fond(t); return [itp(c, FIL.c, FIL.ile), itp(c, FIL.c, FIL.bel), itp(c, FIL.c, FIL.am)]; };
+const filEau = (k, s0, s) => s0 * Math.min(k - FIL.km[0], 0) + s[0] * clip(k, FIL.km[0], FIL.km[1]) + s[1] * clip(k - FIL.km[1], 0, FIL.km[2] - FIL.km[1]) + s[2] * Math.max(k - FIL.km[2], 0);      // en aval de Cheviré, faute de mesures : la pente d'avant
 const qSevre = t => { if (P.svJ) return parJour(P.svJ, t); const b = Math.min(15 + 0.08 * P.sev, P.sev); return b + (P.sev - b) * bosse(t, 70, 40, 50); };
 function pluie(t) { const j = Math.min(Math.floor(t / 24), profil.length - 1), h = t % 24; const f = 0.55 + 0.9 * Math.exp(-(((h - 7) / 2.5) ** 2)) + 1.3 * Math.exp(-(((h - 17) / 2) ** 2)); return P.tot * profil[j] / 24 * f / 1.083 + (P.orage && t >= T_ORAGE && t < T_ORAGE + 1 ? P.orage : 0); }   // + l'orage d'une heure
 // L'Erdre : un plan d'eau tenu par l'écluse Saint-Félix. Son niveau se calcule par un bilan (ce qui entre moins ce que l'écluse évacue).
@@ -478,7 +487,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 q = texelFetch(Q, p, 0); ive
   o = vec2(p.x > 0 ? f(p, p - ivec2(1, 0), qx) : 0., p.y > 0 ? f(p, p - ivec2(0, 1), qy) : 0.); }`;
 const MASS = `#version 300 es
 precision highp float; uniform highp sampler2D S, Q, Z, A; uniform ivec2 N;
-uniform float dt, dx, rain, eta, slope, xA, X0, qs, drain, fmax0, fmin, fcap, eE; out vec4 o;
+uniform float dt, dx, rain, eta, slope, xA, X0, qs, drain, fmax0, fmin, fcap, eE; uniform vec3 fil; uniform int pm; out vec4 o;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec4 q = texelFetch(Q, p, 0);
   float dq = q.r + q.g;
   if (p.x < N.x - 1) dq -= texelFetch(Q, p + ivec2(1, 0), 0).r;
@@ -490,7 +499,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(S, p, 0); vec
   if (v > 0. && v < 0.3) v -= min(v, drain * a.r * dt);
   v = max(v, 0.);
   float z = texelFetch(Z, p, 0).r;
-  if ((mk & 1) != 0) { float x = X0 + (float(p.x) + .5) * dx; v = max(eta + slope * (x - xA) / 1000. - z, 0.); }
+  if ((mk & 1) != 0) { float x = X0 + (float(p.x) + .5) * dx, k = (x - xA) / 1000.; v = max(eta + (pm == 0 ? slope * (x - xA) / 1000. : slope * min(k + 3.3, 0.) + fil.x * clamp(k, -3.3, 7.53) + fil.y * clamp(k - 7.53, 0., 3.18) + fil.z * max(k - 10.71, 0.)) - z, 0.); }
   if ((mk & 8) != 0) v = max(eE - z, 0.);
   if ((mk & 2) != 0) v += qs * dt;
   if ((p.x == 0 || p.y == 0 || p.x == N.x - 1 || p.y == N.y - 1) && (mk & 11) == 0) v = 0.;
@@ -610,7 +619,7 @@ function step(dt) {
  gl.uniform1f(pF.u.dt, dt); gl.uniform1f(pF.u.dx, M.dx); gl.bindFramebuffer(gl.FRAMEBUFFER, QF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
  const u = pM.u; gl.useProgram(pM.p); bindT(u.S, 0, S[si]); bindT(u.Q, 1, Q[1 - si]); bindT(u.Z, 2, Zt); bindT(u.A, 3, At);
  const eta = SPIN ? SPIN.eta : niveau(t), dr = 10e-3 / 3600 * clip(1 - (eta - 3.5) / 2, 0, 1);
- gl.uniform2i(u.N, NW, NH); gl.uniform1f(u.dt, dt); gl.uniform1f(u.dx, M.dx); gl.uniform1f(u.rain, SPIN ? 0 : pluie(t) / 3.6e6); gl.uniform1f(u.eta, eta); gl.uniform1f(u.slope, 0.015 + 0.035 * clip((eta - 3) / 4, 0, 1));
+ gl.uniform2i(u.N, NW, NH); gl.uniform1f(u.dt, dt); gl.uniform1f(u.dx, M.dx); gl.uniform1f(u.rain, SPIN ? 0 : pluie(t) / 3.6e6); gl.uniform1f(u.eta, eta); gl.uniform1f(u.slope, 0.015 + 0.035 * clip((eta - 3) / 4, 0, 1)); gl.uniform1i(u.pm, P.pente && !SPIN ? 1 : 0); if (P.pente && !SPIN) gl.uniform3f(u.fil, ...pentes(t));
  gl.uniform1f(u.xA, M.anne_x); gl.uniform1f(u.eE, SPIN ? SPIN.eE : erdre(t)); gl.uniform1f(u.X0, M.bbox[0]); gl.uniform1f(u.qs, (SPIN ? SPIN.qs : qSevre(t)) / (nSev * M.dx * M.dx)); gl.uniform1f(u.drain, dr);
  gl.uniform1f(u.fmax0, 12e-3 / 3600); gl.uniform1f(u.fmin, 1e-3 / 3600); gl.uniform1f(u.fcap, 0.06);
  gl.bindFramebuffer(gl.FRAMEBUFFER, SF[1 - si]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -767,7 +776,7 @@ function stepFrame() {
 // Pour les scénarios connus (les 4 situations, les crues de la liste), les images sont calculées d'avance et publiées avec l'application
 // (resultats/fin_….bin et resultats/rapide_….bin, compressés) : la lecture est immédiate, sans calcul.
 // Pour les refaire : python3 app/scripts/serveur_local.py, puis http://localhost:8766/nantes?ecrire-resultats en calcul précis, puis en calcul rapide
-// (?ecrire-resultats=1910,h12345 pour quelques-uns seulement ; &mer=1 pour les situations avec la mer 1 m plus haut, lues par le jumeau). MODELE est à augmenter quand le calcul change : les anciens résultats sont alors ignorés.
+// (?ecrire-resultats=1910,h12345 pour quelques-uns seulement ; &mer=1 pour les situations avec la mer 1 m plus haut, lues par le jumeau ; &pente=2 pour l'essai de la Loire en pente, écrit à part). MODELE est à augmenter quand le calcul change : les anciens résultats sont alors ignorés.
 const MODELE = 1, LECM = 0x3143454C, QS = 0.02, PAS = 1, FPSL = 8;      // « LEC1 » ; cran de hauteur (m) ; une image par heure simulée ; 8 images par seconde à la lecture
 const LEC = {f: [], lv: [], n: 0, k: null, dk: -1, jeu: false, pre: false, t0: 0, k0: 0}; let SV = null;
 const nImg = () => Math.round(DUR / PAS), tAff = () => LEC.k != null ? LEC.k * PAS : t, ST = () => LEC.k != null ? SV : S[si];   // dernière image, heure affichée, état affiché
@@ -813,7 +822,7 @@ function aller(k) {       // affiche l'image k
  const N = NW * NH, b = LEC.buf, c = LEC.cur, m = LEC.mx, tk = k * PAS;
  for (let i = 0; i < N; i++) { b[4 * i] = hLec(c, i); b[4 * i + 1] = 0; b[4 * i + 2] = hLec(m, i); b[4 * i + 3] = 0; }
  const eta = niveau(tk), sl = 0.015 + 0.035 * clip((eta - 3) / 4, 0, 1), eE = erdre(tk), x0 = M.bbox[0] + 0.5 * M.dx - M.anne_x;     // comme dans le calcul : la Loire et l'Erdre à leur niveau
- for (const i of LEC.li) { const h = Math.max(eta + sl * (x0 + (i % NW) * M.dx) / 1000 - z[i], 0); b[4 * i] = h; b[4 * i + 2] = h; }
+ const sf = P.pente ? pentes(tk) : null; for (const i of LEC.li) { const k = (x0 + (i % NW) * M.dx) / 1000, h = Math.max(eta + (sf ? filEau(k, sl, sf) : sl * k) - z[i], 0); b[4 * i] = h; b[4 * i + 2] = h; }
  for (const i of LEC.ei) { const h = Math.max(eE - z[i], 0); b[4 * i] = h; b[4 * i + 2] = h; }
  gl.bindTexture(gl.TEXTURE_2D, SV); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NW, NH, gl.RGBA, gl.FLOAT, b);
  stats(true);
@@ -856,10 +865,10 @@ async function chercheResultats() {
 const yld = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });   // rend la main sans être ralenti quand l'onglet est caché
 async function precalcul() {      // ?ecrire-resultats : calcule tous les scénarios connus et écrit leurs images (serveur app/scripts/serveur_local.py)
  while (!HI) await new Promise(r => setTimeout(r, 200));
- const qs = new URLSearchParams(location.search), filtre = qs.get("ecrire-resultats"), mer = +qs.get("mer") || 0, suf = mer ? "-mer" + Math.round(mer * 100) : "";      // &mer=1 : les 4 situations avec la mer 1 m plus haut, écrites à part (fin_1910-mer100.bin) pour le jumeau
+ const qs = new URLSearchParams(location.search), filtre = qs.get("ecrire-resultats"), mer = +qs.get("mer") || 0, fil = +qs.get("pente") || 0, suf = (mer ? "-mer" + Math.round(mer * 100) : "") + (fil ? "-pente" + fil : "");      // &mer=1 : les 4 situations avec la mer 1 m plus haut, écrites à part (fin_1910-mer100.bin) pour le jumeau
  const liste = [...PRESETS.map(p => () => preset(p.id)), ...(mer ? [] : [...document.querySelectorAll("#hEv button")].map(b => () => histo(hIdx(b.dataset.d))))];
  for (const choisir of liste) {
-  P.mer = mer; choisir(); const id = idRes(); if (filtre && !filtre.split(",").includes(id)) continue;
+  P.mer = mer; choisir(); if (fil) P.pente = fil; const id = idRes(); if (filtre && !filtre.split(",").includes(id)) continue;
   try { const r = await fetch(nomRes(id + suf) + "?x=" + Date.now()); if (r.ok && sigResultats(await degz(r)) === sigP()) { console.log("résultats", id, "déjà à jour"); continue; } } catch (e) {}   // reprise : déjà fait avec ce modèle
   const t0 = performance.now(); running = false;
   while (t < DUR && hiStat < 60) { const c0 = performance.now(); while (t < DUR && hiStat < 60 && performance.now() - c0 < 250) { avance(400); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1); }
