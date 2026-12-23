@@ -4,28 +4,16 @@
 import * as THREE from "three";
 import {batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 import {RENDU} from "./rendu.js";
+import * as F from "./formes.js";
+import {ACIER, B, BOIS, BRONZE, CORTEN, EAU, GRANIT, MARBRE, NOIR, PIERRE, S, VITRE, Y, assise, bras, debout, fmt, lin, prisme, robe, socle, tas, ton} from "./formes.js";
+import {AJOUTS} from "./ajouts/liste.js";
+import {U} from "./matieres.js";
 
 const VER = new URL(import.meta.url).search, URL_ = new URL("couches/objets.json", import.meta.url).href;
-const fmt = (v, n = 0) => v.toLocaleString("fr-FR", {minimumFractionDigits: n, maximumFractionDigits: n});
-const COQUES = [[.03, .035, .04], [.03, .05, .11], [.04, .09, .07], [.16, .04, .035], [.10, .10, .10], [.30, .30, .29]], VITRE = [.03, .045, .055], BRONZE = [.10, .14, .11], PIERRE = [.45, .42, .36], ACIER = [.20, .21, .21], CORTEN = [.24, .11, .06], BOIS = [.33, .22, .12];
+const COQUES = [[.03, .035, .04], [.03, .05, .11], [.04, .09, .07], [.16, .04, .035], [.10, .10, .10], [.30, .30, .29]];
 const GENRES = {statue: "Statue", bust: "Buste", sculpture: "Sculpture", installation: "Installation", war_memorial: "Monument aux morts", memorial: "Monument commémoratif", stele: "Stèle", stone: "Pierre commémorative", inscription: "Inscription", architecture: "Œuvre", lacquerware: "Œuvre", plant: "Œuvre", fountain: "Fontaine", monument: "Monument", attraction: "Lieu remarquable"};
 const TYPE = {statue: 4.2, bust: 2.4, sculpture: 3, installation: 2.5, war_memorial: 4, memorial: 3, stele: 1.8, stone: 1.2, inscription: 1.2, monument: 6, attraction: 1.8, fountain: .5};      // hauteur supposée, socle compris, quand le LiDAR n'a rien mesuré
 
-/** Un maillage qu'on remplit pièce par pièce ; `debut` et `fin` encadrent un objet, pour retrouver sous le doigt celui qu'on touche. */
-function tas() {
-  const P = [], N = [], C = [], objets = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), un = new THREE.Vector3(1, 1, 1), nm = new THREE.Matrix3(); let base = new THREE.Matrix4(), cours = null;
-  return {P, objets,
-    debut(o, x, y, z, cap) { base = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, cap, 0)), un); cours = {o, a: P.length / 9}; },
-    fin() { cours.b = P.length / 9; objets.push(cours); },
-    /** Une forme de three.js, posée dans le repère de l'objet : x vers l'avant, y vers le haut, z vers la droite. */
-    pose(g0, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const g = g0.index ? g0.toNonIndexed() : g0; m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), un).premultiply(base); nm.getNormalMatrix(m); const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c[0], c[1], c[2]); } g0.dispose(); },
-    maille(mat) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(N), 3)); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(C), 3)); g.computeBoundingSphere(); g.computeBoundingBox(); const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.userData.objets = objets; return o; }};
-}
-const B = (a, b, c) => new THREE.BoxGeometry(a, b, c), Y = (r, h, n = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n), S = (r, n = 8) => new THREE.SphereGeometry(r, n, Math.max(4, n - 2));
-/** Un prisme droit : contour [[x, z]…] (x vers l'avant, z vers la droite), de y0 à y1. */
-function prisme(l, y0, y1) { const f = new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ExtrudeGeometry(f, {depth: y1 - y0, bevelEnabled: false}); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return g; }
-const lin = v => { const c = v / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }, ton = (r, g, b, k = 1) => [lin(r) * k, lin(g) * k, lin(b) * k];
 
 // ------------------------------------------------------------------ les formes
 function bateau(T, b, i) {
@@ -49,19 +37,8 @@ function portique(T, [x1, y1, x2, y2, z, h]) { const L = Math.hypot(x2 - x1, y2 
 const HAUTES = {"Lunar Tree": 12, "Résolution des forces en présence": 7};      // hauteurs connues de ces œuvres, que le LiDAR n'a pas isolées
 /** Une construction que le LiDAR voit et que la carte n'a pas : son contour, son toit plat à la hauteur relevée, la teinte de la photo aérienne. */
 function abri(T, q) { const [z, h, r, g, b, c] = q, l = []; for (let i = 0; i < c.length; i += 2) l.push([c[i], -c[i + 1]]); const toit = ton(r, g, b); T.debut({abri: q}, 0, z, 0, 0); T.pose(prisme(l, -.3, h - .08), [.5, .48, .44]); T.pose(prisme(l, h - .08, h), toit.map(v => v * .9)); T.fin(); }
-const GRANIT = [.34, .34, .35], MARBRE = [.76, .75, .70], EAU = [.05, .11, .13], NOIR = [.06, .06, .06];
-/** Une silhouette debout de hauteur h, les pieds en (x, y, z), penchée de `p` vers l'avant. */
-function debout(T, c, x, y, z, h, p = 0) { T.pose(Y(h * .1, h * .5, 6, h * .08), c, x, y + h * .25, z); T.pose(Y(h * .12, h * .32, 8, h * .1), c, x + p * h * .3, y + h * .66, z, 0, 0, -p); T.pose(S(h * .07, 8), c, x + p * h * .55, y + h * .9, z); }
-/** Une figure assise, tournée vers l'angle a. */
-function assise(T, c, x, y, z, h, a) { T.pose(B(h * .5, h * .3, h * .42), c, x, y + h * .15, z, 0, a); T.pose(Y(h * .16, h * .42, 8, h * .13), c, x, y + h * .5, z); T.pose(S(h * .11, 8), c, x, y + h * .8, z); }
 /** Le contour relevé d'un objet, ramené autour de sa place : [[x, z]…]. */
 const tour = q => { const l = []; for (let i = 0; i < q.c.length - 2; i += 2) l.push([q.c[i] - q.x, -(q.c[i + 1] - q.y)]); return l; };
-/** Un socle de pierre mouluré, large de w et haut de s. */
-const socle = (T, w, s, c = PIERRE, x = 0, z = 0) => { T.pose(B(w * 1.35, s * .12, w * 1.35), c, x, s * .06, z); T.pose(B(w, s * .76, w), c, x, s * .5, z); T.pose(B(w * 1.2, s * .12, w * 1.2), c, x, s * .94, z); };
-/** Une figure en robe ou en manteau long, debout sur y0. */
-const robe = (T, c, y0, h, x = 0, z = 0) => { T.pose(Y(h * .2, h * .62, 10, h * .1), c, x, y0 + h * .31, z); T.pose(Y(h * .11, h * .22, 8, h * .13), c, x, y0 + h * .72, z); T.pose(S(h * .075, 8), c, x, y0 + h * .9, z); };
-/** Un bras, une épée ou une hampe : long de l, partant de (x, y, z), incliné de a depuis la verticale vers l'avant. */
-const bras = (T, c, x, y, z, l, a, r = .05) => T.pose(Y(r, l, 5), c, x + Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, z, 0, 0, -a);
 const PROPRES = {      // quelques œuvres et lieux connus ont un dessin à eux, simplifié
   // place des Enfants-Nantais : Jeanne d'Arc à cheval, l'étendard levé, sur un haut socle de granit
   "Statue équestre de Jeanne d'Arc": (T, H) => { const s = H * .5, k = (H - s) * .85; T.pose(B(s * 1.5, s * .12, s * .8), GRANIT, 0, s * .06); T.pose(B(s * 1.2, s * .88, s * .55), GRANIT, 0, s * .56);
@@ -215,8 +192,11 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     for (const q of d.trains) train(T[2], q); for (const q of d.poteaux) poteau(T[2], q); for (const q of d.portiques) portique(T[2], q); for (const q of d.oeuvres) oeuvre(T[2], q); for (const q of d.abris || []) abri(T[2], q); for (const q of d.terrains || []) terrain(T[2], q); for (const q of d.jeux || []) jeu(T[2], q); for (const q of d.hauts || []) haut(T[2], q); for (const q of d.bassins || []) bassin(T[2], q);
     T.forEach((t, i) => { if (!t.P.length) return; const m = t.maille(mat); m.name = ["objets_loire", "objets_sevre", "objets"][i]; m.userData.nappe = i; m.visible = voir; sc.add(m); M.push(m); }); ombre(); demande(); lourds(); }).catch(e => console.info("objets :", e.message));
   // En rendu économe, ce qui pèse et ne se voit que de près n'est ni chargé ni dessiné : les escaliers, les tombes, les murs et clôtures. Tout arrive dès qu'on quitte ce rendu.
-  let faitL = false, faitE = false; function lourds() { if (RENDU.econome) return; if (!faitL) { faitL = true; chargeTombes(); chargeClos(); }
+  let faitL = false, faitE = false; function lourds() { if (RENDU.econome) return; if (!faitL) { faitL = true; chargeTombes(); chargeClos(); chargeAjouts(); }
     if (!faitE && D?.escaliers?.length) { faitE = true; const t = tas(); for (const q of D.escaliers) escalier(t, q); const m = t.maille(mat); m.name = "objets_escaliers"; m.userData.nappe = 2; m.visible = voir; sc.add(m); M.push(m); ombre(); demande(); } }
+  // Les chantiers de ajouts/ : un module de dessin et un fichier de données par chantier (ajouts/<nom>.js, couches/ajouts/<nom>.json), un maillage chacun.
+  const AJ = {}; async function chargeAjouts() { await Promise.all(AJOUTS.map(async nom => { try { const [mod, d] = await Promise.all([import(new URL(`ajouts/${nom}.js`, import.meta.url).href + VER), fetch(new URL(`couches/ajouts/${nom}.json`, import.meta.url).href + VER).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))]);
+      const t = tas(), T = {...t, debut: (q, ...a) => t.debut({ajout: nom, q}, ...a)}; mod.dessine(T, d, F); if (!t.P.length) return; AJ[nom] = mod; const m = t.maille(mat); m.name = "ajout_" + nom; m.userData.heures = mod.HEURES || null; m.userData.nappe = mod.NAPPE ?? 2; m.visible = voir; sc.add(m); M.push(m); } catch (e) { console.info("ajout", nom, ":", e.message); } })); ombre(); demande(); }
   let tombes = null;      // les monuments des cimetières : une boîte par volume relevé, à sa place, à sa hauteur, à la teinte de la photo aérienne
   const chargeTombes = () => fetch(new URL("couches/tombes.bin", import.meta.url).href + VER).then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : Promise.reject(new Error(r.status))).then(b => { const n = new Uint32Array(b, 0, 2)[1], x = new Int16Array(b, 8, n), y = new Int16Array(b, 8 + 2 * n, n), z = new Int16Array(b, 8 + 4 * n, n), u = new Uint8Array(b, 8 + 6 * n, 7 * n), im = new THREE.InstancedMesh(B(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .9, metalness: 0}), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), co = new THREE.Color();
     for (let i = 0; i < n; i++) { const h = u[3 * n + i] / 10 + .1; m.compose(new THREE.Vector3(x[i] / 5, z[i] / 100 - .1 + h / 2, -y[i] / 5), q.setFromEuler(e.set(0, u[i] / 256 * Math.PI, 0)), new THREE.Vector3(u[n + i] / 10, h, u[2 * n + i] / 10)); im.setMatrixAt(i, m); im.setColorAt(i, co.setRGB(.5 * lin(u[4 * n + i]) + .2, .5 * lin(u[5 * n + i]) + .19, .5 * lin(u[6 * n + i]) + .17)); }
@@ -230,6 +210,8 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
       else { const A = [ax + nx, ay + ny], B_ = [bx + nx, by + ny], C_ = [bx - nx, by - ny], D_ = [ax - nx, ay - ny], b0 = za - .4, b1 = zb - .4, t0 = za + h, t1 = zb + h; f([...A, b0], [...B_, b1], [...B_, t1], [...A, t0]); f([...C_, b1], [...D_, b0], [...D_, t0], [...C_, t1]); f([...A, t0], [...B_, t1], [...C_, t1], [...D_, t0]); f([...D_, b0], [...A, b0], [...A, t0], [...D_, t0]); f([...B_, b1], [...C_, b1], [...C_, t1], [...B_, t1]); } }
     for (const l of lots.values()) { const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.BufferAttribute(new Float32Array(l.P), 3)); ge.computeVertexNormals(); ge.computeBoundingSphere(); ge.computeBoundingBox(); const m = new THREE.Mesh(ge, MAT[l.g]); m.name = "clos"; m.castShadow = l.g !== 1; m.receiveShadow = true; m.visible = voir; m.userData.clos = {idx: l.idx, par: l.g === 1 ? 2 : 10, hh, gs, x0, y0, x1, y1}; sc.add(m); CLOS.push(m); }
     ombre(); demande(); }).catch(e => console.info("clos :", e.message));
+  let SAVOIR = {}; fetch(new URL("couches/ajouts/savoir.json", import.meta.url).href + VER).then(r => r.ok ? r.json() : null).then(j => { if (j) SAVOIR = j; }).catch(() => {});      // dates, auteurs, matières et liens relevés dans Wikidata (app/scripts/ajouts/savoir.py)
+  const lienWp = u => { const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Wikipédia"; return a; };
   const rayon = new THREE.Raycaster(), pt = new THREE.Vector2(), L = l => l.flatMap(([a, b]) => lignes(a, b)), VOL = () => `le jour du vol LiDAR (${D.vol})`;
   function clic(px, py) {
     if (!voir || etat.monde || !fiche || !(M.length || CLOS.length)) return false; pt.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); rayon.setFromCamera(pt, cam); rayon.far = 2500; const h = rayon.intersectObjects(tombes ? [...M, tombes, ...CLOS] : [...M, ...CLOS], false)[0]; if (!h) return false; rayon.far = h.distance - .4; if (rayon.intersectObjects([...batis(), ...sols(), ...PONTS, ...EMBLEMES], false).some(q => q.object.visible) || arbresPres(rayon.ray, rayon.far)) return false;
@@ -248,9 +230,11 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     else if (o.haut) { const q = o.haut, g = q.g; fiche(q.n || {cheminee: "Cheminée d'usine", mat: "Mât ou pylône", eau: "Château d'eau", grue: "Grue de port"}[g], L([["Hauteur", `${fmt(q.h, 1)} m, ${q.s === 2 ? "d'après OpenStreetMap" : "mesurée au LiDAR"}`], ["Diamètre", q.d && g !== "grue" ? `${fmt(q.d, 1)} m` : null], ["Flèche", q.L ? `${fmt(q.L)} m de portée, pointe à ${fmt(q.hf)} m` : null]]), `Sa place vient d'OpenStreetMap (© les contributeurs, ODbL)${q.s === 1 ? ", sa hauteur du LiDAR de l'IGN" : ""}. ${g === "grue" && q.L ? "La direction et la portée de la flèche sont celles du jour du vol, en 2024. " : ""}La forme est un dessin type${q.d || g === "mat" || g === "grue" ? "" : ", et le diamètre est supposé"}.`); }
     else if (o.bassin) { const q = o.bassin; fiche(q.n || (q.b ? "Bassin" : "Pièce d'eau"), L([["Surface", `${fmt(q.s)} m²`]]), `Le contour vient d'OpenStreetMap (© les contributeurs, ODbL). L'eau est posée au plus bas du sol relevé au LiDAR de l'IGN dans ce contour : son niveau n'est pas mesuré.${q.b ? " La margelle est un dessin type." : ""}`); }
     else if (o.escalier) { const q = o.escalier, z = q[3].filter((v, i) => i % 3 === 2); fiche("Escalier", L([["Marches", `${q[1]}, ${q[2] & 2 ? "comptées dans OpenStreetMap" : "estimées d'après le dénivelé"}`], ["Dénivelé", `${fmt(Math.max(...z) - Math.min(...z), 1)} m`], ["Largeur", `${fmt(q[0], 1)} m${q[2] & 1 ? "" : ", supposée"}`]]), "Le tracé vient d'OpenStreetMap (© les contributeurs, ODbL), le sol en chacun de ses points du LiDAR de l'IGN. Les marches sont un dessin type."); }
+    else if (o.ajout) { const f = AJ[o.ajout]?.fiche?.(o.q, F); if (!f) return false; fiche(f.titre, L((f.lignes || []).filter(l => l && l[1] != null && l[1] !== "")), f.note || ""); }
     else if (o.poteau || o.portique) fiche(o.poteau ? "Poteau de caténaire" : "Portique de caténaire", [], "Position et hauteur relevées au LiDAR de l'IGN. La forme est un modèle type ; les fils ne sont pas dessinés.");
-    else { const q = o.oeuvre; fiche(q.n, L([["Genre", GENRES[q.s] || "Œuvre"], ["De", q.de], ["Date", q.an], ["Hauteur", q.h ? `${fmt(q.h, 1)} m, ${q.hs ? "d'après OpenStreetMap" : "mesurée au LiDAR"}` : null]]), `L'œuvre est à sa place (© les contributeurs d'OpenStreetMap, ODbL). ${PROPRES[q.n] ? "Son dessin est simplifié." : "Sa forme est un modèle type, pas une copie."}`); }
+    else { const q = o.oeuvre, w = SAVOIR.oeuvres?.[`${q.n}|${Math.round(q.x)}|${Math.round(q.y)}`] || {}, plus = (!q.de && w.auteur) || (!q.an && w.an) || w.matiere || w.protection || w.wp;      // OpenStreetMap d'abord ; Wikidata ne fait que compléter ce qui manque
+      fiche(q.n, L([["Genre", GENRES[q.s] || "Œuvre"], ["De", q.de || w.auteur], ["Date", q.an || w.an], ["Matière", w.matiere], ["Protection", w.protection], ["Hauteur", q.h ? `${fmt(q.h, 1)} m, ${q.hs ? "d'après OpenStreetMap" : "mesurée au LiDAR"}` : null], ["En savoir plus", w.wp ? lienWp(w.wp) : null]]), `${plus ? "Complété d'après Wikidata (CC0). " : ""}L'œuvre est à sa place (© les contributeurs d'OpenStreetMap, ODbL). ${PROPRES[q.n] ? "Son dessin est simplifié." : "Sa forme est un modèle type, pas une copie."}`); }
     return true; }
-  return {nom: "objets", clic, get visible() { return voir; }, montre(v) { voir = v; for (const m of M) m.visible = v; for (const m of CLOS) m.visible = v; if (tombes) tombes.visible = v; ombre(); demande(); },
-    anime() { lourds(); const e = eau?.(); if (!e) return false; for (const m of M) { const y = [e.loire, e.sevre][m.userData.nappe]; if (y != null && Math.abs(y - m.position.y) > .001) { m.position.y = y; m.updateMatrixWorld(); } } return false; }};
+  return {nom: "objets", clic, get visible() { return voir; }, montre(v) { voir = v; for (const m of M) m.visible = v && (!m.userData.heures || U.heure >= m.userData.heures[0] && U.heure < m.userData.heures[1]); for (const m of CLOS) m.visible = v; if (tombes) tombes.visible = v; ombre(); demande(); },
+    anime() { lourds(); for (const m of M) { const h = m.userData.heures; if (h) { const v = voir && U.heure >= h[0] && U.heure < h[1]; if (m.visible !== v) { m.visible = v; ombre(); demande(); } } } const e = eau?.(); if (!e) return false; for (const m of M) { const y = [e.loire, e.sevre][m.userData.nappe]; if (y != null && Math.abs(y - m.position.y) > .001) { m.position.y = y; m.updateMatrixWorld(); } } return false; }};
 }

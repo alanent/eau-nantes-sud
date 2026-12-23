@@ -11,6 +11,13 @@ OSM = ["amenity=bench", "amenity=waste_basket", "barrier=bollard", "amenity=shel
 HAUT = ["man_made=chimney", "man_made=crane", "man_made=water_tower", "man_made=mast", "man_made=tower", "man_made=bollard", "man_made=mooring"]      # ce qui dépasse des toits et le mobilier des quais : osm_haut.json
 PARCS = ["natural=water", "highway=steps", "landuse=flowerbed", "leisure=garden", "leisure=park", "amenity=parking"]      # bassins, escaliers, massifs, jardins, parkings (nœuds et tracés, sans les relations : la Loire entière n'a rien à faire ici) : osm_parcs.json
 
+# Ce qui reste à dessiner, téléchargé en une fois pour les chantiers de app/scripts/ajouts/ : osm_ajouts.json (nœuds et tracés). Une clé seule (« seamark:type ») prend toutes ses valeurs.
+AJOUTS = ["emergency=fire_hydrant", "emergency=life_ring", "emergency=defibrillator", "emergency=phone", "amenity=toilets", "amenity=clock", "amenity=charging_station", "amenity=telephone", "amenity=vending_machine", "amenity=public_bookcase", "amenity=give_box", "amenity=parcel_locker", "amenity=bicycle_repair_station", "amenity=motorcycle_parking", "amenity=taxi", "amenity=bbq", "amenity=lounger", "amenity=dog_toilet", "amenity=waste_disposal", "amenity=bicycle_parking", "amenity=parking_entrance", "amenity=car_sharing", "amenity=ferry_terminal",
+          "barrier=gate", "barrier=lift_gate", "barrier=cycle_barrier", "barrier=block", "barrier=chain", "barrier=swing_gate", "barrier=height_restrictor", "barrier=planter", "barrier=guard_rail", "barrier=kerb", "man_made=street_cabinet", "man_made=surveillance", "man_made=planter", "man_made=monitoring_station", "man_made=cross", "man_made=groyne", "man_made=insect_hotel", "man_made=beehive", "man_made=gantry", "man_made=pole", "man_made=utility_pole",
+          "tourism=information", "tourism=picnic_site", "highway=stop", "highway=give_way", "highway=speed_camera", "highway=street_lamp", "highway=cycleway", "highway=busway", "traffic_calming", "traffic_sign", "cycleway=lane", "cycleway:right=lane", "cycleway:left=lane", "cycleway:both=lane", "busway=lane", "bus:lanes", "amenity=parking_space", "parking:lane:both", "parking:both",
+          "leisure=fitness_station", "leisure=dog_park", "leisure=bandstand", "leisure=firepit", "leisure=marina", "leisure=fishing", "leisure=bird_hide", "playground", "sport=skateboard", "sport=boules", "sport=table_tennis", "sport=climbing", "landuse=allotments", "landuse=orchard", "landuse=vineyard", "landuse=plant_nursery", "natural=shrub", "natural=tree_row", "natural=scrub", "natural=rock", "garden:type", "historic=wayside_cross", "historic=wayside_shrine", "historic=boundary_stone", "historic=cannon", "historic=anchor", "historic=aircraft", "historic=locomotive", "historic=milestone", "cemetery=sector", "cemetery=grave",
+          "seamark:type", "mooring", "waterway=dock", "waterway=boatyard", "waterway=weir", "waterway=lock_gate", "waterway=fuel", "railway=signal", "railway=buffer_stop", "railway=switch", "railway=level_crossing", "railway=crossing", "railway=tram_stop", "railway=tram", "railway=milestone", "power=catenary_mast", "power=pole", "power=tower", "power=substation", "power=transformer", "power=generator"]
+
 
 def lit(u, d=None):
     for k in range(4):
@@ -38,7 +45,7 @@ CLOS = ["barrier=wall", "barrier=fence", "barrier=hedge", "barrier=retaining_wal
 
 
 def osm(tags=OSM, quoi="nwr"):
-    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join(quoi + "[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) for k in tags) + ");out geom;"
+    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join(quoi + ("[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) if "=" in k else "[%s];" % json.dumps(k)) for k in tags) + ");out geom;"
     for h in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
         try: j = lit(h, urllib.parse.urlencode({"data": q}).encode()); assert j["elements"]; return j
         except (RuntimeError, AssertionError) as e: print(h, e)
@@ -47,6 +54,7 @@ def osm(tags=OSM, quoi="nwr"):
 
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
+    if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
     with cf.ThreadPoolExecutor(4) as x:
         for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:
             try: print(r.result(), flush=True)
