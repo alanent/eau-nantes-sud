@@ -234,6 +234,8 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
 - **Statues, œuvres d'art et lieux connus :** 153 œuvres et monuments nommés d'OpenStreetMap, dont 43 à la hauteur mesurée. Depuis le 23 décembre 2026, ceux qu'OpenStreetMap relève en surface et non en point y sont aussi (statue de Cambronne, les deux « Éloges » de Philippe Ramette, L'absence…), avec la colonne Louis XVI, le miroir d'eau et le Dragon (`osm_lieux.json`, 0,1 Mo). Douze ont un dessin à eux, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune, la fontaine de la place Royale (La Loire et ses Affluents), la colonne Louis XVI, le monument aux Cinquante Otages, Éloge du pas de côté, Éloge de la transgression, le miroir d'eau, le Dragon, L'absence. Leur place, et leur contour quand il est relevé, sont réels ; les proportions viennent de la hauteur mesurée (ou des 28 m qu'OpenStreetMap donne pour la colonne) ; le détail des figures est supposé.
 - **Terrains de sport :** 175 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 19 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
+- **Pontons d'OpenStreetMap :** « bateaux » écarte ce qui est mince ou collé à la rive, donc les passerelles et les catways. L'étape `pontons` ajoute 71 tronçons de 40 m au plus (1 642 m) tracés dans OpenStreetMap et posés sur une nappe de la maquette : pontons A, B et C du port Saint-Félix, quais de l'Erdre, Trentemoult. La hauteur au-dessus de l'eau est celle du LiDAR (quart bas de MNS − MNT) ; à moins de 1,5 m le ponton flotte et suit sa nappe (62), plus haut c'est une estacade fixe (9). La largeur vient d'OpenStreetMap quand elle y est écrite ; sinon elle est supposée de 2 m, et la fiche le dit. Écartés : 22 tronçons à terre, 11 surfaces sans axe, 4 tronçons de moins de 3,2 m, 3 barges ou plates-formes bâties.
+- **Jeux d'enfants :** 89 jeux dans 40 des 88 aires de jeux d'OpenStreetMap (étape `jeux`) : chaque volume de 0,8 à 6 m que le LiDAR voit hors sol dans une aire devient un jeu, à sa place, avec son emprise, sa hauteur et la teinte de la photo aérienne. La forme est un modèle type choisi d'après ses dimensions (tour à toboggan, balançoire, petit jeu). Les 48 autres aires n'ont rien de visible : jeux bas, ou cachés sous les arbres. Mâts (6) et clôtures (3) écartés.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
 - **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
@@ -393,15 +395,15 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 54 | Stades de Procé et Pascal-Laporte : pistes, tribunes | surface | -1062, 1818 | pistes et terrains en ligne (v55) ; restent les tribunes |
 | 55 | Plaine de jeux de Beaulieu : piste d'athlétisme, rugby | surface | 2595, 312 | en ligne (v55) |
 | 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | dalles en ligne (v55) ; restent les modules |
-| 57 | Aires de jeux (130) : structures types | surface | partout | à faire |
+| 57 | Aires de jeux (130) : structures types | surface | partout | 89 jeux relevés au LiDAR en ligne (v56) ; rien sous les arbres |
 | 58 | Aire de jeux du château et Feydball | surface | 1260, 895 | à faire |
 | 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | en ligne (v55) |
 | 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | 4 pataugeoires en ligne (v55) ; restent les bassins des parcs |
-| 61 | Pontons de la Loire : Belem, Navibus, gare maritime | surface | -98, 306 | pontons déjà en volumes du LiDAR ; à détailler |
-| 62 | Port Saint-Félix et ses pontons | surface | 1887, 847 | pontons déjà en volumes du LiDAR ; à détailler |
-| 63 | Quais et pontons de l'Erdre | surface | 1221, 2414 | pontons déjà en volumes du LiDAR ; à détailler |
-| 64 | Port et cale de Trentemoult | surface | -1033, -1056 | pontons déjà en volumes du LiDAR ; à détailler |
-| 65 | Cales de mise à l'eau (16) | surface | partout | à faire |
+| 61 | Pontons de la Loire : Belem, Navibus, gare maritime | surface | -98, 306 | passerelles d'OpenStreetMap ajoutées (v56) |
+| 62 | Port Saint-Félix et ses pontons | surface | 1887, 847 | pontons A, B et C en ligne (v56) |
+| 63 | Quais et pontons de l'Erdre | surface | 1221, 2414 | pontons d'OpenStreetMap en ligne (v56) |
+| 64 | Port et cale de Trentemoult | surface | -1033, -1056 | pontons en ligne (v56) ; la cale est dans le relief |
+| 65 | Cales de mise à l'eau (16) | surface | partout | déjà dans le relief du LiDAR ; rien à ajouter sans relevé |
 | 66 | Piles de l'ancien pont transbordeur | surface | 83, 385 | à faire |
 | 67 | Pointe ouest de l'île | surface | -626, -614 | à faire |
 | 68 | Belvédères de l'Hermitage et de Lusançay | surface | -1096, -454 | à faire |
