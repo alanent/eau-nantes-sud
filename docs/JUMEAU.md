@@ -28,6 +28,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf quatre œuvres au dessin simplifié |
 | Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
 | Abris, auvents, hangars absents de la carte | contour et hauteur relevés au LiDAR ; volume à toit plat, murs supposés pleins |
+| Feuillage selon la saison, arbres penchés par le vent | illustration : calendrier moyen des feuillus à Nantes, pas une observation ; la force et la direction du vent, elles, sont celles de la météo |
 | Fenêtres éclairées, promeneurs | illustration |
 | Météo « en direct » | Open-Meteo ; les autres temps sont choisis à la main |
 
@@ -229,6 +230,12 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - Dans les cimetières, les dalles plates comptent comme du sol : seuls ressortent les monuments de plus de 30 cm, en boîtes de 2,4 m au plus.
 - Les constructions absentes de la carte ont un toit plat et des murs pleins : on ne sait ni la pente du toit, ni si l'abri est ouvert dessous. Seules les parties larges de 2 m et de 10 m² au moins sont gardées ; un feuillage dense classé « bâtiment » par erreur peut s'y glisser.
 - Les fils des caténaires, les rails et les quais de la gare ne sont pas modelés.
+
+## Saisons, vent et arrivée au sol
+
+- **Saisons.** En direct, la maquette prend la date du jour : les feuillus (formes rond, haut, platane, bouleau, peuplier, jeune, saule) sortent leurs feuilles du 20 mars au 25 avril, roussissent du 5 octobre au 10 novembre et les perdent du 25 octobre au 1er décembre. Les buissons en perdent 40 %, les conifères, les palmiers et les haies restent verts. L'ombre portée suit. Hors du direct, la scène reste au 12 juin, en plein feuillage. C'est un calendrier moyen (`saison()` dans `scene.js`), pas une observation ; la photo aérienne du sol, elle, reste celle de l'été.
+- **Vent.** Les arbres penchent du côté où le vent souffle, jusqu'à 10 % de leur hauteur à 80 km/h, avec des rafales. L'en-tête dit d'où vient le vent. L'eau de la Loire ne suit que sa force, pas sa direction.
+- **Arrivée au sol.** « Au sol » et le double-clic posent à 3 m au moins des murs et tournent le regard vers le cap le plus proche où la vue porte à 35 m : on n'arrive plus face à un mur.
 
 ## Trottoirs et mobilier de rue
 
