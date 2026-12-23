@@ -237,6 +237,12 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Vent.** Les arbres penchent du côté où le vent souffle, jusqu'à 10 % de leur hauteur à 80 km/h, avec des rafales. L'en-tête dit d'où vient le vent. L'eau de la Loire ne suit que sa force, pas sa direction.
 - **Arrivée au sol.** « Au sol » et le double-clic posent à 3 m au moins des murs et tournent le regard vers le cap le plus proche où la vue porte à 35 m : on n'arrive plus face à un mur.
 
+## Mesurer, comparer à la Loire, partager une vue
+
+- **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments.
+- **Par rapport à la Loire.** La fiche de chaque bâtiment donne l'altitude du sol à cet endroit et son écart au niveau de la Loire du moment (mesuré ou prévu, avec sa pente). C'est une comparaison de niveaux, pas un risque : ni les quais ni les digues ne sont comptés. Pour le risque, voir les couches de crue.
+- **Lien partageable.** L'adresse de la page garde la vue, la couche affichée, et l'heure et le temps choisis quand on a quitté le direct : `#v=x,z,distance,cap,inclinaison;c=couche;h=heure;m=temps` (ou `v=x,z,sol,cap,regard` au sol). Copier l'adresse suffit pour envoyer exactement ce qu'on regarde. Les couches « Ajouter par-dessus » et « La ville en mouvement » ne sont pas dans le lien.
+
 ## Trottoirs et mobilier de rue
 
 `telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Le bouton « Trottoirs et mobilier », dans Couches, masque le tout.

@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#dfe6ea">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 <!-- le numéro de version : à augmenter partout ici, et seulement ici, quand un fichier du jumeau change -->
-<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=33", "./couches.js": "./couches.js?v=33", "./direct.js": "./direct.js?v=33", "./fiches.js": "./fiches.js?v=33", "./interieurs.js": "./interieurs.js?v=33", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=33", "./interieurs/lieux.js": "./interieurs/lieux.js?v=33", "./interieurs/liste.js": "./interieurs/liste.js?v=33", "./interieurs/meubles.js": "./interieurs/meubles.js?v=33", "./interieurs/monde.js": "./interieurs/monde.js?v=33", "./interieurs/moteur.js": "./interieurs/moteur.js?v=33", "./interieurs/pieces.js": "./interieurs/pieces.js?v=33", "./interieurs/textures.js": "./interieurs/textures.js?v=33", "./interieurs/volumes.js": "./interieurs/volumes.js?v=33", "./matieres.js": "./matieres.js?v=33", "./meteo.js": "./meteo.js?v=33", "./outils.js": "./outils.js?v=33", "./recherche.js": "./recherche.js?v=33", "./sources.js": "./sources.js?v=33", "./rendu.js": "./rendu.js?v=33", "./circulation.js": "./circulation.js?v=33", "./mobilier.js": "./mobilier.js?v=33", "./objets.js": "./objets.js?v=33", "./tableau.js": "./tableau.js?v=33", "./nouvelles.js": "./nouvelles.js?v=33"}}</script>
+<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=34", "./couches.js": "./couches.js?v=34", "./direct.js": "./direct.js?v=34", "./fiches.js": "./fiches.js?v=34", "./interieurs.js": "./interieurs.js?v=34", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=34", "./interieurs/lieux.js": "./interieurs/lieux.js?v=34", "./interieurs/liste.js": "./interieurs/liste.js?v=34", "./interieurs/meubles.js": "./interieurs/meubles.js?v=34", "./interieurs/monde.js": "./interieurs/monde.js?v=34", "./interieurs/moteur.js": "./interieurs/moteur.js?v=34", "./interieurs/pieces.js": "./interieurs/pieces.js?v=34", "./interieurs/textures.js": "./interieurs/textures.js?v=34", "./interieurs/volumes.js": "./interieurs/volumes.js?v=34", "./matieres.js": "./matieres.js?v=34", "./meteo.js": "./meteo.js?v=34", "./outils.js": "./outils.js?v=34", "./recherche.js": "./recherche.js?v=34", "./sources.js": "./sources.js?v=34", "./rendu.js": "./rendu.js?v=34", "./circulation.js": "./circulation.js?v=34", "./mobilier.js": "./mobilier.js?v=34", "./objets.js": "./objets.js?v=34", "./tableau.js": "./tableau.js?v=34", "./mesure.js": "./mesure.js?v=34", "./nouvelles.js": "./nouvelles.js?v=34"}}</script>
 </head>
 <body>
 <canvas id="vue" tabindex="0" aria-label="Vue en trois dimensions de l'île de Nantes. Glisser pour se déplacer, clic droit pour tourner, molette pour s'approcher."></canvas>
@@ -32,6 +32,7 @@
   <label class="temps"><select id="temps" aria-label="Météo"></select></label>
   <button id="btCouches" type="button" aria-pressed="false">Couches</button>
   <button id="detaille" type="button" aria-pressed="false" title="Plus de détails et de reflets, mais plus lourd à faire tourner">Détaillé</button>
+  <button id="mesurer" type="button" aria-pressed="false" title="Mesurer une distance, une hauteur, voir la coupe du relief">Mesurer</button>
   <button id="infos" type="button">Sources</button>
 </nav>
 <button id="marche" type="button" aria-label="Avancer, maintenir appuyé">Avancer</button>
@@ -39,6 +40,6 @@
 <dialog id="sources"></dialog>
 <div id="chargement"><p>Nantes</p><div class="jauge"><i></i></div><small></small></div>
 <noscript>Cette page a besoin de JavaScript.</noscript>
-<script type="module" src="scene.js?v=33"></script>
+<script type="module" src="scene.js?v=34"></script>
 </body>
 </html>

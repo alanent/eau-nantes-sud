@@ -17,6 +17,7 @@ But : ouvrir `/jumeau/` et voir Nantes comme elle est maintenant. Météo, eau e
 | Parkings, parcs-relais | Nantes Métropole | branchés le 23 décembre : 27 parkings et 21 parcs-relais, relevés toutes les quelques minutes ; les parkings vélos ne sont pas branchés |
 | Air | Air Pays de la Loire, indice ATMO par commune | branché : indice du jour pour Nantes, prévision puis valeur consolidée |
 | Pollens | Pollinarium sentinelle de Nantes | branché : 15 espèces, « émission en cours » ou non |
+| Avions | OpenSky | écarté le 23 décembre 2026 : le service répond, mais n'autorise pas la lecture depuis une autre page que la sienne |
 | Vélos en libre service | flux GBFS | écarté le 23 décembre 2026 : l'ancien flux ne répond plus, aucun flux ouvert de l'opérateur actuel trouvé |
 
 Pas de mesure en direct trouvée : l'Erdre dans Nantes, les piétons, la position de chaque voiture.
