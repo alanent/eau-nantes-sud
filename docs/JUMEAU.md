@@ -242,6 +242,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments.
 - **Par rapport à la Loire.** La fiche de chaque bâtiment donne l'altitude du sol à cet endroit et son écart au niveau de la Loire du moment (mesuré ou prévu, avec sa pente). C'est une comparaison de niveaux, pas un risque : ni les quais ni les digues ne sont comptés. Pour le risque, voir les couches de crue.
 - **Lien partageable.** L'adresse de la page garde la vue, la couche affichée, et l'heure et le temps choisis quand on a quitté le direct : `#v=x,z,distance,cap,inclinaison;c=couche;h=heure;m=temps` (ou `v=x,z,sol,cap,regard` au sol). Copier l'adresse suffit pour envoyer exactement ce qu'on regarde. Les couches « Ajouter par-dessus » et « La ville en mouvement » ne sont pas dans le lien.
+- **Visites guidées** (menu « Aller à… », `visites.js`). Une suite de vues, chacune avec sa couche et quelques phrases : « La crue de 1910 en six vues » et « Six lieux de Nantes ». Les chiffres affichés sont lus dans les fichiers de la maquette (`crues.json`, les fiches des monuments), pas écrits dans le texte. Ajouter une visite : une entrée de plus dans `VISITES`.
 
 ## Trottoirs et mobilier de rue
 
@@ -271,3 +272,15 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 - **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
 - **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
 - **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.
+
+### Travaux livrés le 23 décembre 2026, et ce qui reste
+
+| Lot | Livré | Reste |
+|---|---|---|
+| 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte | rails et quais de la gare, fils des caténaires, autres œuvres au dessin propre |
+| 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
+| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle), rejouer la veille (demande un robot GitHub) ; avions écartés |
+| 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief | soleil et ombre des rues et des toits, sols imperméables avec les chemins de la pluie |
+| 5. L'usage | lien partageable, deux visites guidées | curseur avant / après, confort au téléphone |
+| 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |

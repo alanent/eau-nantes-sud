@@ -175,6 +175,9 @@ export async function ici(x, z, quoi) { const c = quoi === "iris" ? {genre: "iri
 
 // ------------------------------------------------------------------ le panneau
 export async function choisit(id) { const c = PLATES.find(q => q.id === id) || null; actif = actif === c ? null : c; CR.joue = false; if (CR.eau) CR.eau.visible = false; panneau(); try { await colore(actif); if (actif?.genre === "crue") await crue(CR.S?.id || "1910"); } catch (e) { console.info("couche", id, ":", e.message); aide("Cette couche n'a pas pu se charger. Réessayez dans un instant."); actif = null; colore(null); } panneau(); }
+/** Pour les visites guidées : affiche la couche (et la situation de crue voulue), rend la situation chargée ; puis place la crue à son début ou à son plus fort. */
+export async function montre(id, situation) { if (actif?.id !== id) await choisit(id); if (actif?.genre === "crue" && situation && CR.S?.id !== situation) { await crue(situation); } return actif?.genre === "crue" ? CR.S : null; }
+export function instant(q) { if (actif?.genre === "crue" && CR.F) { CR.joue = false; va(q === "debut" ? 0 : CR.S.km2.indexOf(Math.max(...CR.S.km2))); } }
 /** La ville en mouvement : des modules branchés par scene.js, {nom, visible(), montre(v), legende() → éléments}. */
 const VIVANTES = []; export function branche(v) { VIVANTES.push(v); panneau(); }
 const basculeVie = async (v, oui = !v.visible()) => { const p = v.montre(oui); panneau(); try { await p; } catch (e) { console.info(v.nom, ":", e.message); aide(`${v.nom} : le chargement a échoué. Réessayez dans un instant.`); } panneau(); };
