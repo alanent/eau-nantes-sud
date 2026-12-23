@@ -221,14 +221,43 @@ def quais():
     print("    quais :", len(J["quais"]), "quais,", len(J["abris"]), "abris,", sum(len(a["poteaux"]) for a in J["abris"]), "poteaux", flush=True); return s
 
 
+# ---- le Hangar à bananes : dessiné à la main sur les cotes du LiDAR. u suit le hangar du sud-ouest au nord-est, v > 0 est le côté de la Loire.
+def hangar():
+    g = 7.1; s = Bat("hangar_a_bananes", -530.39, -512.46, 61.58, lambda u, v: g); zt, zb, zs = 13.35, 12.45, 14.8      # toit, bande basse du côté est, bloc du bout sud
+    s.boite((.95, 2.75, g - .5), (171., 39.7, zt - g + .5), BLANC, "peint"); nappe(s, [(-84.5, -17.1), (86.4, -17.1), (86.4, 22.6), (-84.5, 22.6)], zt + .02, GRIS_T, "zinc")
+    s.boite((2.85, -19.9, g - .5), (161.9, 5.5, zb - g + .5), BLANC, "peint"); nappe(s, [(-78.1, -22.6), (83.8, -22.6), (83.8, -17.1), (-78.1, -17.1)], zb + .02, GRIS_T, "zinc")
+    s.boite((-81.3, 2.75, zt), (6.4, 39.7, zs - zt), BLANC, "peint"); s.boite((-81.3, 0, zs), (5., 6., 2.1), BLANC, "peint")
+    for v in (-13., -3.5, 6., 16.):                                  # quatre files de lanterneaux, relevées au LiDAR
+        for u in np.arange(-72., 80., 6.2): s.boite((u, v, zt), (3.2, 2.2, .75), ALU_C, "zinc")
+    s.face(.95, 22.6, "n"); L = 85.5                                 # côté Loire : grandes baies vitrées entre des trumeaux blancs
+    for x in np.arange(-L + 4., L - 3., 6.1): s.mur(rect(x - 2.3, x + 2.3, g + .1, g + 3.7), (), VITRE, "verre", -.05); s.mur(rect(x - 2.3, x + 2.3, g + 2.75, g + 2.85), (), ALU, "peint", -.08); s.mur(rect(x - .04, x + .04, g + .1, g + 3.7), (), ALU, "peint", -.08)
+    s.bandeau(-L, L, zt + .05, .3, .3, col=BLANC); s.fin()
+    s.face(2.85, -22.6, "s"); L = 80.9                               # côté est : portes étroites et fenêtres grillées en alternance, comme sur les photos
+    for k, x in enumerate(np.arange(-L + 3., L - 2., 4.1)): s.mur(rect(x - .6, x + .6, g, g + 3.1), (), TOLE, "tole", -.05) if k % 2 else s.mur(rect(x - .8, x + .8, g + 2., g + 3.9), (), SOMBRE, "verre", -.05)
+    s.fin()
+    for u, vers in ((86.45, "e"), (-84.55, "o")): s.face(u, 2.75, vers); s.mur(rect(-3., 3., g, g + 4.2), (), TOLE, "tole", -.05); [s.mur(rect(x - 1.5, x + 1.5, g + 2.2, g + 4.), (), SOMBRE, "verre", -.05) for x in (-13., -8., 8., 13.)]; s.fin()
+    return s
+
+
+# ---- le Mémorial de l'abolition de l'esclavage : ce qui dépasse de l'esplanade. u suit le quai de la Fosse vers l'est, v > 0 est la ville.
+def memorial():
+    g = 7.42; s = Bat("memorial_abolition", 161.15, 427.05, 19.9, lambda u, v: g); L = 46.5; VERT = lin((122, 150, 142))
+    s.boite((0, 0, g - .3), (2 * L, 2.6, .34), GRANIT, "beton", dessous=False)      # la fente de 90 m relevée par OpenStreetMap, d'où sortent les plaques de verre
+    for u in np.arange(-L + 1.3, L - 1., 2.5): s.faces([(u - 1.15, .55, g + .02), (u + 1.15, .55, g + .02), (u + 1.15, -.75, g + 1.6), (u - 1.15, -.75, g + 1.6)], [(0, 1, 2, 3), (3, 2, 1, 0)], VERT, "verre")      # plaques inclinées vers la Loire : hauteur et pente supposées
+    s.dans((-69., -2.4, 0), math.radians(90.)); s.boite((0, 0, g - .25), (7., 2.6, .3), SOMBRE, "beton", dessous=False); [s.boite((0, e * 1.3, g), (7., .08, 1.05), VERT, "verre", dessous=False) for e in (-1, 1)]; s.fin()      # l'escalier qui descend sous le quai
+    return s
+
+
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
     "cite_des_congres": dict(masque=[BAT + "302923943", BAT + "302932577", BAT + "302932676", BAT + "302932675"], source="Volume, toits (dont les sheds de la grande halle et la cage de scène de l'auditorium), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Bardage clair et bandeau vitré de la cage de scène, vitrage du bas de l'auditorium sous des lames de métal, bandeaux vitrés de la halle : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), peu nombreuses. Supposé, non mesuré : hauteur et nombre des bandeaux vitrés, toutes les façades que les photos ne montrent pas (dont la grande galerie d'entrée), les portes ; aucune enseigne n'est dessinée." + NOM),
     "palais_de_la_bourse": dict(masque=[BAT + "302930989"], source="Volume, toits (dont la partie haute au milieu), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Péristyle de dix colonnes au sud-ouest, soubassement de granit, deux étages de fenêtres (frontons sur celles du bas), entablement : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : profondeur du péristyle (3,6 m), dessin des colonnes (un modèle corinthien, alors que les vraies sont ioniques), nombre exact et place des fenêtres (une travée tous les 2,95 m), façade sur la place du Commerce ; les statues manquent." + NOM),
     "quais_gare": dict(masque=[], source="Emprise des huit quais : OpenStreetMap, relevé du 23 décembre 2026. Altitude des quais, contour et hauteur des six abris : LiDAR HD 2024 (ce qu'il voit entre 2,8 et 5,4 m au-dessus d'un quai, hors de la gare-pont). Supposé, non mesuré : les poteaux (un tous les 10 m sur l'axe de l'abri), l'épaisseur de l'abri, la hauteur du nez de quai. Les rails ne sont pas modelés : la photo aérienne peinte au sol les montre."),
+    "hangar_a_bananes": dict(masque=[BAT + "302915973"], source="Position, longueur (171 m), largeur, hauteur du toit, bande basse du côté est, bloc plus haut du bout sud, quatre files de lanterneaux : LiDAR HD 2024. Mur blanc percé de portes étroites et de fenêtres du côté est : photo de rue Panoramax de 2025 déjà relue pour la maquette (Etalab 2.0). Supposé, non mesuré : les baies vitrées du côté de la Loire (aucune photo relue ne les montre), les pignons, le nombre de lanterneaux par file ; ni enseignes ni terrasses." + NOM),
+    "memorial_abolition": dict(masque=[], source="Place et longueur de la fente de l'esplanade (90 m), place de l'escalier : OpenStreetMap, relevé du 23 décembre 2026 ; altitude de l'esplanade : LiDAR HD 2024. Supposé, non mesuré : la hauteur, la largeur et la pente des plaques de verre qui sortent du sol, le dessin de l'escalier. Le passage sous le quai et les 2 000 plaques de verre posées dans le sol ne sont pas modelés."),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
