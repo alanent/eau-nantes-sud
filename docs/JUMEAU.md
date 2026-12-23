@@ -32,6 +32,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | École d'architecture, École des beaux-arts | même habillage. École d'architecture : ossature de béton et parois translucides d'après les photos de rue ; hauteur des étages et trame supposées, rampe et terrasses non détaillées. Beaux-Arts : sheds et pignons en dents de scie du LiDAR, habillage translucide et rez-de-chaussée vitré d'après les photos. À cette occasion, `ville_releve.py` reprend tous les morceaux d'un mur et non plus le seul plus grand : cela referme des pans qui manquaient au CHU, à la Manufacture, au Muséum et au lycée |
 | Gare de l'État, médiathèque Jacques-Demy | même habillage. Gare de l'État : ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites, d'après les photos de rue ; pavillon central non détaillé. Médiathèque : murs blancs, arcades et grandes baies sombres d'après les photos du quai ; façades sur cour supposées, verrière de l'entrée absente |
 | Stade Marcel-Saupin, palais des sports de Beaulieu | Saupin est dessiné à la main : tribune nord et pente de son toit mesurées au LiDAR, emprise du terrain prise dans OpenStreetMap (`osm_plat.json`, 0,7 Mo, téléchargé le 23 décembre 2026 : terrains, pistes, bassins, pontons, cales) ; lignes, buts, gradins et nervures du toit sont un dessin type, les mâts d'éclairage manquent. Palais des sports : volume du relevé, bardage sombre et bandeaux vitrés supposés |
+| Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -343,14 +344,14 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 6 | Médiathèque Jacques-Demy | bâtiment | 378, 611 | en ligne (v52) |
 | 7 | Stade Marcel-Saupin | bâtiment | 2191, 728 | en ligne (v53) |
 | 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | en ligne (v53) |
-| 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | à faire |
+| 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | bâtiment en ligne (v54) ; reste la place |
 | 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | colonne déjà dessinée ; reste la place |
 | 11 | Place Royale et sa fontaine | place | 704, 997 | à faire |
 | 12 | Place Graslin et sa fontaine | place | 372, 830 | à faire |
 | 13 | Cours Cambronne | place | 313, 700 | à faire |
 | 14 | Place du Commerce | place | 700, 838 | à faire |
 | 15 | Place du Bouffay | place | 1082, 970 | à faire |
-| 16 | Place Saint-Pierre et porte Saint-Pierre | place | 1257, 1337 | à faire |
+| 16 | Place Saint-Pierre et porte Saint-Pierre | place | 1257, 1337 | porte en ligne (v54) ; reste la place |
 | 17 | Cours Saint-Pierre et Saint-André, statues | place | 1432, 1333 | à faire |
 | 18 | Place Mellinet et ses huit hôtels | place | -688, 691 | à faire |
 | 19 | Place Viarme | place | 420, 1693 | à faire |
