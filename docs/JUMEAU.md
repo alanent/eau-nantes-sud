@@ -35,6 +35,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+| Troisième lot de dix (v62) : église Saint-Marc, chapelle Notre-Dame-de-Bonsecours, monastère Sainte-Claire, ancienne chapelle du Martray, La Psalette, cinéma Katorza, Centre chorégraphique national, théâtre Beaulieu, gymnases Gaston-Turpin et Sully | même habillage, sans photo de rue relue : volumes et toits du relevé, matières, baies et fenêtres supposées ; six églises de la liste sont hors des carrés livrés et attendent l'extension |
 | Deuxième lot de dix (v61) : Grue noire de Chantenay, 13 mâts et pylônes, un château d'eau, 53 bassins des parcs, 555 escaliers marche par marche, 180 m de remparts, monument aux morts de 1870, Orangerie du Jardin des plantes, château de la Persagotière, Ateliers de Bitche | places et tracés d'OpenStreetMap (2,8 Mo téléchargés), hauteurs et sols du LiDAR ; formes types ; le faux « bateau » que le relevé voyait sous la grue est retiré ; cheminées et mâts pris dans un bâtiment non dessinés |
 | Premier lot de dix (v60) : Halle 6, Trempo, sucrerie Béghin-Say, manoir de la Touche, piscines Léo-Lagrange et de la Petite-Amazonie, temple protestant, église Sainte-Madeleine, gare de Rezé Pont-Rousseau, Auditorium de Rezé | même habillage, sans photo de rue relue : volumes et toits du relevé ; brique, bardages, bandes vitrées, fenêtres et baies supposés, le bleu de Béghin-Say repris de mémoire |
 
@@ -382,7 +383,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 31 | Jardin des douves du château | jardin | 1392, 1107 | à faire |
 | 32 | Square Élisa-Mercœur et miroir d'eau | jardin | 1346, 956 | miroir d'eau déjà dessiné ; reste le square |
 | 33 | Square Jean-Baptiste-Daviais | jardin | 720, 676 | à faire |
-| 34 | La Psalette et son jardin | jardin | 1361, 1295 | à faire |
+| 34 | La Psalette et son jardin | jardin | 1361, 1295 | bâtiment en ligne (v62) ; reste le jardin |
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
 | 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
@@ -456,20 +457,20 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 
 | N° | Travail | Lot | Genre | Place (x, y) | État |
 |---|---|---|---|---|---|
-| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | à faire |
-| 102 | Église Saint-Marc de Malakoff | Lot 11 | bâtiment | 2992, 775 | à faire |
-| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | à faire |
-| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | à faire |
-| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | à faire |
-| 106 | Chapelle Notre-Dame-de-Bonsecours | Lot 11 | bâtiment | 1047, 808 | à faire |
-| 107 | Monastère Sainte-Claire | Lot 11 | bâtiment | 552, 2189 | à faire |
-| 108 | Ancienne chapelle du Martray | Lot 11 | bâtiment | 563, 1532 | à faire |
-| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | à faire |
-| 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | à faire |
-| 111 | Hôtel de La Villestreux | Lot 12 | bâtiment | 791, 698 | à faire |
+| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | infaisable pour l'instant : hors des carrés livrés |
+| 102 | Église Saint-Marc de Malakoff | Lot 11 | bâtiment | 2992, 775 | en ligne (v62) |
+| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | infaisable pour l'instant : hors des carrés livrés |
+| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | infaisable pour l'instant : hors des carrés livrés |
+| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | infaisable pour l'instant : hors des carrés livrés |
+| 106 | Chapelle Notre-Dame-de-Bonsecours | Lot 11 | bâtiment | 1047, 808 | en ligne (v62) |
+| 107 | Monastère Sainte-Claire | Lot 11 | bâtiment | 552, 2189 | en ligne (v62) |
+| 108 | Ancienne chapelle du Martray | Lot 11 | bâtiment | 563, 1532 | en ligne (v62) |
+| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | infaisable pour l'instant : hors des carrés livrés |
+| 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | infaisable pour l'instant : hors des carrés livrés |
+| 111 | Hôtel de La Villestreux | Lot 12 | bâtiment | 791, 698 | écarté le 23 décembre 2026 : déjà bien rendu par les façades de l'île Feydeau, rien à remodeler sans photo relue |
 | 112 | Maison Charron | Lot 12 | bâtiment | 771, 737 | à faire |
 | 113 | Hôtel Grou | Lot 12 | bâtiment | 779, 720 | à faire |
-| 114 | Hôtel Deurbroucq | Lot 12 | bâtiment | 726, 561 | à faire |
+| 114 | Hôtel Deurbroucq | Lot 12 | bâtiment | 726, 561 | à faire : l'emprise trouvée à cet endroit est un immeuble de 1930, le bon bâtiment reste à repérer |
 | 115 | Hôtel d'Aux | Lot 12 | bâtiment | 1293, 1500 | à faire |
 | 116 | Hôtel Ceineray | Lot 12 | bâtiment | 1396, 1531 | à faire |
 | 117 | Hôtel Cottin de Melleville | Lot 12 | bâtiment | 1281, 1525 | à faire |
@@ -479,9 +480,9 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 121 | Musée de l'Imprimerie | Lot 13 | bâtiment | 389, 587 | à faire |
 | 122 | Maison des Hommes et des techniques | Lot 13 | bâtiment | 62, 17 | à faire |
 | 123 | Manoir de la Hautière | Lot 13 | bâtiment | -1228, -218 | à faire |
-| 124 | Cinéma Katorza | Lot 13 | bâtiment | 362, 897 | à faire |
-| 125 | Centre chorégraphique national | Lot 13 | bâtiment | 444, 2252 | à faire |
-| 126 | Théâtre Beaulieu | Lot 13 | bâtiment | 2470, -312 | à faire |
+| 124 | Cinéma Katorza | Lot 13 | bâtiment | 362, 897 | en ligne (v62) |
+| 125 | Centre chorégraphique national | Lot 13 | bâtiment | 444, 2252 | en ligne (v62) |
+| 126 | Théâtre Beaulieu | Lot 13 | bâtiment | 2470, -312 | en ligne (v62) |
 | 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | à faire |
 | 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | à faire |
 | 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | à faire |
@@ -506,11 +507,11 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 148 | Général de Gaulle | Lot 15 | objet | 977, 1582 | à faire |
 | 149 | Jules Verne enfant et le capitaine Nemo | Lot 15 | objet | -756, -316 | à faire |
 | 150 | Henri le Navigateur | Lot 15 | objet | 685, 813 | à faire |
-| 151 | Gymnase Gaston-Turpin | Lot 16 | bâtiment | 2058, 1904 | à faire |
+| 151 | Gymnase Gaston-Turpin | Lot 16 | bâtiment | 2058, 1904 | en ligne (v62) |
 | 152 | Halle de tennis de l'île | Lot 16 | bâtiment | 1847, -235 | à faire |
 | 153 | Gymnase Jean-Yves-Leroy | Lot 16 | bâtiment | 1953, -1250 | à faire |
 | 154 | Complexe sportif de Malakoff | Lot 16 | bâtiment | 2949, 858 | à faire |
-| 155 | Gymnase Sully | Lot 16 | bâtiment | 1397, 1882 | à faire |
+| 155 | Gymnase Sully | Lot 16 | bâtiment | 1397, 1882 | en ligne (v62) |
 | 156 | Salle Christiane-Moreau | Lot 16 | bâtiment | -941, 1008 | à faire |
 | 157 | Gymnase La Similienne | Lot 16 | bâtiment | 413, 2029 | à faire |
 | 158 | Tribunes du stade Pascal-Laporte | Lot 16 | bâtiment | -987, 2737 | à faire |
