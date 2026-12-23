@@ -12,7 +12,7 @@ sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
 D = "data/jumeau/ile/"; O = np.array([354500., 6688350.]); B_ = "BATIMENT0000000"
 QUOI = {"hotel_de_ville": ("v34", B_ + "302931572"), "prefecture": ("v34", B_ + "302930352"), "prefecture_aile": ("v34", B_ + "302930353"),
         "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675"),
-        "bourse": ("c22", B_ + "302930989")}
+        "bourse": ("c22", B_ + "302930989"), "chu": ("v32", B_ + "302930176"), "museum": ("v13", B_ + "302928354")}
 
 
 def releve(carre, cle):

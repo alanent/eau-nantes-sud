@@ -84,8 +84,9 @@ _f = dict(p=.32, ch=.2, b=2, cadre=MENU, vit=SOMBRE, app=1, cc=TUF); _p = lin((7
 FEN.update(hv_arc={**_f, **dict(a=.62, h=2.7, c=.62, n=4, tr=(.42, .74))}, hv_haute={**_f, **dict(a=.62, h=3.1, tr=(.34, .67), cor=1)}, hv_attique={**_f, **dict(a=.55, h=1.3, tr=(.5,), ch=.14)}, hv_porte={**_f, **dict(a=.85, h=3.4, c=.85, n=5, tr=(.7,), cadre=_p[0], vit=_p[1], app=0)},
            pf_bas={**_f, **dict(a=.78, h=3.5, tr=(.3, .6), cor=2, fer=1, ch=.24)}, pf_haut={**_f, **dict(a=.78, h=3.3, tr=(.32, .64), cor=1, fer=1, ch=.24)}, pf_porte={**_f, **dict(a=1.05, h=4.2, c=1.05, n=5, tr=(.68,), cadre=_p[0], vit=_p[1], app=0, ch=.26)},
            bo_bas={**_f, **dict(a=.6, h=3.2, tr=(.3, .62), cor=2, ch=.2)}, bo_haut={**_f, **dict(a=.6, h=2.3, tr=(.4,), ch=.18)},
+           mu_bas={**_f, **dict(a=.62, h=2.4, tr=(.5,), ch=.16)}, mu_haut={**_f, **dict(a=.62, h=2.6, tr=(.36, .68), cor=1, ch=.18)},
            pa_fen={**_f, **dict(a=.62, h=2.1, tr=(.3,), ch=.12, fer=1, cc=TUF_S)}, pa_bas={**_f, **dict(a=.7, h=2.3, tr=(.72,), ch=.12, cc=TUF_S)})
-MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_")})
+MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_")})
 
 
 def pilastre(s, x, z0, z1, l=.5, d=.16): s.boite((x, -d / 2 + .02, z0), (l, d, z1 - z0), TUF, "orne", dessous=False); s.boite((x, -d / 2, z0), (l + .14, d + .1, .4), TUF_S, "orne", dessous=False); s.boite((x, -d / 2, z1 - .45), (l, d + .06, .45), TUF_S, "orne", evase=(1.25, 1.6))      # base, fût, chapiteau
@@ -106,6 +107,9 @@ def habille(s, m, o, zsol, st):                                      # un mur du
         s.mur(P, (), col, mat); K = H[H > g + 1.]; t = float(K.min()) if len(K) else 0.; e = st.get("retrait", .5) if L > 3 else 0.
         for off, h in st["rubans"]:
             if t > g + off + h + .3: s.mur(rect(-L / 2 + e, L / 2 - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -.04); [s.mur(rect(-L / 2 + e, L / 2 - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -.07) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
+        if st.get("trumeaux") and L > 3:                              # trumeaux pleins devant les bandeaux, un par travée
+            pas, w = st["trumeaux"]; R = [(o_, h_) for o_, h_ in st["rubans"] if t > g + o_ + h_ + .3]; nb = max(1, round((L - 2 * e) / pas)); pp = (L - 2 * e) / nb
+            if R: [s.mur(rect(x - w / 2, x + w / 2, g + R[0][0] - .1, g + R[-1][0] + R[-1][1] + .1), (), col, mat, -.07) for x in (-L / 2 + e + k * pp for k in range(1, nb))]
         if st.get("socle"): s.mur(rect(-L / 2, L / 2, min(m["z0"], g) - 1.2, g + st.get("pied", .8)), (), *st["socle"], -.05)
         s.fin(); return 0
     if m["z0"] > zsol + st.get("seuil", 1.) or L < st.get("court", 4.) or H.max() - g < st.get("bas", 6.) or n in st.get("nus", ()): s.mur(P, (), *st.get("nu", (TUF_S, mat))); s.fin(); return 0      # mur de comble, refend, petit retour : nu
@@ -199,6 +203,20 @@ def congres():
     return s
 
 
+# -- le CHU Hôtel-Dieu : la grande croix de 44 m. Murs lisses, un bandeau vitré par étage (3,6 m), des trumeaux tous les 3,2 m : aucune photo relue, tout le dessin des façades est supposé.
+C_CHU = {**_c, **dict(mur=(BET_C, "beton"), nu=(BET_C, "beton"), rubans=[(1.2 + 3.6 * k, 1.6) for k in range(12)], trumeaux=(3.2, .9), vitre=SOMBRE, retrait=.3)}
+
+
+def chu(): return releve("chu_hotel_dieu", "chu", (988., 504.), C_CHU)
+
+
+# -- le Muséum d'histoire naturelle : soubassement, deux étages de fenêtres droites, d'après les photos de rue ; l'entrée est sur le square (mur 6055, carré v13)
+MUSEUM = dict(zr=lambda g: g + 1.8, pas=3.8, niveaux=[("mu_bas", 1., 4.2), ("mu_haut", 5.4, 9.)], bandeaux=[(4.6, .14, .3)], socle=(GRANIT, "bossage"), soupirail=True, corniche=(.4, .8), bas=7., plat=2.5, portes={6055: "pf_porte"})
+
+
+def museum(): return releve("museum", "museum", (196., 776.), MUSEUM)
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -249,7 +267,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -258,6 +276,8 @@ FICHE = {                                                            # bâtiment
     "quais_gare": dict(masque=[], source="Emprise des huit quais : OpenStreetMap, relevé du 23 décembre 2026. Altitude des quais, contour et hauteur des six abris : LiDAR HD 2024 (ce qu'il voit entre 2,8 et 5,4 m au-dessus d'un quai, hors de la gare-pont). Supposé, non mesuré : les poteaux (un tous les 10 m sur l'axe de l'abri), l'épaisseur de l'abri, la hauteur du nez de quai. Les rails ne sont pas modelés : la photo aérienne peinte au sol les montre."),
     "hangar_a_bananes": dict(masque=[BAT + "302915973"], source="Position, longueur (171 m), largeur, hauteur du toit, bande basse du côté est, bloc plus haut du bout sud, quatre files de lanterneaux : LiDAR HD 2024. Mur blanc percé de portes étroites et de fenêtres du côté est : photo de rue Panoramax de 2025 déjà relue pour la maquette (Etalab 2.0). Supposé, non mesuré : les baies vitrées du côté de la Loire (aucune photo relue ne les montre), les pignons, le nombre de lanterneaux par file ; ni enseignes ni terrasses." + NOM),
     "memorial_abolition": dict(masque=[], source="Place et longueur de la fente de l'esplanade (90 m), place de l'escalier : OpenStreetMap, relevé du 23 décembre 2026 ; altitude de l'esplanade : LiDAR HD 2024. Supposé, non mesuré : la hauteur, la largeur et la pente des plaques de verre qui sortent du sol, le dessin de l'escalier. Le passage sous le quai et les 2 000 plaques de verre posées dans le sol ne sont pas modelés."),
+    "chu_hotel_dieu": dict(masque=[BAT + "302930176"], source="Volume en croix, toits, place et hauteur de chaque mur (jusqu'à 44 m) : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Supposé, non mesuré : tout le dessin des façades (un bandeau vitré par étage de 3,6 m, des trumeaux tous les 3,2 m), faute de photo de rue relue ; les autres bâtiments de l'hôpital restent tels quels." + NOM),
+    "museum": dict(masque=[BAT + "302928354"], source="Volume, toits (dont le pavillon central), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement, deux étages de fenêtres droites, corniche : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,8 m), porte sur le square, façades sur la cour ; les chaînes d'angle et les oculus des pavillons manquent." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
