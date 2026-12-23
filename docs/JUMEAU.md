@@ -136,6 +136,46 @@ Le réglage est dans `rendu.js` ; `carres.js`, `scene.js` et `circulation.js` le
 
 La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Quand un fichier change, augmenter `?v=` dans `index.html`, et là seulement.
 
+## L'eau : crues, bâtiments touchés, chemins de la pluie
+
+La couche « Crues et inondations » rejoue les calculs de la page [/nantes](NANTES.md), heure par heure. Ce que la maquette y ajoute :
+
+- **L'eau posée sur le relief fin.** Le calcul donne un niveau d'eau par case de 30 m. La page prolonge cette nappe de deux cases sous le relief LiDAR, qui dessine alors la vraie limite de l'eau.
+- **Les bâtiments touchés.** Pour chacun des 80 711 bâtiments de l'emprise, `jumeau_couches.py pieds` relève le bas de son pied : le 10e centile du sol sur son contour, un point tous les 2 m, au LiDAR à 50 cm pour 77 % d'entre eux et à 2 m pour les autres. Un bâtiment est touché quand le calcul met de l'eau dans la case de 30 m de ce point et que cette eau dépasse le sol du LiDAR. Il se colore selon la hauteur d'eau, et sa fiche la donne.
+- **Le bilan.** `jumeau_couches.py bilan` compte, à chaque heure, les bâtiments avec plus de 20 cm d'eau au pied et leurs habitants estimés. Crue de 1910, au plus fort : 4 900 bâtiments et environ 36 800 habitants dans les 9 km de côté de la maquette. La page refait le même compte, et les deux concordent.
+- **La mer de 2100.** Deux situations de plus : l'hiver classique et la crue de 1910 avec la mer 1 m plus haut. Au plus fort, l'hiver classique passe de 31 à 503 bâtiments touchés, la crue de 1910 de 4 900 à 6 140 (environ 48 400 habitants). Elles sont calculées par /nantes (`?calcul=fin&ecrire-resultats=classique,1910&mer=1`, serveur local), puis rangées dans `data/jumeau/crues/`, hors du site.
+- **Les chemins de la pluie** (« Ajouter par-dessus ») : les axes de ruissellement de /nantes, 621 km de lignes dans l'emprise, plus larges quand plus de surface s'y écoule. Des tirets descendent vers l'aval.
+
+**Limites.**
+- Une case sèche pour le calcul ne compte jamais, même si une voisine est mouillée : un bâtiment bas, juste au bord de l'eau dessinée, peut donc rester « au sec ».
+- Le pied vient du sol nu du LiDAR : une cave, un parking enterré ou un seuil surélevé ne sont pas connus.
+- Les habitants sont une estimation (voir la couche « Habitants par bâtiment »), pas un comptage.
+- Les chemins de la pluie viennent du relief seul, moyenné à 4 m : ni égouts, ni bordures de trottoir.
+- La Loire de la maquette reste plate. Le 23 décembre 2026 à marée basse, la station de Mauves lisait 3,46 m de plus que celle de Nantes, 17 km en aval : la pente n'est pas régulière, et la tracer demande une étude à part.
+
+**Cartes officielles et repères de crue** (`telechargement/inondation.py`, 1,5 Mo, puis `jumeau_couches.py officiel`).
+
+- **Zones inondables des plans de prévention**, couche du groupe « Eau » : le PPRI Loire aval (2014) et celui de la Sèvre nantaise (1998), par hauteur d'eau de leur crue de référence. La maquette y compte 2 171 bâtiments, soit environ 10 600 habitants.
+- **Repères de crue**, à ajouter par-dessus : 46 endroits et 48 niveaux nivelés, de 1866 à février 2026. Un disque marque la hauteur atteinte ; la fiche donne chaque niveau et, pour 2026 et 1910, celui de notre simulation au même endroit.
+
+**Ce que ces mesures disent de nos simulations.**
+
+| Comparaison | Résultat |
+|---|---|
+| Crue du 20 février 2026, 19 laisses nivelées | simulation 10 cm trop basse en moyenne ; la moitié à moins de 8 cm, au pire 48 cm |
+| Scénario « crue de 1910 », 6 repères de 1910 | la moitié à moins de 44 cm, au pire 60 cm (c'est un scénario, pas une reconstitution) |
+| Scénario 1910 face au PPRI de la Loire | 1 852 des 2 129 bâtiments des zones du plan sont touchés (87 %) ; le scénario en touche 2 700 de plus, hors du plan, par la pluie, l'Erdre et les ruisseaux |
+
+Les écarts de 2026 suivent le fleuve : + 10 cm à Trentemoult, 0 à Pirmil, − 5 cm au quai André-Morice, − 30 à − 48 cm de Beaulieu à Saint-Sébastien. Sur ces 5 km, la vraie Loire penchait donc d'environ 60 cm de plus que celle du modèle : c'est la première chose à corriger.
+
+**Limites de ces données.**
+
+- Quatre niveaux de 2026 sont écartés : ils sont notés plus d'un mètre sous le sol, au même endroit qu'un autre niveau de la même crue.
+- Deux repères sont datés du 1er août 2022, en pleine sécheresse : la date est sans doute celle de la pose. Elle est montrée telle que la base la donne.
+- Les cotes de la crue de référence du PPRI Loire (une ligne tous les 5 cm, de 6,05 à 7,10 m) sont servies sans leur tracé ; l'archive MapInfo de 10 Ko les contient, mais il faut GDAL pour la lire.
+- Les cartes du TRI de Nantes (crue fréquente, moyenne, extrême) ne sont pas utilisées : le service de Géorisques plafonne chaque réponse à 500 objets et rend une carte trouée à l'ouest de l'île. L'archive complète du département pèse 86,5 Mo.
+- Fond de la Loire dans Nantes : aucun relevé ouvert ; le GIP Loire Estuaire en a un, sur demande écrite.
+
 ## Chercher une adresse
 
 Le champ en haut de la page trouve les adresses, les rues et les lieux, puis y pose une épingle. `app/scripts/jumeau_recherche.py` prépare les 59 181 adresses de la Base Adresse Nationale que la caméra peut atteindre, dont 6 015 à Rezé (260 Ko). Tout se cherche dans le navigateur : le texte saisi ne part nulle part. Si un numéro manque dans la base, la page montre le plus proche et le dit.

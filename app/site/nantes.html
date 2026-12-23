@@ -767,7 +767,7 @@ function stepFrame() {
 // Pour les scénarios connus (les 4 situations, les crues de la liste), les images sont calculées d'avance et publiées avec l'application
 // (resultats/fin_….bin et resultats/rapide_….bin, compressés) : la lecture est immédiate, sans calcul.
 // Pour les refaire : python3 app/scripts/serveur_local.py, puis http://localhost:8766/nantes?ecrire-resultats en calcul précis, puis en calcul rapide
-// (?ecrire-resultats=1910,h12345 pour quelques-uns seulement). MODELE est à augmenter quand le calcul change : les anciens résultats sont alors ignorés.
+// (?ecrire-resultats=1910,h12345 pour quelques-uns seulement ; &mer=1 pour les situations avec la mer 1 m plus haut, lues par le jumeau). MODELE est à augmenter quand le calcul change : les anciens résultats sont alors ignorés.
 const MODELE = 1, LECM = 0x3143454C, QS = 0.02, PAS = 1, FPSL = 8;      // « LEC1 » ; cran de hauteur (m) ; une image par heure simulée ; 8 images par seconde à la lecture
 const LEC = {f: [], lv: [], n: 0, k: null, dk: -1, jeu: false, pre: false, t0: 0, k0: 0}; let SV = null;
 const nImg = () => Math.round(DUR / PAS), tAff = () => LEC.k != null ? LEC.k * PAS : t, ST = () => LEC.k != null ? SV : S[si];   // dernière image, heure affichée, état affiché
@@ -856,16 +856,17 @@ async function chercheResultats() {
 const yld = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });   // rend la main sans être ralenti quand l'onglet est caché
 async function precalcul() {      // ?ecrire-resultats : calcule tous les scénarios connus et écrit leurs images (serveur app/scripts/serveur_local.py)
  while (!HI) await new Promise(r => setTimeout(r, 200));
- const filtre = new URLSearchParams(location.search).get("ecrire-resultats"), liste = [...PRESETS.map(p => () => preset(p.id)), ...[...document.querySelectorAll("#hEv button")].map(b => () => histo(hIdx(b.dataset.d)))];
+ const qs = new URLSearchParams(location.search), filtre = qs.get("ecrire-resultats"), mer = +qs.get("mer") || 0, suf = mer ? "-mer" + Math.round(mer * 100) : "";      // &mer=1 : les 4 situations avec la mer 1 m plus haut, écrites à part (fin_1910-mer100.bin) pour le jumeau
+ const liste = [...PRESETS.map(p => () => preset(p.id)), ...(mer ? [] : [...document.querySelectorAll("#hEv button")].map(b => () => histo(hIdx(b.dataset.d))))];
  for (const choisir of liste) {
-  choisir(); const id = idRes(); if (filtre && !filtre.split(",").includes(id)) continue;
-  try { const r = await fetch(nomRes(id) + "?x=" + Date.now()); if (r.ok && sigResultats(await degz(r)) === sigP()) { console.log("résultats", id, "déjà à jour"); continue; } } catch (e) {}   // reprise : déjà fait avec ce modèle
+  P.mer = mer; choisir(); const id = idRes(); if (filtre && !filtre.split(",").includes(id)) continue;
+  try { const r = await fetch(nomRes(id + suf) + "?x=" + Date.now()); if (r.ok && sigResultats(await degz(r)) === sigP()) { console.log("résultats", id, "déjà à jour"); continue; } } catch (e) {}   // reprise : déjà fait avec ce modèle
   const t0 = performance.now(); running = false;
   while (t < DUR && hiStat < 60) { const c0 = performance.now(); while (t < DUR && hiStat < 60 && performance.now() - c0 < 250) { avance(400); gl.bindFramebuffer(gl.FRAMEBUFFER, SF[si]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1); }
    document.title = id + " · " + Math.round(t / DUR * 100) + " % · " + fmt(t, 1) + " h · eau la plus haute " + fmt(hiStat, 1) + " m"; await yld(); }
   if (!(hiStat < 60)) { console.log("résultats", id, "DIVERGE à " + fmt(t, 1) + " h : rien d'écrit"); continue; }        // plus de 60 m d'eau : le calcul a divergé
-  const buf = await codeResultats(), r = await fetch(nomRes(id), {method: "PUT", body: buf}).catch(() => null);
-  console.log("résultats", id, (buf.byteLength / 1e6).toFixed(2) + " Mo", Math.round((performance.now() - t0) / 1000) + " s", LEC.n + " images", r && r.ok ? "écrit" : "NON ÉCRIT");
+  const buf = await codeResultats(), r = await fetch(nomRes(id + suf), {method: "PUT", body: buf}).catch(() => null);
+  console.log("résultats", id + suf, (buf.byteLength / 1e6).toFixed(2) + " Mo", Math.round((performance.now() - t0) / 1000) + " s", LEC.n + " images", r && r.ok ? "écrit" : "NON ÉCRIT");
  }
  document.title = "résultats : fini"; console.log("résultats : fini");
 }

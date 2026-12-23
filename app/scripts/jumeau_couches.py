@@ -10,7 +10,11 @@
   transport   transport.json : une ligne = des tracés continus, l'aller et le retour confondus quand ils suivent le même chemin
   points      points.json : écoles, santé, commerces, lieux frais, sites classés…, sans nom de personne
   arbres      arbres.bin + especes.json : l'inventaire des arbres de Nantes Métropole
+  pieds       pieds.bin : le sol le plus bas au pied de chaque bâtiment, pour dire lesquels une crue touche
+  pluie       pluie.bin : les axes de ruissellement de /nantes, vers l'aval, hors des rivières
   crues       crue_*.bin, crue_sol.bin, crues.json : les simulations de /nantes, heure par heure, recadrées ; surfaces touchées recalculées avec la formule de la page
+  bilan       complète crues.json : bâtiments et habitants touchés à chaque image (à relancer après « crues » ou « pieds »)
+  officiel    ppri.png : les zones des plans de prévention des inondations ; reperes.json : les repères de crue, face à nos simulations (après « crues »)
   sources     sources.json : producteur, licence et limite de chaque couche
 
 Emprise : 9 × 9 km (Lambert 93). Repère de la maquette : origine (354500, 6688350), x vers l'est ; y vers le nord dans les fichiers JSON, z = -y dans la page.
@@ -94,6 +98,47 @@ def batiments():
     g30 = s >= 30; print("  bâtiments des carrés :", M, "· reliés : %.1f %%" % (100 * (lien > 0).mean()), "· de 30 m² et plus : %.1f %% de %d" % (100 * (lien[g30] > 0).mean(), g30.sum()), "· de moins de 30 m² (absents de bati.bin pour la plupart) : %.1f %% de %d" % (100 * (lien[~g30] > 0).mean(), (~g30).sum()))
     r = lambda k: np.minimum(np.round(A[k][L] * 10), 65535).astype("<u2"); cols = [r("hab"), r("log"), A["iris"][L].astype("<u2"), np.round(hh[L] * 10).astype("<u2"), *(A[k][L].astype("u1") for k in ("usage", "an", "dpe", "ch"))]
     b = b"".join(c.tobytes() for c in cols); b += bytes(-len(b) % 4); ecrit_gz("batiments.bin", struct.pack("<4I", 0x3143414A, n, M, 0) + b + lien.tobytes()); print(" ", poids("batiments.bin")); ecrit("batiments.json", {"carres": carres, "n": n, "usages": USAGES, "chauffages": CHAUF})
+
+
+# ------------------------------------------------------------------ pieds : le sol le plus bas autour de chaque bâtiment
+def pieds():
+    """pieds.bin : pour chaque bâtiment de batiments.bin, le bas de son pied (10e centile du sol sur son contour, un point tous les 2 m) et l'endroit de ce point.
+    Sol : LiDAR à 50 cm là où il est téléchargé, à 2 m ailleurs. Les points du contour posés sur l'eau de la BD TOPO sont écartés ; un bâtiment tout entier sur l'eau n'a pas de valeur."""
+    import rasterio
+    from scipy.ndimage import map_coordinates
+    P, _ = J.lit_bati(); G = np.array([shapely.Polygon(p) for p in P]); L = np.flatnonzero(shapely.intersects(G, BOITE)); G = shapely.make_valid(G[L]); n = len(G)
+    c, k = shapely.get_coordinates(shapely.segmentize(shapely.boundary(G), 2.), return_index=True); print(" ", n, "bâtiments,", len(c), "points de contour", flush=True)
+    M = 20; j0, j1, i0, i1 = (6705000 - E[3]) // 2 - M, (6705000 - E[1]) // 2 + M, (E[0] - 328000) // 2 - M, (E[2] - 328000) // 2 + M; m2 = np.array(np.load("data/nm/mnt_2m.npy", mmap_mode="r")[j0:j1, i0:i1], "f4"); m2[m2 < -100] = np.nan
+    z = map_coordinates(m2, [(6705000 - c[:, 1]) / 2 - .5 - j0, (c[:, 0] - 328000) / 2 - .5 - i0], order=1, mode="nearest", cval=np.nan); del m2
+    with rasterio.open(ILE + "MNT_nantes.tif") as r: a = r.read(1); b = r.bounds; pas = r.res[0]
+    f = (c[:, 0] > b.left + 1) & (c[:, 0] < b.right - 1) & (c[:, 1] > b.bottom + 1) & (c[:, 1] < b.top - 1); zf = map_coordinates(a, [(b.top - c[f, 1]) / pas - .5, (c[f, 0] - b.left) / pas - .5], order=1, mode="nearest"); del a
+    bon = np.isfinite(zf) & (zf > -100); q = np.flatnonzero(f)[bon]; z[q] = zf[bon]; fin = np.zeros(len(c), bool); fin[q] = True
+    eau = shapely.union_all([g for g in (shapely.make_valid(J.shape(t["geometry"])) for t in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]) if g.intersects(BOITE)]).buffer(1); shapely.prepare(eau); z[shapely.contains(eau, shapely.points(c))] = np.nan
+    x = np.zeros(n, "<u2"); y = np.zeros(n, "<u2"); sol = np.full(n, -32768, "<i2"); o = np.argsort(k, kind="stable"); deb = np.searchsorted(k[o], np.arange(n + 1))
+    for i in range(n):
+        t = o[deb[i]:deb[i + 1]]; v = z[t]; d = np.isfinite(v)
+        if not d.any(): continue
+        t, v = t[d], v[d]; s_ = np.percentile(v, 10); j = t[np.argmin(np.abs(v - s_))]; sol[i] = round(float(s_) * 100); x[i] = min(max(round((c[j, 0] - E[0]) * 4), 0), 65535); y[i] = min(max(round((E[3] - c[j, 1]) * 4), 0), 65535)
+    fins = np.bincount(k, fin, n) > 0; print("  sans valeur (sur l'eau ou hors relief) :", int((sol == -32768).sum()), "· au LiDAR à 50 cm : %.1f %%" % (100 * fins.mean()), "· sol de %.1f à %.1f m, médiane %.1f m" % (sol[sol > -32768].min() / 100, sol.max() / 100, np.median(sol[sol > -32768]) / 100))
+    ecrit_gz("pieds.bin", struct.pack("<2I", 0x3144504A, n) + x.tobytes() + y.tobytes() + sol.tobytes()); print(" ", poids("pieds.bin"))
+
+
+# ------------------------------------------------------------------ pluie : les chemins que prend l'eau quand il pleut
+def pluie():
+    """pluie.bin : les axes de ruissellement de /nantes (simulation/nantes/nm_talwegs.py, LiDAR moyenné à 4 m, bâtiments en obstacles, tracés dès 1 ha drainé), recadrés.
+    Chaque ligne est donnée de l'amont vers l'aval et porte la surface qui ruisselle jusqu'à elle (km², pondérée par l'occupation du sol). Ce qui passe sur les rivières et les plans d'eau de la BD TOPO est retiré."""
+    from scipy.ndimage import map_coordinates
+    F = json.load(open("data/nm/talwegs_4m_bati.geojson"))["features"]; G = np.array([shapely.LineString(f["geometry"]["coordinates"]) for f in F]); eff = np.array([f["properties"]["eff"] for f in F], "f4"); k = np.flatnonzero(shapely.intersects(G, BOITE)); G, eff = shapely.intersection(G[k], BOITE), eff[k]
+    eau = shapely.union_all([g for g in (shapely.make_valid(J.shape(t["geometry"])) for t in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]) if g.intersects(BOITE)]).buffer(2); G = shapely.simplify(shapely.difference(G, eau), 1.)
+    P, e = shapely.get_parts(G, return_index=True); ok = (shapely.get_type_id(P) == 1) & (shapely.length(P) >= 12); P, e = P[ok], eff[e[ok]]
+    M = 20; j0, j1, i0, i1 = (6705000 - E[3]) // 2 - M, (6705000 - E[1]) // 2 + M, (E[0] - 328000) // 2 - M, (E[2] - 328000) // 2 + M; m2 = np.array(np.load("data/nm/mnt_2m.npy", mmap_mode="r")[j0:j1, i0:i1], "f4"); alt = lambda c: map_coordinates(m2, [(6705000 - c[:, 1]) / 2 - .5 - j0, (c[:, 0] - 328000) / 2 - .5 - i0], order=1, mode="nearest")
+    L, monte = [], 0
+    for g in P:
+        c = shapely.get_coordinates(g); z = alt(c[[0, -1]])
+        monte += z[1] > z[0] + .05                                  # pysheds les donne de l'amont vers l'aval ; celles qui montent sur le relief brut traversent une cuvette comblée par le calcul
+        L.append(np.round((c - O) * 2).astype("<i2"))
+    n = np.array([len(c) for c in L], "<u2"); b = struct.pack("<3I", 0x31554C50, len(L), int(n.sum())) + n.tobytes(); b += bytes(-len(b) % 4) + e.astype("<f4").tobytes() + np.concatenate(L).tobytes()
+    ecrit_gz("pluie.bin", b); print("  %d lignes, %.0f km, %d points, dont %d qui remontent sur le relief brut (cuvettes comblées) · surface qui ruisselle de %.2f à %.0f ha · %s" % (len(L), shapely.length(P).sum() / 1000, n.sum(), monte, e.min() * 100, e.max() * 100, poids("pluie.bin")))
 
 
 # ------------------------------------------------------------------ IRIS
@@ -297,10 +342,14 @@ class Nantes:
             m += f * amp * math.cos(v - ph)
         return m
     def loZm(s, q): p = s.LO["p"]; k = q / 1000; return p[0] + p[1] * k + p[2] * k * k + p[3] * math.sqrt(k)
-    def niveau(s, t):                                              # la mer plus haute (P.mer) n'est jamais réglée dans les résultats publiés
-        P = s.P; assert not P.get("mer"); clip = lambda x, a, b: min(max(x, a), b)
-        if P.get("qJ"): q = s.parJour(P["qJ"], t); p = s.LO["p"]; return s.loZm(q) + 1 / (1 + (q / 1000 / p[4]) ** p[5]) * s.astro(P["t0"] + t * 36e5) + s.parJour(P["resJ"], t) + P["sur"] * s.bosse(t, 72, 18, 18)
-        m = min(P["pic"], .9 + .35 * max(P["pic"] - .9, 0)); c = m + (P["pic"] - m) * s.bosse(t, 72, 48, 60); a = P["amort"] * (1 - .6 * clip((c - 2) / 4, 0, 1)); return c + a * (s.maree(t) - s.M["tide"]["mean"]) + P["sur"] * s.bosse(t, 72, 18, 18)
+    MER = {"ix": [0.888, 1.206, 1.698, 2.239, 3.089, 3.919, 4.957, 5.917], "dm": [1.013, 0.906, 0.761, 0.633, 0.494, 0.393, 0.299, 0.236], "dp": [0.950, 0.903, 0.775, 0.799, 0.779, 0.785, 0.613, 0.489], "db": [0.933, 0.630, 0.389, 0.285, 0.221, 0.181, 0.141, 0.120], "mp": 2.753, "mb": -2.802}
+    def reportMer(s, c, m):                                        # la part d'une mer plus haute qui arrive à Nantes (table du modèle 1D de l'estuaire, recopiée de nantes.html)
+        if not s.P.get("mer"): return 0
+        K = s.MER; itp = lambda Y: float(np.interp(c, K["ix"], Y)); dm = itp(K["dm"]); f = min(max(m / (K["mp"] if m >= 0 else K["mb"]), 0), 1); return s.P["mer"] * (dm + (itp(K["dp"] if m >= 0 else K["db"]) - dm) * f)
+    def niveau(s, t):
+        P = s.P; clip = lambda x, a, b: min(max(x, a), b)
+        if P.get("qJ"): q = s.parJour(P["qJ"], t); p = s.LO["p"]; c = s.loZm(q); m = s.astro(P["t0"] + t * 36e5); return c + 1 / (1 + (q / 1000 / p[4]) ** p[5]) * m + s.parJour(P["resJ"], t) + P["sur"] * s.bosse(t, 72, 18, 18) + s.reportMer(c, m)
+        m0 = min(P["pic"], .9 + .35 * max(P["pic"] - .9, 0)); c = m0 + (P["pic"] - m0) * s.bosse(t, 72, 48, 60); a = P["amort"] * (1 - .6 * clip((c - 2) / 4, 0, 1)); m = s.maree(t) - s.M["tide"]["mean"]; return c + a * m + P["sur"] * s.bosse(t, 72, 18, 18) + s.reportMer(c, m)
     def qErdre(s, t):
         P = s.P
         if P.get("erJ"): return 2.1 * s.parJour(P["erJ"], t)
@@ -320,8 +369,8 @@ class Nantes:
         while b < i + 5 and b < n - 1 and act(b + 1): b += 1
         return a, b
     # -- images
-    def ouvre(s, id):
-        b = gzip.open(f"app/site/resultats/fin_{id}.bin").read(); m, w, h, nf, sl = struct.unpack("<5I", b[:20]); assert (m, w, h) == (0x3143454C, s.NW, s.NH); sg = json.loads(b[20:20 + sl]); P = sg[6]; assert sg[:4] == [1, 1, s.NW, s.NH] and nf == sg[4] + 1
+    def ouvre(s, id, dossier="app/site/resultats/"):
+        b = gzip.open(f"{dossier}fin_{id}.bin").read(); m, w, h, nf, sl = struct.unpack("<5I", b[:20]); assert (m, w, h) == (0x3143454C, s.NW, s.NH); sg = json.loads(b[20:20 + sl]); P = sg[6]; assert sg[:4] == [1, 1, s.NW, s.NH] and nf == sg[4] + 1
         if "i0" in P: P["t0"] = datetime.datetime.fromisoformat(s.HI["d0"] + "T00:00:00+00:00").timestamp() * 1000 + P["i0"] * 864e5      # la signature arrondit à 6 chiffres
         s.scenario(P, sg[4]); o = 20 + (sl + 3 & ~3); ln = np.frombuffer(b, "<u4", nf, o + 4 * nf); o += 8 * nf; F = []
         for l in ln: F.append(b[o:o + l]); o += int(l)
@@ -348,6 +397,10 @@ class Nantes:
         m = ~s.fixe & (h > .05); return m.sum() * s.dx * s.dx / 1e6, (s.bat * (m & (h > .2) & (s.bat > 64))).sum() / 255 * s.dx * s.dx / 1e4
 
 
+MER_D = "data/jumeau/crues/"
+MER_2100 = [("classique", "Hiver classique, mer de 2100", "La même grande marée et le même coup de vent, avec la mer 1 m plus haut"), ("1910", "Crue de 1910, mer de 2100", "La même crue, avec la mer 1 m plus haut")]
+
+
 def fenetre_crue(N):                                               # les cases de 30 m qui couvrent l'emprise : colonnes c0 à c1, lignes l0 à l1 (exclues)
     x0, _, _, y1 = N.M["bbox"]; dx = int(N.dx); return (E[0] - x0) // dx, -((x0 - E[2]) // dx), (y1 - E[3]) // dx, -((E[1] - y1) // dx)
 
@@ -358,9 +411,11 @@ def crues():
     for id, nom, d in re.findall(r'\{id:"(\w+)", n:\d, nom:"([^"]+)", d:"([^"]+)"', page): L.append((id, nom, d, None))
     for e in N.HI["ev"]: a, _ = N.fenetre(N.jour(e["d"])); L.append((f"h{a}", e["t"], e["s"], (datetime.date.fromisoformat(N.HI["d0"]) + datetime.timedelta(a)).isoformat()))
     fic = {f[4:-4] for f in os.listdir("app/site/resultats") if f.startswith("fin_")}; assert fic == {q[0] for q in L}, fic ^ {q[0] for q in L}
+    for id, nom, d in MER_2100:                                    # les mêmes situations avec la mer 1 m plus haut : calculées par /nantes (?ecrire-resultats&mer=1), rangées hors du site
+        if os.path.exists(f"{MER_D}fin_{id}-mer100.bin"): L.insert([q[0] for q in L].index(id) + 1, (id + "-mer100", nom, d, None))
     liste = []
     for id, nom, d, debut in L:
-        fr = N.ouvre(id); cur = np.zeros(N.NW * N.NH, "i8"); S, km, ha, lo = [], [], [], []
+        fr = N.ouvre(id, MER_D if id.endswith("-mer100") else "app/site/resultats/"); cur = np.zeros(N.NW * N.NH, "i8"); S, km, ha, lo = [], [], [], []
         for k, f in enumerate(fr):
             N.applique(cur, f); sec, e, eta = N.hauteur(cur, k); a, b = N.chiffres(sec); km.append(a); ha.append(b); lo.append(eta); e = e[F]; S.append(np.where(e >= .03, np.round((N.z[F] + e) * 100), -32768).astype("<i2"))
         S = np.stack(S)
@@ -373,11 +428,101 @@ def crues():
     ecrit("crues.json", {"x0": X - O[0], "z0": O[1] - Y, "pas": 30, "l": l, "h": h, "sol": "crue_sol.bin", "liste": liste})
 
 
+def bilan():
+    """Ajoute à crues.json, image par image : « bat », les bâtiments de la maquette avec plus de 20 cm d'eau au pied, et « hab », leurs habitants estimés.
+    Un bâtiment est touché quand le modèle met de l'eau dans la case de 30 m où se trouve le bas de son pied, et que cette eau dépasse de 20 cm le sol du LiDAR à cet endroit (pieds.bin).
+    Une case sèche pour le modèle ne compte donc jamais, même si une voisine est mouillée plus haut : couches.js applique la même règle."""
+    c = json.load(open(C + "crues.json")); l, h = c["l"], c["h"]
+    b = gzip.open(C + "pieds.bin").read(); n = struct.unpack("<2I", b[:8])[1]; x, y = np.frombuffer(b, "<u2", 2 * n, 8).reshape(2, n) / 4; sp = np.frombuffer(b, "<i2", n, 8 + 4 * n).astype(int); hab = np.frombuffer(gzip.open(C + "batiments.bin").read(), "<u2", n, 16) / 10
+    i = np.clip(((E[0] - O[0] + x - c["x0"]) // 30).astype(int), 0, l - 1); j = np.clip(((O[1] - E[3] + y - c["z0"]) // 30).astype(int), 0, h - 1); case = j * l + i
+    for q in c["liste"]:
+        f = gzip.open(C + f"crue_{q['id']}.bin").read(); nk = struct.unpack("<4I", f[:16])[3]; o = np.frombuffer(f, "u1", offset=16).reshape(nk, 2, h * l); S = np.cumsum(o[:, 0].astype("u2") | o[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2"); q["bat"], q["hab"] = [], []
+        for s_ in S:
+            e = s_[case].astype(int); t = (sp > -32768) & (e > -32768) & (e - sp >= 20); q["bat"].append(int(t.sum())); q["hab"].append(int(round(hab[t].sum())))
+        k = int(np.argmax(q["bat"])); print("  %-10s au plus fort (image %d) : %5d bâtiments, %6d habitants · à la première image : %d · à la dernière : %d" % (q["id"], k, q["bat"][k], q["hab"][k], q["bat"][0], q["bat"][-1]), flush=True)
+    ecrit("crues.json", c)
+
+
+# ------------------------------------------------------------------ cartes officielles et repères de crue
+INO = "data/jumeau/brut/inondation/"                               # telechargement/inondation.py
+PPRI = [("Loire, zone naturelle : plus de 1 m d'eau", {"R", "RUI_R1"}), ("Loire, zone naturelle : moins de 1 m", {"r"}), ("Loire, zone bâtie : plus de 1 m d'eau", {"B", "RUI_B1", "RUBC_B2"}), ("Loire, zone bâtie : moins de 1 m", {"b", "be", "RUI_b1", "RUBC_b2"}),
+        ("Sèvre : champ d'expansion des crues", "expansion"), ("Sèvre : zone bâtie inondable", "zone urban")]      # classes 1 à 6 de ppri.png ; « RUI » (un point) et « NiV » (non inondable) ne sont pas dessinés
+MOIS = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+FACE = {"2026": "h18672", "1910": "1910"}                          # l'année d'un repère -> la simulation qui lui correspond (1910 : un scénario, pas une reconstitution)
+
+
+def gml(nom):
+    """Les objets d'un fichier GML de MapServer : (géométrie, attributs en minuscules). Les coordonnées sont en Lambert 93, x puis y."""
+    for m in open(INO + nom, encoding="utf-8", errors="replace").read().split("<wfs:member>")[1:]:
+        P = []
+        for q in re.findall(r"<gml:Polygon.*?</gml:Polygon>", m, re.S):
+            A = [np.array(a.split(), float).reshape(-1, 2) for a in re.findall(r"<gml:posList[^>]*>([^<]*)<", q)]; P.append(shapely.Polygon(A[0], A[1:]))
+        yield shapely.make_valid(shapely.MultiPolygon(P)), {k.lower(): v for k, v in re.findall(r"<ms:(\w+)>([^<]*)</ms:\1>", m)}
+
+
+def sol_en(x, y):
+    """Le sol du LiDAR en des points : à 50 cm là où il est téléchargé, à 2 m ailleurs (comme pieds)."""
+    import rasterio
+    from scipy.ndimage import map_coordinates
+    x, y = np.asarray(x, float), np.asarray(y, float); j0, i0 = int((6705000 - y.max()) // 2) - 3, int((x.min() - 328000) // 2) - 3; m2 = np.array(np.load("data/nm/mnt_2m.npy", mmap_mode="r")[j0:int((6705000 - y.min()) // 2) + 4, i0:int((x.max() - 328000) // 2) + 4], "f4"); m2[m2 < -100] = np.nan
+    z = map_coordinates(m2, [(6705000 - y) / 2 - .5 - j0, (x - 328000) / 2 - .5 - i0], order=1, mode="nearest")
+    with rasterio.open(ILE + "MNT_nantes.tif") as r:
+        b = r.bounds; f = (x > b.left + 1) & (x < b.right - 1) & (y > b.bottom + 1) & (y < b.top - 1); v = np.array([q[0] for q in r.sample(list(zip(x[f], y[f])))], float) if f.any() else np.zeros(0)
+    bon = np.isfinite(v) & (v > -100); z[np.flatnonzero(f)[bon]] = v[bon]; return z
+
+
+def officiel():
+    """ppri.png : les zones réglementaires des deux plans de prévention (Loire aval 2014, Sèvre nantaise 1998), au pas de 4 m.
+    reperes.json : les repères de crue de la base nationale, un point par endroit, avec le niveau de nos simulations de 2026 et de 1910 au même endroit
+    (la case de 30 m avec au moins 20 cm d'eau la plus proche, à 60 m au plus) ; et le nombre de bâtiments de la maquette dans chaque zone du plan."""
+    from pyproj import Transformer
+    tr = from_origin(E[0], E[3], R4, R4); a = np.zeros((H4, W4), "u1"); loire = list(gml("ppri_loire.gml")); sevre = list(gml("ppri_sevre.gml")); vus = collections.Counter()
+    for k, (_, cle) in reversed(list(enumerate(PPRI, 1))):         # la Loire par-dessus la Sèvre, le plus d'eau par-dessus le moins
+        G = [g for g, q in (sevre if isinstance(cle, str) else loire) if (q.get("carto", "").startswith(cle) if isinstance(cle, str) else q["codezone"] in cle)]; vus[k] = len(G); a[rf.rasterize([(g, 1) for g in G], out_shape=a.shape, transform=tr).astype(bool)] = k
+    assert sum(vus.values()) >= len(loire) + len(sevre) - 2 and min(vus.values()) > 0, vus; Image.fromarray(a).save(C + "ppri.png", optimize=True); print(" ", poids("ppri.png"), "· hectares par classe :", {k: round((a == k).sum() * 16 / 1e4) for k in vus}, flush=True)
+    b = gzip.open(C + "pieds.bin").read(); n = struct.unpack("<2I", b[:8])[1]; px, py = np.frombuffer(b, "<u2", 2 * n, 8).reshape(2, n) / 4; sp = np.frombuffer(b, "<i2", n, 8 + 4 * n).astype(int); hab = np.frombuffer(gzip.open(C + "batiments.bin").read(), "<u2", n, 16) / 10
+    z = np.where(sp > -32768, a[np.clip((py // 4).astype(int), 0, H4 - 1), np.clip((px // 4).astype(int), 0, W4 - 1)], 0); bat = [int((z == k).sum()) for k in range(1, 7)]; hb = [int(round(hab[z == k].sum())) for k in range(1, 7)]; print("  bâtiments dont le bas du pied est dans une zone :", bat, sum(bat), "· habitants :", hb, sum(hb))
+    c = json.load(open(C + "crues.json")); l, h = c["l"], c["h"]; sol30 = np.frombuffer(gzip.open(C + "crue_sol.bin").read(), "<i2").reshape(h, l).astype(int)
+    def haut(id):                                                  # la surface la plus haute atteinte dans chaque case (cm), là où il y a eu au moins 20 cm d'eau
+        f = gzip.open(C + f"crue_{id}.bin").read(); nk = struct.unpack("<4I", f[:16])[3]; o = np.frombuffer(f, "u1", offset=16).reshape(nk, 2, h * l); m = np.cumsum(o[:, 0].astype("u2") | o[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2").max(0).reshape(h, l).astype(int); return np.where(m - sol30 >= 20, m, -32768)
+    S = {an: haut(id) for an, id in FACE.items()}; i = np.clip(((E[0] - O[0] + px - c["x0"]) // 30).astype(int), 0, l - 1); j = np.clip(((O[1] - E[3] + py - c["z0"]) // 30).astype(int), 0, h - 1); t = (sp > -32768) & (S["1910"][j, i] - sp >= 20)
+    print("  scénario 1910 face au plan de la Loire : %d bâtiments touchés dont %d dans une zone du plan ; %d bâtiments des zones du plan, dont %d touchés" % (t.sum(), (t & (z > 0)).sum(), ((z > 0) & (z < 5)).sum(), (t & (z > 0) & (z < 5)).sum()))
+    T = Transformer.from_crs(4326, 2154, always_xy=True); R = []; ote = collections.Counter()
+    for f in sorted(os.listdir(INO)):
+        if not f.startswith("reperes_"): continue
+        for F in json.load(open(INO + f))["features"]:
+            q = F["properties"]; x, y = T.transform(*F["geometry"]["coordinates"])
+            if not (E[0] <= x <= E[2] and E[1] <= y <= E[3]): ote["hors de l'emprise"] += 1; continue
+            assert not J.nom_de_personne(q["Description"]), q["Description"]; alt = q["Altitude calculée de l'eau (nivellement le plus récent)"]; ngf = q["Système altimétrique (nivellement le plus récent)"].startswith("NGF IGN 1969")
+            if isinstance(alt, (int, float)) and not ngf: ote["altitude sans système altimétrique"] += 1
+            an = q["Année"] if q["Année"].isdigit() else None; quand = " ".join(v for v in (q["Jour"] and str(int(q["Jour"])).replace("1", "1er") if q["Jour"] == "1" else q["Jour"] and str(int(q["Jour"])), MOIS[int(q["Mois"])] if q["Mois"] else "", an) if v) if an else ""
+            R.append({"x": x, "y": y, "nom": " ".join(q["Description"].split()), "eau": q["Hydrographies"].replace("La ", ""), "an": an, "quand": quand, "alt": round(float(alt), 2) if isinstance(alt, (int, float)) and ngf else None, "nature": q["Nature du repère"].split(" (")[0], "url": q["URL"]})
+    zs = sol_en([r["x"] for r in R], [r["y"] for r in R]); lieux = collections.defaultdict(list)
+    for r, s in zip(R, zs): r["sol"] = None if np.isnan(s) else round(float(s), 2); lieux[(round(r["x"]), round(r["y"]))].append(r)
+    P = []; E_ = collections.defaultdict(list)
+    for (x, y), L in sorted(lieux.items()):
+        for r in list(L):                                          # deux lignes au même endroit pour la même crue : la plus basse, plus d'un mètre sous le sol, n'est pas le niveau de l'eau
+            if r["alt"] is not None and r["sol"] is not None and r["alt"] < r["sol"] - 1 and any(o is not r and o["quand"] == r["quand"] and o["alt"] is not None and o["alt"] > r["alt"] + .5 for o in L): L.remove(r); ote["doublon sous le sol"] += 1
+        vu = set(); M = []
+        for r in sorted(L, key=lambda r: (-(r["alt"] or 0), r["an"] or "")):
+            if (r["an"], r["alt"]) in vu: ote["même crue, même niveau"] += 1; continue
+            vu.add((r["an"], r["alt"])); sim = None
+            if r["an"] in S:                                       # notre simulation au même endroit
+                ci, cj = int((x - O[0] - c["x0"]) // 30), int((O[1] - y - c["z0"]) // 30); v = [(abs(a_) + abs(b_), S[r["an"]][cj + b_, ci + a_]) for a_ in (-2, -1, 0, 1, 2) for b_ in (-2, -1, 0, 1, 2) if 0 <= cj + b_ < h and 0 <= ci + a_ < l and S[r["an"]][cj + b_, ci + a_] > -32768]
+                if v: sim = round(min(v)[1] / 100, 2)
+                if sim is not None and r["alt"] is not None: E_[r["an"]].append(sim - r["alt"])
+            M.append([int(r["an"]) if r["an"] else None, r["quand"], r["alt"], r["nature"], sim])
+        r = L[0]; P.append([round(x - O[0], 1), round(y - O[1], 1), r["nom"], r["eau"], r["sol"], M, r["url"]])
+    for an, e in sorted(E_.items()): e = np.array(e); print("  repères de %s face à la simulation %s : %d repères, écart moyen %+.2f m, la moitié à moins de %.2f m, au pire %.2f m" % (an, FACE[an], len(e), e.mean(), np.median(abs(e)), abs(e).max()))
+    acc = {an: {"n": len(e), "moyen": round(float(np.mean(e)), 2), "median": round(float(np.median(np.abs(e))), 2), "pire": round(float(np.max(np.abs(e))), 2)} for an, e in E_.items()}
+    ecrit("reperes.json", {"p": P, "accord": acc, "ppri": {"noms": [q[0] for q in PPRI], "bat": bat, "hab": hb}}); print("  ", len(P), "endroits,", sum(len(q[5]) for q in P), "niveaux · ôtés :", dict(ote))
+
+
 # ------------------------------------------------------------------ sources
 def sources():
     LO = "Licence Ouverte Etalab 2.0"; OD = "Open Database License (ODbL)"      # lues le 23 décembre 2026 sur data.gouv.fr, insee.fr, georisques.gouv.fr et data.nantesmetropole.fr
     s = lambda a, b, c: {"source": a, "licence": b, "note": c}      # les dates des données n'y sont pas : elles viennent de jumeau_sources.json (voir jumeau_maj.py)
-    bd = "CSTB, Base de données nationale des bâtiments (BDNB) ouverte, millésime 2026-02-b"
+    bd = "CSTB, Base de données nationale des bâtiments (BDNB) ouverte, millésime 2026-02-b"; Q = json.load(open(C + "reperes.json")); zb, zh = sum(Q["ppri"]["bat"]), sum(Q["ppri"]["hab"]); fr = lambda v: f"{v:,}".replace(",", " ")
     ecrit("sources.json", {
         "usage": s(bd + " ; IGN, BD TOPO", LO, "Un seul usage par bâtiment, le principal : une boutique au pied d'un immeuble n'apparaît pas."),
         "epoque": s(bd + " (année de construction des fichiers fonciers)", LO, "L'année manque pour une partie des bâtiments ; celles d'avant 1771 sont ramenées à 1771."),
@@ -400,6 +545,9 @@ def sources():
         "transport": s("Naolib, horaires GTFS du réseau, portail Nantes Métropole ; tracés : IGN, BD TOPO", OD, "Entre deux arrêts, le tracé est le plus court chemin par les rues ou les rails : il peut différer du trajet réel."),
         "points": s("INSEE, base permanente des équipements 2025 ; Géorisques, installations classées ; Nantes Métropole, îlots de fraîcheur", LO, "Certains équipements sont placés à l'adresse ou à la rue près ; les noms de personnes sont ôtés."),
         "arbres": s("Nantes Métropole, inventaire du patrimoine arboré", LO, "Seuls les arbres gérés par les collectivités y sont. Leur hauteur est donnée par classe."),
+        "ppri": s("DDTM de la Loire-Atlantique, plans de prévention des risques d'inondation : Loire aval dans l'agglomération nantaise (approuvé le 31 mars 2014) et Sèvre nantaise (approuvé le 3 décembre 1998)", LO, f"Dans ces zones, la maquette compte {fr(zb)} bâtiments, soit environ {fr(round(zh, -2))} habitants. Zones regroupées par hauteur d'eau ; le plan de la Sèvre est tracé au 1:25 000. Seuls les règlements des plans font foi."),
+        "reperes": s("Base nationale des repères de crue (reperesdecrues.developpement-durable.gouv.fr), © Vigicrues, lue le 23 décembre 2026", "réutilisation libre en citant la source", "Marques, plaques et laisses relevées par l'État, des collectivités et des habitants ; certaines sont placées à quelques mètres près. Les niveaux sans altitude NGF ne sont pas tracés."),
+        "pluie": s("Calcul du projet (simulation/nantes/nm_talwegs.py) sur le relief IGN LiDAR HD moyenné à 4 m, bâtiments de la BD TOPO en obstacles, occupation du sol CoSIA", LO + " (données d'entrée)", "Chemins déduits du relief seul, tracés à partir d'un hectare drainé : les égouts, les bordures de trottoir et les murets n'y sont pas."),
         "crue": s("Simulation du projet (page /nantes, grille de 30 m) ; relief IGN LiDAR HD, débits et hauteurs Hub'Eau, pluie Météo-France", LO + " (données d'entrée)", "Modèle simplifié à but pédagogique, calé sur des niveaux mesurés : ce n'est ni une prévision ni une carte réglementaire.")})
 
 
@@ -428,14 +576,19 @@ def verifier():
     b = un("arbres.bin"); m, n = struct.unpack("<2I", b[:8]); x, y = np.frombuffer(b, "<i2", 2 * n, 8).reshape(2, n) / 4; esp = np.frombuffer(b, "<u2", n, 8 + 4 * n); S = lit("especes.json"); dit("arbres.bin", (n, "arbres", len(S), "espèces", x.min(), x.max(), y.min(), y.max()), m == 0x3141414A and len(b) == 8 + 10 * n and esp.max() == len(S) - 1 and x.min() >= -3300 and x.max() <= 5700)
     q = lit("points.json"); mal = [p[3] for p in q["p"] if q["cat"][p[0]] in ("icpe", "seveso") and J.nom_de_personne(p[3]) or q["cat"][p[0]] == "pharmacie" and p[3] != "Pharmacie" and not LIEU.search(p[3])]; dit("aucun nom de personne dans les points", mal, not mal)
     c = lit("crues.json"); l, h = c["l"], c["h"]; sol = np.frombuffer(un("crue_sol.bin"), "<i2").reshape(h, l); dit("fenêtre des crues", (c["x0"], c["z0"], l, h), c["x0"] <= -3300 and c["z0"] <= -3650 and c["x0"] + 30 * l >= 5700 and c["z0"] + 30 * h >= 3350)
+    b = un("pieds.bin"); m, n = struct.unpack("<2I", b[:8]); sp = np.frombuffer(b, "<i2", n, 8 + 4 * n); nb = B["n"]; dit("pieds.bin", (n, "bâtiments, sans valeur", int((sp == -32768).sum()), "sol de", sp[sp > -32768].min() / 100, "à", sp.max() / 100, "m"), m == 0x3144504A and n == nb and len(b) == 8 + 6 * n and (sp == -32768).mean() < .005 and sp[sp > -32768].min() > -500 and sp.max() < 12000)
+    b = un("pluie.bin"); m, nl, np_ = struct.unpack("<3I", b[:12]); o = 12 + 2 * nl + (2 * nl & 2); nn = np.frombuffer(b, "<u2", nl, 12); ef = np.frombuffer(b, "<f4", nl, o); xy = np.frombuffer(b, "<i2", 2 * np_, o + 4 * nl).reshape(-1, 2) / 2; dit("pluie.bin", (nl, "lignes", np_, "points, x", xy[:, 0].min(), xy[:, 0].max(), "y", xy[:, 1].min(), xy[:, 1].max()), m == 0x31554C50 and nn.sum() == np_ and nn.min() >= 2 and len(b) == o + 4 * nl + 4 * np_ and ef.min() > 0 and xy[:, 0].min() >= -3300.5 and xy[:, 0].max() <= 5700.5 and xy[:, 1].min() >= -3350.5 and xy[:, 1].max() <= 5650.5)
+    a = np.asarray(Image.open(C + "ppri.png")); Q = lit("reperes.json"); dit("ppri.png", (a.shape, "classes", np.unique(a).tolist(), "bâtiments dans les zones", sum(Q["ppri"]["bat"])), a.shape == (H4, W4) and a.max() == len(PPRI) == len(Q["ppri"]["bat"]) and .05 < (a > 0).mean() < .25 and 1000 < sum(Q["ppri"]["bat"]) < nb / 10)
+    alt = [m[2] for q in Q["p"] for m in q[5] if m[2] is not None]; sim = [abs(m[4] - m[2]) for q in Q["p"] for m in q[5] if m[2] is not None and m[4] is not None]; dit("reperes.json", (len(Q["p"]), "endroits,", len(alt), "niveaux de", min(alt), "à", max(alt), "m ; écart à nos simulations au pire", max(sim), "m", Q["accord"]), len(Q["p"]) >= 40 and all(-3300 <= q[0] <= 5700 and -3350 <= q[1] <= 5650 and q[6].startswith("https://www.reperesdecrues.developpement-durable.gouv.fr/") for q in Q["p"]) and 2 < min(alt) and max(alt) < 9 and max(sim) < 1 and Q["accord"]["2026"]["n"] >= 15)
     for q in c["liste"]:
+        dit(f"bilan de {q['id']}", ("au plus fort", max(q.get("bat", [0])), "bâtiments,", max(q.get("hab", [0])), "habitants ; au début", q.get("bat", [None])[0]), len(q.get("bat", [])) == q["n"] == len(q.get("hab", [])) and q["bat"][0] <= 5 and max(q["bat"]) <= nb)
         b = un(f"crue_{q['id']}.bin"); m, l_, h_, n = struct.unpack("<4I", b[:16]); a = np.frombuffer(b, "u1", offset=16).reshape(n, 2, h * l); s = np.cumsum(a[:, 0].astype("u2") | a[:, 1].astype("u2") << 8, axis=0, dtype="u2").view("i2").reshape(n, h, l); e = np.where(s > -32768, s.astype(int) - sol, 0); k = [len(q[v]) for v in ("km2", "ha", "loire")]
         dit(f"crue_{q['id']}.bin", (n, "images, pas", q["pas_h"], "h, eau de", int(e[s > -32768].min()), "à", int(e.max()), "cm,", q["ko"], "Ko"), (m, l_, h_, n) == (0x3155434A, l, h, q["n"]) and set(k) == {n} and e[s > -32768].min() >= 2 and q["ko"] < 977)
-    s = lit("sources.json"); cles = "usage epoque energie chauffage habitants revenus prix conso icu zones_humides plu boisements proteges lcz bruit_route bruit_fer argiles nappes transport points arbres crue".split(); dit("sources.json", len(s), list(s) == cles)
+    s = lit("sources.json"); cles = "usage epoque energie chauffage habitants revenus prix conso icu zones_humides plu boisements proteges lcz bruit_route bruit_fer argiles nappes transport points arbres ppri reperes pluie crue".split(); dit("sources.json", len(s), list(s) == cles)
     print("  total : %.1f Mo" % (sum(os.path.getsize(C + f) for f in os.listdir(C)) / 1e6)); print("tout est cohérent" if ok else "ÉCARTS À REGARDER"); return 0 if ok else 1
 
 
-ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("sources", sources)]
+ETAPES = [("surfaces", surfaces), ("batiments", batiments), ("pieds", pieds), ("pluie", pluie), ("iris", iris), ("transport", transport), ("points", points), ("arbres", arbres), ("crues", crues), ("bilan", bilan), ("officiel", officiel), ("sources", sources)]
 if __name__ == "__main__":
     if set(sys.argv[1:]) - {*dict(ETAPES), "verifier"}: sys.exit(f"étape inconnue ; au choix : {', '.join(dict(ETAPES))}, verifier")
     os.makedirs(C, exist_ok=True); choix = [a for a in sys.argv[1:] if a in dict(ETAPES)]
