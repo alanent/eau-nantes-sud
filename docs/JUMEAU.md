@@ -35,6 +35,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+| Quatrième lot de dix (v63) : douze statues dessinées une à une (Jeanne d'Arc à cheval, Cassard, Briand, les deux Anne de Bretagne, Arthur III, Clisson et Du Guesclin, la Délivrance, De Gaulle, Jules Verne enfant et le capitaine Nemo, Henri le Navigateur) | place d'OpenStreetMap, hauteur du LiDAR quand il l'a mesurée ; socle, pose et attributs dessinés de mémoire, en formes simples : la fiche dit que le dessin est simplifié. Vues dans la page : Clisson, Du Guesclin, Jeanne d'Arc ; les autres ne l'ont pas été une à une |
 | Troisième lot de dix (v62) : église Saint-Marc, chapelle Notre-Dame-de-Bonsecours, monastère Sainte-Claire, ancienne chapelle du Martray, La Psalette, cinéma Katorza, Centre chorégraphique national, théâtre Beaulieu, gymnases Gaston-Turpin et Sully | même habillage, sans photo de rue relue : volumes et toits du relevé, matières, baies et fenêtres supposées ; six églises de la liste sont hors des carrés livrés et attendent l'extension |
 | Deuxième lot de dix (v61) : Grue noire de Chantenay, 13 mâts et pylônes, un château d'eau, 53 bassins des parcs, 555 escaliers marche par marche, 180 m de remparts, monument aux morts de 1870, Orangerie du Jardin des plantes, château de la Persagotière, Ateliers de Bitche | places et tracés d'OpenStreetMap (2,8 Mo téléchargés), hauteurs et sols du LiDAR ; formes types ; le faux « bateau » que le relevé voyait sous la grue est retiré ; cheminées et mâts pris dans un bâtiment non dessinés |
 | Premier lot de dix (v60) : Halle 6, Trempo, sucrerie Béghin-Say, manoir de la Touche, piscines Léo-Lagrange et de la Petite-Amazonie, temple protestant, église Sainte-Madeleine, gare de Rezé Pont-Rousseau, Auditorium de Rezé | même habillage, sans photo de rue relue : volumes et toits du relevé ; brique, bardages, bandes vitrées, fenêtres et baies supposés, le bleu de Béghin-Say repris de mémoire |
@@ -433,7 +434,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 81 | Cimetières Saint-Pierre et Saint-Paul de Rezé | surface | 110, -1673 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
 | 82 | Remparts : enceinte gallo-romaine, courtine Saint-Laurent, tour de l'Évêché | surface | 1355, 1416 | 180 m de remparts hors du château en ligne (v61) ; la tour de l'Évêché reste à modeler |
 | 83 | Porte Sauvetout | surface | 747, 1207 | à faire |
-| 84 | Statues des places et des cours (15) | surface | partout | déjà en volumes simples ; à dessiner une à une |
+| 84 | Statues des places et des cours (15) | surface | partout | douze dessinées une à une en ligne (v63), voir les n° 141 à 150 ; les autres gardent le volume type |
 | 85 | Fontaines (37), dont les fontaines Wallace | surface | partout | à faire |
 | 86 | Monuments aux morts de 1870 et de 1914-1918 | surface | 1265, 1693 | monument de 1870 dessiné (v61) ; celui de 1914-1918 n'est pas dans les données |
 | 87 | Œuvres du Voyage à Nantes encore absentes | surface | partout | 153 œuvres déjà placées, 12 dessinées ; reste les œuvres en plusieurs morceaux |
@@ -497,16 +498,16 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 138 | La Fabrique Bellevue-Chantenay | Lot 14 | bâtiment | -1703, -551 | à faire |
 | 139 | Hôtel Durbé | Lot 14 | bâtiment | -161, 374 | à faire |
 | 140 | Hôtel O'Riordan | Lot 14 | bâtiment | 72, 460 | à faire |
-| 141 | Jeanne d'Arc à cheval | Lot 15 | objet | 1960, 2484 | à faire |
-| 142 | Jacques Cassard | Lot 15 | objet | -741, -297 | à faire |
-| 143 | Aristide Briand | Lot 15 | objet | 405, 1282 | à faire |
-| 144 | Anne de Bretagne | Lot 15 | objet | 1492, 1243 | à faire |
-| 145 | Arthur III | Lot 15 | objet | 1476, 1236 | à faire |
-| 146 | Olivier de Clisson | Lot 15 | objet | 1289, 1685 | à faire |
-| 147 | La Délivrance | Lot 15 | objet | 1203, 1822 | à faire |
-| 148 | Général de Gaulle | Lot 15 | objet | 977, 1582 | à faire |
-| 149 | Jules Verne enfant et le capitaine Nemo | Lot 15 | objet | -756, -316 | à faire |
-| 150 | Henri le Navigateur | Lot 15 | objet | 685, 813 | à faire |
+| 141 | Jeanne d'Arc à cheval | Lot 15 | objet | 1960, 2484 | dessinée (v63) : cheval, cavalière et étendard sur un haut socle |
+| 142 | Jacques Cassard | Lot 15 | objet | -741, -297 | dessiné (v63) : c'est une stèle à médaillon, pas une statue |
+| 143 | Aristide Briand | Lot 15 | objet | 405, 1282 | dessinée (v63) : de plain-pied |
+| 144 | Anne de Bretagne | Lot 15 | objet | 1492, 1243 | dessinées (v63) : celle du cours Saint-Pierre sur son socle, et celle de 2002 devant le château |
+| 145 | Arthur III | Lot 15 | objet | 1476, 1236 | dessinée (v63) |
+| 146 | Olivier de Clisson | Lot 15 | objet | 1289, 1685 | dessinée (v63), avec Du Guesclin qui lui fait face |
+| 147 | La Délivrance | Lot 15 | objet | 1203, 1822 | dessinée (v63) : l'épée levée, sur un haut socle rond |
+| 148 | Général de Gaulle | Lot 15 | objet | 977, 1582 | dessinée (v63) |
+| 149 | Jules Verne enfant et le capitaine Nemo | Lot 15 | objet | -756, -316 | dessinés (v63) : l'enfant sur son banc, le capitaine debout |
+| 150 | Henri le Navigateur | Lot 15 | objet | 685, 813 | dessinée (v63) |
 | 151 | Gymnase Gaston-Turpin | Lot 16 | bâtiment | 2058, 1904 | en ligne (v62) |
 | 152 | Halle de tennis de l'île | Lot 16 | bâtiment | 1847, -235 | à faire |
 | 153 | Gymnase Jean-Yves-Leroy | Lot 16 | bâtiment | 1953, -1250 | à faire |

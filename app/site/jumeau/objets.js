@@ -55,7 +55,37 @@ function debout(T, c, x, y, z, h, p = 0) { T.pose(Y(h * .1, h * .5, 6, h * .08),
 function assise(T, c, x, y, z, h, a) { T.pose(B(h * .5, h * .3, h * .42), c, x, y + h * .15, z, 0, a); T.pose(Y(h * .16, h * .42, 8, h * .13), c, x, y + h * .5, z); T.pose(S(h * .11, 8), c, x, y + h * .8, z); }
 /** Le contour relevé d'un objet, ramené autour de sa place : [[x, z]…]. */
 const tour = q => { const l = []; for (let i = 0; i < q.c.length - 2; i += 2) l.push([q.c[i] - q.x, -(q.c[i + 1] - q.y)]); return l; };
+/** Un socle de pierre mouluré, large de w et haut de s. */
+const socle = (T, w, s, c = PIERRE, x = 0, z = 0) => { T.pose(B(w * 1.35, s * .12, w * 1.35), c, x, s * .06, z); T.pose(B(w, s * .76, w), c, x, s * .5, z); T.pose(B(w * 1.2, s * .12, w * 1.2), c, x, s * .94, z); };
+/** Une figure en robe ou en manteau long, debout sur y0. */
+const robe = (T, c, y0, h, x = 0, z = 0) => { T.pose(Y(h * .2, h * .62, 10, h * .1), c, x, y0 + h * .31, z); T.pose(Y(h * .11, h * .22, 8, h * .13), c, x, y0 + h * .72, z); T.pose(S(h * .075, 8), c, x, y0 + h * .9, z); };
+/** Un bras, une épée ou une hampe : long de l, partant de (x, y, z), incliné de a depuis la verticale vers l'avant. */
+const bras = (T, c, x, y, z, l, a, r = .05) => T.pose(Y(r, l, 5), c, x + Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, z, 0, 0, -a);
 const PROPRES = {      // quelques œuvres et lieux connus ont un dessin à eux, simplifié
+  // place des Enfants-Nantais : Jeanne d'Arc à cheval, l'étendard levé, sur un haut socle de granit
+  "Statue équestre de Jeanne d'Arc": (T, H) => { const s = H * .5, k = (H - s) * .85; T.pose(B(s * 1.5, s * .12, s * .8), GRANIT, 0, s * .06); T.pose(B(s * 1.2, s * .88, s * .55), GRANIT, 0, s * .56);
+    T.pose(B(k * .8, k * .26, k * .22), BRONZE, 0, s + k * .43); for (const [x, z] of [[-.3, -.08], [-.3, .08], [.28, -.08], [.3, .08]]) T.pose(B(k * .06, k * .32, k * .06), BRONZE, x * k, s + k * .16, z * k); T.pose(B(k * .13, k * .3, k * .13), BRONZE, k * .4, s + k * .62, 0, 0, 0, -.6); T.pose(S(k * .09, 6), BRONZE, k * .52, s + k * .78); T.pose(B(k * .05, k * .3, k * .05), BRONZE, -k * .42, s + k * .36, 0, 0, 0, .5);
+    T.pose(Y(k * .09, k * .34, 6, k * .07), BRONZE, -.02 * k, s + k * .7); T.pose(S(k * .06, 6), BRONZE, -.02 * k, s + k * .93); bras(T, BRONZE, .05 * k, s + k * .7, .1 * k, k * .5, .12, .02); T.pose(B(k * .2, k * .13, .02), BRONZE, .2 * k, s + k * 1.12, .1 * k); },
+  // jardin du musée Jules-Verne : une stèle de pierre et son médaillon
+  "Monument à Jacques Cassard": (T, H) => { T.pose(B(1.5, .25, .8), PIERRE, 0, .12); T.pose(B(1.1, H - .25, .45), PIERRE, 0, .25 + (H - .25) / 2); T.pose(Y(.3, .06, 12), BRONZE, 0, H * .68, .24, Math.PI / 2); },
+  // devant l'ancien palais de justice : Aristide Briand marche, de plain-pied
+  "Statue d'Aristide Briand": T => { T.pose(B(1.2, .08, 1.2), GRANIT, 0, .04); robe(T, BRONZE, .08, 2.3); bras(T, BRONZE, .12, 1.55, .22, .7, 2.4, .05); },
+  // cours Saint-Pierre : la duchesse couronnée, en robe, sur son socle
+  "Statue d'Anne de Bretagne": (T, H, q) => { if (q.m === "bronze") { T.pose(B(1., .1, 1.), GRANIT, 0, .05); robe(T, BRONZE, .1, 1.9); T.pose(Y(.11, .09, 8, .13), BRONZE, 0, 1.96); return; } const s = H * .52, f = H - s; socle(T, f * .5, s); robe(T, MARBRE, s, f * .94); T.pose(Y(f * .06, f * .06, 8, f * .075), MARBRE, 0, s + f * .93); },
+  // en face : le connétable de Richemont, en armure, l'épée à la main
+  "Statue d'Arthur III": (T, H) => { const s = H * .52, f = H - s; socle(T, f * .5, s); debout(T, MARBRE, 0, s, 0, f * .94); bras(T, MARBRE, f * .13, s + f * .45, f * .1, f * .42, 3.0, .03); },
+  // cours Saint-André : deux chevaliers de pierre, la main sur l'épée
+  "Statue d'Olivier V de Clisson": (T, H) => { const s = H * .5, f = H - s; socle(T, f * .52, s); debout(T, MARBRE, 0, s, 0, f * .95); bras(T, MARBRE, f * .12, s + f * .5, f * .12, f * .48, 3.14, .035); T.pose(B(f * .3, f * .36, .06), MARBRE, -f * .02, s + f * .42, -f * .14); },
+  "Statue de Bertrand Du Guesclin": (T, H) => { const s = H * .5, f = H - s; socle(T, f * .52, s); debout(T, MARBRE, 0, s, 0, f * .95); bras(T, MARBRE, f * .12, s + f * .5, -f * .12, f * .48, 3.14, .035); T.pose(B(f * .3, f * .36, .06), MARBRE, -f * .02, s + f * .42, f * .14); },
+  // square du Maquis-de-Saffré : une femme nue brandit une épée, sur un haut socle
+  "Statue de la Délivrance": (T, H) => { const s = H * .56, f = (H - s) * .78; T.pose(B(2.6, .3, 2.6), GRANIT, 0, .15); T.pose(Y(.75, s - .3, 16, .6), GRANIT, 0, .3 + (s - .3) / 2); T.pose(Y(.7, .16, 16), GRANIT, 0, s - .08); debout(T, BRONZE, 0, s, 0, f); bras(T, BRONZE, .05, s + f * .72, .08, f * .34, .2, .035); bras(T, BRONZE, .12, s + f * 1.02, .08, f * .3, .1, .015); },
+  // place du Pont-Morand : le général marche, grand, sur un socle bas
+  "Statue du Général Charles De Gaulle": T => { T.pose(B(1.6, .5, 1.3), GRANIT, 0, .25); debout(T, BRONZE, 0, .5, 0, 3., .06); T.pose(Y(.2, .09, 10), BRONZE, .03, 3.42); },
+  // au pied du musée Jules-Verne : l'enfant sur son banc regarde la Loire ; le capitaine, debout, tient son sextant
+  "Statue de Jules Verne enfant": T => { T.pose(B(1.6, .08, .5), GRANIT, 0, .45); for (const x of [-.65, .65]) T.pose(B(.12, .45, .45), GRANIT, x, .22); assise(T, BRONZE, 0, .5, 0, 1.0, 0); },
+  "Statue du capitaine Nemo": T => { T.pose(B(1., .1, 1.), GRANIT, 0, .05); debout(T, BRONZE, 0, .1, 0, 2.1); bras(T, BRONZE, .1, 1.6, .15, .6, 1.2, .045); T.pose(S(.09, 6), BRONZE, .68, 1.82, .15); },
+  // place du Commerce : le prince navigateur, debout, sur un socle de pierre
+  "Statue d'Henri le Navigateur": (T, H) => { const s = H * .42, f = H - s; socle(T, f * .5, s); robe(T, MARBRE, s, f * .95); T.pose(Y(f * .12, f * .03, 10), MARBRE, 0, s + f * .97); },
   // la fontaine de la place Royale : trois bassins de granit, la Ville de Nantes en marbre au sommet, la Loire et ses affluents en bronze
   "La Loire et ses Affluents": (T, H) => { const k = H / 8;
     T.pose(Y(8.2 * k, .9 * k, 28), GRANIT, 0, .45 * k); T.pose(Y(7.7 * k, .04, 28), EAU, 0, .92 * k); T.pose(Y(4.1 * k, .5 * k, 16), GRANIT, 0, 1.15 * k); T.pose(Y(3.1 * k, 1.75 * k, 12), GRANIT, 0, 1.78 * k);
