@@ -236,6 +236,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Terrains de sport :** 175 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 19 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
 - **Pontons d'OpenStreetMap :** « bateaux » écarte ce qui est mince ou collé à la rive, donc les passerelles et les catways. L'étape `pontons` ajoute 71 tronçons de 40 m au plus (1 642 m) tracés dans OpenStreetMap et posés sur une nappe de la maquette : pontons A, B et C du port Saint-Félix, quais de l'Erdre, Trentemoult. La hauteur au-dessus de l'eau est celle du LiDAR (quart bas de MNS − MNT) ; à moins de 1,5 m le ponton flotte et suit sa nappe (62), plus haut c'est une estacade fixe (9). La largeur vient d'OpenStreetMap quand elle y est écrite ; sinon elle est supposée de 2 m, et la fiche le dit. Écartés : 22 tronçons à terre, 11 surfaces sans axe, 4 tronçons de moins de 3,2 m, 3 barges ou plates-formes bâties.
 - **Jeux d'enfants :** 89 jeux dans 40 des 88 aires de jeux d'OpenStreetMap (étape `jeux`) : chaque volume de 0,8 à 6 m que le LiDAR voit hors sol dans une aire devient un jeu, à sa place, avec son emprise, sa hauteur et la teinte de la photo aérienne. La forme est un modèle type choisi d'après ses dimensions (tour à toboggan, balançoire, petit jeu). Les 48 autres aires n'ont rien de visible : jeux bas, ou cachés sous les arbres. Mâts (6) et clôtures (3) écartés.
+- **Murs, clôtures et haies :** 126,9 km en 17 031 tronçons de 12 m au plus (`couches/clos.bin`, 179 Ko, étape `clos`) : 46,2 km de murs, 68,6 km de clôtures et de grilles, 12,1 km de haies, tracés dans OpenStreetMap (`osm_clos.json`, 2,0 Mo, téléchargé le 23 décembre 2026) et posés sur le sol du LiDAR. Ils ferment les cimetières, les jardins, les cours d'école et les stades, qui n'étaient qu'une photo à plat. Hauteur écrite dans OpenStreetMap pour 5 % de la longueur, mesurée au LiDAR pour 30 %, hauteur type pour 65 % (mur 1,8 m, clôture 1,4 m, haie 1,3 m) : la fiche de chaque tronçon dit laquelle. Un mur est une boîte de 30 cm, une clôture un voile sombre à demi transparent, une haie une boîte verte de 80 cm ; ni matière ni barreaux. Écartés : les murs de soutènement (déjà dans le relief), les remparts, 1 145 tronçons qui longent un bâtiment ou passent sur l'eau.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
 - **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
@@ -407,7 +408,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 66 | Piles de l'ancien pont transbordeur | surface | 83, 385 | à faire |
 | 67 | Pointe ouest de l'île | surface | -626, -614 | à faire |
 | 68 | Belvédères de l'Hermitage et de Lusançay | surface | -1096, -454 | à faire |
-| 69 | Stations de tramway (68 quais) : abris, bancs | surface | partout | à faire |
+| 69 | Stations de tramway (68 quais) : abris, bancs | surface | partout | quais et abris déjà dessinés par le mobilier (modèles types) |
 | 70 | Gare routière et pôle Foch-Cathédrale | surface | 2173, 1131 | à faire |
 | 71 | Parvis nord et sud de la gare | surface | 1941, 1229 | à faire |
 | 72 | Place de la Petite-Hollande et son marché | surface | 549, 594 | à faire |
@@ -416,10 +417,10 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 75 | Parkings de surface (59) : marquage | surface | partout | à faire |
 | 76 | Marchés de plein air (20) : étals | surface | partout | à faire |
 | 77 | Parvis Neptune et cours Franklin-Roosevelt | surface | 1148, 859 | à faire |
-| 78 | Cimetière Miséricorde | surface | 42, 1973 | tombes déjà en volumes du LiDAR ; à détailler |
-| 79 | Cimetière de la Bouteillerie | surface | 2112, 1720 | tombes déjà en volumes du LiDAR ; à détailler |
-| 80 | Cimetières Sainte-Anne | surface | -1258, -97 | tombes déjà en volumes du LiDAR ; à détailler |
-| 81 | Cimetières Saint-Pierre et Saint-Paul de Rezé | surface | 110, -1673 | tombes déjà en volumes du LiDAR ; à détailler |
+| 78 | Cimetière Miséricorde | surface | 42, 1973 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
+| 79 | Cimetière de la Bouteillerie | surface | 2112, 1720 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
+| 80 | Cimetières Sainte-Anne | surface | -1258, -97 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
+| 81 | Cimetières Saint-Pierre et Saint-Paul de Rezé | surface | 110, -1673 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
 | 82 | Remparts : enceinte gallo-romaine, courtine Saint-Laurent, tour de l'Évêché | surface | 1355, 1416 | à faire |
 | 83 | Porte Sauvetout | surface | 747, 1207 | à faire |
 | 84 | Statues des places et des cours (15) | surface | partout | déjà en volumes simples ; à dessiner une à une |

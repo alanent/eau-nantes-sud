@@ -8,6 +8,7 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py tombes       app/site/jumeau/couches/tombes.bin : chapelles, stèles et tombes hautes des cimetières (contours : BD TOPO, data/jumeau/brut/cimetieres.geojson)
     .venv/bin/python -I app/scripts/jumeau_objets.py terrains     terrains de sport, pistes, gradins et bassins de plein air d'OpenStreetMap (data/jumeau/brut/mobilier/osm_plat.json), posés sur le sol du LiDAR
     .venv/bin/python -I app/scripts/jumeau_objets.py pontons      pontons et passerelles d'OpenStreetMap que « bateaux » a écartés parce qu'ils sont minces ou collés à la rive
+    .venv/bin/python -I app/scripts/jumeau_objets.py clos         app/site/jumeau/couches/clos.bin : murs, grilles, clôtures et haies d'OpenStreetMap (data/jumeau/brut/mobilier/osm_clos.json), à la hauteur du LiDAR quand il les voit
     .venv/bin/python -I app/scripts/jumeau_objets.py jeux         jeux d'enfants : ce que le LiDAR voit dépasser du sol dans les aires de jeux d'OpenStreetMap
     .venv/bin/python -I app/scripts/jumeau_objets.py ecrit        app/site/jumeau/couches/objets.json, lu par objets.js
 Repère des sorties : celui de la page, x vers l'est, y vers le nord, en mètres depuis le centre du cadre ; altitudes en mètres NGF.
@@ -407,6 +408,50 @@ def pontons():
     json.dump(out, open(W + "pontons_osm.json", "w"), ensure_ascii=False); print("  %d tronçons de ponton ajoutés (%.0f m en tout) · %s" % (len(out), sum(q["L"] for q in out), bilan))
 
 
+# ------------------------------------------------------------------ les murs, les grilles, les clôtures, les haies
+def clos():
+    """clos.bin : chaque mur, clôture ou haie d'OpenStreetMap en tronçons de 12 m au plus, posés sur le sol du LiDAR.
+    Hauteur : celle qui est écrite dans OpenStreetMap (source 2), sinon celle du LiDAR (source 1 : points hors sol à moins de 45 cm du tracé pour un mur ou une clôture, MNS − MNT pour une haie), sinon une hauteur type (source 0 : mur 1,8 m, clôture 1,4 m, haie 1,3 m).
+    Écartés : les murs de soutènement (déjà dans le relief), les remparts (à modeler à part), ce qui longe ou traverse un bâtiment de la carte, ce qui est sur l'eau, sous terre ou à l'intérieur."""
+    import gzip, struct, rasterio, shapely
+    import scipy.spatial as sp
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2}; TYPE_ = (1.8, 1.4, 1.3); S = []; bilan = {"bâti": 0, "hors maquette": 0}
+    for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
+        t = e.get("tags", {}); g = GENRE.get(t.get("barrier"))
+        if g is None or e["type"] != "way" or not e.get("geometry") or t.get("location") in ("underground", "indoor") or t.get("indoor") == "yes" or str(t.get("layer", "0")).startswith("-"): continue
+        try: hh = float(str(t.get("height", "")).replace(",", ".").replace("m", "").strip())
+        except ValueError: hh = None
+        P = np.array([tr.transform(q["lon"], q["lat"]) for q in e["geometry"]]) - O
+        for a, b in zip(P[:-1], P[1:]):
+            L = float(np.hypot(*(b - a))); m = max(1, int(np.ceil(L / 12.)))
+            if L < .4: continue
+            for k in range(m): S.append((g, *(a + (b - a) * k / m), *(a + (b - a) * (k + 1) / m), hh if hh and .3 <= hh <= 6 else None))
+    S = np.array([[np.nan if v is None else v for v in s] for s in S]); mx, my = (S[:, 1] + S[:, 3]) / 2, (S[:, 2] + S[:, 4]) / 2; car = np.full(len(S), -1)
+    for i, n in enumerate(CARRES): b = CADRES[n]; car[(mx + O[0] >= b[0]) & (mx + O[0] < b[2]) & (my + O[1] >= b[1]) & (my + O[1] < b[3]) & (car < 0)] = i
+    bilan["hors maquette"] = int((car < 0).sum()); eau = shapely.union_all([g for _, _, g in eaux()]); R = []
+    for i, n in enumerate(CARRES):
+        I = np.where(car == i)[0]
+        if not len(I): continue
+        G = [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]; bati = shapely.transform(shapely.union_all(G), lambda p: p[:, :2] - O).buffer(.4) if G else shapely.Polygon(); pts = shapely.points(mx[I], my[I]); ok = ~shapely.contains(bati, pts) & ~shapely.contains(eau, pts); bilan["bâti"] += int((~ok).sum()); I = I[ok]
+        if not len(I): continue
+        q = np.load(f"{W}{n}.npz"); k = np.isin(q["k"], (1, 64, 67)) & (q["h"] > .4) & (q["h"] < 4.5); arbre = sp.cKDTree(np.c_[q["x"][k], q["y"][k]]) if k.sum() else None; hp = q["h"][k]
+        for j in I:
+            g, x0, y0, x1, y1, hh = S[j]; g = int(g); L = float(np.hypot(x1 - x0, y1 - y0)); K = np.c_[np.linspace(x0, x1, max(2, int(L / .5) + 1)), np.linspace(y0, y1, max(2, int(L / .5) + 1))]; src = 2
+            if np.isnan(hh):
+                src = 0; hh = TYPE_[g]
+                if g == 2: d = np.array([v[0] for v in mns.sample([tuple(k_ + O) for k_ in K])]) - np.array([v[0] for v in mnt.sample([tuple(k_ + O) for k_ in K])]); d = d[(d > .4) & (d < 3.5)]; src, hh = (1, float(np.percentile(d, 60))) if len(d) >= .5 * len(K) else (0, hh)
+                elif arbre is not None:
+                    v = np.unique(np.concatenate([np.array(l_, int) for l_ in arbre.query_ball_point(K, .45)]))
+                    if len(v) >= max(3, L / 1.2): src, hh = 1, float(np.clip(np.percentile(hp[v], 85), .5, 4.5))
+            z = [float(next(mnt.sample([(x + O[0], y + O[1])]))[0]) for x, y in ((x0, y0), (x1, y1))]
+            if min(z) < -50: continue
+            R.append((x0, y0, x1, y1, z[0], z[1], hh, g | src << 4))
+    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i2") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [np.clip(np.round(R[:, 6] * 10), 3, 60).astype("u1"), R[:, 7].astype("u1")]
+    open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x534F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0)); L = np.hypot(R[:, 2] - R[:, 0], R[:, 3] - R[:, 1]); g = R[:, 7].astype(int) & 15; s = R[:, 7].astype(int) >> 4
+    print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(3)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
+
+
 # ------------------------------------------------------------------ les jeux d'enfants
 def jeux():
     """Dans chaque aire de jeux d'OpenStreetMap, les volumes de 0,8 à 6 m que le LiDAR voit hors sol, hors arbres et hors bâtiments : un jeu par volume, avec son rectangle, sa hauteur et la teinte de la photo aérienne.
@@ -458,6 +503,6 @@ def ecrit():
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "jeux": jeux, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "jeux": jeux, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()

@@ -32,6 +32,7 @@ def nm(k):
 LIEUX = ["historic=monument", "tourism=attraction", "tourism=viewpoint", "man_made=obelisk", "waterway=waterfall", "historic=ship", "historic=city_gate", "amenity=townhall", "amenity=marketplace"]      # lieux connus que les œuvres d'art ne couvrent pas : osm_lieux.json
 VIE = ["outdoor_seating=yes", "leisure=outdoor_seating", "railway=platform", "attraction=carousel", "shop=kiosk", "man_made=flagpole"]      # terrasses, quais de tram, manèges, kiosques : osm_vie.json
 PLAT = ["leisure=pitch", "leisure=track", "leisure=stadium", "leisure=bleachers", "leisure=swimming_pool", "leisure=slipway", "man_made=pier", "leisure=skatepark"]      # ce qui n'est qu'une surface plane dans la maquette : terrains, pistes, bassins, pontons, cales : osm_plat.json
+CLOS = ["barrier=wall", "barrier=fence", "barrier=hedge", "barrier=retaining_wall", "barrier=city_wall"]      # murs, grilles, clôtures et haies : ce qui borde les jardins, les cimetières et les cours : osm_clos.json
 
 
 def osm(tags=OSM):
@@ -45,6 +46,6 @@ def osm(tags=OSM):
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     with cf.ThreadPoolExecutor(4) as x:
-        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT))]:
+        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS))]:
             try: print(r.result(), flush=True)
             except Exception as e: print("ÉCHEC", repr(e))
