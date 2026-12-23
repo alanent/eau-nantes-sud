@@ -19,8 +19,9 @@ import {interieurs, peutEntrer, visite} from "./interieurs.js";
 import {U} from "./matieres.js";
 import {mobilier} from "./mobilier.js";
 import {objets} from "./objets.js";
+import {tableau} from "./tableau.js";
 import {nouvelles} from "./nouvelles.js";
-import {branche, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
+import {branche, panneau, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
 import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
 
@@ -196,7 +197,8 @@ export function ficheLoire() { tFiche++;
 $("loireDit").onclick = ficheLoire;
 
 PLANS.forEach(([t, f]) => $("vues").append(el("button", {type: "button", onclick: f}, t))); $("heure").addEventListener("input", e => { if (fil.oui) place(Date.now() + e.target.value * 36e5); else { fil.touche = true; regleHeure(+e.target.value); } }); $("infos").onclick = () => ouvreSources(VILLE.index?.reel);
-couches({sc, cam, demande, aide}); branche({id: "mobilier", nom: "Trottoirs et mobilier", discret: true, visible: () => meubles.visible, async montre(v) { meubles.montre(v); }}); branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: true, visible: () => choses.visible, async montre(v) { choses.montre(v); }}); { let T = null, voulu = false, prep = null, essai = 0;      // la circulation : chargée seulement quand on la demande
+couches({sc, cam, demande, aide}); branche({id: "mobilier", nom: "Trottoirs et mobilier", discret: true, visible: () => meubles.visible, async montre(v) { meubles.montre(v); }}); const vif = tableau({etat, demande, fiche, alt}); etat.ajouts.push(vif); etat.couchesMaj = () => panneau(); $("mesures").onclick = () => { tFiche++; vif.ouvre(); }; branche({id: "parkings", nom: "Parkings : places libres", visible: () => vif.visible, montre: v => vif.montre(v), legende: () => vif.legende()});
+branche({id: "objets", nom: "Bateaux, trains, œuvres et cimetières", discret: true, visible: () => choses.visible, async montre(v) { choses.montre(v); }}); { let T = null, voulu = false, prep = null, essai = 0;      // la circulation : chargée seulement quand on la demande
   branche({id: "trafic", nom: "Circulation", visible: () => voulu, async montre(v) { voulu = v; try { prep ||= import("./circulation.js" + VER + (essai ? "&essai=" + essai : "")).then(({trafic}) => T = trafic({etat, demande, aide, fiche, lignes, U})); await prep; } catch (e) { prep = null; voulu = false; essai++; throw e; } await T.montre(voulu); },
     legende() { if (!T) return [el("h3", {}, "Circulation"), el("p", {class: "note"}, "Chargement…")]; const L = T.legende; return [el("h3", {}, "Circulation"), el("p", {class: "note"}, `${L.jour ? `${new Date(L.jour + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}).replace(/^./, c => c.toUpperCase())}, ` : ""}${L.heure}`), ...L.lignes.flatMap(([n, s, t]) => [el("p", {class: "vie"}, el("b", {}, n), ` ${s === "simulé" ? {Voitures: "simulées", Vélos: "simulés", Piétons: "simulés"}[n] || s : s}`), el("p", {class: "note"}, t)]), el("p", {class: "note"}, "Sources : " + L.sources.map(([n, l]) => `${n} (${l})`).join(" ; ") + "."), el("p", {class: "note"}, datesDe("circulation"))]; }}); } U.heure = +$("heure").value; regleRendu(RENDU.leger, false); regleMeteo(M); choisit("direct"); recharge(true); vues(); pose(1); requestAnimationFrame(boucle);
 ville().catch(e => { console.error(e); avance("La maquette n'a pas pu se charger. Vérifiez la connexion, puis rechargez la page.", 0); });
