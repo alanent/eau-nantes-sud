@@ -233,6 +233,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Sur l'eau :** 322 bateaux et 57 pontons, dont 77 bateaux de plus de 15 m : les péniches de l'Erdre et du canal Saint-Félix, les ports de l'Erdre et de Trentemoult. Chaque bateau garde son contour, sa hauteur par tranche de 1,25 m (coque, cabine, mât) et les teintes de la photo aérienne. Ceux de la Loire montent avec la marée, ceux de la Sèvre suivent sa retenue.
 - **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
 - **Statues, œuvres d'art et lieux connus :** 153 œuvres et monuments nommés d'OpenStreetMap, dont 43 à la hauteur mesurée. Depuis le 23 décembre 2026, ceux qu'OpenStreetMap relève en surface et non en point y sont aussi (statue de Cambronne, les deux « Éloges » de Philippe Ramette, L'absence…), avec la colonne Louis XVI, le miroir d'eau et le Dragon (`osm_lieux.json`, 0,1 Mo). Douze ont un dessin à eux, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune, la fontaine de la place Royale (La Loire et ses Affluents), la colonne Louis XVI, le monument aux Cinquante Otages, Éloge du pas de côté, Éloge de la transgression, le miroir d'eau, le Dragon, L'absence. Leur place, et leur contour quand il est relevé, sont réels ; les proportions viennent de la hauteur mesurée (ou des 28 m qu'OpenStreetMap donne pour la colonne) ; le détail des figures est supposé.
+- **Terrains de sport :** 175 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 19 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
 - **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
@@ -386,16 +387,16 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 48 | Conservatoire | bâtiment | 2604, 108 | à faire |
 | 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | à faire |
 | 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |
-| 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | à faire |
-| 52 | Courts de tennis (21) : filets, grillages | surface | partout | à faire |
-| 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | à faire |
-| 54 | Stades de Procé et Pascal-Laporte : pistes, tribunes | surface | -1062, 1818 | à faire |
-| 55 | Plaine de jeux de Beaulieu : piste d'athlétisme, rugby | surface | 2595, 312 | à faire |
-| 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | à faire |
+| 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | en ligne (v55) |
+| 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55), sans les grillages |
+| 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | en ligne (v55), sans les pare-ballons |
+| 54 | Stades de Procé et Pascal-Laporte : pistes, tribunes | surface | -1062, 1818 | pistes et terrains en ligne (v55) ; restent les tribunes |
+| 55 | Plaine de jeux de Beaulieu : piste d'athlétisme, rugby | surface | 2595, 312 | en ligne (v55) |
+| 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | dalles en ligne (v55) ; restent les modules |
 | 57 | Aires de jeux (130) : structures types | surface | partout | à faire |
 | 58 | Aire de jeux du château et Feydball | surface | 1260, 895 | à faire |
-| 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | à faire |
-| 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | à faire |
+| 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | en ligne (v55) |
+| 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | 4 pataugeoires en ligne (v55) ; restent les bassins des parcs |
 | 61 | Pontons de la Loire : Belem, Navibus, gare maritime | surface | -98, 306 | pontons déjà en volumes du LiDAR ; à détailler |
 | 62 | Port Saint-Félix et ses pontons | surface | 1887, 847 | pontons déjà en volumes du LiDAR ; à détailler |
 | 63 | Quais et pontons de l'Erdre | surface | 1221, 2414 | pontons déjà en volumes du LiDAR ; à détailler |

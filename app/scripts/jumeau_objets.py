@@ -6,6 +6,7 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py abris        constructions que le LiDAR classe « bâtiment » et qu'aucune emprise de la carte ne couvre : abris, auvents, hangars, tribunes
     .venv/bin/python -I app/scripts/jumeau_objets.py cimetieres   télécharge le contour des cimetières (BD TOPO de l'IGN, 44 Ko) dans data/jumeau/brut/cimetieres.geojson
     .venv/bin/python -I app/scripts/jumeau_objets.py tombes       app/site/jumeau/couches/tombes.bin : chapelles, stèles et tombes hautes des cimetières (contours : BD TOPO, data/jumeau/brut/cimetieres.geojson)
+    .venv/bin/python -I app/scripts/jumeau_objets.py terrains     terrains de sport, pistes, gradins et bassins de plein air d'OpenStreetMap (data/jumeau/brut/mobilier/osm_plat.json), posés sur le sol du LiDAR
     .venv/bin/python -I app/scripts/jumeau_objets.py ecrit        app/site/jumeau/couches/objets.json, lu par objets.js
 Repère des sorties : celui de la page, x vers l'est, y vers le nord, en mètres depuis le centre du cadre ; altitudes en mètres NGF.
 Tout est réel par sa place et ses dimensions (vols LiDAR de mars et avril 2024) ; la forme est un modèle type, et la fiche de chaque objet le dit."""
@@ -301,6 +302,68 @@ def tombes():
     print("  tombes.bin %d Ko · %d volumes dans %d cimetières (hauteur médiane %.1f m, au plus %.1f m) · %s · %.0f s" % (os.path.getsize(C + "tombes.bin") / 1024, len(R), len(bilan), np.median(R[:, 6]), R[:, 6].max(), sorted(bilan, key=lambda q: -q[1])[:6], time.time() - t0))
 
 
+# ------------------------------------------------------------------ les terrains de sport, les pistes, les gradins, les bassins
+SPORTS = ["", "soccer", "tennis", "basketball", "multi", "handball", "rugby_union", "boules", "table_tennis", "skateboard", "american_football", "athletics", "gymnastics"]
+SOLS = {"grass": (78, 112, 56), "artificial_turf": (52, 118, 62), "asphalt": (98, 98, 100), "concrete": (150, 148, 142), "tartan": (160, 72, 58), "clay": (188, 98, 58), "acrylic": (62, 110, 92), "compacted": (196, 178, 140), "gravel": (176, 168, 150), "fine_gravel": (196, 178, 140), "sand": (214, 196, 150), "dirt": (150, 120, 88), "paving_stones": (150, 148, 142), "wood": (150, 112, 76), "metal": (120, 122, 124)}
+DEJA_TERRAINS = {107666536}                                        # le terrain du stade Marcel-Saupin, modelé à part (cartes/jumeau/blender_ville.py)
+
+
+def terrains():
+    """Chaque terrain de plein air : son emprise d'OpenStreetMap, le rectangle qui l'entoure quand il en est un, le niveau du sol au LiDAR, sa teinte (celle de son revêtement, sinon celle de la photo aérienne).
+    Écartés : ce qui est sous un toit (gymnases, piscines couvertes), les bassins des jardins privés, ce qui est en pente de plus de 1,5 m."""
+    import rasterio, shapely
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm_plat.json"))["elements"]; mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); G = []; out = []; bilan = {}
+    for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
+    A = shapely.STRtree(shapely.transform(np.array(G), lambda p: p[:, :2] - O)); xy = lambda g: np.array([tr.transform(q["lon"], q["lat"]) for q in g]) - O
+    def note(k): bilan[k] = bilan.get(k, 0) + 1
+    pris = []
+    for e in sorted(E, key=lambda e: e["type"] != "relation"):
+        t = e.get("tags", {}); genre = t.get("leisure") or t.get("man_made"); sp = (t.get("sport") or "").split(";")
+        if genre not in ("pitch", "track", "bleachers", "swimming_pool") or e["id"] in DEJA_TERRAINS or t.get("indoor") == "yes" or t.get("covered") == "yes" or t.get("location") == "indoor": continue
+        if genre == "swimming_pool" and (t.get("access") in ("private", "customers", "no") or not (t.get("name") or t.get("access") == "yes")): continue      # les bassins des jardins : on ne garde que les bassins publics, nommés
+        sport = "multi" if "multi" in sp or (len(sp) > 1 and {"basketball", "handball"} & set(sp)) else sp[0] if sp[0] in SPORTS else ""; pol = None; trous = []
+        if e["type"] == "node":
+            if sport != "table_tennis": continue
+            c = xy([e])[0]; pol = shapely.box(c[0] - 1.37, c[1] - .76, c[0] + 1.37, c[1] + .76)      # une table de ping-pong : sa place seule est connue, pas son sens
+        elif e["type"] == "way":
+            P = xy(e["geometry"]); ferme = len(P) > 3 and np.allclose(P[0], P[-1])
+            if genre == "track" and (not ferme or t.get("area") != "yes"): pol = shapely.LineString(P).buffer(float(t.get("width", 0) or (3.7 if "running" in sp or not ferme else 6.1)) / 2, cap_style="flat")      # une piste dessinée par son axe : largeur écrite, sinon supposée
+            elif ferme: pol = shapely.Polygon(P)
+        else:
+            R = [shapely.Polygon(xy(m["geometry"])) for m in e.get("members", []) if m.get("role") in ("outer", "inner") and len(m.get("geometry", [])) > 3 and m["geometry"][0] == m["geometry"][-1]]; ro = [m.get("role") for m in e.get("members", []) if m.get("role") in ("outer", "inner") and len(m.get("geometry", [])) > 3 and m["geometry"][0] == m["geometry"][-1]]
+            ext = [r for r, k in zip(R, ro) if k == "outer"]; pol = shapely.difference(shapely.union_all(ext), shapely.union_all([r for r, k in zip(R, ro) if k == "inner"])) if ext else None
+        if pol is None or pol.is_empty: note("sans contour"); continue
+        pol = shapely.make_valid(pol); pol = max(pol.geoms, key=lambda g: g.area) if hasattr(pol, "geoms") else pol
+        if pol.geom_type != "Polygon" or pol.area < 2: note("sans contour"); continue
+        c = pol.centroid; n = next((k for k in CARRES if CADRES[k][0] <= c.x + O[0] < CADRES[k][2] and CADRES[k][1] <= c.y + O[1] < CADRES[k][3]), None)
+        if n is None: continue
+        if sum(pol.intersection(A.geometries[i]).area for i in A.query(pol)) > .4 * pol.area: note("sous un toit"); continue
+        if any(g == genre and pol.intersection(p_).area > .6 * min(pol.area, p_.area) for g, p_ in pris): note("en double"); continue      # la même piste dessinée deux fois dans OpenStreetMap
+        pris.append((genre, pol))
+        x0, y0, x1, y1 = pol.bounds; pas = max(.5, min(3., (x1 - x0) / 12)); gx, gy = np.meshgrid(np.arange(x0, x1 + pas, pas), np.arange(y0, y1 + pas, pas)); m = shapely.contains_xy(pol, gx, gy); px, py = (gx[m], gy[m]) if m.sum() > 2 else (np.array([c.x]), np.array([c.y]))
+        zs = np.array([v[0] for v in mnt.sample(list(zip(px + O[0], py + O[1])))]); zh = np.array([v[0] for v in mns.sample(list(zip(px + O[0], py + O[1])))]); bon = zs > -50
+        if not bon.any(): continue
+        pente = float(np.percentile(zs[bon], 95) - np.percentile(zs[bon], 5))
+        if pente > (4. if genre == "bleachers" or sport == "skateboard" else 1.5): note("en pente"); print("    en pente :", genre, sport, t.get("name", ""), round(c.x), round(c.y), "%.1f m" % pente); continue
+        z = float(np.percentile(zs[bon], 20 if genre == "bleachers" else 98)); couvert = float(np.mean(zh[bon] - zs[bon] > 2.5)); s = t.get("surface") or ("grass" if sport in ("soccer", "rugby_union", "american_football") else "compacted" if sport == "boules" else "tartan" if genre == "track" else "concrete" if sport == "skateboard" else "")
+        if genre == "swimming_pool": col = (74, 150, 170)
+        elif s in SOLS and (s in ("grass", "artificial_turf", "clay", "compacted", "gravel", "fine_gravel", "sand", "dirt") or couvert > .3): col = SOLS[s]      # un revêtement à la teinte sûre, ou un terrain sous les arbres dont la photo ne montre que le feuillage
+        elif couvert > .3: col = (120, 118, 112)
+        else: col = tuple(int(v) for v in np.median(photo(n, px, py), 0))      # un sol peint : sa teinte est celle de la photo aérienne
+        r = pol.minimum_rotated_rectangle; q = np.array(r.exterior.coords)[:4]; a, b = q[1] - q[0], q[2] - q[1]; a, b = (a, b) if np.hypot(*a) >= np.hypot(*b) else (b, a); L, l = float(np.hypot(*a)), float(np.hypot(*b)); droit = pol.area / max(r.area, .1) > .86 and genre in ("pitch", "bleachers") and not pol.interiors
+        tour = [round(float(v), 1) for v in np.array(shapely.simplify(pol, .15).exterior.coords)[:-1].ravel()]; tr_ = [[round(float(v), 1) for v in np.array(i.coords)[:-1].ravel()] for i in shapely.simplify(pol, .15).interiors]
+        d = {"g": genre, "s": sport, "x": round(float(q.mean(0)[0]), 1), "y": round(float(q.mean(0)[1]), 1), "z": round(z, 2), "c": list(col), "sol": s or None, "n": t.get("name"), "o": f"{e['type']}/{e['id']}", "pt": e["type"] == "node" or None}
+        if sport == "multi" and L > 70: d["s"] = "soccer"
+        if droit: d.update(a=round(float(np.arctan2(a[1], a[0])), 3), L=round(L, 1), l=round(l, 1))
+        else: d.update(t=tour, tr=tr_ or None)
+        if genre == "bleachers":                                     # la hauteur des gradins est celle que voit le LiDAR, et leur côté haut aussi
+            d["h"] = round(float(max(.8, min(8., np.percentile((zh - zs)[bon], 90)))), 1)
+            if droit: nb = b / l; m_ = q.mean(0); cote = [float(np.mean([v[0] for v in mns.sample([tuple(m_ + s_ * nb * l * .35 + a / L * u_ + O) for u_ in np.linspace(-L * .4, L * .4, 9)])])) for s_ in (-1, 1)]; d["d"] = 1 if cote[1] >= cote[0] else -1; d["nb"] = [round(float(v), 3) for v in nb]
+        out.append({k: v for k, v in d.items() if v is not None}); note(genre + (" " + sport if sport else ""))
+    json.dump(out, open(W + "terrains.json", "w"), ensure_ascii=False); print("  %d terrains, pistes, gradins et bassins · %s" % (len(out), dict(sorted(bilan.items(), key=lambda q: -q[1]))))
+
+
 # ------------------------------------------------------------------ le fichier de la page
 PLAFOND = {"bust": 4.5, "stele": 4., "stone": 3., "inscription": 3., "statue": 12.}; DEJA_OEUVRES = {"Les Anneaux"}
 LIEUX = {"Miroir d'eau", "Le Dragon"}                             # lieux connus qui ne sont ni une œuvre ni un monument dans OpenStreetMap, et que la page dessine
@@ -313,10 +376,10 @@ def ecrit():
     oe = [{k: v for k, v in q.items() if v not in (None, False) and k != "b"} for q in Œ if not q["b"] and not q["n"].startswith("Plaque") and q["n"] not in DEJA_OEUVRES]
     for q in oe:
         if q.get("h") and not q.get("hs") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
-    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu)]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json"))}
+    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu)]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…]. terrains : g genre, s sport, x y z centre et sol, c teinte, puis soit a L l (cap, longueur, largeur d'un rectangle), soit t (contour x, y…) et tr (trous).", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json")), "terrains": json.load(open(W + "terrains.json")) if os.path.exists(W + "terrains.json") else []}
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()

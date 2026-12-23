@@ -1,4 +1,4 @@
-// Bateaux et pontons, trains, poteaux des voies, statues et œuvres d'art (couches/objets.json), monuments des cimetières (couches/tombes.bin) : écrits par app/scripts/jumeau_objets.py.
+// Bateaux et pontons, trains, poteaux des voies, statues et œuvres d'art, terrains de sport (couches/objets.json), monuments des cimetières (couches/tombes.bin) : écrits par app/scripts/jumeau_objets.py.
 // La place et les dimensions sont réelles (LiDAR HD de l'IGN, OpenStreetMap) ; la forme est un modèle type, et chaque fiche le dit.
 // Tout tient en trois maillages : ce qui flotte sur la Loire (monte avec la marée), ce qui flotte sur la Sèvre, et le reste.
 import * as THREE from "three";
@@ -99,13 +99,51 @@ function oeuvre(T, q) {
   T.fin();
 }
 
+// ------------------------------------------------------------------ les terrains de sport, les pistes, les gradins, les bassins
+const TRAIT = [.80, .80, .77], FILET = [.05, .05, .055], BETON = [.42, .41, .39], PL = (a, b) => { const g = new THREE.PlaneGeometry(a, b); g.rotateX(-Math.PI / 2); return g; };
+const NOMS_T = {soccer: "Terrain de football", tennis: "Court de tennis", basketball: "Terrain de basket", multi: "Terrain multisports", handball: "Terrain de handball", rugby_union: "Terrain de rugby", boules: "Terrain de boules", table_tennis: "Table de ping-pong", skateboard: "Skatepark", american_football: "Terrain de football américain", athletics: "Aire d'athlétisme", gymnastics: "Aire de gymnastique"};
+const SOLS_T = {grass: "herbe", artificial_turf: "gazon synthétique", asphalt: "enrobé", concrete: "béton", tartan: "sol souple", clay: "terre battue", acrylic: "résine", compacted: "stabilisé", gravel: "gravier", fine_gravel: "sable stabilisé", sand: "sable", dirt: "terre", paving_stones: "pavés", wood: "bois", metal: "métal"};
+/** Un prisme droit troué : contours en coordonnées de la page (x est, y nord), de y0 à y1. */
+function dalle(t, trous, y0, y1) { const pts = c => { const l = []; for (let i = 0; i < c.length; i += 2) l.push(new THREE.Vector2(c[i], c[i + 1])); return l; }, f = new THREE.Shape(pts(t)); for (const h of trous || []) f.holes.push(new THREE.Path(pts(h))); const g = new THREE.ExtrudeGeometry(f, {depth: y1 - y0, bevelEnabled: false}); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return g; }
+/** Un terrain : sa dalle à la teinte du revêtement, 6 cm au-dessus du sol relevé, puis ses lignes et son matériel aux dimensions réglementaires (dessin type). */
+function terrain(T, q) {
+  const c = ton(...q.c, .78), e = .06, y = e + .012;
+  if (q.t) { T.debut({terrain: q}, 0, q.z, 0, 0); if (q.g === "bleachers") { T.pose(dalle(q.t, q.tr, -.4, q.h * .5), BETON); } else T.pose(dalle(q.t, q.tr, -.5, q.g === "swimming_pool" ? .03 : e), c); T.fin(); return; }
+  const L = q.L, l = q.l, a = L / 2, b = l / 2; T.debut({terrain: q}, q.x, q.z, -q.y, q.a);
+  const tr = (x0, z0, x1, z1, w = .1, col = TRAIT) => T.pose(PL(Math.hypot(x1 - x0, z1 - z0) + w, w), col, (x0 + x1) / 2, y, (z0 + z1) / 2, 0, Math.atan2(z0 - z1, x1 - x0)),
+    arc = (cx, cz, r, a0, a1, w = .1) => { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * r / .9)); for (let i = 0; i < n; i++) { const u = a0 + (a1 - a0) * i / n, v = a0 + (a1 - a0) * (i + 1) / n; tr(cx + r * Math.cos(u), cz + r * Math.sin(u), cx + r * Math.cos(v), cz + r * Math.sin(v), w); } },
+    cadre = (a, b, w = .1) => { tr(-a, -b, a, -b, w); tr(-a, b, a, b, w); tr(-a, -b, -a, b, w); tr(a, -b, a, b, w); },
+    but = (x, s, lg, h) => { for (const z of [-lg / 2, lg / 2]) T.pose(B(.1, h, .1), TRAIT, x, h / 2, z); T.pose(B(.1, .1, lg + .1), TRAIT, x, h, 0); T.pose(B(.04, .04, lg), TRAIT, x + s * h * .45, .02, 0); for (const z of [-lg / 2, lg / 2]) T.pose(B(h * .5, .04, .04), TRAIT, x + s * h * .225, h * .5, z, 0, 0, s * 1.11); },
+    panier = (x, s) => { T.pose(Y(.07, 3.6, 6), ACIER, x + s * .9, 1.8); T.pose(B(1.5, .08, .08), ACIER, x + s * .2, 3.45); T.pose(B(.05, 1.05, 1.8), TRAIT, x - s * .5, 3.4); const g = new THREE.TorusGeometry(.23, .02, 4, 10); g.rotateX(Math.PI / 2); T.pose(g, [.55, .12, .05], x - s * .78, 3.05); },
+    poteaux = (x, ec, h, barre) => { for (const z of [-ec / 2, ec / 2]) T.pose(Y(.07, h, 6), TRAIT, x, h / 2, z); T.pose(B(.08, .08, ec), TRAIT, x, barre, 0); };
+  if (q.g === "bleachers") { const n = Math.max(2, Math.min(12, Math.round(q.h / .42))), s = q.d * Math.sign(q.nb[0] * Math.sin(q.a) - q.nb[1] * Math.cos(q.a)) || 1; for (let i = 0; i < n; i++) { const w = l * (n - i) / n; T.pose(B(L, q.h / n + (i ? 0 : .4), w), BETON.map(v => v * (1 + .06 * (i % 2))), 0, q.h * (i + .5) / n - (i ? 0 : .2), s * (b - w / 2)); } T.fin(); return; }
+  if (q.s === "table_tennis") { if (L < 6) { const k = [.10, .16, .20]; T.pose(B(2.74, .06, 1.525), k, 0, .73); for (const x of [-.9, .9]) T.pose(B(.14, .7, 1.1), BETON, x, .35); T.pose(B(.03, .15, 1.6), ACIER, 0, .835); for (const z of [-.76, .76]) T.pose(PL(2.74, .03), TRAIT, 0, .762, z); T.pose(PL(2.74, .02), TRAIT, 0, .762, 0); } else T.pose(B(L, .5 + e, l), c, 0, (e - .5) / 2); T.fin(); return; }
+  T.pose(B(L, .5 + e, l), c, 0, (e - .5) / 2);
+  if (q.s === "soccer") { const g = L >= 85, k = g ? 1 : L / 105, A = a - (g ? .5 : .15), Bb = b - (g ? .5 : .15), d1 = g ? 16.5 : L * .14, l1 = Math.min(Bb * .85, g ? 20.16 : l * .3), r = g ? 9.15 : Math.min(Bb * .4, 9.15 * k + 1), lb = g ? 7.32 : L > 55 ? 6 : 3, hb = g ? 2.44 : 2;
+    cadre(A, Bb, g ? .12 : .08); tr(0, -Bb, 0, Bb); arc(0, 0, r, 0, 2 * Math.PI);
+    for (const s of [-1, 1]) { tr(s * A, -l1, s * (A - d1), -l1); tr(s * A, l1, s * (A - d1), l1); tr(s * (A - d1), -l1, s * (A - d1), l1); if (g) { tr(s * A, -9.16, s * (A - 5.5), -9.16); tr(s * A, 9.16, s * (A - 5.5), 9.16); tr(s * (A - 5.5), -9.16, s * (A - 5.5), 9.16); arc(s * (A - 11), 0, 9.15, s > 0 ? Math.PI - .92 : -.92, s > 0 ? Math.PI + .92 : .92); } but(s * A, s, lb, hb); } }
+  else if (q.s === "rugby_union" || q.s === "american_football") { const am = q.s !== "rugby_union", d = am ? 9.14 : L > 104 ? (L - 100) / 2 : L * .05, A = a - .5, Bb = b - .5, k = (A - d) / 50; cadre(A, Bb, .12);
+    for (const x of am ? Array.from({length: 21}, (_, i) => (i - 10) * (A - d) / 10) : [0, -50 * k, 50 * k, -28 * k, 28 * k, -10 * k, 10 * k]) tr(x, -Bb, x, Bb, .1);
+    for (const s of [-1, 1]) am ? (T.pose(Y(.09, 3.05, 6), [.75, .62, .1], s * (A + .3), 1.52), T.pose(B(.1, .1, 5.64), [.75, .62, .1], s * (A + .3), 3.05), [-2.82, 2.82].forEach(z => T.pose(Y(.06, 6, 6), [.75, .62, .1], s * (A + .3), 6.05, z))) : poteaux(s * (A - d), 5.6, 11, 3); }
+  else if (q.s === "tennis") { const k = L >= 30 && l >= 14 ? 1 : Math.min(L / 36, l / 18), A = 11.885 * k, Bd = 5.485 * k, Bs = 4.115 * k, sv = 6.4 * k; cadre(A, Bd, .06); tr(-A, -Bs, A, -Bs, .05); tr(-A, Bs, A, Bs, .05); tr(-sv, -Bs, -sv, Bs, .05); tr(sv, -Bs, sv, Bs, .05); tr(-sv, 0, sv, 0, .05);
+    T.pose(B(.03, .9, 2 * Bd + 1.8), FILET, 0, .5); T.pose(B(.04, .06, 2 * Bd + 1.8), TRAIT, 0, .97); for (const z of [-Bd - .91, Bd + .91]) T.pose(Y(.05, 1.07, 6), ACIER, 0, .53, z); }
+  else if (q.s === "basketball" || q.s === "handball" || q.s === "multi") { const regle = L >= 18 && l / L < .8 && L <= 46;
+    if (!regle) cadre(a - .2, b - .2, .06);
+    else if (q.s === "basketball") { const A = Math.min(a - .3, 14), Bb = Math.min(b - .3, 7.5), k = A / 14; cadre(A, Bb, .06); tr(0, -Bb, 0, Bb, .06); arc(0, 0, 1.8 * k, 0, 2 * Math.PI, .06);
+      for (const s of [-1, 1]) { tr(s * A, -2.45 * k, s * (A - 5.8 * k), -2.45 * k, .06); tr(s * A, 2.45 * k, s * (A - 5.8 * k), 2.45 * k, .06); tr(s * (A - 5.8 * k), -2.45 * k, s * (A - 5.8 * k), 2.45 * k, .06); arc(s * (A - 5.8 * k), 0, 1.8 * k, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? 1.5 * Math.PI : Math.PI / 2, .06); if (Bb > 6.9) arc(s * (A - 1.575), 0, 6.75, s > 0 ? Math.PI - 1.36 : -1.36, s > 0 ? Math.PI + 1.36 : 1.36, .06); panier(s * A, s); } }
+    else { const A = a - .3, Bb = b - .3, k = Math.min(1, A / 20), r = Math.min(6 * k, Bb - 1.6); cadre(A, Bb, .06); tr(0, -Bb, 0, Bb, .06);
+      for (const s of [-1, 1]) { tr(s * (A - r), -1.5, s * (A - r), 1.5, .06); arc(s * A, -1.5, r, s > 0 ? Math.PI : 0, s > 0 ? 1.5 * Math.PI : -Math.PI / 2, .06); arc(s * A, 1.5, r, s > 0 ? Math.PI : 0, s > 0 ? Math.PI / 2 : Math.PI / 2, .06); but(s * A, s, 3, 2); if (q.s === "multi") panier(s * A, s); } } }
+  else if (q.s === "boules") { for (const z of [-b, b]) T.pose(B(L, .14, .08), BOIS, 0, e + .04, z); for (const x of [-a, a]) T.pose(B(.08, .14, l), BOIS, x, e + .04, 0); }
+  T.fin();
+}
+
 // ------------------------------------------------------------------ dans la scène
 /** Branche les objets : à ajouter à etat.ajouts. `eau()` rend {loire, sevre} : les niveaux du moment. */
 export function objets({etat, demande, ombre, fiche, lignes, eau}) {
   const {sc, cam} = etat, mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .7, metalness: .05, side: THREE.DoubleSide}), M = []; let voir = true, D = null, niv = [null, null];
   fetch(URL_ + VER).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => { D = d; const T = [tas(), tas(), tas()];
     d.bateaux.forEach((b, i) => { const t = T[b[7]]; t.debut({bateau: b}, b[1], b[7] === 2 ? b[8] : 0, -b[2], b[3]); bateau(t, b, i); t.fin(); });
-    for (const q of d.trains) train(T[2], q); for (const q of d.poteaux) poteau(T[2], q); for (const q of d.portiques) portique(T[2], q); for (const q of d.oeuvres) oeuvre(T[2], q); for (const q of d.abris || []) abri(T[2], q);
+    for (const q of d.trains) train(T[2], q); for (const q of d.poteaux) poteau(T[2], q); for (const q of d.portiques) portique(T[2], q); for (const q of d.oeuvres) oeuvre(T[2], q); for (const q of d.abris || []) abri(T[2], q); for (const q of d.terrains || []) terrain(T[2], q);
     T.forEach((t, i) => { if (!t.P.length) return; const m = t.maille(mat); m.name = ["objets_loire", "objets_sevre", "objets"][i]; m.userData.nappe = i; m.visible = voir; sc.add(m); M.push(m); }); ombre(); demande(); }).catch(e => console.info("objets :", e.message));
   let tombes = null;      // les monuments des cimetières : une boîte par volume relevé, à sa place, à sa hauteur, à la teinte de la photo aérienne
   fetch(new URL("couches/tombes.bin", import.meta.url).href + VER).then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : Promise.reject(new Error(r.status))).then(b => { const n = new Uint32Array(b, 0, 2)[1], x = new Int16Array(b, 8, n), y = new Int16Array(b, 8 + 2 * n, n), z = new Int16Array(b, 8 + 4 * n, n), u = new Uint8Array(b, 8 + 6 * n, 7 * n), im = new THREE.InstancedMesh(B(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .9, metalness: 0}), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), co = new THREE.Color();
@@ -119,6 +157,9 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     if (o.bateau) { const b = o.bateau, nappe = ["la Loire", "la Sèvre", "une eau calme"][b[7]]; fiche(b[0] ? "Ponton" : b[4] >= 15 ? "Péniche ou grand bateau" : "Bateau", L([["Longueur", `${fmt(b[4], 1)} m`], ["Largeur", `${fmt(b[5], 1)} m`], ["Hauteur au-dessus de l'eau", `${fmt(b[6], 1)} m`], ["Sur", nappe]]), `Mesuré au LiDAR de l'IGN : ${b[0] ? "ce ponton" : "ce bateau"} était là ${VOL()}. Sa silhouette vient du relevé et ses teintes de la photo aérienne ; le détail est dessiné.`); }
     else if (o.train) fiche("Train", L([["Longueur", `${fmt(o.train.L)} m`], ["Hauteur", `${fmt(o.train.h, 1)} m`]]), `Ce train était à cet endroit ${VOL()} : le LiDAR de l'IGN l'a vu. Ce n'est pas la circulation du moment. Les voitures sont un modèle type.`);
     else if (o.abri) fiche("Construction absente de la carte", L([["Hauteur", `${fmt(o.abri[1], 1)} m`]]), "Abri, auvent, hangar ou tribune : le LiDAR de l'IGN voit ici un toit qu'aucun bâtiment de la carte ne couvre. Le volume est simple, à toit plat ; on ne sait pas s'il est ouvert dessous.");
+    else if (o.terrain) { const q = o.terrain, g = q.g, dessin = g === "pitch" && /^(soccer|tennis|basketball|handball|multi|rugby_union|american_football|boules|table_tennis)$/.test(q.s);
+      fiche(q.n || (g === "track" ? "Piste de course" : g === "bleachers" ? "Gradins" : g === "swimming_pool" ? "Pataugeoire ou bassin" : NOMS_T[q.s] || "Terrain de sport"), L([["Genre", q.n && g === "pitch" ? NOMS_T[q.s] : null], ["Longueur", q.L && !q.pt ? `${fmt(q.L, 1)} m` : null], ["Largeur", q.l && !q.pt ? `${fmt(q.l, 1)} m` : null], ["Hauteur", g === "bleachers" ? `${fmt(q.h, 1)} m, mesurée au LiDAR` : null], ["Revêtement", SOLS_T[q.sol]]]),
+        `${q.pt ? "La place" : "L'emprise"} vient d'OpenStreetMap (© les contributeurs, ODbL) et le niveau du sol du LiDAR de l'IGN. ${g === "bleachers" ? "Les marches sont un dessin type." : q.pt ? "Le sens de la table n'est pas connu : elle est dessinée d'est en ouest." : q.s === "skateboard" ? "Les modules ne sont pas dessinés." : dessin ? "Les lignes, les buts, les filets et les paniers sont un dessin type aux dimensions réglementaires, pas un relevé." : "Seule la surface est dessinée."}`); }
     else if (o.poteau || o.portique) fiche(o.poteau ? "Poteau de caténaire" : "Portique de caténaire", [], "Position et hauteur relevées au LiDAR de l'IGN. La forme est un modèle type ; les fils ne sont pas dessinés.");
     else { const q = o.oeuvre; fiche(q.n, L([["Genre", GENRES[q.s] || "Œuvre"], ["De", q.de], ["Date", q.an], ["Hauteur", q.h ? `${fmt(q.h, 1)} m, ${q.hs ? "d'après OpenStreetMap" : "mesurée au LiDAR"}` : null]]), `L'œuvre est à sa place (© les contributeurs d'OpenStreetMap, ODbL). ${PROPRES[q.n] ? "Son dessin est simplifié." : "Sa forme est un modèle type, pas une copie."}`); }
     return true; }
