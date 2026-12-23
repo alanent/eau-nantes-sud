@@ -106,13 +106,15 @@ def habille(s, m, o, zsol, st):                                      # un mur du
     P = [(x - L / 2, min(z, pl) if z > m["z0"] + .05 else min(m["z0"], g) - 1.2) for x, z in m["tour"]]; col, mat = st.get("mur", (TUF, "tuffeau")); N = st["niveaux"]
     if m["z0"] >= pl - .1: s.fin(); return 0
     if "rubans" in st and m["z0"] <= zsol + st.get("seuil", 1.) and H.max() - g >= st.get("bas", 6.):      # mur lisse à bandeaux vitrés filants : pas de travées
-        s.mur(P, (), col, mat); K = H[H > g + 1.]; t = float(K.min()) if len(K) else 0.; e = st.get("retrait", .5) if L > 3 else 0.
+        s.mur(P, (), col, mat); Bm = np.array(m.get("bas", [m["z0"]] * len(H))); K = np.where((Bm < g + 1.5) & (H > g + 1.))[0]      # la part de ce morceau de mur qui descend jusqu'au sol
+        if not len(K): s.fin(); return 0
+        xa, xb = (-L / 2 if K.min() == 0 else -L / 2 + K.min() * .5), (L / 2 if K.max() == len(H) - 1 else -L / 2 + (K.max() + 1) * .5); t = float(H[K].min()); e = st.get("retrait", .5) if xb - xa > 3 else 0.
         for off, h in st["rubans"]:
-            if t > g + off + h + .3: s.mur(rect(-L / 2 + e, L / 2 - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -.04); [s.mur(rect(-L / 2 + e, L / 2 - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -.07) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
-        if st.get("trumeaux") and L > 3:                              # trumeaux pleins devant les bandeaux, un par travée
-            pas, w = st["trumeaux"]; R = [(o_, h_) for o_, h_ in st["rubans"] if t > g + o_ + h_ + .3]; nb = max(1, round((L - 2 * e) / pas)); pp = (L - 2 * e) / nb
-            if R: [s.mur(rect(x - w / 2, x + w / 2, g + R[0][0] - .1, g + R[-1][0] + R[-1][1] + .1), (), col, mat, -.07) for x in (-L / 2 + e + k * pp for k in range(1, nb))]
-        if st.get("socle"): s.mur(rect(-L / 2, L / 2, min(m["z0"], g) - 1.2, g + st.get("pied", .8)), (), *st["socle"], -.05)
+            if t > g + off + h + .3: s.mur(rect(xa + e, xb - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -.04); [s.mur(rect(xa + e, xb - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -.07) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
+        if st.get("trumeaux") and xb - xa > 3:                        # trumeaux pleins devant les bandeaux, un par travée
+            pas, w = st["trumeaux"]; R = [(o_, h_) for o_, h_ in st["rubans"] if t > g + o_ + h_ + .3]; nb = max(1, round((xb - xa - 2 * e) / pas)); pp = (xb - xa - 2 * e) / nb
+            if R: [s.mur(rect(x - w / 2, x + w / 2, g + R[0][0] - .1, g + R[-1][0] + R[-1][1] + .1), (), col, mat, -.07) for x in (xa + e + k * pp for k in range(1, nb))]
+        if st.get("socle"): s.mur(rect(xa, xb, min(m["z0"], g) - 1.2, g + st.get("pied", .8)), (), *st["socle"], -.05)
         s.fin(); return 0
     if m["z0"] > zsol + st.get("seuil", 1.) or L < st.get("court", 4.) or H.max() - g < st.get("bas", 6.) or n in st.get("nus", ()): s.mur(P, (), *st.get("nu", (TUF_S, mat))); s.fin(); return 0      # mur de comble, refend, petit retour : nu
     zr = st["zr"](g); pas = st.get("pas", 3.3); marge = st.get("marge", 1.); J = []; quoi = st.get("ornes", {}).get(n); porte = st.get("portes", {}).get(n)
@@ -254,6 +256,20 @@ CLEM = dict(zr=lambda g: g + .8, pas=3.4, niveaux=[("mu_bas", 1., 4.2), ("mu_hau
 def clemenceau(): return releve("lycee_clemenceau", "clemenceau", (1728., 1392.), CLEM)
 
 
+# -- l'École d'architecture : ossature de béton (poteaux tous les 8 m, dalles) et parois translucides, d'après les photos de rue ; la grande rampe et les terrasses ouvertes ne sont pas détaillées.
+ENSA = {**_c, **dict(mur=(BET_C, "beton"), nu=(BET_C, "beton"), toit=(BET, "beton"), rubans=[(.4 + 4.6 * k, 4.) for k in range(6)], trumeaux=(8., .45), vitre=lin((132, 148, 152)), menu=ALU, retrait=.3)}
+
+
+def ensa(): return releve("ecole_architecture", "ensa", (724., 121.), ENSA)
+
+
+# -- l'École des beaux-arts : les halles Alstom, sheds entièrement rhabillés de plaques translucides, rez-de-chaussée vitré, d'après les photos de rue.
+ARTS = {**_c, **dict(mur=(lin((204, 210, 212)), "tole"), nu=(lin((204, 210, 212)), "tole"), toit=(lin((188, 194, 196)), "tole"), rubans=[(.3, 3.4)], trumeaux=(5., .25), vitre=lin((96, 108, 112)), menu=ALU, retrait=.4, socle=(ALU, "tole"), pied=.3)}
+
+
+def beaux_arts(): return releve("ecole_beaux_arts", "beaux_arts", (449., 82.), ARTS)
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -304,7 +320,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -319,6 +335,8 @@ FICHE = {                                                            # bâtiment
     "manufacture_des_tabacs": dict(masque=[BAT + c for c in ("303962621", "303962618", "303962622", "303962626", "303962627")], source="Volume, toits, place et hauteur de chaque mur du corps principal et de quatre ailes : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Rez-de-chaussée à baies cintrées, deux étages de fenêtres droites, bandeaux, corniche : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,6 m), façades sur les cours ; les passerelles rouges, les lucarnes et les souches manquent." + NOM),
     "lieu_unique": dict(masque=[BAT + "302932678"], source="Volume en éventail, sheds et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Enduit gris à bandeaux du mur ouest, bardage à lames de verre du mur sud : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom du bâtiment : OpenStreetMap (ODbL). Supposé, non mesuré : les grandes baies d'atelier des autres murs, leur nombre et leur place ; la tour LU voisine est un modèle à part." + NOM),
     "lycee_clemenceau": dict(masque=[BAT + "303963172"], source="Volume, toits d'ardoise, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom du bâtiment : OpenStreetMap (ODbL). Supposé, non mesuré : tout le dessin des façades (trois rangs de fenêtres droites, une travée tous les 3,4 m, soubassement, corniche), faute de photo de rue relue ; le pavillon d'entrée et son horloge ne sont pas détaillés." + NOM),
+    "ecole_architecture": dict(masque=[BAT + "302929976"], source="Volume, terrasses et place de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Ossature de béton et parois translucides : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom, année (2009) et architectes (Lacaton et Vassal) : OpenStreetMap (ODbL). Supposé, non mesuré : la hauteur des étages (4,6 m), la trame des poteaux (8 m) ; la rampe extérieure et les terrasses ouvertes ne sont pas détaillées." + NOM),
+    "ecole_beaux_arts": dict(masque=[BAT + "302923339"], source="Volume, sheds et pignons en dents de scie : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Habillage translucide et rez-de-chaussée vitré : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, nom, année (2017) et architecte (Franklin Azzi) : OpenStreetMap (ODbL). Supposé, non mesuré : la hauteur du rez-de-chaussée vitré, la trame des montants ; les versants vitrés des sheds ne sont pas distingués." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 

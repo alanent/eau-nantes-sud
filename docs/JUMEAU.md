@@ -29,6 +29,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | CHU Hôtel-Dieu, Muséum d'histoire naturelle | même habillage sur le relevé LiDAR (`blender_ville.py`). CHU : seule la grande croix de 44 m est refaite ; aucune photo de rue relue ne la montre, tout le dessin des façades est donc supposé (un bandeau vitré par étage de 3,6 m, des trumeaux tous les 3,2 m). Muséum : soubassement, deux étages de fenêtres droites et corniche d'après les photos de rue ; nombre de fenêtres, porte sur le square et façades sur cour supposés ; chaînes d'angle et oculus absents |
 | Serres du Jardin des plantes, Manufacture des tabacs | même habillage sur le relevé LiDAR (`blender_ville.py`). Serres : le Palmarium et deux serres basses, entièrement vitrés sur un muret ; le choix de ces trois bâtiments vient de la photo aérienne (toits clairs et nervurés), le vitrage est supposé. Manufacture : corps principal et quatre ailes, rez-de-chaussée à baies cintrées et deux étages de fenêtres droites d'après les photos de rue ; nombre de fenêtres et façades sur cour supposés ; passerelles rouges, lucarnes et souches absentes |
 | Lieu Unique, lycée Clemenceau | même habillage sur le relevé LiDAR (`blender_ville.py`) ; la place et le nom de ces lieux viennent d'OpenStreetMap. Lieu Unique : enduit gris à bandeaux et bardage à lames de verre du mur sud d'après les photos de rue, grandes baies d'atelier supposées ; la tour LU reste un modèle à part. Lycée : aucune photo relue, tout le dessin des façades est supposé (trois rangs de fenêtres droites) |
+| École d'architecture, École des beaux-arts | même habillage. École d'architecture : ossature de béton et parois translucides d'après les photos de rue ; hauteur des étages et trame supposées, rampe et terrasses non détaillées. Beaux-Arts : sheds et pignons en dents de scie du LiDAR, habillage translucide et rez-de-chaussée vitré d'après les photos. À cette occasion, `ville_releve.py` reprend tous les morceaux d'un mur et non plus le seul plus grand : cela referme des pans qui manquaient au CHU, à la Manufacture, au Muséum et au lycée |
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -314,9 +315,70 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | Lot | Livré | Reste |
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
-| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite, dans cet ordre : École d'architecture, École des beaux-arts (halles Alstom), gare de l'État, médiathèque Jacques-Demy, stade Marcel-Saupin, palais des sports de Beaulieu, ancien palais de justice, colonne Louis XVI ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 50 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,3 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |
+
+### Les 50 lieux connus à remodeler
+
+Liste demandée le 23 décembre 2026 : des bâtiments, mais aussi des places et des jardins. Ils sont faits dans cet ordre, deux par mise en ligne. La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
+
+- **Un bâtiment** garde son volume et ses toits du LiDAR ; ses murs sont recomposés (`blender_ville.py`).
+- **Une place** reçoit ses monuments (fontaine, statue, colonne), et les façades qui l'entourent quand elles forment un ensemble.
+- **Un jardin** reçoit ses bassins, kiosques, statues, grilles et allées ; les arbres restent ceux du relevé.
+
+| N° | Lieu | Genre | Place (x, y) | État |
+|---|---|---|---|---|
+| 1 | Lieu Unique | bâtiment | 1663, 993 | en ligne (v50) |
+| 2 | Lycée Clemenceau | bâtiment | 1728, 1392 | en ligne (v50) |
+| 3 | École d'architecture | bâtiment | 720, 134 | en ligne (v51) |
+| 4 | École des beaux-arts (halles Alstom) | bâtiment | 450, 83 | en ligne (v51) |
+| 5 | Gare de l'État (Maison des syndicats) | bâtiment | 545, -154 | à faire |
+| 6 | Médiathèque Jacques-Demy | bâtiment | 378, 611 | à faire |
+| 7 | Stade Marcel-Saupin | bâtiment | 2191, 728 | à faire |
+| 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | à faire |
+| 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | à faire |
+| 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | à faire |
+| 11 | Place Royale et sa fontaine | place | 704, 997 | à faire |
+| 12 | Place Graslin et sa fontaine | place | 372, 830 | à faire |
+| 13 | Cours Cambronne | place | 313, 700 | à faire |
+| 14 | Place du Commerce | place | 700, 838 | à faire |
+| 15 | Place du Bouffay | place | 1082, 970 | à faire |
+| 16 | Place Saint-Pierre et porte Saint-Pierre | place | 1257, 1337 | à faire |
+| 17 | Cours Saint-Pierre et Saint-André, statues | place | 1432, 1333 | à faire |
+| 18 | Place Mellinet et ses huit hôtels | place | -688, 691 | à faire |
+| 19 | Place Viarme | place | 420, 1693 | à faire |
+| 20 | Place de Bretagne | place | 670, 1305 | à faire |
+| 21 | Place du Pilori et place du Change | place | 1101, 1123 | à faire |
+| 22 | Cours des 50-Otages et son monument | place | 1021, 1614 | à faire |
+| 23 | Île Feydeau : Temple du Goût et hôtels d'armateurs | place | 798, 741 | à faire |
+| 24 | Trentemoult, place des Filets | place | -1374, -1178 | à faire |
+| 25 | Jardin des plantes : bassins, kiosque, statues | jardin | 1892, 1475 | à faire |
+| 26 | Île de Versailles : jardin japonais, Maison de l'Erdre | jardin | 1066, 2214 | à faire |
+| 27 | Jardin extraordinaire | jardin | -1045, -477 | à faire |
+| 28 | Parc de Procé | jardin | -992, 2142 | à faire |
+| 29 | Parc des Oblates | jardin | -1443, -540 | à faire |
+| 30 | Square Maurice-Schwob | jardin | -1085, -435 | à faire |
+| 31 | Jardin des douves du château | jardin | 1392, 1107 | à faire |
+| 32 | Square Élisa-Mercœur et miroir d'eau | jardin | 1346, 956 | à faire |
+| 33 | Square Jean-Baptiste-Daviais | jardin | 720, 676 | à faire |
+| 34 | La Psalette et son jardin | jardin | 1361, 1295 | à faire |
+| 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
+| 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
+| 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
+| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | à faire |
+| 39 | Planétarium | bâtiment | -834, -315 | à faire |
+| 40 | Église Sainte-Anne | bâtiment | -998, -223 | à faire |
+| 41 | CAP 44 | bâtiment | -974, -563 | à faire |
+| 42 | Hôtel de Région | bâtiment | 3176, 468 | à faire |
+| 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | à faire |
+| 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | à faire |
+| 45 | Immeuble CGA | bâtiment | 252, 948 | à faire |
+| 46 | Halle 6 | bâtiment | 400, 34 | à faire |
+| 47 | Trempo et la Fabrique | bâtiment | 283, -113 | à faire |
+| 48 | Conservatoire | bâtiment | 2604, 108 | à faire |
+| 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | à faire |
+| 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |

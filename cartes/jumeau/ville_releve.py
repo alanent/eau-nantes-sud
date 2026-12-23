@@ -14,11 +14,11 @@ QUOI = {"hotel_de_ville": ("v34", B_ + "302931572"), "prefecture": ("v34", B_ + 
         "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675"),
         "bourse": ("c22", B_ + "302930989"), "chu": ("v32", B_ + "302930176"), "museum": ("v13", B_ + "302928354"),
         "palmarium": ("v54", B_ + "303962972"), "serre_croix": ("v54", B_ + "303962896"), "serre_ronde": ("v54", B_ + "303962988"),
-        "lieu_unique": ("v43", B_ + "302932678"), "clemenceau": ("v44", B_ + "303963172"),
+        "lieu_unique": ("v43", B_ + "302932678"), "clemenceau": ("v44", B_ + "303963172"), "ensa": ("c21", B_ + "302929976"), "beaux_arts": ("c21", B_ + "302923339"),
         **{f"manufacture_{k}": ("n1614", B_ + c) for k, c in enumerate(("303962621", "303962618", "303962622", "303962626", "303962627"))}}
 
 
-def releve(carre, cle):
+def releve(carre, cle, nom=""):
     b = CADRES[carre]; C = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]) - O; q = np.load(f"{D}{carre}/bati.npz"); F = json.load(open(f"{D}{carre}/facades.json")); B = json.load(open(f"{D}{carre}/batiments.json"))
     k = next(i for i, x in enumerate(B) if x["id"] == cle); m = q["bat"] == k; tri = q["tri"][m].astype(float); tri[:, :, :2] += C; fac = q["fac"][m]; mnt = rasterio.open(D + "MNT_nantes.tif"); murs = []
     toits = np.round(tri[fac < 0], 2).tolist()
@@ -27,14 +27,16 @@ def releve(carre, cle):
         if L < .3: continue
         u = (e - a) / L; n = np.array([u[1], -u[0]]); T = tri[fac == i]; P = [shapely.Polygon([((p[:2] - a) @ u, p[2]) for p in t]) for t in T]; g = shapely.union_all([p.buffer(.02) for p in P if p.area > 1e-4]).buffer(-.02)
         if g.is_empty: continue
-        g = max(g.geoms, key=lambda p: p.area) if hasattr(g, "geoms") else g; g = shapely.simplify(g, .04); tour = [(round(x, 2), round(z, 2)) for x, z in shapely.geometry.polygon.orient(g, 1).exterior.coords[:-1]]
-        X = np.arange(.25, L, .5); haut = [round(max((shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds or [0, 0, 0, 0])[3], 0), 2) if not shapely.LineString([(x, -100), (x, 500)]).intersection(g).is_empty else 0 for x in X]
-        bas = [round(shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds[1], 2) if h else 0 for x, h in zip(X, haut)]
-        sol = float(np.median([v[0] for v in mnt.sample([tuple(a + u * t + n * 1.5 + O) for t in np.linspace(.5, L - .5, max(2, int(L)))])]))
-        murs.append(dict(n=i, a=np.round(a, 2).tolist(), b=np.round(e, 2).tolist(), z0=f["z0"], z1=f["z1"], libre=f["libre"], sol=round(sol, 2), tour=tour, haut=haut, bas=bas))
+        sol = float(np.median([v[0] for v in mnt.sample([tuple(a + u * t + n * 1.5 + O) for t in np.linspace(.5, L - .5, max(2, int(L)))])])); X = np.arange(.25, L, .5)
+        G = sorted(g.geoms, key=lambda p: -p.area) if hasattr(g, "geoms") else [g]
+        for g in [p for k, p in enumerate(G) if k == 0 or p.area > .5]:      # un mur en plusieurs morceaux (pignons de sheds) : un relevé par morceau
+            g = shapely.simplify(g, .04); tour = [(round(x, 2), round(z, 2)) for x, z in shapely.geometry.polygon.orient(g, 1).exterior.coords[:-1]]
+            haut = [round(max((shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds or [0, 0, 0, 0])[3], 0), 2) if not shapely.LineString([(x, -100), (x, 500)]).intersection(g).is_empty else 0 for x in X]
+            bas = [round(shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds[1], 2) if h else 0 for x, h in zip(X, haut)]
+            murs.append(dict(n=i, a=np.round(a, 2).tolist(), b=np.round(e, 2).tolist(), z0=f["z0"], z1=f["z1"], libre=f["libre"], sol=round(sol, 2), tour=tour, haut=haut, bas=bas))
     return dict(id=cle, carre=carre, zsol=B[k]["zsol"], ztoit=B[k]["ztoit"], toits=toits, murs=murs)
 
 
 if __name__ == "__main__":
-    J = {n: releve(*q) for n, q in QUOI.items()}; json.dump(J, open(D + "ile/ville_releve.json", "w"), separators=(",", ":"))
+    J = {n: releve(*q, n) for n, q in QUOI.items()}; json.dump(J, open(D + "ile/ville_releve.json", "w"), separators=(",", ":"))
     for n, r in J.items(): print(f"{n} : {len(r['toits'])} triangles de toit, {len(r['murs'])} murs, dont {sum(1 for m in r['murs'] if m['libre'] > .3 and m['z0'] < r['zsol'] + 1)} sur rue ou sur cour ; sol {min(m['sol'] for m in r['murs'])} à {max(m['sol'] for m in r['murs'])} m")
