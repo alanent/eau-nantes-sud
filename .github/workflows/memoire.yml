@@ -1,0 +1,58 @@
+# Note ce que la ville mesure (trafic, parkings, air, pollens) pour que la page /jumeau/ puisse rejouer les 48 dernières heures.
+# Ces valeurs disparaissent de la source : la branche « memoire » en garde 3 jours, en un seul commit refait à chaque passage (rien ne s'accumule).
+# GitHub saute beaucoup de passages programmés : on se présente toutes les 10 minutes, et le script ne note rien si le dernier relevé a moins de 25 minutes.
+# La page lit https://raw.githubusercontent.com/<dépôt>/memoire/index.json (et AAAA-MM-JJ/HHMM.json à côté)
+name: Mémoire du direct
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: memoire
+  cancel-in-progress: false
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MEMOIRE: ${{ github.workspace }}/../memoire
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/scripts
+      - name: Récupérer la mémoire
+        run: |
+          depot="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          code=0; git ls-remote --exit-code --heads "$depot" refs/heads/memoire > /dev/null || code=$?
+          if [ "$code" = 0 ]; then                      # la branche existe : elle doit se lire en entier
+            git clone -q --depth 1 --single-branch --branch memoire "$depot" "$MEMOIRE"
+            test -s "$MEMOIRE/index.json"
+          elif [ "$code" = 2 ]; then                    # 2 = le dépôt a répondu, la branche n'existe pas : première fois
+            mkdir "$MEMOIRE"
+          else
+            echo "::error::Le dépôt ne répond pas (code $code) : on ne repart pas de zéro"; exit 1
+          fi
+      - name: Relever les mesures
+        id: releve
+        run: |
+          code=0; python3 app/scripts/jumeau_memoire.py "$MEMOIRE" || code=$?   # 3 = une source en panne, les autres sont rangées ; 4 = trop tôt, rien n'est écrit
+          if [ "$code" != 0 ] && [ "$code" != 3 ] && [ "$code" != 4 ]; then exit "$code"; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != 4 ]; then python3 app/scripts/jumeau_memoire.py verifier "$MEMOIRE"; fi
+      - name: Publier dans la branche memoire
+        if: steps.releve.outputs.code != '4'
+        run: |
+          cd "$MEMOIRE"
+          rm -rf .git && git init -q -b memoire
+          git add -- index.json '*/*.json'
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Mémoire du direct, $(date -u +%FT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" memoire
+      - name: Signaler une source en panne
+        if: steps.releve.outputs.code == '3'
+        run: |
+          echo "::warning::Une source au moins ne répondait pas ; les autres ont été rangées"
