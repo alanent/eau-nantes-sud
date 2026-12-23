@@ -33,6 +33,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Gare de l'État, médiathèque Jacques-Demy | même habillage. Gare de l'État : ancienne façade à baies cintrées au sud, extension sombre à fenêtres étroites, d'après les photos de rue ; pavillon central non détaillé. Médiathèque : murs blancs, arcades et grandes baies sombres d'après les photos du quai ; façades sur cour supposées, verrière de l'entrée absente |
 | Stade Marcel-Saupin, palais des sports de Beaulieu | Saupin est dessiné à la main : tribune nord et pente de son toit mesurées au LiDAR, emprise du terrain prise dans OpenStreetMap (`osm_plat.json`, 0,7 Mo, téléchargé le 23 décembre 2026 : terrains, pistes, bassins, pontons, cales) ; lignes, buts, gradins et nervures du toit sont un dessin type, les mâts d'éclairage manquent. Palais des sports : volume du relevé, bardage sombre et bandeaux vitrés supposés |
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
+| Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -377,10 +378,10 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
 | 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
-| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | à faire |
+| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | en ligne (v58) |
 | 39 | Planétarium | bâtiment | -834, -315 | à faire |
-| 40 | Église Sainte-Anne | bâtiment | -998, -223 | à faire |
-| 41 | CAP 44 | bâtiment | -974, -563 | à faire |
+| 40 | Église Sainte-Anne | bâtiment | -998, -223 | en ligne (v58) |
+| 41 | CAP 44 | bâtiment | -974, -563 | en ligne (v58) |
 | 42 | Hôtel de Région | bâtiment | 3176, 468 | à faire |
 | 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | à faire |
 | 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | à faire |

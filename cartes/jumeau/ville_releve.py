@@ -14,7 +14,7 @@ QUOI = {"hotel_de_ville": ("v34", B_ + "302931572"), "prefecture": ("v34", B_ + 
         "congres_halle": ("c52", B_ + "302923943"), "congres_nord": ("c52", B_ + "302932577"), "congres_auditorium": ("c52", B_ + "302932676"), "congres_scene": ("c52", B_ + "302932675"),
         "bourse": ("c22", B_ + "302930989"), "chu": ("v32", B_ + "302930176"), "museum": ("v13", B_ + "302928354"),
         "palmarium": ("v54", B_ + "303962972"), "serre_croix": ("v54", B_ + "303962896"), "serre_ronde": ("v54", B_ + "303962988"),
-        "lieu_unique": ("v43", B_ + "302932678"), "clemenceau": ("v44", B_ + "303963172"), "ensa": ("c21", B_ + "302929976"), "beaux_arts": ("c21", B_ + "302923339"), "gare_etat": ("c21", B_ + "302923053"), "mediatheque": ("c22", B_ + "302923047"), "beaulieu": ("c62", "BATIMENT0000000029186225"), "ancien_palais": ("v24", B_ + "302928328"), "porte_saint_pierre": ("v44", B_ + "302930350"),
+        "lieu_unique": ("v43", B_ + "302932678"), "clemenceau": ("v44", B_ + "303963172"), "ensa": ("c21", B_ + "302929976"), "beaux_arts": ("c21", B_ + "302923339"), "gare_etat": ("c21", B_ + "302923053"), "mediatheque": ("c22", B_ + "302923047"), "beaulieu": ("c62", "BATIMENT0000000029186225"), "ancien_palais": ("v24", B_ + "302928328"), "porte_saint_pierre": ("v44", B_ + "302930350"), "jules_verne": ("b10", B_ + "302926613"), "sainte_anne": ("b11", B_ + "302911018"), "cap44_0": ("b10", B_ + "302926704"), "cap44_1": ("b10", B_ + "302926703"),
         **{f"manufacture_{k}": ("n1614", B_ + c) for k, c in enumerate(("303962621", "303962618", "303962622", "303962626", "303962627"))}}
 
 

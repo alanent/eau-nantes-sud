@@ -87,9 +87,10 @@ FEN.update(hv_arc={**_f, **dict(a=.62, h=2.7, c=.62, n=4, tr=(.42, .74))}, hv_ha
            mu_bas={**_f, **dict(a=.62, h=2.4, tr=(.5,), ch=.16)}, mu_haut={**_f, **dict(a=.62, h=2.6, tr=(.36, .68), cor=1, ch=.18)},
            lu_bas={**_f, **dict(a=1.3, h=3.6, tr=(.33, .66), ch=.08, cc=BET_S, cadre=FER, b=4, app=0)}, lu_haut={**_f, **dict(a=1.3, h=2.4, tr=(.5,), ch=.08, cc=BET_S, cadre=FER, b=4, app=0)},
            ge_fen={**_f, **dict(a=.42, h=2.3, tr=(.5,), ch=.05, cc=NOIR, cadre=NOIR, app=0)}, md_arc={**_f, **dict(a=1.25, h=3.3, c=1.25, n=6, tr=(.6,), ch=.12, cc=BLANC, cadre=NOIR, app=0, b=4)}, md_baie={**_f, **dict(a=1.9, h=6.2, tr=(.25, .5, .75), ch=.14, cc=NOIR, cadre=NOIR, vit=lin((54, 66, 74)), app=0, b=4)},
+           jv_fen={**_f, **dict(a=.55, h=2.3, tr=(.4,), ch=.16, cc=BLANC)}, sa_baie={**_f, **dict(a=.8, h=5.2, c=.8, n=5, tr=(.3, .6), ch=.22, vit=lin((40, 52, 70)), cadre=FER, app=0)},
            aj_bas={**_f, **dict(a=.55, h=1.7, tr=(.5,), ch=.14)}, sp_fen={**_f, **dict(a=.55, h=1.9, tr=(.5,), ch=.24)}, sp_arche={**_f, **dict(a=2.1, h=5.4, c=2.1, n=8, tr=(), ch=.3, cc=TUF_S, cadre=NOIR, vit=NOIR, app=0)},
            pa_fen={**_f, **dict(a=.62, h=2.1, tr=(.3,), ch=.12, fer=1, cc=TUF_S)}, pa_bas={**_f, **dict(a=.7, h=2.3, tr=(.72,), ch=.12, cc=TUF_S)})
-MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_", "aj_", "sp_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_", "aj_", "sp_")})
+MODELES.update({k: C.fenetre for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_", "aj_", "sp_", "jv_", "sa_")}); OPAQUES.update({k: 1 for k in FEN if k[:3] in ("hv_", "pf_", "pa_", "bo_", "mu_", "lu_", "ge_", "md_", "aj_", "sp_", "jv_", "sa_")})
 
 
 def pilastre(s, x, z0, z1, l=.5, d=.16): s.boite((x, -d / 2 + .02, z0), (l, d, z1 - z0), TUF, "orne", dessous=False); s.boite((x, -d / 2, z0), (l + .14, d + .1, .4), TUF_S, "orne", dessous=False); s.boite((x, -d / 2, z1 - .45), (l, d + .06, .45), TUF_S, "orne", evase=(1.25, 1.6))      # base, fût, chapiteau
@@ -310,6 +311,24 @@ PORTE_SP = dict(zr=lambda g: g, pas=6., court=2.5, niveaux=[("sp_fen", 99., 99.)
 def porte_saint_pierre(): return releve("porte_saint_pierre", "porte_saint_pierre", (1332., 1411.), PORTE_SP)
 
 
+# -- la butte Sainte-Anne. Musée Jules-Verne : maison bourgeoise blanche à toit d'ardoise, fenêtres hautes (supposées). Église Sainte-Anne : murs de pierre, grandes baies en plein cintre (supposées). CAP 44 : ossature de béton des anciens Grands Moulins de Loire, bandes vitrées à chaque étage (supposées).
+JV = dict(zr=lambda g: g + .4, pas=2.9, court=2.5, seuil=12., niveaux=[("jv_fen", .9, 3.3), ("jv_fen", 4.4, 6.9), ("jv_fen", 7.9, 10.4)], etage=0, mur=(BLANC, "peint"), nu=(BLANC, "peint"), corniche=(.3, .5), bas=3., plat=1.5)
+STE_ANNE = dict(zr=lambda g: g + .5, pas=5.2, court=3., seuil=3., niveaux=[("sa_baie", 2., 7.6)], etage=0, socle=(GRANIT, "bossage"), corniche=(.4, .8), bas=6., plat=3.)
+CAP44 = {**_c, **dict(mur=(BET_C, "beton"), nu=(BET_C, "beton"), rubans=[(.9 + 3.5 * k, 2.4) for k in range(8)], trumeaux=(4.2, .55), vitre=lin((66, 84, 96)), menu=ALU, retrait=.25)}
+
+
+def jules_verne(): return releve("musee_jules_verne", "jules_verne", (-826., -383.), JV)
+
+
+def sainte_anne(): return releve("eglise_sainte_anne", "sainte_anne", (-999., -222.), STE_ANNE)
+
+
+def cap44():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((-972., -566.)); s = Bat("cap_44", *o, 0., lambda u, v: J["cap44_0"]["zsol"])
+    for k in range(2): ajoute(s, J[f"cap44_{k}"], o, CAP44)
+    return s
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -390,7 +409,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -413,6 +432,9 @@ FICHE = {                                                            # bâtiment
     "palais_des_sports_beaulieu": dict(masque=["BATIMENT0000000029186225"], source="Volume à pans coupés, toit et place de chaque mur de la grande salle : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Bardage sombre et vitrages : deux photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom : OpenStreetMap (ODbL) ; année (1973) : BD TOPO. Supposé, non mesuré : la hauteur et le nombre des bandeaux vitrés ; les salles annexes restent telles quelles." + NOM),
     "ancien_palais_de_justice": dict(masque=[BAT + "302928328"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement, étage noble, attique, pilastres et corniche : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position, année (1852) et architectes (Chenantais, Seheult) : OpenStreetMap (ODbL). Supposé, non mesuré : le nombre exact et la place des fenêtres (une travée tous les 3,8 m), les façades sur cour, le dessin de l'avant-corps à colonnes et de son fronton ; le groupe sculpté qui le couronne manque." + NOM),
     "porte_saint_pierre": dict(masque=[BAT + "302930350"], source="Volume, toit, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Moellons sombres, passage voûté, fenêtres à encadrement clair : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : la taille du passage, la place exacte des fenêtres ; les mâchicoulis et la tourelle ne sont pas détaillés." + NOM),
+    "musee_jules_verne": dict(masque=[BAT + "302926613"], source="Volume, toit, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : l'enduit blanc, le nombre et la place des fenêtres (une travée tous les 2,9 m, trois niveaux), les bandeaux." + NOM),
+    "eglise_sainte_anne": dict(masque=[BAT + "302911018"], source="Volume, toits, clocher, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre (une tous les 5,6 m), le soubassement, la corniche ; le portail et le détail du clocher manquent." + NOM),
+    "cap_44": dict(masque=[BAT + "302926704", BAT + "302926703"], source="Volume, toit, place et hauteur de chaque mur des deux corps : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Année (1974 pour la BD TOPO : celle d'un remaniement, le bâtiment d'origine est plus ancien) : BD TOPO. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : l'ossature de béton à bandes vitrées (huit niveaux de 3,5 m, un poteau tous les 4,2 m) ; le bâtiment a été transformé depuis le vol de 2024." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 
