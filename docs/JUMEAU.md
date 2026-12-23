@@ -35,6 +35,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+| Deuxième lot de dix (v61) : Grue noire de Chantenay, 13 mâts et pylônes, un château d'eau, 53 bassins des parcs, 555 escaliers marche par marche, 180 m de remparts, monument aux morts de 1870, Orangerie du Jardin des plantes, château de la Persagotière, Ateliers de Bitche | places et tracés d'OpenStreetMap (2,8 Mo téléchargés), hauteurs et sols du LiDAR ; formes types ; le faux « bateau » que le relevé voyait sous la grue est retiré ; cheminées et mâts pris dans un bâtiment non dessinés |
 | Premier lot de dix (v60) : Halle 6, Trempo, sucrerie Béghin-Say, manoir de la Touche, piscines Léo-Lagrange et de la Petite-Amazonie, temple protestant, église Sainte-Madeleine, gare de Rezé Pont-Rousseau, Auditorium de Rezé | même habillage, sans photo de rue relue : volumes et toits du relevé ; brique, bardages, bandes vitrées, fenêtres et baies supposés, le bleu de Béghin-Say repris de mémoire |
 
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
@@ -242,6 +243,9 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Pontons d'OpenStreetMap :** « bateaux » écarte ce qui est mince ou collé à la rive, donc les passerelles et les catways. L'étape `pontons` ajoute 71 tronçons de 40 m au plus (1 642 m) tracés dans OpenStreetMap et posés sur une nappe de la maquette : pontons A, B et C du port Saint-Félix, quais de l'Erdre, Trentemoult. La hauteur au-dessus de l'eau est celle du LiDAR (quart bas de MNS − MNT) ; à moins de 1,5 m le ponton flotte et suit sa nappe (62), plus haut c'est une estacade fixe (9). La largeur vient d'OpenStreetMap quand elle y est écrite ; sinon elle est supposée de 2 m, et la fiche le dit. Écartés : 22 tronçons à terre, 11 surfaces sans axe, 4 tronçons de moins de 3,2 m, 3 barges ou plates-formes bâties.
 - **Jeux d'enfants :** 89 jeux dans 40 des 88 aires de jeux d'OpenStreetMap (étape `jeux`) : chaque volume de 0,8 à 6 m que le LiDAR voit hors sol dans une aire devient un jeu, à sa place, avec son emprise, sa hauteur et la teinte de la photo aérienne. La forme est un modèle type choisi d'après ses dimensions (tour à toboggan, balançoire, petit jeu). Les 48 autres aires n'ont rien de visible : jeux bas, ou cachés sous les arbres. Mâts (6) et clôtures (3) écartés.
 - **Murs, clôtures et haies :** 126,9 km en 17 031 tronçons de 12 m au plus (`couches/clos.bin`, 179 Ko, étape `clos`) : 46,2 km de murs, 68,6 km de clôtures et de grilles, 12,1 km de haies, tracés dans OpenStreetMap (`osm_clos.json`, 2,0 Mo, téléchargé le 23 décembre 2026) et posés sur le sol du LiDAR. Ils ferment les cimetières, les jardins, les cours d'école et les stades, qui n'étaient qu'une photo à plat. Hauteur écrite dans OpenStreetMap pour 5 % de la longueur, mesurée au LiDAR pour 30 %, hauteur type pour 65 % (mur 1,8 m, clôture 1,4 m, haie 1,3 m) : la fiche de chaque tronçon dit laquelle. Un mur est une boîte de 30 cm, une clôture un voile sombre à demi transparent, une haie une boîte verte de 80 cm ; ni matière ni barreaux. Écartés : les murs de soutènement (déjà dans le relief), les remparts, 1 145 tronçons qui longent un bâtiment ou passent sur l'eau.
+- **Remparts :** 180 m hors du château (enceinte gallo-romaine, muraille du 17e siècle, cours Saint-Pierre), dans la même couche `clos.bin` (genre 3) : murs épais de 1,8 m (épaisseur supposée), hauteur écrite ou relevée (MNS − MNT). Les remparts du château gardent leur modèle.
+- **Ce qui dépasse des toits (étape `hauts`, `osm_haut.json`, 35 Ko) :** la Grue noire de Chantenay (portique, cabine, flèche : direction et portée relevées au LiDAR), 13 mâts et pylônes, un château d'eau. Hauteur d'OpenStreetMap ou du LiDAR, dite dans la fiche ; formes types. Non dessinés : 16 objets hors des carrés livrés, 5 sans hauteur connue, 3 sur un toit ou contre un bâtiment (les deux cheminées d'usine en font partie : le relevé y mesurerait le bâtiment). Le relevé des bateaux prenait la grue pour un bateau de 29,6 m de haut : il est retiré de `objets.json`.
+- **Bassins et escaliers (étape `parcs`, `osm_parcs.json`, 2,8 Mo) :** 53 bassins et pièces d'eau (6 400 m²), posés au plus bas du sol relevé, avec une margelle quand OpenStreetMap dit « bassin » ; 555 escaliers de plein air, 6 767 marches, 4,1 km. Le nombre de marches est écrit dans OpenStreetMap ou estimé d'après le dénivelé (16 cm par marche) ; la largeur est presque toujours supposée (2 m). Écartés : 114 escaliers couverts, en étage ou sur un ouvrage, 82 où le sol relevé ne monte pas, 44 touchant un bâtiment, 6 au château ; 20 bassins déjà en eau dans la maquette. Le niveau de l'eau n'est pas mesuré.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
 - **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
@@ -383,7 +387,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
 | 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
 | 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | en ligne (v58) |
-| 39 | Planétarium | bâtiment | -834, -315 | à faire |
+| 39 | Planétarium | bâtiment | -834, -315 | à faire : essai écarté le 23 décembre 2026, le relevé de la coupole ne donne pas un volume propre |
 | 40 | Église Sainte-Anne | bâtiment | -998, -223 | en ligne (v58) |
 | 41 | CAP 44 | bâtiment | -974, -563 | en ligne (v58) |
 | 42 | Hôtel de Région | bâtiment | 3176, 468 | en ligne (v59) |
@@ -394,7 +398,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 47 | Trempo et la Fabrique | bâtiment | 283, -113 | en ligne (v60) |
 | 48 | Conservatoire | bâtiment | 2604, 108 | en ligne (v59) |
 | 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | en ligne (v59) |
-| 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |
+| 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | en ligne (v61) : portique, cabine et flèche, d'après le LiDAR (direction et portée du jour du vol) |
 | 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | en ligne (v55) |
 | 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55), sans les grillages |
 | 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | en ligne (v55), sans les pare-ballons |
@@ -404,7 +408,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 57 | Aires de jeux (130) : structures types | surface | partout | 89 jeux relevés au LiDAR en ligne (v56) ; rien sous les arbres |
 | 58 | Aire de jeux du château et Feydball | surface | 1260, 895 | à faire |
 | 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | en ligne (v55) |
-| 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | 4 pataugeoires en ligne (v55) ; restent les bassins des parcs |
+| 60 | Pataugeoires et bassins des parcs | surface | 1809, 1591 | 4 pataugeoires (v55) et 53 bassins des parcs (v61) en ligne |
 | 61 | Pontons de la Loire : Belem, Navibus, gare maritime | surface | -98, 306 | passerelles d'OpenStreetMap ajoutées (v56) |
 | 62 | Port Saint-Félix et ses pontons | surface | 1887, 847 | pontons A, B et C en ligne (v56) |
 | 63 | Quais et pontons de l'Erdre | surface | 1221, 2414 | pontons d'OpenStreetMap en ligne (v56) |
@@ -426,23 +430,23 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 79 | Cimetière de la Bouteillerie | surface | 2112, 1720 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
 | 80 | Cimetières Sainte-Anne | surface | -1258, -97 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
 | 81 | Cimetières Saint-Pierre et Saint-Paul de Rezé | surface | 110, -1673 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
-| 82 | Remparts : enceinte gallo-romaine, courtine Saint-Laurent, tour de l'Évêché | surface | 1355, 1416 | à faire |
+| 82 | Remparts : enceinte gallo-romaine, courtine Saint-Laurent, tour de l'Évêché | surface | 1355, 1416 | 180 m de remparts hors du château en ligne (v61) ; la tour de l'Évêché reste à modeler |
 | 83 | Porte Sauvetout | surface | 747, 1207 | à faire |
 | 84 | Statues des places et des cours (15) | surface | partout | déjà en volumes simples ; à dessiner une à une |
 | 85 | Fontaines (37), dont les fontaines Wallace | surface | partout | à faire |
-| 86 | Monuments aux morts de 1870 et de 1914-1918 | surface | 1265, 1693 | à faire |
+| 86 | Monuments aux morts de 1870 et de 1914-1918 | surface | 1265, 1693 | monument de 1870 dessiné (v61) ; celui de 1914-1918 n'est pas dans les données |
 | 87 | Œuvres du Voyage à Nantes encore absentes | surface | partout | 153 œuvres déjà placées, 12 dessinées ; reste les œuvres en plusieurs morceaux |
-| 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | à faire |
+| 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | rien à ajouter : les cheminées d'OpenStreetMap sont déjà modelées (Manufacture), prises dans un bâtiment ou hors des carrés livrés |
 | 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | à faire |
 | 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | à faire |
 | 91 | Sucrerie Béghin-Say | bâtiment | 1071, -642 | en ligne (v60) |
-| 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | à faire |
+| 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | en ligne (v61) |
 | 93 | Manoir de la Touche | bâtiment | 85, 745 | en ligne (v60) |
 | 94 | Piscine et gymnase Léo-Lagrange | bâtiment | 554, 441 | en ligne (v60) |
 | 95 | Piscine de la Petite-Amazonie | bâtiment | 2711, 1070 | en ligne (v60) |
 | 96 | Temple protestant | bâtiment | 311, 1488 | en ligne (v60) |
 | 97 | Église Sainte-Madeleine | bâtiment | 1311, -116 | en ligne (v60) |
-| 98 | Château de la Persagotière | bâtiment | 2114, -1593 | à faire |
+| 98 | Château de la Persagotière | bâtiment | 2114, -1593 | en ligne (v61) |
 | 99 | Gare de Rezé Pont-Rousseau | bâtiment | 1235, -1437 | en ligne (v60) |
 | 100 | L'Auditorium de Rezé | bâtiment | 772, -2253 | en ligne (v60) |
 
@@ -481,7 +485,7 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | à faire |
 | 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | à faire |
 | 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | à faire |
-| 130 | Ateliers de Bitche | Lot 13 | bâtiment | 1908, 588 | à faire |
+| 130 | Ateliers de Bitche | Lot 13 | bâtiment | 1908, 588 | en ligne (v61) |
 | 131 | Hôtel Vauloup | Lot 14 | bâtiment | -684, 748 | à faire |
 | 132 | Hôtel Philippe | Lot 14 | bâtiment | -689, 638 | à faire |
 | 133 | Hôtel Maës | Lot 14 | bâtiment | -722, 732 | à faire |
@@ -524,8 +528,8 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 170 | Mâts et fils des caténaires du tramway | Lot 17 | ouvrage | partout | à faire |
 | 171 | Allées des parcs en stabilisé | Lot 18 | surface | partout | à faire |
 | 172 | Massifs, pelouses nettes et potagers | Lot 18 | surface | partout | à faire |
-| 173 | Bassins et mares des parcs, avec leur margelle | Lot 18 | surface | partout | à faire |
-| 174 | Escaliers dessinés marche par marche | Lot 18 | surface | partout | à faire |
+| 173 | Bassins et mares des parcs, avec leur margelle | Lot 18 | surface | partout | 53 bassins en ligne (v61), 6 400 m² ; niveau de l'eau non mesuré |
+| 174 | Escaliers dessinés marche par marche | Lot 18 | surface | partout | 555 escaliers en ligne (v61), 6 767 marches |
 | 175 | Parc des Capucins | Lot 18 | surface | 453, 2114 | à faire |
 | 176 | Square de la Bourse | Lot 18 | surface | 636, 733 | à faire |
 | 177 | Square Amiral-Halgan | Lot 18 | surface | 1005, 1270 | à faire |
@@ -542,8 +546,8 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 188 | Place de Jacksonville | Lot 19 | surface | -457, 181 | à faire |
 | 189 | Place du 8-Mai-1945 à Rezé | Lot 19 | surface | 1047, -1820 | à faire |
 | 190 | Place Saint-Félix | Lot 19 | surface | 985, 2785 | à faire |
-| 191 | Châteaux d'eau et réservoirs | Lot 20 | divers | partout | à faire |
-| 192 | Pylônes et antennes (LiDAR) | Lot 20 | divers | partout | à faire |
+| 191 | Châteaux d'eau et réservoirs | Lot 20 | divers | partout | 1 château d'eau en ligne (v61) ; l'autre est hors des carrés livrés |
+| 192 | Pylônes et antennes (LiDAR) | Lot 20 | divers | partout | 13 mâts en ligne (v61) ; ceux des toits ne sont pas dessinés |
 | 193 | Grues de chantier présentes le jour du vol (LiDAR) | Lot 20 | divers | partout | à faire |
 | 194 | Verrières et lanterneaux des grands toits | Lot 20 | divers | partout | à faire |
 | 195 | Ancien couvent de la Visitation | Lot 20 | divers | 1532, 1559 | à faire |

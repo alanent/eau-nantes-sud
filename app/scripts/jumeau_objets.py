@@ -412,21 +412,22 @@ def pontons():
 def clos():
     """clos.bin : chaque mur, clôture ou haie d'OpenStreetMap en tronçons de 12 m au plus, posés sur le sol du LiDAR.
     Hauteur : celle qui est écrite dans OpenStreetMap (source 2), sinon celle du LiDAR (source 1 : points hors sol à moins de 45 cm du tracé pour un mur ou une clôture, MNS − MNT pour une haie), sinon une hauteur type (source 0 : mur 1,8 m, clôture 1,4 m, haie 1,3 m).
-    Écartés : les murs de soutènement (déjà dans le relief), les remparts (à modeler à part), ce qui longe ou traverse un bâtiment de la carte, ce qui est sur l'eau, sous terre ou à l'intérieur."""
+    Les remparts hors du château (enceinte gallo-romaine, muraille du 17e siècle) sont des murs épais de 1,8 m, à la hauteur écrite ou relevée (MNS − MNT). Écartés : les murs de soutènement (déjà dans le relief), les remparts du château (ils ont leur modèle), ce qui longe ou traverse un bâtiment de la carte, ce qui est sur l'eau, sous terre ou à l'intérieur."""
     import gzip, struct, rasterio, shapely
     import scipy.spatial as sp
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2}; TYPE_ = (1.8, 1.4, 1.3); S = []; bilan = {"bâti": 0, "hors maquette": 0}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2, "city_wall": 3}; TYPE_ = (1.8, 1.4, 1.3, 5.); S = []; bilan = {"bâti": 0, "hors maquette": 0}
     for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
-        t = e.get("tags", {}); g = GENRE.get(t.get("barrier"))
+        t = e.get("tags", {}); g = GENRE.get(t.get("barrier"), 3 if t.get("historic") == "citywalls" else None)
         if g is None or e["type"] != "way" or not e.get("geometry") or t.get("location") in ("underground", "indoor") or t.get("indoor") == "yes" or str(t.get("layer", "0")).startswith("-"): continue
         try: hh = float(str(t.get("height", "")).replace(",", ".").replace("m", "").strip())
         except ValueError: hh = None
         P = np.array([tr.transform(q["lon"], q["lat"]) for q in e["geometry"]]) - O
+        if g == 3 and 1310 < P[:, 0].mean() < 1500 and 1030 < P[:, 1].mean() < 1210: continue      # les remparts du château ont leur modèle
         for a, b in zip(P[:-1], P[1:]):
             L = float(np.hypot(*(b - a))); m = max(1, int(np.ceil(L / 12.)))
             if L < .4: continue
-            for k in range(m): S.append((g, *(a + (b - a) * k / m), *(a + (b - a) * (k + 1) / m), hh if hh and .3 <= hh <= 6 else None))
+            for k in range(m): S.append((g, *(a + (b - a) * k / m), *(a + (b - a) * (k + 1) / m), hh if hh and .3 <= hh <= (25 if g == 3 else 6) else None))
     S = np.array([[np.nan if v is None else v for v in s] for s in S]); mx, my = (S[:, 1] + S[:, 3]) / 2, (S[:, 2] + S[:, 4]) / 2; car = np.full(len(S), -1)
     for i, n in enumerate(CARRES): b = CADRES[n]; car[(mx + O[0] >= b[0]) & (mx + O[0] < b[2]) & (my + O[1] >= b[1]) & (my + O[1] < b[3]) & (car < 0)] = i
     bilan["hors maquette"] = int((car < 0).sum()); eau = shapely.union_all([g for _, _, g in eaux()]); R = []
@@ -440,16 +441,16 @@ def clos():
             g, x0, y0, x1, y1, hh = S[j]; g = int(g); L = float(np.hypot(x1 - x0, y1 - y0)); K = np.c_[np.linspace(x0, x1, max(2, int(L / .5) + 1)), np.linspace(y0, y1, max(2, int(L / .5) + 1))]; src = 2
             if np.isnan(hh):
                 src = 0; hh = TYPE_[g]
-                if g == 2: d = np.array([v[0] for v in mns.sample([tuple(k_ + O) for k_ in K])]) - np.array([v[0] for v in mnt.sample([tuple(k_ + O) for k_ in K])]); d = d[(d > .4) & (d < 3.5)]; src, hh = (1, float(np.percentile(d, 60))) if len(d) >= .5 * len(K) else (0, hh)
+                if g >= 2: d = np.array([v[0] for v in mns.sample([tuple(k_ + O) for k_ in K])]) - np.array([v[0] for v in mnt.sample([tuple(k_ + O) for k_ in K])]); d = d[(d > .4) & (d < (3.5 if g == 2 else 25))]; src, hh = (1, float(np.percentile(d, 60))) if len(d) >= .5 * len(K) else (0, hh)
                 elif arbre is not None:
                     v = np.unique(np.concatenate([np.array(l_, int) for l_ in arbre.query_ball_point(K, .45)]))
                     if len(v) >= max(3, L / 1.2): src, hh = 1, float(np.clip(np.percentile(hp[v], 85), .5, 4.5))
             z = [float(next(mnt.sample([(x + O[0], y + O[1])]))[0]) for x, y in ((x0, y0), (x1, y1))]
             if min(z) < -50: continue
             R.append((x0, y0, x1, y1, z[0], z[1], hh, g | src << 4))
-    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i2") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [np.clip(np.round(R[:, 6] * 10), 3, 60).astype("u1"), R[:, 7].astype("u1")]
+    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i2") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [np.clip(np.round(R[:, 6] * 10), 3, np.where(R[:, 7].astype(int) & 15 == 3, 250, 60)).astype("u1"), R[:, 7].astype("u1")]
     open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x534F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0)); L = np.hypot(R[:, 2] - R[:, 0], R[:, 3] - R[:, 1]); g = R[:, 7].astype(int) & 15; s = R[:, 7].astype(int) >> 4
-    print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(3)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
+    print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km, remparts %.2f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(4)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
 
 
 # ------------------------------------------------------------------ les jeux d'enfants
@@ -486,6 +487,93 @@ def jeux():
     json.dump(out, open(W + "jeux.json", "w")); print("  %d jeux d'enfants · %s · hauteur médiane %.1f m" % (len(out), bilan, np.median([q[6] for q in out])))
 
 
+def hauts():
+    """Ce qui dépasse des toits, d'après OpenStreetMap (osm_haut.json) : cheminées d'usine, mâts et pylônes, châteaux d'eau, grues de port.
+    Hauteur : celle d'OpenStreetMap (source 2), sinon le plus haut point du LiDAR autour de l'objet (source 1) ; sans l'une ni l'autre, l'objet n'est pas dessiné. Diamètre : celui du contour d'OpenStreetMap quand il y en a un.
+    Pour une grue, la flèche est celle du LiDAR : sa direction, sa portée, la hauteur de sa pointe.
+    Écartés : ce qui est sur un toit ou contre un bâtiment (le relevé y mesurerait le bâtiment), les deux grues Titan, la cheminée de la Manufacture et les tours du château (déjà modelées), les clochers et les tours qui sont des bâtiments."""
+    import re, rasterio, shapely
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); cache = {}; out = []; bilan = {}; G = []
+    for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
+    G = shapely.transform(np.array(G), lambda p: p[:, :2] - O); A = shapely.STRtree(G)
+    DEJA = [(-579, -666), (-227, -32), (2393, 1459)]; GENRE = {"chimney": "cheminee", "mast": "mat", "tower": "mat", "water_tower": "eau", "crane": "grue"}
+    def note(k): bilan[k] = bilan.get(k, 0) + 1
+    for e in sorted(json.load(open("data/jumeau/brut/mobilier/osm_haut.json"))["elements"], key=lambda e: (e["type"] != "way", e["id"])):      # les contours d'abord : ils donnent un diamètre
+        t = e.get("tags", {}); mm = t.get("man_made"); g = e.get("geometry") or [e]
+        if mm not in GENRE or "lon" not in g[0]: continue
+        if mm == "tower" and t.get("tower:type") != "communication": note("tours écartées"); continue
+        P = np.array([tr.transform(q["lon"], q["lat"]) for q in g]) - O; P = P[:-1] if len(P) > 3 else P; x, y = P.mean(0); ge = GENRE[mm]
+        if any(np.hypot(x - a, y - b) < 25 for a, b in DEJA): note("déjà modelés"); continue
+        dj = next((q for q in out if q["g"] == ge and np.hypot(x - q["x"], y - q["y"]) < 25), None)
+        if dj:
+            if t.get("name"): dj.setdefault("n", t["name"])
+            note("en double"); continue
+        n = next((k for k in CARRES if CADRES[k][0] <= x + O[0] < CADRES[k][2] and CADRES[k][1] <= y + O[1] < CADRES[k][3]), None)
+        if n is None or not os.path.exists(f"{W}{n}.npz"): note("hors des carrés livrés"); continue
+        if ge != "grue" and len(A.query(shapely.Point(x, y).buffer(1.), predicate="intersects")): note("sur un toit ou contre un bâtiment : non dessinés"); continue      # le LiDAR y mesurerait le bâtiment
+        if n not in cache: q = np.load(f"{W}{n}.npz"); cache[n] = (q["x"], q["y"], q["h"])
+        X, Y, H = cache[n]; d = np.hypot(X - x, Y - y); dia = float(2 * np.sqrt(abs(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])) / 2 / np.pi)) if len(P) > 2 else None
+        m = d < max(8. if ge == "grue" else 3., (dia or 0) / 2 + 1.5); hl = float(np.percentile(H[m], 99.5)) if m.sum() >= 5 else 0.; w = re.match(r"[\d.]+", t.get("height", ""))
+        if w: h, s = float(w.group()), 2
+        elif hl > 6: h, s = hl, 1
+        else: note("sans hauteur connue"); continue
+        q = dict(g=ge, x=round(float(x), 1), y=round(float(y), 1), z=round(float(next(mnt.sample([(x + O[0], y + O[1])]))[0]), 2), h=round(h, 1), s=s)
+        if dia: q["d"] = round(dia, 1)
+        if t.get("name"): q["n"] = t["name"]
+        if t.get("material") == "brick": q["m"] = 1
+        if ge == "grue":
+            f = (d > 6) & (d < 60) & (H > h * .5)
+            if f.sum() >= 12: q["a"] = round(float(np.arctan2(np.mean(Y[f] - y), np.mean(X[f] - x))), 2); q["L"] = round(float(np.percentile(d[f], 98)), 1); q["hf"] = round(float(np.percentile(H[f], 99)), 1)
+        out.append(q); note(ge)
+    json.dump(out, open(W + "hauts.json", "w"), ensure_ascii=False); print("  %d objets hauts · %s" % (len(out), bilan)); [print("   ", q) for q in out if q["g"] != "mat"]
+
+
+def parcs():
+    """Bassins et escaliers d'OpenStreetMap (osm_parcs.json).
+    Un bassin : son contour, posé au plus bas du sol du LiDAR dans ce contour, avec une margelle quand OpenStreetMap dit que c'est un bassin maçonné. Écartés : rivières et canaux, ce qui est déjà une nappe de la maquette, ce qui est sous un toit.
+    Un escalier : son tracé et le sol du LiDAR en chacun de ses points ; la largeur écrite (sinon 2 m, supposée) ; le nombre de marches écrit (sinon une marche tous les 16 cm de dénivelé). Écartés : les escaliers couverts, en étage, sur un ouvrage ou touchant un bâtiment, ceux du château (il a son modèle), et ceux où le sol du LiDAR ne monte pas de 30 cm (passerelles, ouvrages)."""
+    import re, rasterio, shapely
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); G = []; bas = []; esc = []; bilan = {}
+    for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
+    G = shapely.transform(np.array(G), lambda p: p[:, :2] - O); A = shapely.STRtree(G); N = shapely.union_all([p for _, _, p in eaux()]); sol = lambda P: np.array([v[0] for v in mnt.sample([(a + O[0], b + O[1]) for a, b in P])])
+    carre = lambda x, y: next((k for k in CARRES if CADRES[k][0] <= x + O[0] < CADRES[k][2] and CADRES[k][1] <= y + O[1] < CADRES[k][3]), None)
+    def note(k): bilan[k] = bilan.get(k, 0) + 1
+    for e in json.load(open("data/jumeau/brut/mobilier/osm_parcs.json"))["elements"]:
+        t = e.get("tags", {}); g = e.get("geometry")
+        if not g or e["type"] != "way": continue
+        P = np.array([tr.transform(q["lon"], q["lat"]) for q in g]) - O
+        if t.get("natural") == "water" and len(P) >= 4 and g[0] == g[-1]:
+            if t.get("water") in ("river", "canal", "lock", "stream") or t.get("tunnel") or t.get("covered") == "yes": note("bassins : rivières, canaux, couverts"); continue
+            pol = shapely.Polygon(P).buffer(0)
+            if pol.geom_type != "Polygon" or not 6 < pol.area < 30000: note("bassins : trop petits ou trop grands"); continue
+            c = pol.representative_point()
+            if carre(c.x, c.y) is None: note("bassins : hors des carrés livrés"); continue
+            if pol.intersection(N).area > .3 * pol.area or t.get("name") in LIEUX: note("bassins : déjà en eau dans la maquette"); continue
+            if sum(pol.intersection(G[i]).area for i in A.query(pol)) > .4 * pol.area: note("bassins : sous un toit"); continue
+            pas = max(.5, np.sqrt(pol.area) / 14); x0, y0, x1, y1 = pol.bounds; gx, gy = np.meshgrid(np.arange(x0, x1, pas), np.arange(y0, y1, pas)); k = shapely.contains_xy(pol, gx.ravel(), gy.ravel()); z = sol(np.c_[gx.ravel()[k], gy.ravel()[k]]) if k.sum() else sol([(c.x, c.y)]); z = z[z > -50]
+            if not len(z) or np.percentile(z, 90) - np.percentile(z, 10) > 2.5: note("bassins : en pente ou sans sol"); continue
+            pol = shapely.geometry.polygon.orient(pol.simplify(.15), 1.); q = dict(x=round(c.x, 1), y=round(c.y, 1), z=round(float(np.percentile(z, 10)), 2), s=round(pol.area), t=[round(float(v), 1) for v in np.array(pol.exterior.coords)[:-1].ravel()])
+            if t.get("water") in ("basin", "reflecting_pool", "fountain"):
+                b = pol.buffer(.35, join_style="mitre").simplify(.1); q["b"] = [round(float(v), 1) for v in np.array(shapely.geometry.polygon.orient(b, 1.).exterior.coords)[:-1].ravel()] if b.geom_type == "Polygon" else None
+            if t.get("name"): q["n"] = t["name"]
+            if t.get("water"): q["w"] = t["water"]
+            bas.append(q); note("bassins")
+        elif t.get("highway") == "steps" and len(P) >= 2:
+            if t.get("tunnel") or t.get("indoor") == "yes" or t.get("covered") == "yes" or t.get("location") == "underground" or t.get("level", "0") != "0" or t.get("bridge"): note("escaliers : couverts, en étage ou sur un ouvrage"); continue
+            li = shapely.LineString(P)
+            if li.length < 1.5 or carre(*li.interpolate(.5, normalized=True).coords[0]) is None: note("escaliers : trop courts ou hors des carrés livrés"); continue
+            if sum(li.intersection(G[i]).length for i in A.query(li)) > .15 * li.length: note("escaliers : dans un bâtiment"); continue
+            if 1310 < P[:, 0].mean() < 1500 and 1030 < P[:, 1].mean() < 1210: note("escaliers : au château, qui a son modèle"); continue
+            if li.intersection(N).length > .3 * li.length: note("escaliers : sur l'eau"); continue
+            z = sol(P); dz = float(z.max() - z.min())
+            if z.min() < -50 or dz < .3: note("escaliers : le sol ne monte pas"); continue
+            w = re.match(r"[\d.]+", t.get("width", "")); nb = re.match(r"\d+$", t.get("step_count", "")); nm = int(nb.group()) if nb and 1 < int(nb.group()) < 400 else max(2, round(dz / .16)); nm = min(nm, max(2, int(li.length / .25)))
+            esc.append([round(float(w.group()), 1) if w and .5 < float(w.group()) < 30 else 2., nm, int(bool(w)) + 2 * int(bool(nb)), [round(float(v), 2) for v in np.c_[P, z].ravel()]]); note("escaliers")
+    json.dump({"bassins": bas, "escaliers": esc}, open(W + "parcs.json", "w"), ensure_ascii=False); print("  %d bassins (%d m²) · %d escaliers, %d marches, %d m · %s" % (len(bas), sum(q["s"] for q in bas), len(esc), sum(q[1] for q in esc), sum(shapely.LineString(np.array(q[3]).reshape(-1, 3)[:, :2]).length for q in esc), bilan))
+
+
 # ------------------------------------------------------------------ le fichier de la page
 PLAFOND = {"bust": 4.5, "stele": 4., "stone": 3., "inscription": 3., "statue": 12.}; DEJA_OEUVRES = {"Les Anneaux"}
 LIEUX = {"Miroir d'eau", "Le Dragon"}                             # lieux connus qui ne sont ni une œuvre ni un monument dans OpenStreetMap, et que la page dessine
@@ -496,13 +584,14 @@ def ecrit():
     B = json.load(open(W + "bateaux.json")); T = json.load(open(W + "trains.json")); Œ = json.load(open(W + "oeuvres.json")); G = {"loire": 0, "sevre": 1, "calme": 2}
     bat = [[int(q["s"] == "ponton"), q["x"], q["y"], q["a"], q["L"], q["l"], q["h"], G[q["e"]], q["n"] or 0, [v for t in q["t"] for v in t]] for q in B]
     if os.path.exists(W + "pontons_osm.json"): bat += [[1, q["x"], q["y"], q["a"], q["L"], q["l"], q["h"], G[q["e"]], q["n"] or 0, [v for t in q["t"] for v in t], q["osm"], q["nom"]] for q in json.load(open(W + "pontons_osm.json"))]      # ceux d'OpenStreetMap : 1 largeur supposée, 2 largeur écrite ou relevée ; puis le nom
+    Hs = json.load(open(W + "hauts.json")) if os.path.exists(W + "hauts.json") else []; bat = [b for b in bat if not any(q["g"] == "grue" and b[6] > 10 and np.hypot(b[1] - q["x"], b[2] - q["y"]) < 25 for q in Hs)]      # une grue de quai n'est pas un bateau
     oe = [{k: v for k, v in q.items() if v not in (None, False) and k != "b"} for q in Œ if not q["b"] and not q["n"].startswith("Plaque") and q["n"] not in DEJA_OEUVRES]
     for q in oe:
         if q.get("h") and not q.get("hs") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
-    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu) ; pour un ponton d'OpenStreetMap, 1 (largeur supposée) ou 2 (largeur connue), puis son nom]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…]. terrains : g genre, s sport, x y z centre et sol, c teinte, puis soit a L l (cap, longueur, largeur d'un rectangle), soit t (contour x, y…) et tr (trous). jeux : [x, y, sol, cap, longueur, largeur, hauteur, rouge, vert, bleu].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json")), "terrains": json.load(open(W + "terrains.json")) if os.path.exists(W + "terrains.json") else [], "jeux": json.load(open(W + "jeux.json")) if os.path.exists(W + "jeux.json") else []}
+    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu) ; pour un ponton d'OpenStreetMap, 1 (largeur supposée) ou 2 (largeur connue), puis son nom]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…]. terrains : g genre, s sport, x y z centre et sol, c teinte, puis soit a L l (cap, longueur, largeur d'un rectangle), soit t (contour x, y…) et tr (trous). jeux : [x, y, sol, cap, longueur, largeur, hauteur, rouge, vert, bleu]. hauts : g genre (cheminee, mat, eau, grue), x y z, h hauteur, s source de la hauteur (2 OpenStreetMap, 1 LiDAR), d diamètre, a L hf cap, portée et pointe de la flèche d'une grue. bassins : x y z, s surface, t contour, b margelle. escaliers : [largeur, marches, 1 largeur écrite + 2 marches comptées, x y z en chaque point].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json")), "terrains": json.load(open(W + "terrains.json")) if os.path.exists(W + "terrains.json") else [], "jeux": json.load(open(W + "jeux.json")) if os.path.exists(W + "jeux.json") else [], "hauts": Hs, **(json.load(open(W + "parcs.json")) if os.path.exists(W + "parcs.json") else {})}
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "jeux": jeux, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()

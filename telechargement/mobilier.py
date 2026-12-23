@@ -8,6 +8,8 @@ B = [min(c[k] for c in CADRES.values()) - 150 if k < 2 else max(c[k] for c in CA
 T = Transformer.from_crs(2154, 4326, always_xy=True); P = [T.transform(x, y) for x in B[::2] for y in B[1::2]]; O, E = min(p[0] for p in P), max(p[0] for p in P); S, N = min(p[1] for p in P), max(p[1] for p in P)
 NM = {"traversees": "traversees-pietones-nantes-metropole", "stationnement": "stationnement-nantes-emplacements", "arceaux": "appuis-velos-nantes-metropole", "abris_velos": "abris-velos-nantes-metropole", "toilettes": "toilettes-publiques-nantes-metropole"}
 OSM = ["amenity=bench", "amenity=waste_basket", "barrier=bollard", "amenity=shelter", "highway=bus_stop", "amenity=drinking_water", "amenity=fountain", "leisure=playground", "leisure=picnic_table", "highway=traffic_signals", "amenity=post_box", "amenity=recycling", "amenity=bicycle_rental", "advertising=column", "advertising=billboard", "man_made=planter", "tourism=artwork", "historic=memorial"]
+HAUT = ["man_made=chimney", "man_made=crane", "man_made=water_tower", "man_made=mast", "man_made=tower", "man_made=bollard", "man_made=mooring"]      # ce qui dépasse des toits et le mobilier des quais : osm_haut.json
+PARCS = ["natural=water", "highway=steps", "landuse=flowerbed", "leisure=garden", "leisure=park", "amenity=parking"]      # bassins, escaliers, massifs, jardins, parkings (nœuds et tracés, sans les relations : la Loire entière n'a rien à faire ici) : osm_parcs.json
 
 
 def lit(u, d=None):
@@ -35,8 +37,8 @@ PLAT = ["leisure=pitch", "leisure=track", "leisure=stadium", "leisure=bleachers"
 CLOS = ["barrier=wall", "barrier=fence", "barrier=hedge", "barrier=retaining_wall", "barrier=city_wall"]      # murs, grilles, clôtures et haies : ce qui borde les jardins, les cimetières et les cours : osm_clos.json
 
 
-def osm(tags=OSM):
-    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join("nwr[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) for k in tags) + ");out geom;"
+def osm(tags=OSM, quoi="nwr"):
+    q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join(quoi + "[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) for k in tags) + ");out geom;"
     for h in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
         try: j = lit(h, urllib.parse.urlencode({"data": q}).encode()); assert j["elements"]; return j
         except (RuntimeError, AssertionError) as e: print(h, e)
@@ -46,6 +48,6 @@ def osm(tags=OSM):
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     with cf.ThreadPoolExecutor(4) as x:
-        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS))]:
+        for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:
             try: print(r.result(), flush=True)
             except Exception as e: print("ÉCHEC", repr(e))
