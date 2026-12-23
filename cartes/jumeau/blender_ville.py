@@ -329,6 +329,31 @@ def cap44():
     return s
 
 
+# -- six lieux sans photo de rue relue : volumes du relevé, façades supposées. Hôtel de Région et conservatoire : murs clairs à bandes vitrées. Immeuble CGA : béton clair des années 1930, fenêtres en bandes. Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception : pierre, baies en plein cintre.
+REGION = {**_c, **dict(mur=(BLANC, "peint"), nu=(BLANC, "peint"), rubans=[(1. + 3.6 * k, 2.) for k in range(3)], trumeaux=(3.6, .5), vitre=lin((70, 90, 100)), menu=ALU, retrait=.2)}
+CGA = {**_c, **dict(mur=(lin((214, 206, 190)), "beton"), nu=(lin((214, 206, 190)), "beton"), rubans=[(1.2 + 3.3 * k, 1.7) for k in range(7)], trumeaux=(2.6, .9), vitre=SOMBRE, retrait=.2)}
+CONSERV = {**_c, **dict(mur=(BLANC, "peint"), nu=(BLANC, "peint"), rubans=[(.8, 2.6), (4.6, 2.2)], trumeaux=(5., .4), vitre=lin((70, 90, 100)), menu=ALU, retrait=.3)}
+CHAPELLE = {**STE_ANNE, **dict(pas=4.6, niveaux=[("sa_baie", 1.6, 7.)], bas=5.)}
+
+
+def hotel_region(): return releve("hotel_de_region", "hotel_region", (3173., 476.), REGION)
+
+
+def cga(): return releve("immeuble_cga", "cga", (260., 949.), CGA)
+
+
+def conservatoire(): return releve("conservatoire", "conservatoire", (2605., 113.), CONSERV)
+
+
+def saint_jacques(): return releve("eglise_saint_jacques", "saint_jacques", (2104., -1124.), CHAPELLE)
+
+
+def oratoire(): return releve("chapelle_oratoire", "oratoire", (1479., 1430.), CHAPELLE)
+
+
+def immaculee(): return releve("chapelle_immaculee", "immaculee", (1623., 1316.), CHAPELLE)
+
+
 # ---- les quais de la gare : dalles et abris du relevé (quais_releve.py). Origine au milieu des quais, repère non tourné.
 ENROBE, BORD_Q, NEZ, ABRI, ACIER = lin((92, 92, 94)), lin((206, 202, 190)), lin((150, 148, 142)), lin((214, 216, 214)), lin((70, 76, 80))
 
@@ -409,7 +434,7 @@ def memorial():
 
 
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44, hotel_region=hotel_region, cga=cga, conservatoire=conservatoire, saint_jacques=saint_jacques, oratoire=oratoire, immaculee=immaculee); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -435,6 +460,12 @@ FICHE = {                                                            # bâtiment
     "musee_jules_verne": dict(masque=[BAT + "302926613"], source="Volume, toit, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : l'enduit blanc, le nombre et la place des fenêtres (une travée tous les 2,9 m, trois niveaux), les bandeaux." + NOM),
     "eglise_sainte_anne": dict(masque=[BAT + "302911018"], source="Volume, toits, clocher, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre (une tous les 5,6 m), le soubassement, la corniche ; le portail et le détail du clocher manquent." + NOM),
     "cap_44": dict(masque=[BAT + "302926704", BAT + "302926703"], source="Volume, toit, place et hauteur de chaque mur des deux corps : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Année (1974 pour la BD TOPO : celle d'un remaniement, le bâtiment d'origine est plus ancien) : BD TOPO. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : l'ossature de béton à bandes vitrées (huit niveaux de 3,5 m, un poteau tous les 4,2 m) ; le bâtiment a été transformé depuis le vol de 2024." + NOM),
+    "hotel_de_region": dict(masque=[BAT + "302932847"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les murs clairs et les trois bandes vitrées ; année (1990) : BD TOPO." + NOM),
+    "immeuble_cga": dict(masque=[BAT + "302929184"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : le béton clair et les fenêtres en bandes (sept niveaux) ; année (1935) : BD TOPO." + NOM),
+    "conservatoire": dict(masque=[BAT + "302932890"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les murs blancs et les deux bandes vitrées ; année (1997) : BD TOPO." + NOM),
+    "eglise_saint_jacques": dict(masque=[BAT + "302932035"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre (une tous les 4,6 m), le soubassement, la corniche ; le portail manque." + NOM),
+    "chapelle_oratoire": dict(masque=[BAT + "303961743"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre, le soubassement, la corniche ; la façade baroque sur la place n'est pas détaillée." + NOM),
+    "chapelle_immaculee": dict(masque=[BAT + "303963161"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre, le soubassement, la corniche ; le portail manque." + NOM),
     "hotel_de_ville": dict(masque=[BAT + "302931572"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, baies cintrées du rez-de-chaussée, grandes croisées de l'étage, pilastres des bouts d'aile, grille de la cour d'honneur : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 3,3 m environ), façades du nord et de l'est, composées comme celles de la cour ; lucarnes et souches, absentes ; dessin du portail. Seul le corps historique autour de la cour d'honneur est refait, pas les bâtiments du nord de l'îlot." + NOM),
 }
 

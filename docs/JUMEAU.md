@@ -34,6 +34,9 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Stade Marcel-Saupin, palais des sports de Beaulieu | Saupin est dessiné à la main : tribune nord et pente de son toit mesurées au LiDAR, emprise du terrain prise dans OpenStreetMap (`osm_plat.json`, 0,7 Mo, téléchargé le 23 décembre 2026 : terrains, pistes, bassins, pontons, cales) ; lignes, buts, gradins et nervures du toit sont un dessin type, les mâts d'éclairage manquent. Palais des sports : volume du relevé, bardage sombre et bandeaux vitrés supposés |
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
+| Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+
+**Mise en ligne arrêtée le 23 décembre 2026 à la version 57.** Firebase refuse tout déploiement : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) est atteint. Les versions 58 et 59 sont commitées et poussées sur `jumeau-naoned`, vérifiées en local seulement. Il faut libérer de la place dans la console Firebase (supprimer d'anciennes versions, ou réduire le nombre de versions gardées) avant de relancer `firebase deploy --only hosting`.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
@@ -378,18 +381,18 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
 | 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
-| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | en ligne (v58) |
+| 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | modelé (v58), en attente de mise en ligne |
 | 39 | Planétarium | bâtiment | -834, -315 | à faire |
-| 40 | Église Sainte-Anne | bâtiment | -998, -223 | en ligne (v58) |
-| 41 | CAP 44 | bâtiment | -974, -563 | en ligne (v58) |
-| 42 | Hôtel de Région | bâtiment | 3176, 468 | à faire |
-| 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | à faire |
-| 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | à faire |
-| 45 | Immeuble CGA | bâtiment | 252, 948 | à faire |
+| 40 | Église Sainte-Anne | bâtiment | -998, -223 | modelé (v58), en attente de mise en ligne |
+| 41 | CAP 44 | bâtiment | -974, -563 | modelé (v58), en attente de mise en ligne |
+| 42 | Hôtel de Région | bâtiment | 3176, 468 | modelé (v59), en attente de mise en ligne |
+| 43 | Chapelle de l'Oratoire | bâtiment | 1477, 1431 | modelé (v59), en attente de mise en ligne |
+| 44 | Chapelle de l'Immaculée-Conception | bâtiment | 1620, 1316 | modelé (v59), en attente de mise en ligne |
+| 45 | Immeuble CGA | bâtiment | 252, 948 | modelé (v59), en attente de mise en ligne |
 | 46 | Halle 6 | bâtiment | 400, 34 | à faire |
 | 47 | Trempo et la Fabrique | bâtiment | 283, -113 | à faire |
-| 48 | Conservatoire | bâtiment | 2604, 108 | à faire |
-| 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | à faire |
+| 48 | Conservatoire | bâtiment | 2604, 108 | modelé (v59), en attente de mise en ligne |
+| 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | modelé (v59), en attente de mise en ligne |
 | 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | à faire |
 | 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | en ligne (v55) |
 | 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55), sans les grillages |
