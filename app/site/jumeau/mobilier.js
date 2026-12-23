@@ -6,7 +6,7 @@ import {VILLE, batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 import {RENDU} from "./rendu.js";
 
 const VER = new URL(import.meta.url).search, DOS = new URL("mobilier/", import.meta.url).href, TEL = Math.min(innerWidth, innerHeight) < 600;
-const POSE = () => RENDU.leger || TEL ? 260 : 600, PRES = () => RENDU.leger || TEL ? 1 : 2.2;      // en mètres : jusqu'où un carré reçoit ses trottoirs ; multiplicateur de la portée des objets
+const POSE = () => RENDU.econome ? 170 : RENDU.leger || TEL ? 260 : 600, PRES = () => RENDU.leger || TEL ? 1 : 2.2;      // en mètres : jusqu'où un carré reçoit ses trottoirs ; multiplicateur de la portée des objets
 
 // ------------------------------------------------------------------ lecture
 async function lit(nom) {
@@ -96,7 +96,7 @@ export function mobilier({etat, demande, ombre, fiche, lignes}) {
   return {nom: "mobilier", faits, IM, clic,
     get visible() { return voir; },
     montre(v) { voir = v; for (const e of faits.values()) for (const m of e.l) m.visible = v; refaire = true; demande(); },
-    anime() { if (leger !== RENDU.leger) { leger = RENDU.leger; refaire = true; }
+    anime() { if (leger !== RENDU.niveau) { leger = RENDU.niveau; refaire = true; }
       for (const [c, e] of faits) if (e.pave && c.sol && e.pave.map !== c.sol.material.map) e.pave.map = c.sol.material.map;      // la photo du sol s'affine quand on s'approche : le trottoir suit
       let n = 0; for (const c of VILLE.carres.values()) if (c.etat === 2) n++; if (n !== prets) { prets = n; refaire = true; }      // un quartier vient d'arriver, même si rien ne bouge
       if (++tour % 6 === 0 || refaire) { const d = POSE(); for (const [c, e] of faits) if (c.g !== e.g || c.etat !== 2 || c.d > d * 1.3) { libere(e); faits.delete(c); } else if (e.rate && performance.now() - e.t > 2e4) faits.delete(c);

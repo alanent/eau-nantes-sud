@@ -7,9 +7,9 @@ import {U, noir, matiere} from "./matieres.js";
 import {RENDU} from "./rendu.js";
 
 const TEL = Math.min(innerWidth, innerHeight) < 600, VER = new URL(import.meta.url).search, RACINE = "tuiles/", C = 500;
-const RAYON = () => RENDU.leger ? 380 : TEL ? 420 : 900;                                       // en mètres, jusqu'où un carré est montré en détail
+const RAYON = () => RENDU.econome ? 260 : RENDU.leger ? 380 : TEL ? 420 : 900;                                       // en mètres, jusqu'où un carré est montré en détail
 // [taille d'image, jusqu'à quelle distance] ; la dernière sert partout ailleurs
-const LEGER = {sol: [[2048, 140], [1024, 1e9]], toits: [[2048, 90], [1024, 1e9]], facades: [[2048, 60], [1024, 1e9]]}, FINESSE = TEL ? {sol: [[2048, 160], [1024, 1e9]], toits: [[2048, 120], [1024, 1e9]], facades: [[2048, 90], [1024, 1e9]]}
+const ECONOME = {sol: [[2048, 80], [1024, 1e9]], toits: [[1024, 1e9]], facades: [[2048, 40], [1024, 1e9]]}, LEGER = {sol: [[2048, 140], [1024, 1e9]], toits: [[2048, 90], [1024, 1e9]], facades: [[2048, 60], [1024, 1e9]]}, FINESSE = TEL ? {sol: [[2048, 160], [1024, 1e9]], toits: [[2048, 120], [1024, 1e9]], facades: [[2048, 90], [1024, 1e9]]}
   : {sol: [[4096, 230], [2048, 600], [1024, 1e9]], toits: [[4096, 170], [2048, 600], [1024, 1e9]], facades: [[4096, 110], [2048, 380], [1024, 1e9]]};
 export const VILLE = {arrive: null, carres: new Map(), index: null, loin: new Map(), total: 0, prets: 0};
 let sc, R, cam, demande, ombre;
@@ -45,7 +45,7 @@ function vide() { const e = file.shift(); if (!e) { occupe = false; return; } R.
 // ------------------------------------------------------------------ un carré
 /** Ombre des murs et des toits : three.js y accrocherait l'image de la surface, inutile ici, et la relirait parfois après qu'on l'a libérée. */
 const OMBRE = Object.defineProperty(new THREE.MeshDepthMaterial(), "map", {get: () => null, set() {}});
-const choix = (genre, d, act) => { for (const [t, m] of (RENDU.leger ? LEGER : FINESSE)[genre]) if (d < (act >= t ? m * 1.25 : m)) return t; };      // on ne revient à une image plus floue qu'un peu plus loin : pas de va-et-vient
+const choix = (genre, d, act) => { for (const [t, m] of (RENDU.econome ? ECONOME : RENDU.leger ? LEGER : FINESSE)[genre]) if (d < (act >= t ? m * 1.25 : m)) return t; };      // on ne revient à une image plus floue qu'un peu plus loin : pas de va-et-vient
 class Carre {
   constructor(nom, i) { Object.assign(this, {nom, i, x: i.o[0], z: -i.o[1], etat: 0, g: null, im: {}, info: null, arbres: null, alt: null, d: 1e9}); }
   distance(p) { return Math.hypot(Math.max(Math.abs(p.x - this.x) - C / 2, 0), Math.max(Math.abs(p.z - this.z) - C / 2, 0), Math.max(p.y - 25, 0)); }
@@ -130,7 +130,7 @@ function instances(c) { // les arbres d'un carré, prêts à poser
   if (c.inst) return c.inst; const T = VILLE.index.types.map(t => t[0]); c.inst = T.map(() => []); for (const a of c.arbres?.a || []) { const v = a[7], k = T.indexOf(c.arbres.types[a[5]]); if (k < 0) continue; M4.compose(pv.set(a[0] + c.x, a[2], -a[1] + c.z), q4.setFromAxisAngle(HAUT, a[6]), ev.set(a[4], a[3], a[4])); c.inst[k].push({x: a[0] + c.x, y: a[2], z: -a[1] + c.z, h: a[3], m: Float32Array.from(M4.elements), c: [.82 + .3 * v, .86 + .2 * v, .78 + .18 * v]}); } return c.inst; }
 function rebat() { if (!modeles) return; for (const A of ARB) A.l = []; for (const c of VILLE.carres.values()) { if (c.etat !== 2) { c.inst = null; continue; } instances(c).forEach((l, k) => { ARB[k].l.push(...l); }); } niveaux(true); }
 export function niveaux(force) {
-  if (!modeles || (!force && derN.distanceTo(cam.position) < Math.max(4, cam.position.y * .04))) return; derN.copy(cam.position); const s = RENDU.leger ? .35 : TEL ? .45 : 1;
+  if (!modeles || (!force && derN.distanceTo(cam.position) < Math.max(4, cam.position.y * .04))) return; derN.copy(cam.position); const s = RENDU.econome ? .25 : RENDU.leger ? .35 : TEL ? .45 : 1;
   for (const A of ARB) { if (!A.niv.length) continue; const n = A.niv.map(() => 0), der_ = A.niv.length - 1; for (const a of A.l) { const d = Math.hypot(a.x - derN.x, a.y - derN.y, a.z - derN.z) / Math.max(a.h, 4); let i = Math.min(d < 16 * s ? 0 : d < 60 * s ? 1 : 2, der_); while (i < der_ && n[i] >= A.niv[i].userData.cap) i++; const im = A.niv[i]; if (n[i] >= im.userData.cap) continue; im.instanceMatrix.array.set(a.m, 16 * n[i]); im.instanceColor.array.set(a.c, 3 * n[i]++); }
     A.niv.forEach((im, i) => { im.count = n[i]; im.visible = montres && n[i] > 0; for (const b of [im.instanceMatrix, im.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, n[i] * b.itemSize); b.needsUpdate = true; } }); } ombre(); }
 
@@ -143,7 +143,7 @@ function pose(nom, m, ombres) { m.castShadow = ombres; m.customDepthMaterial = O
 /** Les photos du lointain : une seule, large, couvre tout dès l'ouverture ; les fines ne viennent que là où l'on regarde. */
 const SOLS = [], nomPhoto = p => "ile/" + (RENDU.leger ? p.f.replace(/_\d+\./, "_2048.") : p.f), loin = p => photo(nomPhoto(p), true, RENDU.leger ? 2 : 8);
 /** Change de rendu : tout ce qui dépend de la distance est revu, et les photos du lointain sont relues à la bonne taille, une par une. */
-export async function change() { der.set(1e9, 0, 0); tour = -1; niveaux(true); const but = RENDU.leger; for (const p of SOLS) { if (RENDU.leger !== but) return; if (p.t && p.nom !== nomPhoto(p)) await finesse(p); } }
+export async function change() { der.set(1e9, 0, 0); tour = -1; niveaux(true); const but = RENDU.niveau; for (const p of SOLS) { if (RENDU.niveau !== but) return; if (p.t && p.nom !== nomPhoto(p)) await finesse(p); } }
 async function finesse(p) { const nom = nomPhoto(p); p.occupe = true; try { const t = await loin(p); if (nom !== nomPhoto(p)) { t.dispose(); return; } const v = p.t; p.t = t; p.nom = nom; for (const q of SOLS) if (q === p || !q.t && p.large) { q.m.map = t; q.boite.copy(q === p ? ENTIERE : dansLarge(q)); } v?.dispose(); demande(); } catch (e) { p.echec = performance.now(); console.info("photo du lointain :", e.message); } finally { p.occupe = false; } }
 const ENTIERE = new THREE.Vector4(1, 1, 0, 0), dansLarge = p => { const g = SOLS.find(q => q.large).b, b = p.b, l = g[2] - g[0], h = g[3] - g[1]; return new THREE.Vector4((b[2] - b[0]) / l, (b[3] - b[1]) / h, (b[0] - g[0]) / l, (b[1] - g[1]) / h); };      // où tombe une photo fine dans la large
 async function terrainLoin() {
@@ -153,7 +153,7 @@ async function terrainLoin() {
 // ------------------------------------------------------------------ les lots du lointain : bâtiments et arbres par pavés de 1500 m, monuments un fichier à la fois
 const LOTS = [], tronc = new THREE.Frustum(), vueM = new THREE.Matrix4(), boiteL = new THREE.Box3(), auPlus = 4; let enVol = 0;
 /** Jusqu'où charger : là où la brume n'a pas encore tout effacé. Quand on monte, elle recule, et l'on charge plus loin. */
-const PORTEE = () => Math.min(12000, 1.25 / Math.max(sc.fog.density, 1e-5)) * (RENDU.leger ? .8 : 1);
+const PORTEE = () => Math.min(12000, 1.25 / Math.max(sc.fog.density, 1e-5)) * (RENDU.econome ? .6 : RENDU.leger ? .8 : 1);
 /** Distance de la caméra à une boîte au sol [x0, z0, x1, z1], ou Infinity si elle n'est pas dans l'image ; tout près, on charge même derrière soi. */
 function vueDe(b, h = 60) { const p = cam.position, d = Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.z, 0, p.z - b[3])); if (d < 500) return d; boiteL.min.set(b[0], -5, b[1]); boiteL.max.set(b[2], h + 5, b[3]); return tronc.intersectsBox(boiteL) ? d : Infinity; }
 /** Choisit ce qui manque dans l'image et le demande, du plus proche au plus lointain. Rend ce qui reste à faire. */

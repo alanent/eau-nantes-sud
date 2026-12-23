@@ -35,6 +35,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Ancien palais de justice, porte Saint-Pierre | même habillage. Palais : soubassement, étage noble, attique, pilastres et corniche d'après les photos de rue ; avant-corps à colonnes supposé, groupe sculpté absent. Porte : moellons sombres, passage voûté et fenêtres à encadrement clair d'après les photos ; mâchicoulis et tourelle non détaillés |
 | Musée Jules-Verne, église Sainte-Anne, CAP 44 | même habillage, sans photo de rue relue : volumes et toits du relevé ; enduit et fenêtres du musée, baies en plein cintre de l'église, ossature à bandes vitrées de CAP 44 sont supposés, et chaque fiche le dit |
 | Hôtel de Région, immeuble CGA, conservatoire, Saint-Jacques de Pirmil, chapelles de l'Oratoire et de l'Immaculée-Conception | même habillage, sans photo de rue relue : volumes et toits du relevé, bandes vitrées et baies supposées |
+| Cinquième lot de dix (v64) : gymnases Jean-Yves-Leroy, La Similienne, Pré-Gauchet, du Port-au-Blé et Julien-Douillard, complexe sportif de Malakoff, halle de tennis, théâtre municipal de Rezé, piscine Victor-Jara, médiathèque Diderot | même habillage, sans photo de rue relue : volumes et toits du relevé ; bardages, béton et bandes vitrées supposés. Seuls des équipements sont remodelés : les immeubles d'habitation gardent les façades de la maquette |
 | Quatrième lot de dix (v63) : douze statues dessinées une à une (Jeanne d'Arc à cheval, Cassard, Briand, les deux Anne de Bretagne, Arthur III, Clisson et Du Guesclin, la Délivrance, De Gaulle, Jules Verne enfant et le capitaine Nemo, Henri le Navigateur) | place d'OpenStreetMap, hauteur du LiDAR quand il l'a mesurée ; socle, pose et attributs dessinés de mémoire, en formes simples : la fiche dit que le dessin est simplifié. Vues dans la page : Clisson, Du Guesclin, Jeanne d'Arc ; les autres ne l'ont pas été une à une |
 | Troisième lot de dix (v62) : église Saint-Marc, chapelle Notre-Dame-de-Bonsecours, monastère Sainte-Claire, ancienne chapelle du Martray, La Psalette, cinéma Katorza, Centre chorégraphique national, théâtre Beaulieu, gymnases Gaston-Turpin et Sully | même habillage, sans photo de rue relue : volumes et toits du relevé, matières, baies et fenêtres supposées ; six églises de la liste sont hors des carrés livrés et attendent l'extension |
 | Deuxième lot de dix (v61) : Grue noire de Chantenay, 13 mâts et pylônes, un château d'eau, 53 bassins des parcs, 555 escaliers marche par marche, 180 m de remparts, monument aux morts de 1870, Orangerie du Jardin des plantes, château de la Persagotière, Ateliers de Bitche | places et tracés d'OpenStreetMap (2,8 Mo téléchargés), hauteurs et sols du LiDAR ; formes types ; le faux « bateau » que le relevé voyait sous la grue est retiré ; cheminées et mâts pris dans un bâtiment non dessinés |
@@ -244,6 +245,8 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Terrains de sport :** 175 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 19 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
 - **Pontons d'OpenStreetMap :** « bateaux » écarte ce qui est mince ou collé à la rive, donc les passerelles et les catways. L'étape `pontons` ajoute 71 tronçons de 40 m au plus (1 642 m) tracés dans OpenStreetMap et posés sur une nappe de la maquette : pontons A, B et C du port Saint-Félix, quais de l'Erdre, Trentemoult. La hauteur au-dessus de l'eau est celle du LiDAR (quart bas de MNS − MNT) ; à moins de 1,5 m le ponton flotte et suit sa nappe (62), plus haut c'est une estacade fixe (9). La largeur vient d'OpenStreetMap quand elle y est écrite ; sinon elle est supposée de 2 m, et la fiche le dit. Écartés : 22 tronçons à terre, 11 surfaces sans axe, 4 tronçons de moins de 3,2 m, 3 barges ou plates-formes bâties.
 - **Jeux d'enfants :** 89 jeux dans 40 des 88 aires de jeux d'OpenStreetMap (étape `jeux`) : chaque volume de 0,8 à 6 m que le LiDAR voit hors sol dans une aire devient un jeu, à sa place, avec son emprise, sa hauteur et la teinte de la photo aérienne. La forme est un modèle type choisi d'après ses dimensions (tour à toboggan, balançoire, petit jeu). Les 48 autres aires n'ont rien de visible : jeux bas, ou cachés sous les arbres. Mâts (6) et clôtures (3) écartés.
+- **Au téléphone (v64) :** la maquette d'abord. Le titre tient sur une ligne, la recherche est un bouton qui s'ouvre au toucher, les couches allumées défilent sur une ligne, la barre du bas ne montre que les points de vue, « Couches » et « ⋯ » (qui déplie l'heure, la météo, le rendu, la mesure et les sources) ; les boutons de zoom sont retirés (on pince). Vérifié dans l'aperçu en 375 × 812, pas sur un vrai téléphone.
+- **Trois rendus (v64) :** « économe », « normal » (l'ancien non détaillé) et « détaillé », au choix dans la barre ; `?rendu=econome|leger|detaille`. L'économe est celui de l'ouverture au téléphone : pas d'ombres portées, pas de halo, un pixel d'écran par pixel d'image, détail à 260 m au lieu de 380, moins de voitures et de passants, et ni les escaliers, ni les tombes, ni les murs et clôtures ne sont chargés (ils arrivent dès qu'on change de rendu). Seuls les trams et les bus s'allument d'eux-mêmes ; la circulation et les services restent à un toucher. Gain non mesuré sur un vrai téléphone.
 - **Murs, clôtures et haies :** 126,9 km en 17 031 tronçons de 12 m au plus (`couches/clos.bin`, 179 Ko, étape `clos`) : 46,2 km de murs, 68,6 km de clôtures et de grilles, 12,1 km de haies, tracés dans OpenStreetMap (`osm_clos.json`, 2,0 Mo, téléchargé le 23 décembre 2026) et posés sur le sol du LiDAR. Ils ferment les cimetières, les jardins, les cours d'école et les stades, qui n'étaient qu'une photo à plat. Hauteur écrite dans OpenStreetMap pour 5 % de la longueur, mesurée au LiDAR pour 30 %, hauteur type pour 65 % (mur 1,8 m, clôture 1,4 m, haie 1,3 m) : la fiche de chaque tronçon dit laquelle. Un mur est une boîte de 30 cm, une clôture un voile sombre à demi transparent, une haie une boîte verte de 80 cm ; ni matière ni barreaux. Écartés : les murs de soutènement (déjà dans le relief), les remparts, 1 145 tronçons qui longent un bâtiment ou passent sur l'eau.
 - **Remparts :** 180 m hors du château (enceinte gallo-romaine, muraille du 17e siècle, cours Saint-Pierre), dans la même couche `clos.bin` (genre 3) : murs épais de 1,8 m (épaisseur supposée), hauteur écrite ou relevée (MNS − MNT). Les remparts du château gardent leur modèle.
 - **Ce qui dépasse des toits (étape `hauts`, `osm_haut.json`, 35 Ko) :** la Grue noire de Chantenay (portique, cabine, flèche : direction et portée relevées au LiDAR), 13 mâts et pylônes, un château d'eau. Hauteur d'OpenStreetMap ou du LiDAR, dite dans la fiche ; formes types. Non dessinés : 16 objets hors des carrés livrés, 5 sans hauteur connue, 3 sur un toit ou contre un bâtiment (les deux cheminées d'usine en font partie : le relevé y mesurerait le bâtiment). Le relevé des bateaux prenait la grue pour un bateau de 29,6 m de haut : il est retiré de `objets.json`.
@@ -458,15 +461,15 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 
 | N° | Travail | Lot | Genre | Place (x, y) | État |
 |---|---|---|---|---|---|
-| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | infaisable pour l'instant : hors des carrés livrés |
+| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | hors des carrés livrés ; remplacé par le gymnase Pré-Gauchet, en ligne (v64) |
 | 102 | Église Saint-Marc de Malakoff | Lot 11 | bâtiment | 2992, 775 | en ligne (v62) |
-| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | infaisable pour l'instant : hors des carrés livrés |
-| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | infaisable pour l'instant : hors des carrés livrés |
-| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | infaisable pour l'instant : hors des carrés livrés |
+| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | hors des carrés livrés ; remplacé par le gymnase du Port-au-Blé, en ligne (v64) |
+| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | hors des carrés livrés ; remplacé par le gymnase Julien-Douillard, en ligne (v64) |
+| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | hors des carrés livrés ; remplacé par la piscine Victor-Jara, en ligne (v64) |
 | 106 | Chapelle Notre-Dame-de-Bonsecours | Lot 11 | bâtiment | 1047, 808 | en ligne (v62) |
 | 107 | Monastère Sainte-Claire | Lot 11 | bâtiment | 552, 2189 | en ligne (v62) |
 | 108 | Ancienne chapelle du Martray | Lot 11 | bâtiment | 563, 1532 | en ligne (v62) |
-| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | infaisable pour l'instant : hors des carrés livrés |
+| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | hors des carrés livrés ; remplacé par la médiathèque Diderot de Rezé, en ligne (v64) |
 | 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | infaisable pour l'instant : hors des carrés livrés |
 | 111 | Hôtel de La Villestreux | Lot 12 | bâtiment | 791, 698 | écarté le 23 décembre 2026 : déjà bien rendu par les façades de l'île Feydeau, rien à remodeler sans photo relue |
 | 112 | Maison Charron | Lot 12 | bâtiment | 771, 737 | à faire |
@@ -484,7 +487,7 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 124 | Cinéma Katorza | Lot 13 | bâtiment | 362, 897 | en ligne (v62) |
 | 125 | Centre chorégraphique national | Lot 13 | bâtiment | 444, 2252 | en ligne (v62) |
 | 126 | Théâtre Beaulieu | Lot 13 | bâtiment | 2470, -312 | en ligne (v62) |
-| 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | à faire |
+| 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | en ligne (v64) |
 | 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | à faire |
 | 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | à faire |
 | 130 | Ateliers de Bitche | Lot 13 | bâtiment | 1908, 588 | en ligne (v61) |
@@ -509,12 +512,12 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 149 | Jules Verne enfant et le capitaine Nemo | Lot 15 | objet | -756, -316 | dessinés (v63) : l'enfant sur son banc, le capitaine debout |
 | 150 | Henri le Navigateur | Lot 15 | objet | 685, 813 | dessinée (v63) |
 | 151 | Gymnase Gaston-Turpin | Lot 16 | bâtiment | 2058, 1904 | en ligne (v62) |
-| 152 | Halle de tennis de l'île | Lot 16 | bâtiment | 1847, -235 | à faire |
-| 153 | Gymnase Jean-Yves-Leroy | Lot 16 | bâtiment | 1953, -1250 | à faire |
-| 154 | Complexe sportif de Malakoff | Lot 16 | bâtiment | 2949, 858 | à faire |
+| 152 | Halle de tennis de l'île | Lot 16 | bâtiment | 1847, -235 | en ligne (v64) |
+| 153 | Gymnase Jean-Yves-Leroy | Lot 16 | bâtiment | 1953, -1250 | en ligne (v64) |
+| 154 | Complexe sportif de Malakoff | Lot 16 | bâtiment | 2949, 858 | en ligne (v64) |
 | 155 | Gymnase Sully | Lot 16 | bâtiment | 1397, 1882 | en ligne (v62) |
 | 156 | Salle Christiane-Moreau | Lot 16 | bâtiment | -941, 1008 | à faire |
-| 157 | Gymnase La Similienne | Lot 16 | bâtiment | 413, 2029 | à faire |
+| 157 | Gymnase La Similienne | Lot 16 | bâtiment | 413, 2029 | en ligne (v64) |
 | 158 | Tribunes du stade Pascal-Laporte | Lot 16 | bâtiment | -987, 2737 | à faire |
 | 159 | Mâts d'éclairage des stades (LiDAR) | Lot 16 | objet | partout | à faire |
 | 160 | Grillages des courts de tennis et pare-ballons | Lot 16 | objet | partout | à faire |

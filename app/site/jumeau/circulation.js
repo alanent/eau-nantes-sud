@@ -9,7 +9,7 @@ import {RENDU} from "./rendu.js";
 const TEL = Math.min(innerWidth, innerHeight) < 600, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches, VER = new URL(import.meta.url).search, RACINE = new URL("circulation/", import.meta.url).href;
 const RETARDS = "https://api.okina.fr/gateway/semgtfsrt/realtime/trip-updates/NAOLIBORG", FLUIDITE = "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_fluidite-axes-routiers-nantes-metropole/exports/json?select=cha_id,mf1_debit,mf1_vit,etat_trafic,mf1_hd";
 // Effectifs, rayons en mètres et distance où les modèles se simplifient. Le visiteur peut passer au rendu léger en cours de route : prof() se lit à chaque usage
-const NORMAL = {rAuto: 1500, rPied: 620, auto: 640, velo: 150, pied: 900, seuil: 75, vise: 900, bus: 6e4}, PETIT = {rAuto: 700, rPied: 320, auto: 260, velo: 60, pied: 330, seuil: 45, vise: 420, bus: 9e4}, prof = () => TEL || RENDU.leger ? PETIT : NORMAL;
+const NORMAL = {rAuto: 1500, rPied: 620, auto: 640, velo: 150, pied: 900, seuil: 75, vise: 900, bus: 6e4}, PETIT = {rAuto: 700, rPied: 320, auto: 260, velo: 60, pied: 330, seuil: 45, vise: 420, bus: 9e4}, MINI = {rAuto: 450, rPied: 220, auto: 110, velo: 30, pied: 130, seuil: 35, vise: 300, bus: 12e4}, prof = () => RENDU.econome ? MINI : TEL || RENDU.leger ? PETIT : NORMAL;
 let etat, demande, aide, fiche, lignes, U, cam, sc;
 const REG = {transports: true, voitures: true, velos: true, pietons: true, densite: 1};
 

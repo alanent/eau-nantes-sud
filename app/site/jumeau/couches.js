@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import {$, clip, el, env, fmt, json} from "./outils.js";
 import {U} from "./matieres.js";
+import {RENDU} from "./rendu.js";
 import {dates, datesDe} from "./sources.js";
 import {VILLE, altitude, tablier, arbresVisibles} from "./carres.js";
 
@@ -185,7 +186,7 @@ const VIVANTES = []; export function branche(v) { VIVANTES.push(v); panneau(); }
 /** Le choix du visiteur pour une couche allumée à l'ouverture, gardé dans son navigateur. */
 const D_OUVERTURE = ["trafic", "transport", "points"], retient = (id, oui) => { if (D_OUVERTURE.includes(id)) try { localStorage.setItem("jumeau-" + id, oui ? "oui" : "non"); } catch { /* navigation privée : rien n'est gardé */ } };
 /** Allume à l'ouverture la circulation, les lignes de tram et de bus et les services, sauf ce que le visiteur avait retiré la dernière fois. */
-export async function ouverture() { for (const id of D_OUVERTURE) { let non = false; try { non = localStorage.getItem("jumeau-" + id) === "non"; } catch { /* rien */ } if (non) continue; const v = VIVANTES.find(v => v.id === id); if (v) { if (!v.visible()) await basculeVie(v, true, false); } else if (!ajout[id]?.visible) await bascule(id, true, false); } }
+export async function ouverture() { for (const id of D_OUVERTURE) { let su = null; try { su = localStorage.getItem("jumeau-" + id); } catch { /* rien */ } if (su === "non" || RENDU.econome && id !== "transport" && su !== "oui") continue; /* en rendu économe, seuls les trams et les bus s'allument d'eux-mêmes */ const v = VIVANTES.find(v => v.id === id); if (v) { if (!v.visible()) await basculeVie(v, true, false); } else if (!ajout[id]?.visible) await bascule(id, true, false); } }
 const basculeVie = async (v, oui = !v.visible(), choisi = true) => { if (choisi) retient(v.id, oui); const p = v.montre(oui); panneau(); try { await p; } catch (e) { console.info(v.nom, ":", e.message); aide(`${v.nom} : le chargement a échoué. Réessayez dans un instant.`); } panneau(); };
 setInterval(() => { if ($("couches").hidden || document.hidden) return; for (const v of VIVANTES) if (v.visible()) document.getElementById("vie-" + v.id)?.replaceChildren(...v.legende()); }, 4000);
 /** En haut de la vue : une étiquette par couche affichée. Son nom rouvre la légende, sa croix la retire. */
