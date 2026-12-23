@@ -29,7 +29,7 @@ def nm(k):
     return lit(b + "/exports/geojson?where=" + urllib.parse.quote(f"in_bbox({g}, {S:.5f}, {O:.5f}, {N:.5f}, {E:.5f})"))
 
 
-LIEUX = ["historic=monument", "tourism=attraction", "tourism=viewpoint", "man_made=obelisk", "waterway=waterfall", "historic=ship", "historic=city_gate"]      # lieux connus que les œuvres d'art ne couvrent pas : osm_lieux.json
+LIEUX = ["historic=monument", "tourism=attraction", "tourism=viewpoint", "man_made=obelisk", "waterway=waterfall", "historic=ship", "historic=city_gate", "amenity=townhall", "amenity=marketplace"]      # lieux connus que les œuvres d'art ne couvrent pas : osm_lieux.json
 VIE = ["outdoor_seating=yes", "leisure=outdoor_seating", "railway=platform", "attraction=carousel", "shop=kiosk", "man_made=flagpole"]      # terrasses, quais de tram, manèges, kiosques : osm_vie.json
 
 

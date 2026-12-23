@@ -1,0 +1,33 @@
+"""Le relevé d'un bâtiment déjà reconstruit au LiDAR, pour le redessiner dans Blender (blender_ville.py) sans changer son volume :
+    .venv/bin/python -I cartes/jumeau/ville_releve.py
+Entrées : data/jumeau/ile/<carré>/bati.npz, facades.json, batiments.json (cartes/jumeau/toits.py) et le relief du sol (MNT_nantes.tif).
+Sortie : data/jumeau/ile/ile/ville_releve.json, repère « île » (x est, y nord depuis 354500, 6688350 ; z altitude NGF), par bâtiment :
+    toits   triangles du toit, tels que roofer les a reconstruits
+    murs    un par façade : a, b (ses deux bouts, l'extérieur à droite de a vers b), z0, z1, libre, sol (terrain devant le mur),
+            tour (son contour dans son plan : x depuis a, z), haut (sa hauteur tous les 50 cm, de a vers b), n (son numéro dans facades.json)
+Les numéros de façade changent si toits.py est relancé sur le carré : blender_ville.py ne s'en sert que pour quelques murs nommés, à revoir alors."""
+import json, sys
+import numpy as np, rasterio, shapely
+sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
+D = "data/jumeau/ile/"; O = np.array([354500., 6688350.]); QUOI = {"hotel_de_ville": ("v34", "BATIMENT0000000302931572")}
+
+
+def releve(carre, cle):
+    b = CADRES[carre]; C = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]) - O; q = np.load(f"{D}{carre}/bati.npz"); F = json.load(open(f"{D}{carre}/facades.json")); B = json.load(open(f"{D}{carre}/batiments.json"))
+    k = next(i for i, x in enumerate(B) if x["id"] == cle); m = q["bat"] == k; tri = q["tri"][m].astype(float); tri[:, :, :2] += C; fac = q["fac"][m]; mnt = rasterio.open(D + "MNT_nantes.tif"); murs = []
+    toits = np.round(tri[fac < 0], 2).tolist()
+    for i in sorted(set(fac[fac >= 0].tolist())):
+        f = F[i]; a, e = np.array(f["a"]) + C, np.array(f["b"]) + C; L = float(np.linalg.norm(e - a))
+        if L < .3: continue
+        u = (e - a) / L; n = np.array([u[1], -u[0]]); T = tri[fac == i]; P = [shapely.Polygon([((p[:2] - a) @ u, p[2]) for p in t]) for t in T]; g = shapely.union_all([p.buffer(.02) for p in P if p.area > 1e-4]).buffer(-.02)
+        if g.is_empty: continue
+        g = max(g.geoms, key=lambda p: p.area) if hasattr(g, "geoms") else g; g = shapely.simplify(g, .04); tour = [(round(x, 2), round(z, 2)) for x, z in shapely.geometry.polygon.orient(g, 1).exterior.coords[:-1]]
+        X = np.arange(.25, L, .5); haut = [round(max((shapely.LineString([(x, -100), (x, 500)]).intersection(g).bounds or [0, 0, 0, 0])[3], 0), 2) if not shapely.LineString([(x, -100), (x, 500)]).intersection(g).is_empty else 0 for x in X]
+        sol = float(np.median([v[0] for v in mnt.sample([tuple(a + u * t + n * 1.5 + O) for t in np.linspace(.5, L - .5, max(2, int(L)))])]))
+        murs.append(dict(n=i, a=np.round(a, 2).tolist(), b=np.round(e, 2).tolist(), z0=f["z0"], z1=f["z1"], libre=f["libre"], sol=round(sol, 2), tour=tour, haut=haut))
+    return dict(id=cle, carre=carre, zsol=B[k]["zsol"], ztoit=B[k]["ztoit"], toits=toits, murs=murs)
+
+
+if __name__ == "__main__":
+    J = {n: releve(*q) for n, q in QUOI.items()}; json.dump(J, open(D + "ile/ville_releve.json", "w"), separators=(",", ":"))
+    for n, r in J.items(): print(f"{n} : {len(r['toits'])} triangles de toit, {len(r['murs'])} murs, dont {sum(1 for m in r['murs'] if m['libre'] > .3 and m['z0'] < r['zsol'] + 1)} sur rue ou sur cour ; sol {min(m['sol'] for m in r['murs'])} à {max(m['sol'] for m in r['murs'])} m")
