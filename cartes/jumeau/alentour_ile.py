@@ -132,6 +132,12 @@ def emprises():                                                     # toutes les
 def polygones(E): return np.array([shapely.make_valid(shapely.Polygon(E["p"][a:b])) if b - a > 3 else shapely.Polygon() for a, b in zip(E["n"], E["n"][1:])])
 
 
+def basses(h, b, loire, niveau, pas=2, large=130):                  # l'eau que la carte oublie : au ras du fleuve (60 cm), d'un seul tenant avec lui, à moins de 130 m ; « niveau » peut varier avec x
+    lit = dessin([loire], b, pas) > 0; pres = dessin([loire.buffer(large)], b, pas) > 0; r = 2; k = np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r + .3; q = ndi.binary_opening(pres & (h < niveau + .6) & (h > niveau - 3.5) | lit, k) | lit
+    lab, _ = ndi.label(q); q = np.isin(lab, np.unique(lab[lit])) & (lab > 0); a = ndi.binary_opening(q & ~lit, k); lab, _ = ndi.label(a); c = np.bincount(lab.ravel()); c[0] = 0; a = np.isin(lab, np.flatnonzero(c * pas * pas > 1500)); a = ndi.binary_dilation(a, k) & q      # rejoint le lit sans laisser de liseré
+    g = [shapely.geometry.shape(s) for s, v in rasterio.features.shapes(a.astype("u1"), mask=a, transform=rasterio.transform.from_origin(b[0], b[3], pas, pas)) if v]; return shapely.make_valid(shapely.simplify(shapely.union_all(g).buffer(1.5).buffer(-1.), 1.5)) if g else shapely.Polygon()
+
+
 def hydro():                                                        # surfaces d'eau de la BD TOPO : (la Loire et ce qui est à son niveau, les autres avec le leur)
     fin, gros, bg = reliefs(); tout = shapely.box(*BO); L, A = [], []
     for f in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]:
@@ -142,7 +148,7 @@ def hydro():                                                        # surfaces d
         if z < NIV + 1.6: L.append(g)
         elif not shapely.box(*FEN).contains(g): A.append((round(z, 2), g.difference(shapely.box(*FEN))))
     A += [(z, shapely.transform(g, lambda p: p - O).intersection(tout)) for z, g in plans()]      # dans la fenêtre du relief fin, les mêmes niveaux que les carrés
-    return fin, gros, bg, shapely.union_all(L), A
+    loire = shapely.union_all(L); plus = basses(gros, bg, loire, NIV).intersection(tout); dit("eau basse oubliée par la carte :", round(plus.area / 1e4, 1), "ha"); return fin, gros, bg, shapely.union_all([loire, plus.buffer(.01)]), A
 
 
 def rive(fin, loire):                                                # la rive à l'œil du LiDAR dans la fenêtre : là où le MNT est au ras de l'eau, près de l'eau de la carte

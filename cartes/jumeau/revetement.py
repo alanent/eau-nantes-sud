@@ -45,12 +45,21 @@ def releve(Z):                                                     # OpenStreetM
     return places, axes, marches, vert
 
 
+def jardins(Z):                                                    # jardins familiaux, cimetières, vergers, vignes : leur sol reste celui de la photo, sauf les allées
+    r = []; xy = lambda g: np.array(JM.V([p["lon"] for p in g], [p["lat"] for p in g])).T
+    for e in json.load(open(JM.B + "osm_jardins.json"))["elements"]:
+        L = [e["geometry"]] if e["type"] == "way" else [m["geometry"] for m in e.get("members", []) if m.get("role") != "inner" and m.get("geometry")]
+        for q in map(xy, L):
+            if len(q) > 3 and (g := shapely.make_valid(shapely.Polygon(q))).intersects(Z): r.append(g)
+    return shapely.union_all(r)
+
+
 def surfaces(Z):                                                   # chaussée et espace piéton de toute la zone, en polygones
     G = JM.G; Zm = Z.buffer(30); pres = lambda k: G[k][G["_" + k].query(Zm, predicate="intersects")]; places, axes, marches, vert = releve(Zm); i = G["_ch"].query(Zm, predicate="intersects"); pl = pres("place"); u = shapely.unary_union(G["ch"][i]); pl = pl[shapely.distance(pl, u) < 3]
     ch = shapely.unary_union([u, *shapely.buffer(pl, .25)]).buffer(2.5).buffer(-2.5); bat = shapely.unary_union(pres("bat")); eau = G["eau"].intersection(Zm).buffer(.3); pont = G["pont"].intersection(Zm)
     rues = [shapely.LineString(q["p"][:, :2]) for q in JM.JC.rues(60, Zm.bounds) if q["pos"] == 0]; rues = [l for l in rues if l.intersects(Zm)] + [shapely.LineString(q) for q, _ in axes]; axe = shapely.multilinestrings(rues); large = lambda m: shapely.union_all(shapely.buffer(np.array(rues), m, quad_segs=4))
     P = shapely.union_all([p for p, _ in places]) if places else shapely.Polygon(); pie = shapely.unary_union([large(22), P, ch.buffer(4)]).difference(shapely.unary_union([bat, eau])).difference(ch.difference(P.buffer(-1.5)))
-    ch = ch.difference(bat.buffer(-.3)); fil = large(1.5); shapely.prepare(fil); pie = np.array([p for p in poly(shapely.simplify(pie, .05)) if p.area > 2]); pie = shapely.union_all(pie[shapely.intersects(fil, pie)]); rail = shapely.unary_union(pres("rail")); return dict(ch=ch, pie=pie, places=places, axes=axes, marches=marches, vert=shapely.union_all(vert).difference(bat) if vert else shapely.Polygon(), bat=bat, rail=rail, pont=pont, axe=axe)
+    ch = ch.difference(bat.buffer(-.3)); fil = large(1.5); shapely.prepare(fil); pie = np.array([p for p in poly(shapely.simplify(pie, .05)) if p.area > 2]); pie = shapely.union_all(pie[shapely.intersects(fil, pie)]); rail = shapely.unary_union(pres("rail")); J = jardins(Zm); pie = pie if J.is_empty else pie.difference(J.buffer(-.5).difference(shapely.union_all([large(1.6), P, ch.buffer(2.5)]))); return dict(ch=ch, pie=pie, places=places, axes=axes, marches=marches, vert=shapely.union_all(vert).difference(bat) if vert else shapely.Polygon(), bat=bat, rail=rail, pont=pont, axe=axe)
 
 
 def grille(g, b, pas):                                             # masque d'une géométrie, ligne 0 au nord

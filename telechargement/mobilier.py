@@ -1,5 +1,6 @@
 """Les positions du mobilier de rue autour de la maquette, dans data/jumeau/brut/mobilier/ : Nantes Métropole (Licence Ouverte) et OpenStreetMap (ODbL, osm.json, à garder à part).
     .venv/bin/python -I telechargement/mobilier.py        ce qui manque ; effacer un fichier pour le mettre à jour
+    .venv/bin/python -I telechargement/mobilier.py jardins       jardins familiaux, cimetières, vergers et vignes de la métropole
     .venv/bin/python -I telechargement/mobilier.py complete <carrés>     ajoute à tous les relevés ce qui touche ces carrés, quand la maquette s'agrandit"""
 import concurrent.futures as cf, json, os, sys, time, urllib.parse, urllib.request
 from pyproj import Transformer
@@ -74,6 +75,14 @@ def rallonge_nm(nom, cle):                                         # la même ch
     json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"{nom}.geojson : {len(d)} objets, dont {len(d) - n} nouveaux"
 
 
+JARDINS = ["landuse=allotments", "landuse=cemetery", "amenity=grave_yard", "landuse=vineyard", "landuse=orchard", "landuse=plant_nursery"]      # cultivé ou planté de tombes : les allées y passent, mais le sol n'est pas de la rue ; toute la métropole d'un coup
+
+
+def jardins():                                                     # jardins : osm_jardins.json, pour cartes/jumeau/revetement.py
+    global S, O, N, E
+    p = [T.transform(x, y) for x in (334000, 371500) for y in (6676000, 6705500)]; O, E, S, N = min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p); print(garde("osm_jardins.json", lambda: osm(JARDINS, "wr")))
+
+
 def sols(noms): autour(noms); rallonge({"wr": {"osm_sols": SOLS}})
 
 
@@ -84,9 +93,11 @@ def complete(noms):                                                # complete <c
 
 
 def bloc(noms):
-    autour(noms); rate = 0
-    for f in [lambda n=n, k=k: print(rallonge_nm(n, k), flush=True) for n, k in NM.items()] + [lambda: rallonge({"nwr": {"osm": OSM, "osm_vie": VIE, "osm_lieux": LIEUX, "osm_plat": PLAT, "osm_clos": CLOS, "osm_haut": HAUT}}), lambda: rallonge({"nw": {"osm_parcs": PARCS}}), lambda: rallonge({"wr": {"osm_sols": SOLS}})]:
-        try: f()
+    autour(noms); rate = 0; fait = json.load(open(D + "complete.json")) if os.path.exists(D + "complete.json") else {}      # {relevé: carrés déjà obtenus} : relancer ne redemande que ce qui manque
+    for i, f in enumerate([lambda n=n, k=k: print(rallonge_nm(n, k), flush=True) for n, k in NM.items()] + [lambda: rallonge({"nwr": {"osm": OSM, "osm_vie": VIE, "osm_lieux": LIEUX, "osm_plat": PLAT, "osm_clos": CLOS, "osm_haut": HAUT}}), lambda: rallonge({"nw": {"osm_parcs": PARCS}}), lambda: rallonge({"wr": {"osm_sols": SOLS}})]):
+        cle = [*NM, "osm", "osm_parcs", "osm_sols"][i]
+        if set(noms) <= set(fait.get(cle, [])): continue
+        try: f(); fait[cle] = sorted({*fait.get(cle, []), *noms}); json.dump(fait, open(D + "complete.json.tmp", "w")); os.replace(D + "complete.json.tmp", D + "complete.json")
         except Exception as e: rate += 1; print("ÉCHEC", repr(e), flush=True)
     return rate
 
@@ -94,6 +105,7 @@ def bloc(noms):
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
+    if "jardins" in sys.argv: jardins(); sys.exit()
     if "sols" in sys.argv: sols(sys.argv[2:]); sys.exit()
     if "complete" in sys.argv: complete(sys.argv[2:]); sys.exit()
     with cf.ThreadPoolExecutor(4) as x:

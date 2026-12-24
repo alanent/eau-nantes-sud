@@ -69,6 +69,8 @@ def hydro():
         g, z, coule = q[:3]
         if coule and g.centroid.y > 1600 and 900 < g.centroid.x < 6500 and 4.3 < z < 4.8: r["autres"].append((g, ERDRE))
         else: r["autres"].append((g, None if coule else round(z, 2)))
+    sys.path.insert(0, "cartes/jumeau"); from alentour_ile import basses                                # vers l'amont, la carte oublie des bras entiers à marée basse : la même règle que dans BO ; vers l'aval, elle n'apporterait rien
+    b = (4500, -3550, NM[2], 8000); h, l = 5775, int((b[2] - b[0]) // 2); m = mnt(b[0], b[3], h, l); r["loire"] = union([r["loire"], basses(m, b, union([r["loire"], r["vases"]]).intersection(shapely.box(*b)), NIV + delta(b[0] + 2 * np.arange(l) + 1)[None]).buffer(.01)])
     dit("eau : Loire", round(r["loire"].area / 1e4), "ha, bancs et vasières", round(r["vases"].area / 1e4), "ha,", len(r["autres"]), "autres surfaces"); return r
 
 
@@ -388,7 +390,7 @@ def bati():
 def arbres():
     _eau(); m = np.load("data/nm/cosia_4m.npy", mmap_mode="r"); U = [g for _, g in communes()]; P, ko, n = {}, 0, 0
     for i, j in sorted(_dedans()):
-        x0, y0 = coin(i, j); k = np.arange(1125) * 2 + 1; a = m[np.clip(((NM[3] - (y0 + C - k)) // 4).astype(int), 0, 7199)][:, np.clip(((x0 + k - NM[0]) // 4).astype(int), 0, 10799)] == 4; a &= dessin(U, x0, y0 + C, 1125, 1125, 2) > 0
+        x0, y0 = coin(i, j); k = np.arange(1125) * 2 + 1; a = m[np.clip(((NM[3] - (y0 + C - k)) // 4).astype(int), 0, 7199)][:, np.clip(((x0 + k - NM[0]) // 4).astype(int), 0, 10799)] == 4; a &= (dessin(U, x0, y0 + C, 1125, 1125, 2) > 0) & (dessin([EAU["h"]["loire"]], x0, y0 + C, 1125, 1125, 2) == 0)      # pas d'arbre dans le lit
         f = ndi.map_coordinates(ndi.uniform_filter(a.astype("f4"), 5), [g.ravel() for g in np.meshgrid((np.arange(250) + .5) * 4.5 - .5, (np.arange(250) + .5) * 4.5 - .5, indexing="ij")], order=1).reshape(250, 250); q = np.round(f * 3).astype("u1"); s = int((q > 0).sum())
         if s: ko += ecrit(f"arbres_{i}_{j}.bin", q.tobytes()); n += s; P[f"{i}_{j}"] = {"arbres": s}
     note(paves=P, bilan_arbres={"cases": n}); dit(n, "cases d'arbres en", len(P), "pavés,", ko // 1024, "Ko")
