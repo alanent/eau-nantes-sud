@@ -137,7 +137,7 @@ def essai_(lieu, *a):
 def tente(lieu, x, y, cap, pose, r, alt=None, nom=0, libre=False, lidar=False, sep=.55, taille=None, compte=True, bord=.25, plus=()):
     """Pose un figurant s'il peut se tenir là ; sinon note pourquoi. `alt` : l'altitude du meuble ou du terrain qui le porte (sinon le sol du LiDAR). `plus` : ce qui s'ajoute au bout de sa ligne."""
     if TRI[pose] + sum(TRI[q[5]] for q in gens) > MAXI: ECART[LIEUX[lieu], "plafond de triangles atteint"] += 1; return False
-    m, s = refus(x, y, libre, lidar, sep, bord, None if lieu == TERRAIN else alt)      # la dalle d'un terrain est dessinée d'un seul niveau : ses joueurs la suivent
+    m, s = refus(x, y, libre, lidar, sep, bord, None if lieu == TERRAIN else alt)      # la dalle d'un terrain a son propre niveau, parfois incliné : ses joueurs la suivent
     if m: (ECART if compte else ESSAIS)[LIEUX[lieu], m] += 1; return False
     enfant = pose >= E_DEBOUT; t = taille or (r.uniform(1.0, 1.3) if enfant else float(np.clip(r.normal(1.71, .085), 1.55, 1.9)))
     gens.append([round(x, 2), round(y, 2), round(s if alt is None else alt, 2), round(math.degrees(cap)) % 360, round(t * 100), pose, int(r.integers(NH)), int(r.integers(NB)), int(r.integers(NP)), int(r.integers(NC)), lieu, nom, *plus])
@@ -221,10 +221,15 @@ for X, Y, Z, a in choix(TERRASSES, "terrasse", PART[TERRASSE]):
 
 # ------------------------------------------------------------------ terrains de sport : quelques joueurs, placés dans le repère du terrain dessiné, sur sa dalle
 NOMS_T = {"soccer": "Terrain de football", "tennis": "Court de tennis", "basketball": "Terrain de basket", "multi": "Terrain multisports", "handball": "Terrain de handball", "rugby_union": "Terrain de rugby", "boules": "Terrain de boules", "table_tennis": "Table de ping-pong", "american_football": "Terrain de football américain"}
-for q in choix([(q["x"], q["y"], q) for q in OBJ.get("terrains", []) if q["g"] == "pitch" and q.get("s") in NOMS_T and (q.get("L") or q["s"] in ("soccer", "multi", "boules"))], "terrain", PART[TERRAIN]):
-    q = q[2]; r = hasard("terrain", cle(q["x"], q["y"])); sp = q["s"]; z = q["z"] + .07; nom = (q.get("n") or NOMS_T[sp]); jeunes = sp in ("multi", "basketball", "table_tennis") or (sp == "soccer" and q.get("L", 0) < 60)
+def dalle(q, x, y):
+    """Le dessus d'un terrain en un point : sa pente (px, py) et son bombement (pc), comme terrain() dans objets.js."""
+    u, v = x - q["x"], y - q["y"]; a, b, c = q.get("pc") or (0, 0, 0); return q["z"] + .07 + q.get("px", 0) * u + q.get("py", 0) * v + a * u * u + b * u * v + c * v * v
+
+
+for q in choix([(q["x"], q["y"], q) for q in OBJ.get("terrains", []) if q["g"] == "pitch" and (q.get("s") or q.get("sp")) in NOMS_T and (q.get("L") or (q.get("s") or q["sp"]) in ("soccer", "multi", "boules"))], "terrain", PART[TERRAIN]):
+    q = q[2]; r = hasard("terrain", cle(q["x"], q["y"])); sp = q["s"] or q["sp"]; nom = (q.get("n") or NOMS_T[sp]); jeunes = sp in ("multi", "basketball", "table_tennis") or (sp == "soccer" and q.get("L", 0) < 60)
     def joueur(x, y, cap, bouge=.6, sep=1.2):
-        j = jeunes and r.random() < .35; return tente(TERRAIN, x, y, cap, (E_BOUGE if j else BOUGE) if r.random() < bouge else (E_DEBOUT if j else DEBOUT), r, alt=z, nom=nom, sep=sep, taille=r.uniform(1.25, 1.5) if j else None, compte=False)
+        j = jeunes and r.random() < .35; return tente(TERRAIN, x, y, cap, (E_BOUGE if j else BOUGE) if r.random() < bouge else (E_DEBOUT if j else DEBOUT), r, alt=dalle(q, x, y), nom=nom, sep=sep, taille=r.uniform(1.25, 1.5) if j else None, compte=False)
     if "L" not in q:                                                # un terrain qui n'est pas un rectangle : trois joueurs tournés vers le même point
         pol = shapely.Polygon(np.array(q["t"]).reshape(-1, 2)).buffer(-1.5)
         if pol.is_empty: continue

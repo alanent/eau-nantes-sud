@@ -1,6 +1,6 @@
 """Les ponts de l'île, du centre, de la butte Sainte-Anne, de Pirmil, du nord de Rezé et de l'anneau du centre, modelés d'après ponts.json (LiDAR) et les photos ; les piles et la forme des dessous viennent des photos de rue, sauf dans l'anneau, où il n'y en a pas : là, ce que le nuage ne montre pas est supposé, couleurs comprises :
     /Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup --python cartes/jumeau/blender_ponts.py -- [nom...] </dev/null
-Entrée : data/jumeau/ile/ile/ponts.json et ponts_images/ (cartes/jumeau/ponts.py). Sortie : data/jumeau/ile/ile/ponts.glb, repère « île », Y vers le haut, un objet par pont nommé.
+Entrée : data/jumeau/ile/ile/ponts.json et ponts_images/ (cartes/jumeau/ponts.py). Sortie : data/jumeau/ile/ile/ponts.glb, repère « île », Y vers le haut, un objet par pont nommé. Les mâts d'éclairage de ponts.json y sont remis sous les têtes vues au LiDAR (cale), et ponts.json est réécrit s'ils ont bougé.
 Le long d'un tablier on compte s (mètres sur l'axe) et v (mètres vers la gauche). Avec un nom en argument, seul ce pont est fait, dans $TMPDIR/ponts_essai.glb."""
 import json, math, os, struct, sys, time
 import bpy, numpy as np
@@ -135,6 +135,26 @@ def lampadaire(s, q, v, h, bras=1.4, col=NOIR, double=False, z=None):   # mât c
 def eclaire(s, bord, bras=1.3, plus=()):                              # mâts de l'éclairage public (place et hauteur : Nantes Métropole), ramenés sur l'alignement `bord` lu sur la photo ou le LiDAR
     for q, v, h, sa, n, col in s.t["mats"]: lampadaire(s, q, math.copysign(bord, v), h, sa or bras, TEINTE.get(col, NOIR), n > 1)
     for q, v, h in plus: lampadaire(s, q, math.copysign(bord, v), h, bras, TEINTE["VERT NANTAIS"])
+
+
+# têtes de mât relevées une à une dans le nuage brut, points classés « végétation » ou « divers » compris : (s, v, hauteur sur le tablier) ; à Anne-de-Bretagne, cinq n'ont qu'un point, mais à la même hauteur (8,3 à 8,4 m) et au même pas que les autres
+# écartés, ce ne sont pas des mâts : Anne-de-Bretagne s 62,8 (panneau de 2 m), Aristide-Briand s 37,9 (feuillage), Pirmil tram s -0,8 (pantographe d'un tram qui passait), Audibert route s 38,9 (panneau).
+# Audibert tram s 129,3 : 4 points à 9,3 m, à 30 cm du poteau d'en face ; l'inventaire met ce mât à s 118,9 (10,4 m), où le nuage ne voit rien : portée élargie pour ce seul tablier (PORTEE). La tête vue à s -0,3 est celle d'un mât de luminaires.json, hors du pont
+TETES = {("Pont Anne de Bretagne", "route"): [(30.3, 9.1, 8.4), (58.5, 8.9, 8.3), (87., 9.3, 7.1), (115.2, 8.7, 8.4), (141.2, 8.8, 8.4), (4.1, -8.9, 8.4), (58.8, -9.1, 8.4), (86.6, -8.9, 8.3), (141., -9.2, 8.4)], ("Pont de Pirmil", "route"): [(57.2, 7.6, 9.3)],
+         ("Pont Rousseau", "route"): [(40., -14.1, 12.3)], ("Pont de la Morinière", "route"): [(10.3, -6.1, 6.3), (32.6, -5.9, 6.3), (55.4, -5.8, 6.4)], ("Pont de la Rotonde", "route"): [(15.5, 5.3, 8.1)], ("Pont du quai Malakoff", "route"): [(45.4, -16., 4.7)], ("Passage de la rue du Pont-Sauvetout", "route"): [(-.7, 8.5, 5.6), (16.8, 9., 5.6)], ("Pont Général Audibert", "tram"): [(129.3, -8.8, 9.4)]}
+PORTEE = {"Pont Général Audibert": 11.5}
+ALIGNES = {"Pont Anne de Bretagne", "Pont de Pirmil", "Pont Général Audibert"}      # mâts posés sur un alignement par eclaire() ou audibert() : on n'y change que s et la hauteur, v est celui de la tête
+
+
+def cale(t):                                                         # l'inventaire place les mâts à quelques mètres près : chacun va sous la tête la plus proche du même côté, à moins de 9 m (sauf PORTEE) et pas déjà prise ; les autres restent. Refait sur des mâts déjà calés, ne change rien
+    T, M, K = TETES.get((t["nom"], t["tablier"]), []), t.get("mats", []), np.array(t["coupes"]); pris, faits, n = set(), set(), 0
+    for d, i, j in sorted((math.hypot(m[0] - q, m[1] - v), i, j) for i, m in enumerate(M) for j, (q, v, h) in enumerate(T) if m[1] * v > 0):
+        if d >= PORTEE.get(t["nom"], 9) or i in faits or j in pris: continue
+        faits.add(i); pris.add(j); (q, v, h), m = T[j], list(M[i]); e = math.copysign(1, v); m[0], m[1], m[2] = q, v, round(h - .24, 2)      # le dessus de la lanterne dessinée est 24 cm au-dessus de h
+        if t["nom"] not in ALIGNES:                                  # le nuage voit la lanterne : le pied recule de la crosse, sans quitter le tablier ; crosse raccourcie s'il n'y a pas la place
+            b = 1.2 if m[2] > 5.5 else .5; bord = abs(float(np.interp(q, K[:, 0], K[:, 1 if v > 0 else 2]))) - .1; p = max(min(abs(v) + b + .25, bord), min(abs(v), bord)); m[1], m[3] = round(e * p, 2), round(max(p - abs(v) - .25, .1), 2)
+        n += m != M[i]; M[i] = m
+    return n
 
 
 def mat_catenaire(s, q, v, h=8.6, bras=2.6, col=GRIS):               # poteau en H, console et haubans de la caténaire (les fils ne sont pas modelés)
@@ -738,7 +758,9 @@ def exporte(f): bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", expor
 
 
 if __name__ == "__main__":
-    t0 = time.time(); voulu = sys.argv[sys.argv.index("--") + 1:]; bpy.ops.wm.read_factory_settings(use_empty=True); J = json.load(open(D + "ponts.json")); T = J["tabliers"]; mat = {k: materiau(k, r, m, i and IM + i) for k, (r, m, i) in MATS.items()}; N = {}
+    t0 = time.time(); voulu = sys.argv[sys.argv.index("--") + 1:]; bpy.ops.wm.read_factory_settings(use_empty=True); J = json.load(open(D + "ponts.json")); T = J["tabliers"]; n = sum(map(cale, T)); mat = {k: materiau(k, r, m, i and IM + i) for k, (r, m, i) in MATS.items()}; N = {}
+    if n: print("   mâts calés sur les têtes du LiDAR :", n)
+    if n and not voulu: json.dump(J, open(D + "ponts.json", "w"), ensure_ascii=False, separators=(",", ":"))      # assembler_ile.py y lit la place des lampes allumées la nuit
     for t in T:
         if t["cle"]: mat["ch_" + t["cle"]] = materiau("ch_" + t["cle"], .93, 0, f"{IM}chaussee_{t['cle']}.jpg")
         if t["cle"] and "fresque" in t["profil"]: mat["fr_" + t["cle"]] = materiau("fr_" + t["cle"], .9, 0, f"{IM}fresque_{t['cle']}.jpg")

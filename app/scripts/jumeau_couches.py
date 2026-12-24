@@ -7,7 +7,7 @@
   surfaces    les images de classes de jumeau.py, redessinées au pas de 4 m sur l'emprise de la maquette ; iris.png (« surfaces lcz bruit » : celles-ci seulement)
   batiments   batiments_id.png (quel bâtiment, au pas de 3 m), batiments.bin (ses attributs, et le lien avec les bâtiments des carrés), batiments.json
   iris        iris.json : population, revenus, prix, énergie, îlot de chaleur des IRIS présents
-  transport   transport.json : une ligne = des tracés continus, l'aller et le retour confondus quand ils suivent le même chemin
+  transport   transport.json : une ligne = des tracés continus, l'aller et le retour confondus quand ils suivent le même chemin ; trams : les voies d'OpenStreetMap, puis la BD TOPO au-delà de ce relevé
   points      points.json : écoles, santé, commerces, lieux frais, sites classés…, sans nom de personne
   arbres      arbres.bin + especes.json : l'inventaire des arbres de Nantes Métropole
   pieds       pieds.bin : le sol le plus bas au pied de chaque bâtiment, pour dire lesquels une crue touche
@@ -159,7 +159,57 @@ def iris():
 
 
 # ------------------------------------------------------------------ transports
-TROU = [(355517.1, 6692357.4), (355457.9, 6691533.9)]              # ligne 2, entre Morrhonnière - Petit Port et Michelet - Sciences : les deux bouts de rail entre lesquels la BD TOPO n'a rien
+TROU = [(355517.1, 6692357.4), (355457.9, 6691533.9)]              # ligne 2, entre Morrhonnière - Petit Port et Michelet - Sciences : les deux bouts de rail entre lesquels la BD TOPO n'a rien (OpenStreetMap a ces voies ; ce repère ne sert plus qu'à « verifier », qui compare aux rails de la BD TOPO)
+
+
+def voies_tram():
+    """Les tracés que suivent les lignes de tram, en (points, sens unique ?, poids) pour graphe() : les voies d'OpenStreetMap (osm_ajouts.json, chacune dessinée dans le sens de la circulation), et au-delà de ce relevé les rails de la BD TOPO.
+    Quand la voie de l'autre sens est à côté, à 9 m au plus, chacune des deux est ramenée au milieu : l'aller et le retour font un seul tracé, entre les deux voies."""
+    from scipy.sparse import csr_matrix, diags
+    from scipy.spatial import cKDTree
+    PAS, LARGE = 5, 9; V = []; cle = lambda p: (round(p[0], 2), round(p[1], 2)); ids, P = {}, []
+    for e in json.load(open(J.B + "mobilier/osm_ajouts.json"))["elements"]:
+        t = e.get("tags") or {}
+        if t.get("railway") != "tram" or e["type"] != "way" or len(e.get("geometry") or []) < 2: continue
+        p = shapely.get_coordinates(shapely.segmentize(shapely.LineString(np.array(J.L93.transform([q["lon"] for q in e["geometry"]], [q["lat"] for q in e["geometry"]])).T), PAS)); k = []
+        for q in p:
+            if cle(q) not in ids: ids[cle(q)] = len(P); P.append(q)
+            k.append(ids[cle(q)])
+        V.append((k, "service" in t))
+    P = np.array(P); n = len(P); S = np.array([(a, b) for k, se in V if not se for a, b in zip(k, k[1:]) if a != b]); u = P[S[:, 1]] - P[S[:, 0]]; u /= np.hypot(*u.T)[:, None]; T = np.zeros((n, 2)); np.add.at(T, S[:, 0], u); np.add.at(T, S[:, 1], u); T /= np.maximum(np.hypot(*T.T), 1e-9)[:, None]
+    # en chaque point, la voie la plus proche qui va en sens contraire, en travers de la voie : la moitié de l'écart
+    N = np.c_[-T[:, 1], T[:, 0]]; c = np.flatnonzero(np.hypot(*T.T) > .5); i, j = STRtree(shapely.linestrings(np.stack([P[S[:, 0]], P[S[:, 1]]], 1))).query(shapely.linestrings(np.stack([P[c] - N[c] * LARGE, P[c] + N[c] * LARGE], 1)), predicate="intersects"); i = c[i]
+    w = P[S[j, 0]] - P[i]; x = (w[:, 0] * u[j, 1] - w[:, 1] * u[j, 0]) / (N[i, 0] * u[j, 1] - N[i, 1] * u[j, 0] + 1e-12); ok = ((T[i] * u[j]).sum(1) < -.8) & (np.abs(x) > 2) & (np.abs(x) <= LARGE); d = np.full(n, np.nan)
+    for a, b in sorted(zip(i[ok], x[ok]), key=lambda q: -abs(q[1])): d[a] = b / 2
+    D = np.where(np.isnan(d), 0, d)[:, None] * N; A = csr_matrix((np.ones(2 * len(S)), (np.r_[S[:, 0], S[:, 1]], np.r_[S[:, 1], S[:, 0]])), shape=(n, n)); A.data[:] = 1; M = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A; vu = ~np.isnan(d)
+    for _ in range(4): trou = ~vu & (A @ vu.astype(float) > 0); D[trou] = ((A @ (D * vu[:, None])) / np.maximum(A @ vu.astype(float), 1)[:, None])[trou]; vu |= trou      # un manque de quelques mètres entre deux points sûrs, et le bout d'une voie, prennent l'écart de leurs voisins
+    for _ in range(10): D[c] = (D[c] + (M @ D)[c]) / 2              # là où les voies s'écartent ou se rejoignent, le tracé passe en douceur de l'une à l'entre-deux
+    Q = P + D; out = [(Q[k], not se, 2 if se else 1) for k, se in V]
+    sens = {a: k for k, (l, se) in enumerate(V) if not se for a in l}; K = cKDTree(Q[c]); lien = set()      # les deux sens, ramenés au même endroit, communiquent (un arrêt est posé sur l'un ou l'autre) : 3 m de pénalité, assez peu pour changer de voie à l'arrêt même
+    for a in c:
+        for b in c[K.query_ball_point(Q[a], 3)]:
+            if a < b and T[a] @ T[b] < -.8 and np.hypot(*(P[a] - P[b])) > 2 and abs((Q[a] - Q[b]) @ N[a]) < .5 and sens[a] != sens[b]: lien.add((a, b))
+    out += [(np.array([Q[a], Q[b]]), False, 3 / max(math.dist(Q[a], Q[b]), .01)) for a, b in lien]
+    # au-delà du relevé : la BD TOPO, raccordée au point d'OpenStreetMap le plus proche
+    U = shapely.union_all([shapely.LineString(P[k]) for k, _ in V]); Z = U.buffer(12); K = cKDTree(Q); km = 0; racc = []
+    for f in J.feats("voie_ferree.geojson"):
+        if f["properties"]["nature"] != "Tramway" or f["properties"]["etat_de_l_objet"] != "En service": continue
+        for g in shapely.get_parts(shapely.LineString(shapely.get_coordinates(J.shape(f["geometry"]))).difference(Z)):
+            if g.length < 1: continue
+            p = shapely.get_coordinates(g); km += g.length / 1000; out.append((p, False, 1))
+            for b in (p[0], p[-1]):
+                if abs(U.distance(shapely.Point(b)) - 12) < .1: a = K.query(b)[1]; out.append((np.array([b, Q[a]]), False, 1)); racc.append((b - O).round().astype(int).tolist())
+    print("  voies de tram d'OpenStreetMap : %.1f km, dont %.0f %% à côté de la voie de l'autre sens (tracé au milieu) · au-delà de ce relevé, BD TOPO : %.1f km, raccords :" % (sum(shapely.LineString(P[k]).length for k, _ in V) / 1000, 100 * np.mean(~np.isnan(d[c])), km), racc, flush=True); return out
+
+
+def sans_retour(p):
+    """Une suite de points sans ses allers-retours de moins de 4 m : à un arrêt de tram, le trajet passe d'une voie à l'autre et peut reculer de quelques pas."""
+    p = [tuple(q) for q in p]; k = 1
+    while 0 < k < len(p) - 1:
+        a, b = np.subtract(p[k], p[k - 1]), np.subtract(p[k + 1], p[k]); u, v = np.hypot(*a), np.hypot(*b)
+        if min(u, v) < 4 and a @ b < -.7 * u * v: del p[k]; k = max(1, k - 1)
+        else: k += 1
+    return np.array(p)
 
 
 def transport():
@@ -201,12 +251,9 @@ def transport():
             for a, b in zip(p[:-1], p[1:]): i, k = nd(a), nd(b); d = max(math.dist(a, b), .01) * w; I.extend((i, k)); K.extend((k, i)); V.extend((d, d * (4 if sens else 1)))
         return np.array(pts), csr_matrix((V, (I, K)), shape=(len(pts),) * 2)
     PDS = {1: 3, 2: 1.3, 3: 1.1, 4: 1, 5: 1}; Q = {}; droits = []
-    rails = [shapely.get_coordinates(J.shape(f["geometry"])) for f in J.feats("voie_ferree.geojson") if f["properties"]["nature"] == "Tramway" and f["properties"]["etat_de_l_objet"] == "En service"]
-    route = [(p, s, PDS[c]) for c, s, _, p in J.routes() if zone.contains(shapely.Point(p[0][:2]))]; print("  tronçons de rue :", len(route), "· de rail :", len(rails), flush=True)
-    GR = graphe(route); a, b = cKDTree(GR[0]).query(TROU)[1]; d, pre = dijkstra(GR[1], directed=False, indices=a, return_predecessors=True); k = b; ch = [TROU[1]]      # le tronçon de rail que la BD TOPO n'a pas : par les rues, entre les deux bouts de voie
-    while k != a: ch.append(GR[0][k]); k = pre[k]
-    ch += [GR[0][a], TROU[0]]; rails.append(np.array(ch, float)); print("  tram, tronçon absent de la BD TOPO, tracé par les rues : %.0f m (%.0f m à vol d'oiseau)" % (shapely.LineString(ch).length, math.dist(*TROU)))
-    for modes, (pts, G) in ((("0",), graphe([(p, 0, 1) for p in rails])), (("3", "11"), GR)):
+    route = [(p, s, PDS[c]) for c, s, _, p in J.routes() if zone.contains(shapely.Point(p[0][:2]))]; print("  tronçons de rue :", len(route), flush=True)
+    GR = graphe(route)
+    for modes, (pts, G) in ((("0",), graphe(voies_tram())), (("3", "11"), GR)):
         T = cKDTree(pts); pr = sorted(set().union(*(paires[m] for m in modes))); ua = {s: T.query((X[s], Y[s])) for p in pr for s in p}; dep = collections.defaultdict(list)
         for a, b in pr: dep[ua[a][1]].append((a, b))
         src = list(dep)
@@ -220,7 +267,7 @@ def transport():
                         while k != s and k >= 0: ch.append(k); k = pre[l, k]
                         ch.append(s); c = pts[ch[::-1]]
                         if len(ch) < 2 or np.hypot(*np.diff(c, axis=0).T).sum() > (2.5 if vol < 1000 else 8) * vol + 300: ch = []      # deux arrêts éloignés peuvent être séparés par la Loire
-                    if ch: Q[a, b] = shapely.get_coordinates(shapely.simplify(shapely.LineString(c), .3))
+                    if ch: Q[a, b] = shapely.get_coordinates(shapely.simplify(shapely.LineString(c), .1 if modes == ("0",) else .3))
                     else: droits.append((nom[a], nom[b]))
     print("  paires d'arrêts :", {m: len(p) for m, p in paires.items()}, "· sans chemin, en ligne droite :", droits, flush=True)
     for m in paires.values():
@@ -249,9 +296,9 @@ def transport():
                     suite_ = math.dist(c[-1], p.coords[-1]) < .06
                 if reste.is_empty: suite_ = False
         if not faits: continue
-        ml = shapely.line_merge(shapely.simplify(shapely.MultiLineString(faits), .3 if ro.route_type[r] == "0" else .8)); cou = [g for g in shapely.get_parts(shapely.intersection(ml, BOITE)) if g.geom_type == "LineString" and g.length > 5]
+        ml = shapely.line_merge(shapely.simplify(shapely.MultiLineString(faits), .1 if ro.route_type[r] == "0" else .8)); cou = [g for g in shapely.get_parts(shapely.intersection(ml, BOITE)) if g.geom_type == "LineString" and g.length > 5]
         if not cou: continue
-        cou = [g for g in shapely.get_parts(shapely.line_merge(shapely.MultiLineString(cou)))]; cou.sort(key=lambda g: -g.length); num[r] = len(lignes); v = shapely.MultiLineString(cou)
+        cou = [shapely.LineString(sans_retour(g.coords)) if ro.route_type[r] == "0" else g for g in shapely.get_parts(shapely.line_merge(shapely.MultiLineString(cou)))]; cou.sort(key=lambda g: -g.length); num[r] = len(lignes); v = shapely.MultiLineString(cou)
         for p in tout:
             for g in (g for g in shapely.get_parts(shapely.intersection(p, BOITE)) if g.length > 0): controle.append((ro.route_short_name[r], float(shapely.distance(shapely.points(shapely.get_coordinates(shapely.segmentize(g, 10))), v).max())))
         c = ro.route_color[r]; lignes.append([ro.route_short_name[r], ro.route_long_name[r], "#" + (c or "888888"), int(ro.route_type[r]), int(voy.get(r, 0)), [[round(float(v), 1) for v in (shapely.get_coordinates(g) - O).ravel()] for g in cou]])
@@ -594,7 +641,7 @@ def sources():
         "bruit_fer": s("Cerema, avec l'Université Gustave Eiffel, pour l'État, cartes de bruit stratégiques 2022 de la Loire-Atlantique, réseau ferroviaire non concédé (indicateur Lden)", LO, "Bruit modélisé, seulement autour des grandes voies ferrées et au-dessus de 55 dB ; le tramway n'y est pas."),
         "argiles": s("BRGM, exposition au retrait-gonflement des argiles, carte Géorisques de 2026", LO, "Carte régionale agrandie (pas de 24 m) : elle ne dit rien d'une parcelle précise."),
         "nappes": s("BRGM, remontées de nappe, carte nationale de 2018, Géorisques", LO, "Carte à maille large, agrandie : elle indique une possibilité, pas une inondation constatée."),
-        "transport": s("Naolib, horaires GTFS du réseau, portail Nantes Métropole ; tracés : IGN, BD TOPO", OD, "Entre deux arrêts, le tracé est le plus court chemin par les rues ou les rails : il peut différer du trajet réel."),
+        "transport": s("Naolib, horaires GTFS du réseau, portail Nantes Métropole ; tracés des trams : © les contributeurs d'OpenStreetMap, et IGN, BD TOPO (Licence Ouverte) là où ce relevé s'arrête ; tracés des bus : IGN, BD TOPO", OD, "Le trait d'une ligne de tram passe entre ses deux voies. Entre deux arrêts, le tracé est le plus court chemin par les rues ou les rails : il peut différer du trajet réel."),
         "points": s("INSEE, base permanente des équipements 2025 ; Géorisques, installations classées ; Nantes Métropole, îlots de fraîcheur", LO, "Certains équipements sont placés à l'adresse ou à la rue près ; les noms de personnes sont ôtés."),
         "arbres": s("Nantes Métropole, inventaire du patrimoine arboré", LO, "Seuls les arbres gérés par les collectivités y sont. Leur hauteur est donnée par classe."),
         "ppri": s("DDTM de la Loire-Atlantique, plans de prévention des risques d'inondation : Loire aval dans l'agglomération nantaise (approuvé le 31 mars 2014) et Sèvre nantaise (approuvé le 3 décembre 1998)", LO, f"Dans ces zones, la maquette compte {fr(zb)} bâtiments, soit environ {fr(round(zh, -2))} habitants. Zones regroupées par hauteur d'eau ; le plan de la Sèvre est tracé au 1:25 000. Seuls les règlements des plans font foi."),

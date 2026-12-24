@@ -8,7 +8,7 @@ Lu : OpenStreetMap (data/jumeau/brut/mobilier/osm.json et osm_ajouts.json, ou le
 Ce qui est mesuré, ce qui est supposé (le fichier le dit objet par objet, par un code) :
 - panneaux `p` : [x, y, sol, cap°, sens, place, taille, [formes], code].
     Un stop ou un cédez-le-passage d'OpenStreetMap est un point SUR la rue : le panneau est posé au bord droit de la chaussée (demi-largeur de la BD TOPO + 0,7 m),
-    reculé le long de sa rue tant qu'il tombe sur la chaussée de la rue croisée, ou poussé à droite quand sa voie longe une chaussée plus large (voir au_bord()),
+    reculé le long de sa rue tant qu'il tombe sur la chaussée de la rue croisée ou à moins de 1,6 m de l'axe d'une voie de tram (un tram, large de 2,4 m, le toucherait), ou poussé à droite quand sa voie longe une chaussée plus large (voir au_bord()),
     place = 0 largeur de la BD TOPO, 2 largeur supposée (5 m), 1 place d'OpenStreetMap gardée telle quelle (panneau relevé hors de la chaussée).
     sens = 2 étiquette `direction` d'OpenStreetMap (degrés, ou forward/backward avec le tracé de la rue), 3 sens unique de la rue, 1 supposé (face aux véhicules qui vont vers le carrefour
     le plus proche, ou qui longent ce bord de la rue), 0 inconnu (posé dans l'axe de la rue, côté arbitraire). Tailles et hauteur du mât : gamme courante, supposées.
@@ -158,20 +158,25 @@ def formes(code):
     return out, " ; ".join(n for n in noms if n)
 
 
+TRAM = shapely.union_all([shapely.LineString(trace(e)) for e in E if e["type"] == "way" and e["tags"].get("railway") == "tram" and len(e.get("geometry") or []) > 1]); shapely.prepare(TRAM); GABARIT = 1.6      # demi-largeur d'un tram (1,2 m) et d'un panneau (0,35 m)
+sur_voie = lambda q: bool(shapely.dwithin(TRAM, shapely.Point(q[0], q[1]), GABARIT))
+
+
 def au_bord(p, d, W):
     """La place du panneau au bord droit de la chaussée, pour qui roule dans le sens d, et le recul : (place, mètres) ; None si tout est dans un bâtiment ou hors carrés.
-    Près d'un carrefour, ce bord tombe sur la chaussée de la rue croisée : le panneau recule alors le long de sa rue (vers d'où l'on vient), par pas de 50 cm et de 12 m au plus, jusqu'à en sortir."""
+    Près d'un carrefour, ce bord tombe sur la chaussée de la rue croisée : le panneau recule alors le long de sa rue (vers d'où l'on vient), par pas de 50 cm et de 12 m au plus, jusqu'à en sortir.
+    Jamais dans le gabarit d'un tram."""
     n = np.array([d[1], -d[0]])
     for k in (W / 2 + .7, W / 2 + .3):
         for rec in np.arange(0., 12.1, .5):
             q = p + n * k - d * rec
-            if carre(*q) is not None and not dans_bati(q[0], q[1], .25) and not sur_chaussee(q): return q, float(rec)
+            if carre(*q) is not None and not dans_bati(q[0], q[1], .25) and not sur_chaussee(q) and not sur_voie(q): return q, float(rec)
     for k in W / 2 + .7 + np.arange(.5, 10.1, .5):          # la voie longe une chaussée plus large (piste cyclable, voie de bus, contre-allée) : le panneau va au bord droit de l'ensemble
         q = p + n * k
-        if carre(*q) is not None and not dans_bati(q[0], q[1], .25) and not sur_chaussee(q): return q, -2.
+        if carre(*q) is not None and not dans_bati(q[0], q[1], .25) and not sur_chaussee(q) and not sur_voie(q): return q, -2.
     for k in (W / 2 + .7, W / 2 + .3, W / 2):          # rien de libre (place, carrefour très large) : le bord, comme il vient
         q = p + n * k
-        if carre(*q) is not None and not dans_bati(q[0], q[1], .25): return q, -1.
+        if carre(*q) is not None and not dans_bati(q[0], q[1], .25) and not sur_voie(q): return q, -1.
     return None
 
 
@@ -216,12 +221,13 @@ for e in E:
         if d is None: d, sens = axe, 0
         base = r[1] if (r and larg == 0 and r[0] < 3 and abs(float(axe @ r[2])) > .9) else p          # la largeur est celle de la BD TOPO : on la compte depuis l'axe de la BD TOPO, pas depuis le tracé d'OpenStreetMap
         q = au_bord(base, d, W)
-        if q is None: B["panneaux : le bord de la chaussée tombe dans un bâtiment"] += 1; continue
+        if q is None: B["panneaux : le bord de la chaussée tombe dans un bâtiment ou sur une voie de tram"] += 1; continue
         q, rec = q; recul["restés sur une chaussée (aucune place libre)" if rec == -1 else "poussés à droite jusqu'au bord de la chaussée voisine" if rec == -2 else "au bord, sans recul" if rec == 0 else "reculés de 0,5 à 3 m" if rec <= 3 else "reculés de 3,5 à 12 m"] += 1
         cap = math.degrees(math.atan2(-d[1], -d[0])); pl = larg
     else:
         q = p; pl = 1
         if dans_bati(q[0], q[1], .15): B["panneaux : dans un bâtiment"] += 1; continue
+        if sur_voie(q): B["panneaux : relevés sur une voie de tram (place approximative)"] += 1; continue
         if az is not None: cap, sens = 90. - az, 2
         elif r:
             n = p - r[1]; n = n / (np.linalg.norm(n) or 1.); d = np.array([-n[1], n[0]]); d = d if abs(float(d @ r[2])) > .3 else r[2]; cap, sens = math.degrees(math.atan2(-d[1], -d[0])), 1

@@ -237,18 +237,18 @@ def mat(nom):                                                        # un mât p
     return s
 
 
-def copies(f, L, objets):                                            # remplace chaque mât modèle par ses copies : place, orientation, hauteur et couleur, par bandes de 1 km pour que la page n'affiche que le visible
+def copies(f, L, objets):                                            # remplace chaque mât modèle par ses copies : place, orientation, hauteur et couleur, par carrés de 500 m pour que la page n'affiche que les plus proches
     b = open(f, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; J = json.loads(b[20:20 + n]); C = bytearray(b[28 + n:]); ex = "EXT_mesh_gpu_instancing"; racine = J["scenes"][0]["nodes"]
     def acc(a, ty): d = a.tobytes(); J["bufferViews"].append({"buffer": 0, "byteOffset": len(C), "byteLength": len(d)}); C.extend(d); J["accessors"].append({"bufferView": len(J["bufferViews"]) - 1, "componentType": 5126, "count": len(a), "type": ty}); return len(J["accessors"]) - 1
     for nom in objets:
         i = next(k for k, x in enumerate(J["nodes"]) if x["name"] == "eclairage_" + nom); x = J["nodes"][i]; c, e = np.array(x.pop("translation")), x.pop("scale")[0]; x.pop("rotation", None); racine.remove(i)
-        for z in range(-2, 5):
-            K = [l for l in L if l["modele"] == nom and int((l["x"] + 1000) // 1000) - 1 == z]
+        for z in sorted({(int(l["x"] // 500), int(l["y"] // 500)) for l in L}):
+            K = [l for l in L if l["modele"] == nom and (int(l["x"] // 500), int(l["y"] // 500)) == z]
             if not K: continue
             T, R, S, Q = [], [], [], []
             for l in K:
                 a = math.radians(l["az"]); k = l["h"] / MODELES[nom]; g = min(max(k, .8), 1.2); w = np.array([g, k, g]) * c; T.append((l["x"] + w[0] * math.cos(a) + w[2] * math.sin(a), l["z"] + w[1], -l["y"] - w[0] * math.sin(a) + w[2] * math.cos(a))); R.append((0, math.sin(a / 2), 0, math.cos(a / 2))); S.append((g * e, k * e, g * e)); Q.append(lin(l["teinte"]))
-            at = {k: acc(np.array(v, "<f4"), t) for k, v, t in (("TRANSLATION", T, "VEC3"), ("ROTATION", R, "VEC4"), ("SCALE", S, "VEC3"), ("_COLOR_0", Q, "VEC3"))}; J["nodes"].append({"name": f"eclairage_{nom}_{z + 1}", "mesh": x["mesh"], "extensions": {ex: {"attributes": at}}}); racine.append(len(J["nodes"]) - 1)
+            at = {k: acc(np.array(v, "<f4"), t) for k, v, t in (("TRANSLATION", T, "VEC3"), ("ROTATION", R, "VEC4"), ("SCALE", S, "VEC3"), ("_COLOR_0", Q, "VEC3"))}; J["nodes"].append({"name": f"eclairage_{nom}_{z[0]}_{z[1]}", "mesh": x["mesh"], "extensions": {ex: {"attributes": at}}}); racine.append(len(J["nodes"]) - 1)
         x.pop("mesh")
     vivants = [k for k, x in enumerate(J["nodes"]) if k in racine]; J["nodes"] = [J["nodes"][k] for k in vivants]; J["scenes"][0]["nodes"] = list(range(len(vivants)))
     J["extensionsUsed"] = sorted({*J["extensionsUsed"], ex}); J["extensionsRequired"] = sorted({*J["extensionsRequired"], ex}); J["buffers"] = [{"byteLength": len(C)}]; t = json.dumps(J, separators=(",", ":"), ensure_ascii=False).encode(); t += b" " * (-len(t) % 4); open(f, "wb").write(struct.pack("<4sII", b"glTF", 2, 28 + len(t) + len(C)) + struct.pack("<I4s", len(t), b"JSON") + t + struct.pack("<I4s", len(C), b"BIN\0") + C)

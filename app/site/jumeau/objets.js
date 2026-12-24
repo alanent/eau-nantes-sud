@@ -116,8 +116,17 @@ const NOMS_T = {soccer: "Terrain de football", tennis: "Court de tennis", basket
 const SOLS_T = {grass: "herbe", artificial_turf: "gazon synthétique", asphalt: "enrobé", concrete: "béton", tartan: "sol souple", clay: "terre battue", acrylic: "résine", compacted: "stabilisé", gravel: "gravier", fine_gravel: "sable stabilisé", sand: "sable", dirt: "terre", paving_stones: "pavés", wood: "bois", metal: "métal"};
 /** Un prisme droit troué : contours en coordonnées de la page (x est, y nord), de y0 à y1. */
 function dalle(t, trous, y0, y1) { const pts = c => { const l = []; for (let i = 0; i < c.length; i += 2) l.push(new THREE.Vector2(c[i], c[i + 1])); return l; }, f = new THREE.Shape(pts(t)); for (const h of trous || []) f.holes.push(new THREE.Path(pts(h))); const g = new THREE.ExtrudeGeometry(f, {depth: y1 - y0, bevelEnabled: false}); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return g; }
-/** Un terrain : sa dalle à la teinte du revêtement, 6 cm au-dessus du sol relevé, puis ses lignes et son matériel aux dimensions réglementaires (dessin type). */
+/** Les triangles d'une forme, recoupés en deux par leur plus long côté tant qu'il dépasse `pas` mètres à plat : de quoi suivre un sol bombé. Un côté commun à deux triangles est toujours coupé aux mêmes points : pas de jour. */
+function recoupe(g0, pas) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, P = [], N = [], S = (a, k) => [a.getX(k), a.getY(k), a.getZ(k)], long = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  const coupe = (t, u) => { const d = [0, 1, 2].map(k => long(t[k], t[(k + 1) % 3])), k = d.indexOf(Math.max(...d)); if (d[k] <= pas) { P.push(...t.flat()); N.push(...u.flat()); return; } const [a, b, c] = [k, (k + 1) % 3, (k + 2) % 3], m = t[a].map((v, i) => (v + t[b][i]) / 2), w = u[a].map((v, i) => (v + u[b][i]) / 2); coupe([t[a], m, t[c]], [u[a], w, u[c]]); coupe([m, t[b], t[c]], [w, u[b], u[c]]); };
+  for (let i = 0; i < p.count; i += 3) coupe([S(p, i), S(p, i + 1), S(p, i + 2)], [S(n, i), S(n, i + 1), S(n, i + 2)]); g0.dispose(); const r = new THREE.BufferGeometry(); r.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); r.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); return r; }
+/** Un terrain, puis sa pente s'il en a une : tout ce qui vient d'être dessiné (dalle, lignes, buts, filets) monte ou descend avec le plan ajusté au LiDAR. px, py : mètres par mètre vers l'est et vers le nord autour de (x, y) ; pc : le bombement (x², xy, y²). Sans ces clés, rien ne change. */
 function terrain(T, q) {
+  if (q.px == null) return terrainPlat(T, q); const [a, b, c] = q.pc || [0, 0, 0], courbe = (Math.abs(a + c) + Math.hypot(a - c, b)) / 2, pas = Math.max(2, Math.sqrt(.02 / (courbe || 1e-9))), i0 = T.P.length;      // sur un sol bombé, des morceaux assez courts pour rester à 5 mm de la courbe
+  terrainPlat(q.pc ? {...T, pose: (g, ...r) => T.pose(recoupe(g, pas), ...r)} : T, q);
+  for (let i = i0; i < T.P.length; i += 3) { const u = T.P[i] - q.x, v = -T.P[i + 2] - q.y; T.P[i + 1] += q.px * u + q.py * v + a * u * u + b * u * v + c * v * v; } }
+/** Un terrain posé à plat : sa dalle à la teinte du revêtement, 6 cm au-dessus du sol relevé, puis ses lignes et son matériel aux dimensions réglementaires (dessin type). */
+function terrainPlat(T, q) {
   const c = ton(...q.c, .78), e = .06, y = e + .012;
   if (q.t) { T.debut({terrain: q}, 0, q.z, 0, 0); if (q.g === "bleachers") { T.pose(dalle(q.t, q.tr, -.4, q.h * .5), BETON); } else T.pose(dalle(q.t, q.tr, -.5, q.g === "swimming_pool" ? .03 : e), c); T.fin(); return; }
   const L = q.L, l = q.l, a = L / 2, b = l / 2; T.debut({terrain: q}, q.x, q.z, -q.y, q.a);

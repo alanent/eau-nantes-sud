@@ -354,3 +354,36 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 }
 /* Téléphone couché : la feuille de « ⋯ » monte jusqu'aux couches allumées, qui s'effacent le temps qu'elle est ouverte. */
 @media (max-width: 760px) and (max-height: 400px) { body:has(#barre.ouvert) #actives { visibility: hidden } }
+
+/* =====================================================================================================================
+   TÉLÉPHONE COUCHÉ (large mais 500 px de haut au plus) : la même barre courte et la même feuille « ⋯ » qu'au téléphone debout.
+   La barre complète y tenait deux rangs, un quart de l'écran.
+   ===================================================================================================================== */
+@media (min-width: 761px) and (max-height: 500px) {
+  :root { --haut: calc(max(8px, env(safe-area-inset-top)) + 40px); --bas: calc(max(8px, env(safe-area-inset-bottom)) + var(--barre, 46px) + 8px) }
+  body:has(#revenir:not([hidden])) { --bas: calc(max(8px, env(safe-area-inset-bottom)) + var(--barre, 46px) + 52px) }
+  #titre { top: max(8px, env(safe-area-inset-top)) }
+  #titre h1 { font-size: 20px; line-height: 36px }
+  #titre h1 + p { display: none }
+  #titre :is(#direct, #loireDit) { margin-top: 4px; min-height: 28px; padding: 5px 9px; font-size: 12.5px; line-height: 18px }
+  #btNouvelles { top: max(8px, env(safe-area-inset-top)) }
+  #recherche { top: max(8px, env(safe-area-inset-top)) }
+  #cherche { height: 38px; font-size: 16px }
+  #actives { top: calc(max(8px, env(safe-area-inset-top)) + 44px) }
+  #zoom { top: max(8px, env(safe-area-inset-top)) }
+  #fiche { top: calc(max(8px, env(safe-area-inset-top)) + 46px); bottom: auto; max-height: calc(100dvh - var(--bas) - 54px) }      /* sous la recherche */
+  #barre { z-index: 4; flex-wrap: nowrap; gap: 2px; padding: 4px; width: max-content; bottom: max(8px, env(safe-area-inset-bottom)); border-radius: 12px }
+  #barre button { min-height: 38px; padding: 7px 10px; font-size: 14px }
+  #plus { display: block; font-size: 21px; line-height: 1 }
+  #barre #plus[aria-expanded=true] { background: var(--loire); color: #fff }
+  #reglages { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 10px; background: var(--papier); border-radius: 14px; box-shadow: 0 6px 28px rgba(15, 30, 40, .28) }
+  #barre.ouvert #reglages { display: grid }
+  #reglages > button { grid-column: span 2; border: 1px solid var(--trait); font-weight: 500 }
+  #reglages > .temps { grid-column: span 2; min-width: 0 }
+  #reglages > .heure { grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 10px }
+  #reglages .heure input { flex: 1; width: auto; min-width: 0; height: 36px }
+  #barre #reglages select { width: 100%; max-width: none; min-height: 40px; font-size: 16px }
+  #barre #revenir { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); min-height: 36px; white-space: nowrap }
+  #barre.ouvert #revenir { display: none }
+  body:has(#barre.ouvert) :is(#fiche, #couches, #nouvelles) { visibility: hidden }
+}

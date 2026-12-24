@@ -2,8 +2,10 @@
     .venv/bin/python -I app/scripts/ajouts/rail.py      écrit app/site/jumeau/couches/ajouts/rail.json
 
 Tramway (OpenStreetMap, osm_ajouts.json) :
-  rails    les voies railway=tram, hors pont, tunnel, niveau ≠ 0 et dépôt couvert ; deux rubans posés 4 cm au-dessus du sol du LiDAR, en tronçons de 10 m au plus,
-           coupés à moins de 0,9 m d'un bâtiment (un rail ne rentre pas dans un mur).
+  rails    les voies railway=tram, hors pont, tunnel et dépôt couvert. L'étiquette « layer » ou « bridge » ne suffit pas à écarter une voie : OpenStreetMap la met aussi sur des rues entières posées au sol.
+           Une telle voie est dessinée partout où elle ne passe pas sur un pont de la maquette (tabliers de tuiles/ile/ile.json) ; étiquetée « bridge », il faut en plus que le LiDAR ne voie aucun vide dessous
+           (le sol y est le dessus de tout : petit ouvrage dont le sol du LiDAR est déjà la chaussée). Sur les tabliers, rien n'est dessiné. Deux rubans posés 4 cm au-dessus du sol du LiDAR, en tronçons de 10 m au plus,
+           coupés à moins de 0,9 m d'un bâtiment (un rail ne rentre pas dans un mur) et au bord des carrés livrés, au mètre près.
   poteaux  les power=catenary_mast à moins de 9 m d'une voie de tram. Le LiDAR ne voit qu'un poteau de tram sur dix et, parmi les amas étroits de 6 à 10 m qu'il voit
            le long des voies, un sur huit seulement est un poteau (essai sur les tronçons qu'OpenStreetMap a relevés) : aucun poteau n'est donc tiré du seul LiDAR.
            La hauteur est celle du LiDAR quand il voit un objet fin et seul (au moins deux points à moins de 1 m, sommet entre 7 et 10,5 m, rien de plus haut au même
@@ -31,7 +33,8 @@ import scipy.spatial as sp
 HF, ECART, PAS, LONG, PENTE, MUR, SERRE = 6., 1.435, 10., 120., .09, .9, 1.3      # hauteur supposée du fil, écartement des rails, tronçon le plus long, plus long morceau cliquable, pente d'un ressaut, marge entre l'axe d'une voie et un mur, entre un axe et un poteau
 E = osm(); B = collections.Counter(); out = {"e": ECART}
 r1, r2 = lambda v: round(float(v), 1), lambda v: round(float(v), 2)
-au_sol = lambda t: not (t.get("bridge", "no") != "no" or t.get("tunnel", "no") != "no" or t.get("layer", "0") not in ("0", "") or t.get("covered") == "yes")
+oui = lambda t, k: t.get(k, "no") != "no"
+unie = lambda t: not (oui(t, "bridge") or oui(t, "tunnel") or t.get("layer", "0") not in ("0", "") or t.get("covered") == "yes")      # aucune étiquette de hauteur : au sol
 unit = lambda v: np.asarray(v, float) / (np.hypot(*v) or 1.)
 
 
@@ -85,8 +88,22 @@ def code(P, z):
 
 
 # ------------------------------------------------------------------ les voies du tramway
-TW = [e for e in E if e["tags"].get("railway") == "tram" and e["type"] == "way" and len(e.get("geometry") or []) > 1]; TG = [shapely.LineString(trace(e)) for e in TW]; TS = np.array([au_sol(e["tags"]) for e in TW])
-U0 = shapely.union_all([g for g, s in zip(TG, TS) if s]); U1 = shapely.union_all([g for g, s in zip(TG, TS) if not s]); UT = shapely.union_all(TG); AW = shapely.STRtree(TG)
+TAB = shapely.union_all([shapely.Polygon([a[:2], a[2:4], b[2:4], b[:2]]).buffer(.01) for t in json.load(open("app/site/jumeau/tuiles/ile/ile.json"))["tabliers"] for a, b in zip(t, t[1:])]); shapely.prepare(TAB)      # les ponts de la maquette, vus d'en haut
+
+
+def morceaux(e):
+    """Une voie d'OpenStreetMap en (morceau, au sol ?), dans son sens : entière si aucune étiquette ne la dit en hauteur ou en tunnel, sinon coupée aux bords des ponts de la maquette."""
+    t = e["tags"]; g = shapely.LineString(trace(e))
+    if unie(t): return [(g, True)]
+    if oui(t, "tunnel") or t.get("covered") == "yes" or t.get("layer", "0").startswith("-"): return [(g, False)]
+    S = np.linspace(0, g.length, max(2, int(g.length * 4))); q = shapely.line_interpolate_point(g, S); d = shapely.contains(TAB, q); c = shapely.get_coordinates(q[~d]); v = np.nan_to_num(dessus(*c.T) - sol(*c.T), nan=9.) if len(c) else np.array([9.])
+    if oui(t, "bridge") and (d.any() or np.median(v) > .3): return [(g, False)]      # un vrai pont : la voie est au-dessus du sol du LiDAR
+    k = np.r_[0, np.nonzero(np.diff(d))[0] + 1, len(S) - 1]; M = [(substring(g, S[a], S[b]), not d[a]) for a, b in zip(k[:-1], k[1:]) if b > a]; return [m for m in M if m[0].length > .01]
+
+
+TW = [e for e in E if e["tags"].get("railway") == "tram" and e["type"] == "way" and len(e.get("geometry") or []) > 1]; TM = [(g, s, e["tags"]) for e in TW for g, s in morceaux(e)]; TG = [g for g, _, _ in TM]; TS = np.array([s for _, s, _ in TM]); AW = shapely.STRtree(TG)
+B["voies de tram : m étiquetés « bridge » ou « layer » et pourtant au sol, dessinés"] = int(sum(g.length for g, s, t in TM if s and not unie(t)))
+U0 = shapely.union_all([g for g, s in zip(TG, TS) if s]); U1 = shapely.union_all([g for g, s in zip(TG, TS) if not s]); UT = shapely.union_all(TG)
 L = [g for g in shapely.get_parts(linemerge(U0)) if g.length > 3]; AL = shapely.STRtree(L)                  # les voies au sol, recousues d'un aiguillage au suivant
 B["voies de tram : m sur pont, en tunnel ou sous couvert, non dessinés"] = int(U1.length)
 
@@ -111,21 +128,35 @@ def creux(z, ds):
     return m
 
 
+def affine(P, z, ok, saut, fin):
+    """Reprend au mètre les tronçons marqués `fin`, ceux qu'un mur ou le bord des carrés arrête : le rail va jusqu'à l'obstacle, au lieu de manquer sur tout un tronçon de 10 m. Rend (points, altitudes, dessinable ?, coupé avant ce point ?)."""
+    R = [(P[:1], z[:1], ok[:1], saut[:1])]
+    for i, f in enumerate(fin):
+        if not f: R.append((P[i + 1:i + 2], z[i + 1:i + 2], ok[i + 1:i + 2], saut[i + 1:i + 2])); continue
+        u = P[i + 1] - P[i]; q = P[i] + u * np.linspace(0, 1, int(np.ceil(np.hypot(*u))) + 1)[:, None]; m = np.array([-u[1], u[0]]) / np.hypot(*u) * ECART / 2; w = np.maximum.reduce([sol(*(q + m * k).T) for k in (-1, 0, 1)]) + .04; w[0], w[-1] = z[i], z[i + 1]
+        b = livre(q) & ~bati(q, MUR) & np.isfinite(w) & (w > -50); b[0], b[-1] = ok[i], ok[i + 1]; c = longe(q, MUR) | (np.abs(np.diff(w)) > PENTE * np.hypot(*np.diff(q, axis=0).T) + .12)
+        g = np.r_[~(b[1:-1] & b[:-2] & b[2:] & ~c[:-1] & ~c[1:]), True]; R.append((q[1:][g], w[1:][g], b[1:][g], (c & b[1:] & b[:-1])[g]))      # au milieu d'un bout libre, les points au mètre ne servent à rien
+    return [np.concatenate(k) for k in zip(*R)]
+
+
 HAUT = shapely.union_all([shapely.transform(shapely.geometry.shape(f["geometry"]), lambda p: p[:, :2] - O) for f in json.load(open("data/jumeau/brut/voie_ferree.geojson"))["features"] if f["properties"]["nature"] == "Tramway" and str(f["properties"]["position_par_rapport_au_sol"]) != "0"])      # les voies de tram que la BD TOPO place en hauteur
 voies = []; vl = 0.; TROU = []
 for l in L:
     P, z, ok = suit(l, PAS, .03, MUR); d = np.diff(P, axis=0); ds = np.hypot(*d.T); t = np.r_[d[:1], d] + np.r_[d, d[-1:]]; n = np.c_[-t[:, 1], t[:, 0]] / np.maximum(np.hypot(*t.T), 1e-9)[:, None]
     z = np.maximum.reduce([z, *(sol(*(P + n * k * ECART / 2).T) for k in (-1, 1))]) + .04                       # le plus haut des deux rails et de l'axe : le ruban ne s'enterre pas dans un dévers
-    B["voies de tram : m hors des carrés, dans un bâtiment ou à moins de 0,9 m"] += int(ds[~(ok[1:] & ok[:-1])].sum())
+    libre = ok[1:] & ok[:-1]
     pont = creux(z, ds) | ((shapely.distance(HAUT, shapely.points(P)) < 5) & (dessus(P[:, 0], P[:, 1]) - z > 1.5)); B["voies de tram : m sur un pont sans étiquette (sol pris sous le tablier)"] += int(ds[pont[1:] | pont[:-1]].sum())
     TROU += [shapely.LineString(P[max(0, i - 1):i + 2]) for i in np.nonzero(pont & ok)[0]]; ok &= ~pont
     saut = np.r_[False, np.abs(np.diff(z)) > PENTE * ds + .12] & ok & np.r_[False, ok[:-1]]; B["voies de tram : ressauts du sol de plus de 9 % (coupés : abord de pont, mur)"] += int(saut.sum())
-    mur = np.r_[False, longe(P, MUR)] & ok & np.r_[False, ok[:-1]]; B["voies de tram : segments à moins de 0,9 m d'un bâtiment (coupés)"] += int(mur.sum()); saut |= mur
+    mur = np.r_[False, longe(P, MUR)] & ok & np.r_[False, ok[:-1]]; B["voies de tram : segments à moins de 0,9 m d'un bâtiment (coupés)"] += int(mur.sum()); fin = (~libre | mur[1:]) & ~(pont[1:] | pont[:-1] | saut[1:]); saut |= mur
+    if fin.any(): P, z, ok, saut = affine(P, z, ok, saut, fin); ds = np.hypot(*np.diff(P, axis=0).T); pont = np.zeros(len(P), bool)
+    B["voies de tram : m hors des carrés, dans un bâtiment ou à moins de 0,9 m"] += int(ds[~(ok[1:] & ok[:-1]) | saut[1:]].sum())
     i = 0
     while i < len(P) - 1:                                          # des morceaux continus de LONG mètres au plus
         if not (ok[i] and ok[i + 1]) or saut[i + 1]: i += 1; continue
         j = i + 1; s = ds[i]
         while j < len(P) - 1 and ok[j + 1] and not saut[j + 1] and s + ds[j] <= LONG: s += ds[j]; j += 1
+        if s < 2 and (i == 0 or not ok[i - 1] or saut[i]) and (j == len(P) - 1 or not ok[j + 1] or saut[j + 1]): i = j; continue      # un bout de rail de moins de 2 m, seul entre deux coupures
         voies.append(code(P[i:j + 1], z[i:j + 1])); vl += s; i = j
 out["v"] = voies; TROU = shapely.union_all(TROU).buffer(1.) if TROU else shapely.Polygon()
 sur_pont = lambda g: TROU.distance(shapely.ops.nearest_points(U0, g)[0]) < .5      # la voie la plus proche passe ici sur un pont sans étiquette

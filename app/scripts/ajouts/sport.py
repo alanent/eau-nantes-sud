@@ -8,8 +8,8 @@
    et où OpenStreetMap (osm_clos.json) n'a pas déjà une clôture à moins de 1,5 m. Longueur et hauteur mesurées ; poteaux et lisses sont un dessin type.
    Le LiDAR traverse presque tous les grillages : il n'en reste que quelques morceaux.
 3. Les modules des skateparks : ce que le LiDAR voit dépasser du sol (0,3 à 1,8 m) dans les contours sport=skateboard ; rectangle, hauteur et profil en long mesurés.
-   La page dessine chaque skatepark comme une dalle plate, 6 cm au-dessus du niveau haut de son sol (objets.js, terrain() : dessus à z + 0,06) : les modules sont posés dessus,
-   donc relevés d'autant là où le vrai sol est plus bas (jusqu'à 1,8 m au bout du skatepark Vincent Gâche, qui descend vers le quai). Ce qui est au fond d'un bol n'est pas dessiné.
+   La page dessine un skatepark en dalles qui suivent son sol (objets.js, terrain() : dessus 6 cm au-dessus du niveau écrit, suivant la pente s'il y en a une) : les modules sont posés dessus.
+   Ce qui est au fond d'un bol n'est pas dessiné.
 4. Les agrès de plein air (leisure=fitness_station, osm_ajouts.json) : place d'OpenStreetMap, forme type selon le genre écrit ; hauteur du LiDAR quand il les voit, et aussi place et sens quand il en voit la longueur.
    Pas de mur d'escalade : OpenStreetMap n'a ici que des falaises (carrière Misery, square Aubin), des salles et des jeux d'enfants.
 Déjà dessinés ailleurs, donc écartés ici : les terrains, leurs lignes, buts, filets et paniers, les gradins (jumeau_objets.py, terrains), les mâts d'OpenStreetMap (hauts),
@@ -218,9 +218,10 @@ def modules():
     Les grandes formes de béton (bols, courbes, talus) sont classées « sol » par le LiDAR : elles sont dans le relief, pas ici.
     Écartés : ce qui fait moins de 1,5 m de long (un skateur, une poubelle), plus de 1,8 m de haut (arbre, mât), ce qui est court, étroit et haut de plus de 90 cm (des gens debout ou assis),
     ce que le LiDAR voit par moins de 12 points ou de 5 cases, les longues lignes minces du pourtour (clôtures), les amas épars et les lignes courbes (bord de bol, muret en arc : un rectangle plein les trahirait),
-    et ce qui est au fond d'un bol : la page recouvre le bol d'une dalle plate, l'objet s'y retrouverait posé un à deux mètres trop haut, là où il n'y a que du vide."""
+    et ce qui est au fond d'un bol, où le LiDAR confond l'objet et la paroi."""
     CLOS = shapely.union_all([shapely.LineString(trace(e)) for e in osm("osm_clos.json") if e["type"] == "way" and len(e.get("geometry") or []) >= 2]).buffer(1.)
-    dalles = {q["o"]: q["z"] + .06 for q in json.load(open(W + "terrains.json")) if q.get("s") == "skateboard"}      # le dessus de la dalle que la page dessine déjà (jumeau_objets.py, terrains)
+    dalles = [(shapely.Polygon(np.array(q["t"]).reshape(-1, 2), [np.array(i).reshape(-1, 2) for i in q.get("tr") or []]).buffer(0), q) for q in json.load(open(W + "terrains.json")) if q.get("s") == "skateboard" and q.get("t")]      # les dalles que la page dessine déjà (jumeau_objets.py, terrains) : un skatepark en a plusieurs, une par marche, ou une seule, inclinée
+    def niveau(q, x, y): u, v = x - q["x"], y - q["y"]; a, b, c = q.get("pc") or (0, 0, 0); return q["z"] + .06 + q.get("px", 0) * u + q.get("py", 0) * v + a * u * u + b * u * v + c * v * v      # le dessus d'une dalle en un point, comme terrain() dans objets.js
     out = []; parcs = []; bilan = {}; vus = set()
     def note(k): bilan[k] = bilan.get(k, 0) + 1
     for p, t, ident in TERRAINS:
@@ -236,14 +237,14 @@ def modules():
             if CLOS.contains(shapely.Point(q["x"], q["y"])) and q["L"] > 4 * q["l"]: note("clôtures du pourtour"); continue
             zb = pied(q)
             if zb is None: continue
-            if au_fond(q["x"], q["y"], zb): note("au fond d'un bol que la dalle de la page recouvre"); continue
+            if au_fond(q["x"], q["y"], zb): note("au fond d'un bol"); continue
             nb = int(np.clip(q["L"] // 1.5, 1, 5)); k = np.clip(((q["u"] / q["L"] + .5) * nb).astype(int), 0, nb - 1); c_, s_ = np.cos(q["cap"]), np.sin(q["cap"]); ui = ((np.arange(nb) + .5) / nb - .5) * q["L"]; v_ = q["l"] / 2 + .8
             cote = np.maximum(sol(q["x"] + ui * c_ + v_ * s_, q["y"] + ui * s_ - v_ * c_), sol(q["x"] + ui * c_ - v_ * s_, q["y"] + ui * s_ + v_ * c_))      # le sol de part et d'autre de chaque tranche, le plus haut des deux : la hauteur ne dépend ni de la pente en long, ni d'un bol qui s'ouvre d'un côté
             prof = [float(np.median(q["z"][k == i]) - cote[i]) if (k == i).sum() >= 2 and cote[i] > -50 else None for i in range(nb)]; bon = [v for v in prof if v is not None]
             if not bon or max(bon) < .3: note("moins de 30 cm de haut"); continue
             prof = [float(np.clip(v if v is not None else np.median(bon), .15, 1.6)) for v in prof]
             if max(prof) - min(prof) < .25: prof = [float(np.median(prof))]      # un dessus plat : une seule hauteur
-            zd = max(zb, dalles.get(ident, -99.))                                # posé sur la dalle que la page dessine à plat, au niveau haut du skatepark
+            zd = max([zb] + [niveau(d, q["x"], q["y"]) for p_, d in dalles if p_.contains(shapely.Point(q["x"], q["y"]))])      # posé sur la dalle que la page dessine à cet endroit
             out.append([A1(q["x"]), A1(q["y"]), A2(zd), A2(q["cap"]), A1(q["L"]), A1(max(q["l"], .1)), [A2(v) for v in prof], len(parcs), A1(zd - zb)]); note("gardés")
         if len(out) > avant: parcs.append(t.get("name") or "")
         else: out = out[:avant]

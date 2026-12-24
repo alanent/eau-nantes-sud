@@ -1,0 +1,227 @@
+[
+ {
+  "nom": "01_titre",
+  "s": 7,
+  "plein": true,
+  "de": {
+   "x": 1350,
+   "z": -250,
+   "d": 2500,
+   "yaw": -0.15,
+   "pitch": 0.42
+  },
+  "a": {
+   "x": 950,
+   "z": -700,
+   "d": 1150,
+   "yaw": 0.25,
+   "pitch": 0.36
+  },
+  "h": 10.6,
+  "titre": "Nantes, le jumeau numérique",
+  "sous": "La ville en 3D dans le navigateur, du ciel à la rue"
+ },
+ {
+  "nom": "02_chateau",
+  "s": 7,
+  "de": {
+   "x": 1330,
+   "z": -1150,
+   "d": 420,
+   "yaw": -0.1,
+   "pitch": 0.42
+  },
+  "a": {
+   "x": 1330,
+   "z": -1180,
+   "d": 300,
+   "yaw": 0.85,
+   "pitch": 0.34
+  },
+  "h": 10.6,
+  "titre": "Mesurée au LiDAR",
+  "sous": "40 337 bâtiments : leurs volumes, leurs toits, les arbres et le relief viennent des relevés de l'IGN"
+ },
+ {
+  "nom": "03_elephant",
+  "s": 6,
+  "de": {
+   "x": -45,
+   "z": -47,
+   "d": 78,
+   "yaw": -0.7,
+   "pitch": 0.2
+  },
+  "a": {
+   "x": -40,
+   "z": -47,
+   "d": 56,
+   "yaw": 0.45,
+   "pitch": 0.18
+  },
+  "h": 10.6,
+  "titre": "Les lieux connus, dessinés un à un",
+  "sous": "D'après leurs dimensions relevées ; ce qui est supposé est dit dans chaque fiche"
+ },
+ {
+  "nom": "04_port",
+  "s": 6,
+  "de": {
+   "x": 1905,
+   "z": -880,
+   "d": 170,
+   "yaw": -1.0,
+   "pitch": 0.3
+  },
+  "a": {
+   "x": 1870,
+   "z": -840,
+   "d": 115,
+   "yaw": -0.55,
+   "pitch": 0.27
+  },
+  "h": 18.2,
+  "titre": "Péniches, trains, grues, tombes",
+  "sous": "Retrouvés dans le nuage de points, à leur place le jour du vol"
+ },
+ {
+  "nom": "05_commerce",
+  "s": 7,
+  "bulles": true,
+  "de": {
+   "x": 690,
+   "z": -790,
+   "d": 240,
+   "yaw": 0.75,
+   "pitch": 0.34
+  },
+  "a": {
+   "x": 760,
+   "z": -815,
+   "d": 185,
+   "yaw": 0.95,
+   "pitch": 0.3
+  },
+  "h": 10.6,
+  "titre": "Trams et bus à l'heure",
+  "sous": "Les horaires du jour, et les passages en direct sur la page"
+ },
+ {
+  "nom": "06_rue",
+  "s": 5,
+  "sol": true,
+  "avance": 13,
+  "de": {
+   "px": 380,
+   "pz": -800,
+   "ry": 0.12,
+   "rp": 0.1
+  },
+  "h": 10.6,
+  "titre": "Descendre dans la rue",
+  "sous": "Place Graslin, à hauteur d'œil"
+ },
+ {
+  "nom": "07_pommeraye",
+  "s": 6,
+  "interieur": "pommeraye",
+  "avance": 20,
+  "h": 12,
+  "titre": "Entrer dans les bâtiments",
+  "sous": "Neuf lieux modelés, comme le passage Pommeraye ; ailleurs, des pièces imaginées"
+ },
+ {
+  "nom": "08_crue",
+  "s": 8,
+  "couche": "crue",
+  "crue": [
+   0,
+   1
+  ],
+  "de": {
+   "x": 1300,
+   "z": 250,
+   "d": 2700,
+   "yaw": 0.3,
+   "pitch": 0.52
+  },
+  "a": {
+   "x": 1200,
+   "z": 400,
+   "d": 2000,
+   "yaw": 0.12,
+   "pitch": 0.5
+  },
+  "h": 10.6,
+  "titre": "Rejouer une crue, heure par heure",
+  "sous": "Un scénario inspiré de 1910, calculé sur la ville d'aujourd'hui"
+ },
+ {
+  "nom": "09_epoque",
+  "s": 5,
+  "couche": "epoque",
+  "de": {
+   "x": 850,
+   "z": -1000,
+   "d": 950,
+   "yaw": 0.0,
+   "pitch": 0.6
+  },
+  "a": {
+   "x": 850,
+   "z": -1050,
+   "d": 760,
+   "yaw": 0.35,
+   "pitch": 0.5
+  },
+  "h": 10.6,
+  "titre": "Lire la ville",
+  "sous": "Époque des bâtiments, énergie, soleil, bruit, arbres, sols…"
+ },
+ {
+  "nom": "10_nuit",
+  "s": 8,
+  "de": {
+   "x": 760,
+   "z": -640,
+   "d": 620,
+   "yaw": 0.0,
+   "pitch": 0.3
+  },
+  "a": {
+   "x": 760,
+   "z": -760,
+   "d": 430,
+   "yaw": 0.3,
+   "pitch": 0.27
+  },
+  "h": [
+   19.2,
+   22.8
+  ],
+  "titre": "L'heure, la météo et la Loire du moment",
+  "sous": "Ou celles que l'on choisit"
+ },
+ {
+  "nom": "11_fin",
+  "s": 5,
+  "plein": true,
+  "de": {
+   "x": 760,
+   "z": -760,
+   "d": 430,
+   "yaw": 0.3,
+   "pitch": 0.27
+  },
+  "a": {
+   "x": 800,
+   "z": -800,
+   "d": 760,
+   "yaw": 0.42,
+   "pitch": 0.32
+  },
+  "h": 22.8,
+  "titre": "rezeau.web.app/jumeau",
+  "sous": "Gratuit, sans installation. Données : IGN, Nantes Métropole, Naolib, © les contributeurs d'OpenStreetMap"
+ }
+]

@@ -1,57 +1,104 @@
-# Rezeau : l'eau en données ouvertes, de Nantes à Brest
+# Nantes, le jumeau numérique
 
-**Jusqu'où monte l'eau, et où va-t-elle ?** Une étude menée entièrement sur des données ouvertes (LiDAR HD de l'IGN, Hub'Eau, Météo-France), et une application pour le voir, en 2D et en 3D.
+**La ville en 3D dans le navigateur, du ciel à la rue.** Le relief, les toits et les arbres sont mesurés au LiDAR ; les trams, la météo et la Loire suivent le moment présent ; on entre dans les bâtiments. Le tout avec des données ouvertes, gratuitement et sans rien installer.
 
-### **▶ [rezeau.web.app](https://rezeau.web.app)**, dans le navigateur, sans installation
+### **▶ [rezeau.web.app/jumeau](https://rezeau.web.app/jumeau)**, sur ordinateur ou téléphone
+
+[![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
+
+**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 05), tournée image par image dans la page elle-même.
+
+[![Extrait de la vidéo : le château, l'Éléphant, une crue, la nuit](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
+
+## Ce qu'on peut y faire
 
 | | |
 |---|---|
-| **[Nantes Métropole](https://rezeau.web.app/nantes)** | la crue calculée en direct : pluie, Loire, Sèvre, Erdre ; scénarios ou dates réelles depuis 1975 |
-| **[Le jumeau de Nantes](https://rezeau.web.app/jumeau-naoned)** | la ville en 3D d'après le LiDAR, du ciel à la rue : trams et bus en direct, météo, Loire, intérieurs à visiter ([la méthode](docs/JUMEAU.md)) |
-| **[Redon](https://rezeau.web.app/redon/)** | les marais de la Vilaine et de l'Oust, et [vingt ans de crues](https://rezeau.web.app/redon/crues.html) |
-| **[Quimper](https://rezeau.web.app/quimper/)** · **[Quimperlé](https://rezeau.web.app/quimperle/)** · **[Rennes](https://rezeau.web.app/rennes/)** | de l'eau d'été à une grande crue récente (Quimper 2026, Quimperlé 2014, Rennes 2025), et un mètre de plus |
-| **[Brest](https://rezeau.web.app/brest/)** | la rade, de la pleine mer à la plus haute mer mesurée (février 2024), jusqu'à un tsunami d'école de 15 m |
+| ![Le Grand Éléphant et le Carrousel des Mondes Marins](docs/img/jumeau_elephant.jpg) | ![Le passage Pommeraye, vu de l'intérieur](docs/img/jumeau_pommeraye.jpg) |
+| **Survoler la ville et descendre dans la rue.** Une recherche d'adresse, des lieux connus, un double-clic pour se poser au sol. | **Entrer dans les bâtiments.** Neuf lieux ont un intérieur modelé ; pour près de neuf bâtiments sur dix, les pièces sont imaginées, et la page le dit. |
+| ![La gare de Nantes, ses quais et ses voies](docs/img/jumeau_gare.jpg) | ![La ville à la tombée de la nuit](docs/img/jumeau_nuit.jpg) |
+| **Voir la ville bouger.** Trams et bus d'après les horaires et les passages annoncés en direct ; voitures et vélos simulés, en partie d'après le trafic mesuré et les compteurs ; piétons imaginés. | **Choisir le moment.** La météo, la Loire et la lumière du moment, les 48 dernières heures, les prévisions, ou l'heure et le temps de son choix. |
+| ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
+| **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** par couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
 
-[![L'application sur toute Nantes Métropole : photo aérienne, cours d'eau et axes de ruissellement en bleu](docs/img/app_metropole.jpg)](https://rezeau.web.app)
+Un clic sur presque tout (bâtiment, statue, bateau, arrêt, tombe) ouvre une fiche : ce que c'est, d'où vient l'information, et ce qui est mesuré ou supposé.
 
-## Ce qu'on y apprend
+## Les travaux
 
-- **Une mer plus haute d'un mètre se fait sentir jusqu'à Nantes** : environ +0,9 m à pleine mer quand la Loire est basse, encore +0,5 m en grosse crue. [→ l'estuaire](docs/NANTES.md#3-le-modèle-1d-de-lestuaire-mer-1-m)
-- **À Redon, neuf crues (au-dessus de 3,5 m) en vingt hivers**, toutes entre fin décembre et février, chacune après un mois très arrosé (109 à 215 mm en 30 jours). Janvier 2025 (5,14 m, environ 570 bâtiments les pieds dans l'eau selon le modèle) n'est pourtant pas un record : 5,46 m en 1936. [→ l'étude](docs/CRUES_REDON.md)
-- **Au-delà de 4,6 m, chaque dizaine de centimètres compte** : à Redon, passer de 4,63 m (2014) à 5,14 m (2025) n'ajoute que 4 % de surface en eau, mais près de trois fois plus de bâtiments touchés.
-- **Un tsunami d'école de 15 m à Brest** : la mer tenue 15 m au-dessus d'une pleine mer, le temps de tout remplir, couvrirait près de 1 500 ha et 3 800 bâtiments sur les 20 × 15 km de la page. Une vraie vague ne se comporte pas ainsi : c'est un scénario d'école, pas une prévision, et le risque de tsunami en Bretagne est faible. [→ les pages « lieu »](docs/LIEUX.md)
+### La ville mesurée
 
-## Comment c'est fait
+- **108 carrés de 500 m** (27 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne et le nord de Rezé. Autour, la ville est en volumes simples.
+- **40 337 bâtiments**, dont environ 36 900 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
+- **1 943 murs portent une vraie photo de rue**, relue une par une. C'est 2,2 % de la surface : les autres façades sont composées, plausibles mais pas exactes.
 
-| | Méthode | En savoir plus |
+### Les lieux redessinés
+
+- **74 bâtiments et lieux** repris un à un dans Blender, aux volumes du LiDAR et aux façades souvent supposées : hôtel de ville, marché de Talensac, préfecture, Cité des Congrès, Lieu Unique, CHU, Hangar à bananes, stade Marcel-Saupin… En plus des grands monuments : château, cathédrale, Graslin, Machines de l'île, Maison Radieuse.
+- **Vingt-cinq œuvres, statues et monuments** au dessin propre, simplifié, dont la fontaine de la place Royale, le miroir d'eau et Jeanne d'Arc à cheval.
+
+![Le port Saint-Félix et ses bateaux](docs/img/jumeau_port.jpg)
+
+### Tout ce qui remplit la ville
+
+| Sur l'eau et les rails | Dans les rues | Dans les parcs et ailleurs |
 |---|---|---|
-| **Nantes** | chemins de la pluie sur le relief LiDAR, modèle d'inondation 2D (schéma inertiel) qui tourne dans le navigateur, modèle de la Loire, estuaire 1D | [la méthode](docs/NANTES.md) · [les formules](docs/FORMULES.md) · [le modèle en détail](docs/MODELE_INONDATION.md) |
-| **Les autres lieux** | modèle statique au pas de 5 m : les niveaux mesurés aux stations Hub'Eau, étendus dans la vallée ; une case est en eau si elle est plus basse **et** reliée à la rivière ou à la mer | [les pages « lieu »](docs/LIEUX.md) |
-| **Les affiches et films** | affiches de Nantes, de Redon et de toute la France : `matplotlib` à 300 dpi, relief rendu par Blender, films montés par `ffmpeg` | [la galerie](docs/galerie/index.html) · [les rendus en pleine définition](https://drive.google.com/drive/folders/1D5PZKtNiZ_JbezI_DDx2r7nr4BJjUWSc?usp=sharing) · [le film des quatre scénarios](https://github.com/alanent/eau-nantes-sud/releases/download/films-v1/film_4_scenarios_nantes_sud.mp4) |
+| 202 bateaux et 127 pontons | 3 143 véhicules garés, vus au LiDAR le jour du vol | 6 935 monuments et 5 566 dalles de cimetière |
+| 10 trains, les quais et les abris de la gare | 10 289 lampadaires, des bancs, feux, panneaux et terrasses | environ 170 terrains de sport, pistes et gradins, 89 jeux d'enfants |
+| les rails du tramway, ses poteaux et sa ligne de contact | pistes cyclables et marquages peints | 53 bassins, 555 escaliers, des massifs fleuris |
+| bouées, cales, feux et panneaux de navigation | environ 1 300 figurants, de 7 h à 22 h | 127 km de murs, clôtures et haies, 36 grues de chantier |
 
-> **Un outil pour comprendre, pas une étude réglementaire.** Les scénarios sont illustratifs : ils ne remplacent ni les plans de prévention (PPRI) ni Vigicrues. Réseau pluvial, digues fines et durée des crues sont simplifiés ou absents. [→ les limites](docs/NANTES.md#ce-que-ce-travail-ne-dit-pas)
+Les positions viennent d'OpenStreetMap, de Nantes Métropole, de l'IGN et du LiDAR. Les formes sont le plus souvent des modèles types. Les figurants et les voitures garées le long des rues sont imaginés. Les objets les plus denses (figurants, véhicules des parkings, une partie du mobilier) n'apparaissent qu'en rendu détaillé, et le téléphone en montre moins.
+
+### L'eau
+
+Le jumeau rejoue les [calculs de crue](docs/EAU.md) faits auparavant sur Nantes Métropole : 80 711 bâtiments situés par rapport à l'eau, les plans de prévention, 48 niveaux de crue de la base nationale des repères, la pente de la Loire et le barrage de la Sèvre. Face à 19 traces de la crue de février 2026, le calcul est trop bas de 10 cm en moyenne, et de 48 cm au pire. [→ le détail et les limites](docs/JUMEAU.md#leau--crues-bâtiments-touchés-chemins-de-la-pluie)
+
+### Pour tous les écrans
+
+| Ordinateur | Téléphone |
+|---|---|
+| ![La page sur ordinateur, avec le panneau des couches](docs/img/jumeau_ordinateur.jpg) | <img src="docs/img/jumeau_telephone.jpg" alt="La page au téléphone" width="260"> |
+
+Trois rendus au choix (économe, normal, détaillé). Le téléphone s'ouvre en rendu économe, et ses réglages tiennent dans un seul menu.
+
+## Mesuré, dessiné, imaginé
+
+C'est la règle du projet : **ce qui se mesure est mesuré ; ce qui est supposé est dit.** Le bouton « Sources » de la page donne la provenance et la date de chaque donnée.
+
+- **Mesuré :** relief, volumes, toits, arbres, tabliers des ponts, place et silhouette des bateaux et des trains, le jour du vol (mars et avril 2024).
+- **Dessiné :** la plupart des façades, les formes du mobilier, les statues.
+- **Imaginé :** les intérieurs, sauf neuf lieux modelés de façon simplifiée, et les passants.
+
+> **Un outil pour comprendre, pas une étude réglementaire.** Les scénarios de crue ne remplacent ni les plans de prévention (PPRI) ni Vigicrues.
+
+Ce qui reste imparfait est écrit aussi : [les limites du jumeau](docs/JUMEAU.md#ce-qui-reste-imparfait).
+
+## Les autres pages : l'eau, de Nantes à Brest
+
+Le projet a commencé par une question : jusqu'où monte l'eau, et où va-t-elle ? Ces travaux sont toujours en ligne : [Nantes Métropole](https://rezeau.web.app/nantes), [Redon](https://rezeau.web.app/redon/), [Quimper](https://rezeau.web.app/quimper/), [Quimperlé](https://rezeau.web.app/quimperle/), [Rennes](https://rezeau.web.app/rennes/) et [Brest](https://rezeau.web.app/brest/). **[→ L'étude sur l'eau, ses résultats et ses affiches](docs/EAU.md)**
 
 ## Le dépôt
 
 ```
-app/             l'application : site/ est publié tel quel sur rezeau.web.app ; scripts/ fabrique ses données
-simulation/      les modèles d'eau : nantes/, redon/, quimper/, lieux/ (Quimperlé, Rennes, Brest), reze_v0/
-cartes/          affiches, vues en relief et films
-telechargement/  les fonds géographiques : relief, BD TOPO, occupation du sol, OpenStreetMap
-docs/            méthode, formules, études, journal, galerie
+app/             l'application : site/ est publié tel quel sur rezeau.web.app (le jumeau est dans site/jumeau/) ; scripts/ fabrique ses données
+cartes/          jumeau/ : relief, toits, façades, ponts et monuments de la maquette ; et les affiches, vues en relief et films
+telechargement/  les fonds : LiDAR, BD TOPO, photos de rue, OpenStreetMap
+simulation/      les modèles d'eau
+docs/            méthode, sources, études, journal, galerie
 ```
 
-Chaque dossier a son README, qui dit ce que fait chaque script et dans quel ordre le lancer : [app](app/README.md) · [simulation](simulation/README.md) · [cartes](cartes/README.md) · [telechargement](telechargement/README.md) · [docs](docs/README.md).
+**Pour aller plus loin :** [la méthode du jumeau](docs/JUMEAU.md) · [les données en direct](docs/JUMEAU_DIRECT.md) · [l'étude sur l'eau](docs/EAU.md) · [toute la documentation](docs/README.md). Chaque dossier a aussi son README : [app](app/README.md) · [cartes](cartes/README.md) · [telechargement](telechargement/README.md) · [simulation](simulation/README.md).
 
-## Refaire les calculs
+## Le lancer chez soi
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-python3 app/scripts/serveur_local.py      # l'application sur http://localhost:8766/nantes (mêmes adresses qu'en ligne)
+python3 app/scripts/serveur_local.py      # puis http://localhost:8766/jumeau-naoned
 ```
 
-L'application marche telle quelle : ses données sont dans `app/site/`. Tout se lance depuis la racine du dépôt. Les données brutes (plusieurs gigaoctets) ne sont pas versionnées : les scripts de [telechargement/](telechargement/README.md) et de chaque modèle les retéléchargent dans `data/`. Blender 4.x et `ffmpeg` ne servent qu'aux rendus. Publier : `firebase deploy --only hosting`.
+Il faut Python 3, et Internet pour les données en direct ; celles de la page sont dans `app/site/`. Refaire la maquette demande les données brutes (plusieurs gigaoctets, non versionnées), Blender et `roofer` : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
+
+La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`).
 
 ## Données et licence
 
-Données ouvertes, principalement de l'IGN, de Hub'Eau, de Météo-France, du Shom, de Nantes Métropole et d'OpenStreetMap : [le détail des sources](docs/SOURCES.md). Le code est sous licence [MIT](LICENSE) ; textes, affiches, images et films sous CC BY 4.0 ; les données d'origine restent sous la licence de leur producteur. Les rendus doivent citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap. L'histoire du travail, version par version : [docs/JOURNAL.md](docs/JOURNAL.md).
+Données ouvertes, notamment de l'IGN, de Nantes Métropole, de Naolib, de Hub'Eau, d'Open-Meteo, de Panoramax, de Wikidata et d'OpenStreetMap (© les contributeurs d'OpenStreetMap, ODbL). Le détail : le bouton « Sources » de la page et [le registre des 75 sources du jumeau](app/scripts/jumeau_sources.json) ; pour l'étude sur l'eau, [docs/SOURCES.md](docs/SOURCES.md). Le code est sous licence [MIT](LICENSE) ; textes, images et films sous CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0) ; les données d'origine restent sous la licence de leur producteur. Les rendus doivent citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap. L'histoire du travail : [docs/JOURNAL.md](docs/JOURNAL.md).

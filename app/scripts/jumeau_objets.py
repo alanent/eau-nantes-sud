@@ -41,6 +41,11 @@ def extrait():
 # ------------------------------------------------------------------ sur l'eau
 DEJA = [(-130, 150, 45), (-209, 114, 55), (-361, 162, 75)]         # barge, bateau à roues, Maillé-Brézé : déjà modelés (x, y, rayon)
 LONG, LARGE = 42., 9.5                                             # au-delà, on cherche plusieurs bateaux bout à bout ou à couple
+# Ce que la règle de faux_bateau() ne peut pas voir, reconnu un par un sur la photo aérienne et la coupe du nuage (x, y, rayon, ce que c'est)
+PAS_BATEAUX = [(-1673, -962, 6, "terre-plein sur pieux d'un chantier naval"), (-1657, -965, 4, "rampe inclinée d'un chantier naval"), (-1080, -1078, 4, "talus de la rive à Trentemoult"), (-332, -57, 4, "bout d'un appontement sur pieux"),
+               (150, 271, 26, "ouvrage sur pieux le long de la rive nord de l'île"), (887, -762, 6, "ponton de service, sa cabane et sa passerelle"), (1063, -1015, 3, "passerelle d'accès à un bateau"), (1846, 856, 4, "bout de quai en béton"),
+               (1956, 742, 6, "mur guide amont de l'écluse Saint-Félix"), (1646, 1065, 4, "bord du pont ferroviaire"), (-1111, -1071, 4, "abri d'une terrasse, à terre, à Trentemoult"), (4164, 672, 5, "branchages échoués contre un îlot"),
+               (1540, 3117, 4, "buisson du bord de quai, sur l'Erdre"), (1542, 3089, 4, "buisson du bord de quai et garde-corps, sur l'Erdre")]
 
 
 def eaux():
@@ -100,12 +105,29 @@ def decoupe(P, tour=0):
     return [np.arange(len(P))]
 
 
+def faux_bateau(top, bas, L, l, lisse, sec, terre, mur, quai):
+    """Ce qui trahit un objet fixe pris pour un bateau, ou None. Seuils réglés sur les 321 amas du premier relevé, regardés un par un sur la photo et la coupe du nuage.
+    top : hauteur du dessus de chaque case au-dessus de l'eau voisine ; bas : part des points à moins de 1,8 m de l'eau ; lisse : part des cases à 20 cm du niveau médian ; sec : hauteur du sol au-dessus de l'eau la plus proche vue au LiDAR ;
+    terre, mur : part des cases de niveau (35 cm près) avec un sol voisin, sur la terre ferme (à 4 m) ou au milieu de l'eau (à 2 m) ; quai : part de la longueur que suit en son milieu un ponton d'OpenStreetMap."""
+    h20, h50, h95 = np.percentile(top, [20, 50, 95])
+    if sec > 1.6: return "à sec"                                      # une cour, une ruelle, un toit que la nappe dessinée recouvre
+    if h95 > 14 or (h50 > 4.5 and L < 40): return "trop haut"        # plus de la moitié de l'objet à plus de 4,5 m de l'eau : un quai, un portique, un tablier, un arbre, une tour
+    if h20 > 3.4 + .05 * L and bas < .2: return "en l'air"             # presque tout est haut pour cette longueur, et rien ne descend à l'eau : une passerelle, un bout de treillis, un buisson de berge
+    if (terre > .5 and h50 > 1.5) or (terre > .3 and h50 > 3.5): return "de niveau avec la rive"
+    if mur > .55 and h50 > 2.1 and lisse > .7: return "dessus de mur"  # plat, et de niveau avec un sol relevé au milieu de l'eau : un mur guide, une estacade
+    if quai > .85 and l < 4: return "passerelle d'OpenStreetMap"     # l'étape « pontons » la dessine
+    return None
+
+
 def bateaux():
-    import shapely
+    """Les amas du LiDAR au-dessus de l'eau : bateaux, et pontons (ce qui dépasse l'eau de moins d'un mètre, ou un pont plat le long d'un ponton d'OpenStreetMap). Ce qui touche la terre ou un ouvrage est écarté : voir faux_bateau()."""
+    import rasterio, shapely
+    from pyproj import Transformer
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
     from scipy import ndimage as ndi
-    EAUX = eaux(); ponts = franchissements(); T = []; t0 = time.time()
+    EAUX = eaux(); ponts = franchissements(); T = []; E9 = []; t0 = time.time(); mnt = rasterio.open(D + "MNT_nantes.tif"); toute = shapely.union_all([g for _, _, g in EAUX]); shapely.prepare(toute); tl = Transformer.from_crs(4326, 2154, always_xy=True)
+    jetees = [shapely.LineString(np.array([tl.transform(g["lon"], g["lat"]) for g in e["geometry"]]) - O) for e in json.load(open("data/jumeau/brut/mobilier/osm_plat.json"))["elements"] if e.get("tags", {}).get("man_made") == "pier" and e["type"] == "way" and e["geometry"][0] != e["geometry"][-1]]
     for n in CARRES:
         b = np.array(CADRES[n], float) - [*O, *O]; bx = shapely.box(*b); tr = from_origin(b[0], b[3], .5, .5); M = np.zeros((1000, 1000), "u1")
         for i, (_, _, g) in enumerate(EAUX):
@@ -115,11 +137,25 @@ def bateaux():
         pi = ponts.intersection(bx)
         if pi.area > 1: M[rasterize([(pi, 1)], out_shape=M.shape, transform=tr).astype(bool)] = 0
         d = ndi.distance_transform_edt(np.pad(M > 0, 1, constant_values=True))[1:-1, 1:-1] * .5; q = np.load(f"{W}{n}.npz"); i = np.clip(((q["x"] - b[0]) * 2).astype(int), 0, 999); j = np.clip(((b[3] - q["y"]) * 2).astype(int), 0, 999); k = (M[j, i] > 0) & (q["k"] != 9) & (q["h"] > .3) & (q["h"] < 30)
-        if k.sum(): T.append(np.c_[q["x"][k], q["y"][k], q["h"][k], M[j, i][k], d[j, i][k], np.full(k.sum(), CARRES.index(n))])
-    T = np.concatenate(T); print("  %d points au-dessus de l'eau · %.0f s" % (len(T), time.time() - t0), flush=True)
+        if k.sum(): T.append(np.c_[q["x"][k], q["y"][k], q["h"][k], M[j, i][k], d[j, i][k], np.full(k.sum(), CARRES.index(n)), q["z"][k]])
+        k = q["k"] == 9; E9.append(np.c_[q["x"][k], q["y"][k], q["z"][k]][::5])
+    T = np.concatenate(T); E9 = np.concatenate(E9); print("  %d points au-dessus de l'eau · %.0f s" % (len(T), time.time() - t0), flush=True)
     x, y, hm, nb, lab = cases(T[:, 0], T[:, 1], T[:, 2]); P = np.c_[x, y]; o = np.argsort(lab, kind="stable"); bornes = np.r_[0, np.cumsum(np.bincount(lab))]
     import scipy.spatial as sp
-    arbre = sp.cKDTree(T[:, :2]); out = []; refus = {"petit": 0, "rive": 0, "mince": 0, "fil": 0, "creux": 0, "deja": 0}
+    arbre = sp.cKDTree(T[:, :2]); out = []; refus = {"petit": 0, "rive": 0, "mince": 0, "fil": 0, "creux": 0, "deja": 0}; faux = []; arbre9 = sp.cKDTree(E9[:, :2])
+    cle = lambda x, y: (np.floor(x / .5).astype("i8") + 100000) * 1000000 + np.floor(y / .5).astype("i8") + 100000; case_ = np.searchsorted(cle(x, y), cle(T[:, 0], T[:, 1])); oc = np.argsort(case_, kind="stable"); bc = np.r_[0, np.cumsum(np.bincount(case_, minlength=len(x)))]      # les points de chaque case
+
+    def indices(K, c, u, L, l):
+        """Ce que faux_bateau() regarde, pour les cases K d'un amas de cadre (centre c, axe u, longueur L, largeur l)."""
+        v = np.array([-u[1], u[0]]); z = [T[oc[bc[k]:bc[k + 1]], 6] for k in K]; top = np.array([q.max() for q in z]); z = np.concatenate(z)
+        g = np.arange(-L / 2 - l - 5, L / 2 + l + 5, .5); X, Y = np.meshgrid(c[0] + g, c[1] + g); G = np.c_[X.ravel(), Y.ravel()]; m = (np.abs((G - c) @ u) < L / 2 + 5) & (np.abs((G - c) @ v) < l / 2 + 5); G = G[m]; zg = np.array([q[0] for q in mnt.sample(G + O)]); G, zg = G[zg > -50], zg[zg > -50]
+        pres_ = (np.abs((G - c) @ u) < L / 2 + 3) & (np.abs((G - c) @ v) < l / 2 + 3); eau = float(np.percentile(zg[pres_], 5)); ferme = ~shapely.contains_xy(toute, *G.T)
+        def niveau(qui, r):                                          # la part des cases dont le dessus, à plus d'un mètre de l'eau, est de niveau avec un sol de ce genre à moins de r mètres
+            if not qui.any(): return 0.
+            w = zg[qui]; return float(np.mean([t > eau + 1 and bool((np.abs(w[J] - t) < .35).any()) for t, J in zip(top, sp.cKDTree(G[qui]).query_ball_point(P[K], r))]))
+        d9, i9 = arbre9.query(c, 40); i9 = i9[d9 < 80]; sec = eau - float(np.median(E9[i9, 2])) if len(i9) >= 10 else 0.
+        ax = shapely.affinity.rotate(shapely.box(c[0] - L / 2, c[1] - l / 4, c[0] + L / 2, c[1] + l / 4), float(np.arctan2(u[1], u[0])), origin=tuple(c), use_radians=True); quai = sum(float(np.ptp((np.array(g.coords) - c) @ u)) for j in jetees for g in shapely.get_parts(j.intersection(ax)) if g.geom_type == "LineString" and not g.is_empty) / L
+        return {"top": top - eau, "bas": float(np.mean(z < eau + 1.8)), "L": L, "l": l, "lisse": float(np.mean(np.abs(top - np.median(top)) < .2)), "sec": sec, "terre": niveau(ferme, 4.), "mur": niveau(pres_, 2.), "quai": quai}
 
     def morceaux(I):                                                 # un amas trop large : un port, ses pontons et ses bateaux à couple. On sépare le haut (les bateaux) du bas (les pontons), en ne liant que les cases qui se touchent
         for J in decoupe(P[I]):
@@ -142,14 +178,20 @@ def bateaux():
             if L / l > 9 or (l < 3.6 and h95 > 4.5 and L > 15): refus["fil"] += 1; continue      # un câble, une passerelle, une flèche de grue
             if len(K) * .25 / (L * l) < .33: refus["creux"] += 1; continue
             if any(np.hypot(c[0] - X, c[1] - Y) < R for X, Y, R in DEJA): refus["deja"] += 1; continue
+            plat = False
+            if h95 >= 1.:                                            # un ponton très bas n'a pas à prouver qu'il flotte
+                I_ = indices(K, c, u, L, l); ou = next((q for X, Y, R, q in PAS_BATEAUX if np.hypot(c[0] - X, c[1] - Y) < R), None); quoi = f"reconnu : {ou}" if ou else faux_bateau(**I_)
+                faux.append({"x": round(float(c[0]), 1), "y": round(float(c[1]), 1), "L": round(L, 1), "l": round(l, 1), "h": round(h95, 1), "faux": quoi, **{k: round(float(q), 2) for k, q in {"h20": np.percentile(I_["top"], 20), "h50": np.median(I_["top"]), **{k: q for k, q in I_.items() if k not in ("L", "l", "top")}}.items()}})
+                if quoi: k = "reconnu à la main" if ou else quoi; refus[k] = refus.get(k, 0) + 1; continue
+                plat = I_["quai"] > .85 and np.median(I_["top"]) < 1.5 and I_["lisse"] > .6      # un pont plat et bas tout le long d'un ponton d'OpenStreetMap : un ponton, dont les pieux ou les garde-corps ont dépassé
             v = np.array([-u[1], u[0]]); pu = (P[K] - c) @ u; pv = (P[K] - c) @ v; n = int(np.clip(round(L / 1.25), 4, 28)); s = np.clip(((pu + L / 2) / L * n).astype(int), 0, n - 1); carre_ = CARRES[int(np.bincount(T[pres, 5].astype(int)).argmax())]; rvb = photo(carre_, P[K][:, 0], P[K][:, 1]); tr_ = []
             for e in range(n):
                 m = s == e
                 if not m.any(): tr_.append([0, 0, 0, 0, 0, 0]); continue
-                tr_.append([round(float(pv[m].max() + pv[m].min()) / 2 * 10), round(float(pv[m].max() - pv[m].min() + .5) / 2 * 10), round(float(np.percentile(h[m], 90)) * 10), *np.median(rvb[m], 0).astype(int).tolist()])
+                tr_.append([round(float(pv[m].max() + pv[m].min()) / 2 * 10), round(float(pv[m].max() - pv[m].min() + .5) / 2 * 10), round(float(np.percentile(h[m], 50 if plat else 90)) * 10), *np.median(rvb[m], 0).astype(int).tolist()])
             if np.mean([t[2] for t in tr_[:n // 3]]) < np.mean([t[2] for t in tr_[-(n // 3):]]): u = -u; tr_ = [[-t[0], *t[1:]] for t in tr_[::-1]]      # la timonerie à l'arrière : le haut du côté des u négatifs
-            sorte = "ponton" if h95 < 1. else "bateau"; out.append({"s": sorte, "x": round(float(c[0]), 1), "y": round(float(c[1]), 1), "a": round(float(np.arctan2(u[1], u[0])), 3), "L": round(L, 1), "l": round(l, 1), "h": round(h95, 1), "e": EAUX[genre][0], "n": EAUX[genre][1], "t": tr_})
-    json.dump(out, open(W + "bateaux.json", "w")); B = [q for q in out if q["s"] == "bateau"]
+            sorte = "ponton" if h95 < 1. or plat else "bateau"; h95 = float(np.median(h)) if plat else h95; out.append({"s": sorte, "x": round(float(c[0]), 1), "y": round(float(c[1]), 1), "a": round(float(np.arctan2(u[1], u[0])), 3), "L": round(L, 1), "l": round(l, 1), "h": round(h95, 1), "e": EAUX[genre][0], "n": EAUX[genre][1], "t": tr_})
+    json.dump(out, open(W + "bateaux.json", "w")); json.dump(faux, open(W + "bateaux_tri.json", "w"), ensure_ascii=False); B = [q for q in out if q["s"] == "bateau"]
     print("  %d bateaux (dont %d de plus de 15 m, le plus long %.0f m) et %d pontons · refusés : %s" % (len(B), sum(q["L"] >= 15 for q in B), max(q["L"] for q in B), len(out) - len(B), refus)); import collections; print("  par nappe :", dict(collections.Counter(q["e"] for q in B)), "· %.0f s" % (time.time() - t0))
 
 
@@ -311,8 +353,114 @@ SOLS = {"grass": (78, 112, 56), "artificial_turf": (52, 118, 62), "asphalt": (98
 DEJA_TERRAINS = {107666536}                                        # le terrain du stade Marcel-Saupin, modelé à part (cartes/jumeau/blender_ville.py)
 
 
+NOMS_TERRAIN = {"soccer": "Terrain de football", "tennis": "Court de tennis", "basketball": "Terrain de basket", "multi": "Terrain multisports", "handball": "Terrain de handball", "rugby_union": "Terrain de rugby", "american_football": "Terrain de football américain", "boules": "Terrain de boules", "table_tennis": "Aire de ping-pong"}
+MARCHE, PAROI = .2, .4                                              # un sol en terrasses : hauteur visée d'une marche, en mètres ; pente (m par m) au-delà de laquelle un skatepark ne porte plus de dalle
+PROCHE, SIMPLE, TROU = .2, .06, 1.5                                 # écart visé entre la dalle et le sol, en mètres ; ce qu'une forme plus compliquée doit gagner pour être préférée (part de la surface) ; ce que coûte un sol qui perce au milieu (fois la racine de sa part)
+ASSEZ, ASSEZ_TRACE = .8, .6                                         # part de la surface à moins de PROCHE du sol en dessous de laquelle un terrain est découpé en terrasses ; plus tolérant pour un terrain tracé, que des marches couperaient avec ses lignes et ses buts
+
+
+def sans_trou(p, grille):
+    """Le même polygone en morceaux simples, sans trou, sur une grille de `grille` mètres : la page remplit mal un contour dont un trou touche le bord."""
+    import shapely
+    out = []; pile = list(shapely.get_parts(shapely.set_precision(p, grille)))
+    while pile:
+        q = pile.pop()
+        if q.geom_type != "Polygon" or q.area < grille: continue
+        if not q.interiors: out.append(q); continue
+        x0, y0, x1, y1 = q.bounds; a, b = shapely.Polygon(q.interiors[0]).centroid.coords[0]; A, B_ = ((x0, y0, a, y1), (a, y0, x1, y1)) if x1 - x0 > y1 - y0 else ((x0, y0, x1, b), (x0, b, x1, y1)); pile += [g for c in (A, B_) for g in shapely.get_parts(q.intersection(shapely.box(*c)))]
+    return out
+
+
+def terrasses(pol, mnt, fin=False):
+    """Découpe une emprise en pente en morceaux plats qui suivent les courbes de niveau du LiDAR, un par marche d'environ 20 cm : [(morceau, niveau du dessus)]. Rien n'est nivelé : c'est la dalle qui se plie au sol.
+    fin : pour un skatepark ; ses parois raides restent sans dalle. Sinon, le sol est un peu lissé et les morceaux de moins de 4 m² sont fondus dans leurs voisins."""
+    import rasterio, shapely
+    from rasterio.features import shapes, sieve
+    from scipy import ndimage as ndi
+    x0, y0, x1, y1 = pol.bounds; w = rasterio.windows.from_bounds(x0 + O[0] - 4, y0 + O[1] - 4, x1 + O[0] + 4, y1 + O[1] + 4, mnt.transform).round_offsets().round_lengths(); a = mnt.read(1, window=w, boundless=True, fill_value=-99).astype("f4"); tr = mnt.window_transform(w)
+    gx = tr.c + tr.a * (np.arange(a.shape[1]) + .5) - O[0]; gy = tr.f + tr.e * (np.arange(a.shape[0]) + .5) - O[1]; X, Y = np.meshgrid(gx, gy); dans = shapely.contains_xy(pol, X, Y) & (a > -50)
+    if dans.sum() < 8: return []
+    a = a[tuple(ndi.distance_transform_edt(~dans, return_distances=False, return_indices=True))]; doux = ndi.gaussian_filter(a, .5 if fin else 1.); v = doux[dans]      # hors de l'emprise, le sol du bord : ni talus ni quai voisin
+    bas, haut = np.percentile(v, [.5, 99.5]); n = max(1, int(np.ceil((haut - bas) / MARCHE))); k = np.clip(np.floor((doux - bas) / max(haut - bas, .01) * n), 0, n - 1).astype("u1") + 1
+    if n > 1: k = sieve(k, 4 if fin else 16, connectivity=4)
+    if fin: k[np.hypot(*np.gradient(a, .5)) > PAROI] = 0             # la paroi d'un bowl ou d'une rampe : pas de dalle, le relief de la page s'y voit
+    out = []
+    for g, _ in shapes(k, mask=k > 0, connectivity=4, transform=tr):
+        p = shapely.transform(shapely.geometry.shape(g), lambda q: q - O).simplify(.3 if fin else .4).buffer(.05 if fin else .15, join_style="mitre").intersection(pol)      # un peu de recouvrement : pas de jour entre deux marches
+        for p in shapely.get_parts(p):
+            if p.geom_type != "Polygon" or p.area < (.4 if fin else 1): continue
+            m = shapely.contains_xy(p, X, Y) & dans
+            if m.any(): out += [(q, float(np.percentile(a[m], 90 if fin else 98)) + .03) for q in sans_trou(p, .1)]
+    return out
+
+
+_SOL = {}
+def sol_page(P):
+    """Le sol que la page dessine sous des points (x, y) : le plus haut des triangles de data/jumeau/ile/<carré>/sol.npz ; -99 où il n'y en a pas."""
+    h = np.full(len(P), -99.); lo, hi = P.min(0), P.max(0)
+    for n in CARRES:
+        c = np.array(CADRES[n], float) - np.tile(O, 2)
+        if n == "essai" or c[2] < lo[0] or c[0] > hi[0] or c[3] < lo[1] or c[1] > hi[1] or not os.path.exists(f"{D}{n}/sol.npz"): continue
+        if n not in _SOL:
+            q = np.load(f"{D}{n}/sol.npz"); v = q["v"].astype(float); m = (c[:2] + c[2:]) / 2
+            if abs(v[:, 0]).max() > 400: v[:, :2] -= m if abs(v[:, 0]).max() < 1e5 else m + O      # comme jumeau_mobilier.hauteurs : les sommets ramenés au centre du carré
+            v[:, :2] += m; t = v[q["f"]]; _SOL[n] = (t, t[:, :, :2].min(1), t[:, :, :2].max(1))
+        T, a, b = _SOL[n]
+        for A, U, V in T[(b >= lo).all(1) & (a <= hi).all(1)]:
+            de = (U[1] - V[1]) * (A[0] - V[0]) + (V[0] - U[0]) * (A[1] - V[1])
+            if abs(de) < 1e-9: continue
+            i = np.flatnonzero((P >= np.minimum(np.minimum(A, U), V)[:2]).all(1) & (P <= np.maximum(np.maximum(A, U), V)[:2]).all(1)); x, y = P[i].T; p = ((U[1] - V[1]) * (x - V[0]) + (V[0] - U[0]) * (y - V[1])) / de; q = ((V[1] - A[1]) * (x - V[0]) + (A[0] - V[0]) * (y - V[1])) / de; k = (p > -1e-6) & (q > -1e-6) & (p + q < 1 + 1e-6)
+            h[i[k]] = np.maximum(h[i[k]], (p * A[2] + q * U[2] + (1 - p - q) * V[2])[k])
+    return h
+
+
+def penche(pol, c, z, mnt, trace_):
+    """La forme la plus simple qui suit le sol d'un terrain : {} s'il reste à plat au niveau z, sinon {z, px, py} pour un plan incliné ou {z, px, py, pc} pour un plan bombé ; None si aucune ne convient (le terrain est alors découpé en terrasses).
+    px, py : mètres de dénivelé par mètre vers l'est et vers le nord ; pc : les trois termes du bombement (x², xy, y²), en m par m², car un grand terrain est bombé pour s'égoutter. Tout part du point c, où le sol du terrain vaut z.
+    La forme est ajustée au LiDAR, sans se laisser tirer par un talus ou un muret du bord ; sa hauteur, elle, est réglée sur le sol que la page dessine, pour qu'il ne perce pas la dalle."""
+    import shapely
+    x0, y0, x1, y1 = pol.bounds; pas = max(.4, min(1.5, pol.area ** .5 / 25)); gx, gy = np.meshgrid(np.arange(x0 + pas / 2, x1, pas), np.arange(y0 + pas / 2, y1, pas)); m = shapely.contains_xy(pol, gx, gy); P = np.c_[gx[m], gy[m]]
+    if len(P) < 12: return {}
+    zl = np.array([v[0] for v in mnt.sample(P + O)], float); zp = sol_page(P); k = (zl > -50) & (zp > -50) & (abs(zl - zp) < .4)      # là où la page s'écarte beaucoup du LiDAR (son maillage est allégé), elle ne règle rien
+    if k.sum() < 12: return {}
+    dedans = shapely.contains_xy(pol.buffer(-1.5), *P[k].T); P, zl, zp = P[k] - c, zl[k], zp[k]; proche = lambda e: float(np.mean(abs(e) <= PROCHE)); note = lambda e: proche(e) - 2 * float(np.mean(e < 0)) - TROU * float(np.mean((e < 0) & dedans)) ** .5      # un talus qui mord sur le bord se comprend ; une plaque de sol au milieu du terrain saute aux yeux, même petite
+    seuil = ASSEZ_TRACE if trace_ else ASSEZ; e0 = z + .06 - zp; F = [(note(e0), e0, {})]
+    for bombe in (False, True) if pol.area > 200 else (False,):      # un petit terrain n'est pas bombé : ce serait prendre un talus du bord pour sa forme
+        U = P / 30; A = np.c_[np.ones(len(P)), U, *([U[:, 0] ** 2, U[:, 0] * U[:, 1], U[:, 1] ** 2] if bombe else [])]; w = np.ones(len(P))
+        for _ in range(30): t = np.linalg.lstsq(A * w[:, None] ** .5, zl * w ** .5, rcond=None)[0]; w = 1 / np.maximum(1, abs(zl - A @ t) / .04) ** 2      # moindres carrés, où ce qui s'écarte de plus de 4 cm pèse de moins en moins
+        f = A @ t; mieux = None
+        for l, p in [(zp - f, p) for p in (98.5, 98, 97, 96, 95, 94, 92, 90)] + [((zp - f)[dedans], p) for p in (98, 99, 99.5, 100) if dedans.any()]:      # le dessus passe 3 cm au-dessus du sol, à 1,5 % de la surface près, ou un peu plus quand un talus mord sur le bord ; plus haut si cela bouche un trou au milieu
+            d = float(np.percentile(l, p)) + .03; e = f + d - zp
+            if mieux is None or (proche(e) >= seuil, note(e)) > (proche(mieux[1]) >= seuil, mieux[0] + .02): mieux = (note(e), e, {"z": round(float(t[0]) + d - .06, 2), "px": round(float(t[1]) / 30, 5), "py": round(float(t[2]) / 30, 5), **({"pc": [round(float(v) / 900, 7) for v in t[3:]]} if bombe else {})})
+        F.append(mieux)
+    F = [q for q in F if proche(q[1]) >= seuil]; return next(q[2] for q in F if q[0] >= max(q[0] for q in F) - SIMPLE) if F else None
+
+
+def pistes_sous_terrains(T):
+    """Une piste et le terrain qu'elle entoure se recouvrent souvent sur la carte. Chacun ayant sa pente, leurs dalles se croiseraient : la piste cacherait des lignes du terrain, ou n'apparaîtrait que par plaques.
+    Le terrain passe donc devant : ce que la piste a sous lui, ou sous une piste déjà écrite, est retiré de son contour. Une piste presque entièrement cachée ainsi n'est pas écrite."""
+    import shapely
+    def forme(q):
+        if "t" in q: return shapely.make_valid(shapely.Polygon(np.array(q["t"]).reshape(-1, 2), [np.array(i).reshape(-1, 2) for i in q.get("tr") or []]))
+        u, v = np.array([np.cos(q["a"]), np.sin(q["a"])]) * q["L"] / 2, np.array([-np.sin(q["a"]), np.cos(q["a"])]) * q["l"] / 2; return shapely.Polygon([np.array([q["x"], q["y"]]) + i * u + j * v for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    F = [forme(q) for q in T]; devant = [(q["o"], f) for q, f in zip(T, F) if q["g"] == "pitch"]; reste = {}; tout = {}; coupe = {}
+    for i, (q, f) in enumerate(zip(T, F)):
+        if q["g"] != "track": continue
+        g = [d for o, d in devant if o != q["o"] and d.intersection(f).area > .5]; devant.append((q["o"], f)); r = f
+        if g: r = shapely.union_all([p for p in shapely.get_parts(shapely.set_precision(f.difference(shapely.union_all(g)), .1)) if p.geom_type == "Polygon" and p.area > 2]); coupe[i] = r
+        reste[q["o"]] = reste.get(q["o"], 0) + r.area; tout[q["o"]] = tout.get(q["o"], 0) + f.area
+    caches = {o for o in tout if reste[o] < .1 * tout[o]}; out = []
+    for i, q in enumerate(T):
+        if q["o"] in caches and q["g"] == "track": continue
+        if i not in coupe: out.append(q); continue
+        for p in shapely.get_parts(coupe[i]): c = lambda r: [round(float(v), 1) for v in np.array(r.coords)[:-1].ravel()]; out.append({**{k: v for k, v in q.items() if k != "tr"}, "t": c(p.exterior), **({"tr": [c(r) for r in p.interiors]} if p.interiors else {})})
+    print("    pistes coupées au bord d'un terrain ou d'une autre piste :", sorted({T[i]["o"] for i in coupe} - caches), "· cachées sous un terrain, non écrites :", sorted(caches)); return out
+
+
 def terrains():
     """Chaque terrain de plein air : son emprise d'OpenStreetMap, le rectangle qui l'entoure quand il en est un, le niveau du sol au LiDAR, sa teinte (celle de son revêtement, sinon celle de la photo aérienne).
+    La dalle cache le sol de la page ; plus basse que lui, elle disparaît avec ses lignes. Un terrain presque de niveau est posé à plat, au niveau haut de son sol. Un terrain en pente, ou bombé pour s'égoutter, est écrit d'un seul tenant avec sa pente (voir penche), que la page donne aussi à ses lignes, à ses buts et à ses filets.
+    Seul un sol qu'aucun plan ne suit (les skateparks, une butte ou un talus au milieu du terrain) est découpé en terrasses. Une piste s'arrête au bord du terrain qu'elle entoure (voir pistes_sous_terrains).
     Écartés : ce qui est sous un toit (gymnases, piscines couvertes), les bassins des jardins privés, ce qui est en pente de plus de 1,5 m."""
     import rasterio, shapely
     from pyproj import Transformer
@@ -356,14 +504,27 @@ def terrains():
         else: col = tuple(int(v) for v in np.median(photo(n, px, py), 0))      # un sol peint : sa teinte est celle de la photo aérienne
         r = pol.minimum_rotated_rectangle; q = np.array(r.exterior.coords)[:4]; a, b = q[1] - q[0], q[2] - q[1]; a, b = (a, b) if np.hypot(*a) >= np.hypot(*b) else (b, a); L, l = float(np.hypot(*a)), float(np.hypot(*b)); droit = pol.area / max(r.area, .1) > .86 and genre in ("pitch", "bleachers") and not pol.interiors
         tour = [round(float(v), 1) for v in np.array(shapely.simplify(pol, .15).exterior.coords)[:-1].ravel()]; tr_ = [[round(float(v), 1) for v in np.array(i.coords)[:-1].ravel()] for i in shapely.simplify(pol, .15).interiors]
-        d = {"g": genre, "s": sport, "x": round(float(q.mean(0)[0]), 1), "y": round(float(q.mean(0)[1]), 1), "z": round(z, 2), "c": list(col), "sol": s or None, "n": t.get("name"), "o": f"{e['type']}/{e['id']}", "pt": e["type"] == "node" or None}
+        incl = {}; pieces = []
+        if genre in ("pitch", "track") and e["type"] != "node":      # un bassin est de niveau, des gradins ont leurs marches, une table se pose : seuls les sols suivent la pente
+            niveaux = np.percentile(zs[bon], [2, 98]); z -= min(.04, max(0., float(niveaux[1] - niveaux[0]) - .15)); centre = np.round(q.mean(0), 1); incl = penche(r if droit else pol, centre, round(z, 2), mnt, droit and sport in NOMS_TERRAIN)
+            if incl is None and droit: incl = penche(pol, centre, round(z, 2), mnt, False); droit = incl is None      # le rectangle déborde sur un talus voisin : le terrain garde son contour relevé
+            if incl is None: incl = {}; pieces = terrasses(pol, mnt, sport == "skateboard")
+        d = {"g": genre, "s": sport, "x": round(float(q.mean(0)[0]), 1), "y": round(float(q.mean(0)[1]), 1), "z": round(z, 2), "c": list(col), "sol": s or None, "n": t.get("name"), "o": f"{e['type']}/{e['id']}", "pt": e["type"] == "node" or None, **incl}
         if sport == "multi" and L > 70: d["s"] = "soccer"
         if droit: d.update(a=round(float(np.arctan2(a[1], a[0])), 3), L=round(L, 1), l=round(l, 1))
-        else: d.update(t=tour, tr=tr_ or None)
+        else:
+            d.update(t=tour, tr=tr_ or None)
+            if genre == "pitch" and d["s"] in NOMS_TERRAIN: d.update(n=t.get("name") or NOMS_TERRAIN[d["s"]], sp=d["s"], s="")      # un contour irrégulier est dessiné sans lignes ni buts : sa fiche ne doit pas en parler ; son sport est écrit à part (sp, lu par ajouts/gens.py)
         if genre == "bleachers":                                     # la hauteur des gradins est celle que voit le LiDAR, et leur côté haut aussi
             d["h"] = round(float(max(.8, min(8., np.percentile((zh - zs)[bon], 90)))), 1)
             if droit: nb = b / l; m_ = q.mean(0); cote = [float(np.mean([v[0] for v in mns.sample([tuple(m_ + s_ * nb * l * .35 + a / L * u_ + O) for u_ in np.linspace(-L * .4, L * .4, 9)])])) for s_ in (-1, 1)]; d["d"] = 1 if cote[1] >= cote[0] else -1; d["nb"] = [round(float(v), 3) for v in nb]
-        out.append({k: v for k, v in d.items() if v is not None}); note(genre + (" " + sport if sport else ""))
+        if len(pieces) > 1:
+            grand = max(range(len(pieces)), key=lambda i: pieces[i][0].area); sp_ = d.pop("sp", None) or (d["s"] if d["s"] in NOMS_TERRAIN else None); nom = d["n"] or (None if genre != "pitch" or sport == "skateboard" else NOMS_TERRAIN.get(sp_, "Terrain de sport")); d.update(n=nom, a=None, L=None, l=None, tr=None, s="" if sp_ else d["s"])
+            for i, (p, h) in enumerate(pieces): c_ = p.representative_point(); out.append({k: v for k, v in {**d, "x": round(c_.x, 1), "y": round(c_.y, 1), "z": round(h - .06, 2), "t": [round(float(v), 2) for v in np.array(p.exterior.coords)[:-1].ravel()], "sp": sp_ if i == grand else None}.items() if v is not None})
+            note("découpés en terrasses"); bilan["morceaux"] = bilan.get("morceaux", 0) + len(pieces)
+        else: out.append({k: v for k, v in d.items() if v is not None}); note("bombés" if "pc" in d else "en plan incliné" if "px" in d else "à plat")
+        note(genre + (" " + sport if sport else ""))
+    out = pistes_sous_terrains(out)
     json.dump(out, open(W + "terrains.json", "w"), ensure_ascii=False); print("  %d terrains, pistes, gradins et bassins · %s" % (len(out), dict(sorted(bilan.items(), key=lambda q: -q[1]))))
 
 
@@ -588,7 +749,7 @@ def ecrit():
     oe = [{k: v for k, v in q.items() if v not in (None, False) and k != "b"} for q in Œ if not q["b"] and not q["n"].startswith("Plaque") and q["n"] not in DEJA_OEUVRES]
     for q in oe:
         if q.get("h") and not q.get("hs") and q["h"] > PLAFOND.get(q["s"], 16): del q["h"]      # le LiDAR a pris un arbre ou un mât voisin
-    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu) ; pour un ponton d'OpenStreetMap, 1 (largeur supposée) ou 2 (largeur connue), puis son nom]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…]. terrains : g genre, s sport, x y z centre et sol, c teinte, puis soit a L l (cap, longueur, largeur d'un rectangle), soit t (contour x, y…) et tr (trous). jeux : [x, y, sol, cap, longueur, largeur, hauteur, rouge, vert, bleu]. hauts : g genre (cheminee, mat, eau, grue), x y z, h hauteur, s source de la hauteur (2 OpenStreetMap, 1 LiDAR), d diamètre, a L hf cap, portée et pointe de la flèche d'une grue. bassins : x y z, s surface, t contour, b margelle. escaliers : [largeur, marches, 1 largeur écrite + 2 marches comptées, x y z en chaque point].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json")), "terrains": json.load(open(W + "terrains.json")) if os.path.exists(W + "terrains.json") else [], "jeux": json.load(open(W + "jeux.json")) if os.path.exists(W + "jeux.json") else [], "hauts": Hs, **(json.load(open(W + "parcs.json")) if os.path.exists(W + "parcs.json") else {})}
+    out = {"lisez_moi": "Écrit par app/scripts/jumeau_objets.py. Repère : x est, y nord, mètres depuis le centre ; altitudes NGF. bateaux : [ponton, x, y, cap, longueur, largeur, hauteur, nappe (0 Loire, 1 Sèvre, 2 niveau fixe), niveau, tranches de l'arrière à l'avant (écart, demi-largeur, hauteur en dm ; rouge, vert, bleu) ; pour un ponton d'OpenStreetMap, 1 (largeur supposée) ou 2 (largeur connue), puis son nom]. abris : [sol, hauteur, rouge, vert, bleu, contour x, y…]. terrains : g genre, s sport, x y z centre et sol, c teinte, puis soit a L l (cap, longueur, largeur d'un rectangle), soit t (contour x, y…) et tr (trous) ; en pente : px, py (mètres de dénivelé par mètre vers l'est et vers le nord, autour de x y où le sol vaut z) et, s'il est bombé, pc (termes x², xy, y², en m par m²) ; un sol qu'aucun plan ne suit (skateparks) est découpé en morceaux plats de même o, le numéro OpenStreetMap ; sp : le sport d'un terrain dessiné sans ses lignes. jeux : [x, y, sol, cap, longueur, largeur, hauteur, rouge, vert, bleu]. hauts : g genre (cheminee, mat, eau, grue), x y z, h hauteur, s source de la hauteur (2 OpenStreetMap, 1 LiDAR), d diamètre, a L hf cap, portée et pointe de la flèche d'une grue. bassins : x y z, s surface, t contour, b margelle. escaliers : [largeur, marches, 1 largeur écrite + 2 marches comptées, x y z en chaque point].", "vol": "mars et avril 2024", "bateaux": bat, "trains": T["trains"], "poteaux": T["poteaux"], "portiques": T["portiques"], "oeuvres": oe, "abris": json.load(open(W + "abris.json")), "terrains": json.load(open(W + "terrains.json")) if os.path.exists(W + "terrains.json") else [], "jeux": json.load(open(W + "jeux.json")) if os.path.exists(W + "jeux.json") else [], "hauts": Hs, **(json.load(open(W + "parcs.json")) if os.path.exists(W + "parcs.json") else {})}
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 

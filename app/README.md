@@ -62,7 +62,7 @@ L'adresse `/` mène à `/nantes` : c'est réglé dans [`firebase.json`](../fireb
 
 ## Pour tout refaire, dans l'ordre
 
-Depuis la racine du dépôt, avec l'environnement Python décrit dans le [README du dépôt](../README.md#refaire-les-calculs).
+Depuis la racine du dépôt, avec l'environnement Python décrit dans le [README du dépôt](../docs/EAU.md#refaire-les-calculs).
 
 ```bash
 # Nantes Métropole : données de base et axes de ruissellement (sans, puis avec les bâtiments)
