@@ -1,0 +1,18 @@
+{
+  "id": "/jumeau-naoned",
+  "name": "Nantes, le jumeau numérique",
+  "short_name": "Jumeau Nantes",
+  "description": "Le cœur de Nantes et le nord de Rezé en 3D, avec la Loire, la météo et la circulation en direct.",
+  "lang": "fr",
+  "start_url": "/jumeau-naoned",
+  "scope": "/jumeau",
+  "display": "standalone",
+  "background_color": "#dfe6ea",
+  "theme_color": "#dfe6ea",
+  "categories": ["education", "navigation"],
+  "icons": [
+    {"src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icones/masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

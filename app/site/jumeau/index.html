@@ -7,11 +7,14 @@
 <title>Nantes, le jumeau numérique</title>
 <meta name="description" content="Le cœur de Nantes et le nord de Rezé en 3D, reconstruits à partir du LiDAR de l'IGN et de photos de rue ouvertes.">
 <meta name="theme-color" content="#dfe6ea">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml"><link rel="icon" href="icones/icone-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icones/icone-180.png"><meta name="apple-mobile-web-app-title" content="Jumeau Nantes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="jumeau.webmanifest"><!-- installable sur l'écran d'accueil ; « scope » couvre /jumeau-naoned et /jumeau/, où l'adresse passe dès que la vue bouge -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 <!-- le numéro de version : à augmenter partout ici, et seulement ici, quand un fichier du jumeau change -->
-<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=69", "./couches.js": "./couches.js?v=69", "./direct.js": "./direct.js?v=69", "./fiches.js": "./fiches.js?v=69", "./interieurs.js": "./interieurs.js?v=69", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=69", "./interieurs/lieux.js": "./interieurs/lieux.js?v=69", "./interieurs/liste.js": "./interieurs/liste.js?v=69", "./interieurs/meubles.js": "./interieurs/meubles.js?v=69", "./interieurs/monde.js": "./interieurs/monde.js?v=69", "./interieurs/moteur.js": "./interieurs/moteur.js?v=69", "./interieurs/pieces.js": "./interieurs/pieces.js?v=69", "./interieurs/textures.js": "./interieurs/textures.js?v=69", "./interieurs/volumes.js": "./interieurs/volumes.js?v=69", "./matieres.js": "./matieres.js?v=69", "./meteo.js": "./meteo.js?v=69", "./outils.js": "./outils.js?v=69", "./recherche.js": "./recherche.js?v=69", "./sources.js": "./sources.js?v=69", "./rendu.js": "./rendu.js?v=69", "./circulation.js": "./circulation.js?v=69", "./mobilier.js": "./mobilier.js?v=69", "./objets.js": "./objets.js?v=69", "./formes.js": "./formes.js?v=69", "./ajouts/liste.js": "./ajouts/liste.js?v=69", "./tableau.js": "./tableau.js?v=69", "./mesure.js": "./mesure.js?v=69", "./visites.js": "./visites.js?v=69", "./nouvelles.js": "./nouvelles.js?v=69", "./metropole_communes.js": "./metropole_communes.js?v=69"}}</script>
+<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=70", "./couches.js": "./couches.js?v=70", "./direct.js": "./direct.js?v=70", "./fiches.js": "./fiches.js?v=70", "./interieurs.js": "./interieurs.js?v=70", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=70", "./interieurs/lieux.js": "./interieurs/lieux.js?v=70", "./interieurs/liste.js": "./interieurs/liste.js?v=70", "./interieurs/meubles.js": "./interieurs/meubles.js?v=70", "./interieurs/monde.js": "./interieurs/monde.js?v=70", "./interieurs/moteur.js": "./interieurs/moteur.js?v=70", "./interieurs/pieces.js": "./interieurs/pieces.js?v=70", "./interieurs/textures.js": "./interieurs/textures.js?v=70", "./interieurs/volumes.js": "./interieurs/volumes.js?v=70", "./matieres.js": "./matieres.js?v=70", "./meteo.js": "./meteo.js?v=70", "./outils.js": "./outils.js?v=70", "./recherche.js": "./recherche.js?v=70", "./sources.js": "./sources.js?v=70", "./rendu.js": "./rendu.js?v=70", "./circulation.js": "./circulation.js?v=70", "./mobilier.js": "./mobilier.js?v=70", "./objets.js": "./objets.js?v=70", "./formes.js": "./formes.js?v=70", "./ajouts/liste.js": "./ajouts/liste.js?v=70", "./tableau.js": "./tableau.js?v=70", "./mesure.js": "./mesure.js?v=70", "./visites.js": "./visites.js?v=70", "./nouvelles.js": "./nouvelles.js?v=70", "./metropole_communes.js": "./metropole_communes.js?v=70"}}</script>
 </head>
 <body>
 <canvas id="vue" tabindex="0" aria-label="Vue en trois dimensions de l'île de Nantes. Glisser pour se déplacer, clic droit pour tourner, molette pour s'approcher."></canvas>
@@ -43,6 +46,6 @@
 <dialog id="sources"></dialog>
 <div id="chargement"><p>Nantes</p><div class="jauge"><i></i></div><small></small></div>
 <noscript>Cette page a besoin de JavaScript.</noscript>
-<script type="module" src="scene.js?v=69"></script>
+<script type="module" src="scene.js?v=70"></script>
 </body>
 </html>

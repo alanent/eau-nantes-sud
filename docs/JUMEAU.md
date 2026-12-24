@@ -164,6 +164,8 @@ Le réglage est dans `rendu.js` ; `carres.js`, `scene.js` et `circulation.js` le
 
 La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Quand un fichier change, augmenter `?v=` dans `index.html`, et là seulement.
 
+La page s'installe sur l'écran d'accueil d'un téléphone (`jumeau.webmanifest`). Elle garde besoin du réseau : rien n'est mis de côté pour l'usage hors connexion. L'icône et la favicon, dans `icones/`, sont dessinées par `app/scripts/jumeau_icones.py`.
+
 ## L'eau : crues, bâtiments touchés, chemins de la pluie
 
 La couche « Crues et inondations » rejoue les calculs de la page [/nantes](NANTES.md), heure par heure. Ce que la maquette y ajoute :
