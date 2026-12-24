@@ -14,6 +14,7 @@ const REVET = `
 vec2 tourne(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }
 float joints(vec2 p, vec2 t, float l, out vec2 id) { float r = floor(p.y / t.y); vec2 q = vec2(p.x / t.x + .5 * mod(r, 2.), p.y / t.y); id = floor(q); vec2 f = (.5 - abs(fract(q) - .5)) * t, w = fwidth(p) + .002; return 1. - min(smoothstep(l - w.x, l + w.x, f.x), smoothstep(l - w.y, l + w.y, f.y)); }
 vec3 revetement(vec3 base, vec2 vu, vec2 m, float d) {
+  base *= mix(vec3(1.), vec3(1.18, 1., .52), smoothstep(.03, .14, (base.g - base.r) / (base.g + .01)) * (1. - smoothstep(50., 180., d)));      // de près, l'herbe de la photo, bleutée, rejoint le vert dessiné
   vec4 r = texture2D(uRevet, vu); float w = .10 + min(.40, d / 500.), ch = smoothstep(.5 - w, .5 + w, r.r), pi = smoothstep(.5 - w, .5 + w, r.g) * (1. - ch); if (ch + pi < .004) return base;
   ivec2 T = textureSize(uRevet, 0); vec2 h = vu * vec2(T), hf = fract(h) - .5; ivec2 h0 = ivec2(floor(h)); vec3 X = vec3(.5 * (.5 - hf.x) * (.5 - hf.x), .75 - hf.x * hf.x, .5 * (.5 + hf.x) * (.5 + hf.x)), Y = vec3(.5 * (.5 - hf.y) * (.5 - hf.y), .75 - hf.y * hf.y, .5 * (.5 + hf.y) * (.5 + hf.y)); float he = 0., po[8], fort[8]; int sens[8]; for (int k = 0; k < 8; k++) { po[k] = 0.; fort[k] = 0.; sens[k] = 0; }
   for (int k = 0; k < 9; k++) { int c = int(texelFetch(uRevet, clamp(h0 + ivec2(k % 3 - 1, k / 3 - 1), ivec2(0), T - 1), 0).b * 255. + .5), t = (c % 128) / 16; float q = X[k % 3] * Y[k / 3]; if (c > 127) he += q; po[t] += q; if (q > fort[t]) { fort[t] = q; sens[t] = c % 16; } }      // neuf points voisins : des limites lisses, sans marches d'escalier
@@ -26,7 +27,8 @@ vec3 revetement(vec3 base, vec2 vu, vec2 m, float d) {
   else if (n == 6) q = vec3(.30, .25, .18) * (.82 + .36 * mix(.5, g, pr));
   else q = vec3(.178, .175, .171) * (.85 + .30 * mix(.5, g, pr));
   q *= mix(1., nu, .35) * (.93 + .14 * g3);
-  q = mix(q, vec3(.060, .083, .030) * (.55 + .9 * mix(.5, g, pr)) * (.8 + .4 * g2), smoothstep(.5 - w, .5 + w, he)); noirci *= mix(1., nu, .25) * (.94 + .12 * g3); return mix(mix(base, q, pi), noirci, ch); }`;
+  vec3 pre = vec3(.060, .083, .030); float vp = smoothstep(.03, .14, (flou.g - flou.r) / (flou.g + .01)); pre = mix(pre, clamp(flou * .80, pre * .6, pre * 2.4), .45 * vp) * (.55 + .9 * mix(.5, g, pr)) * (.8 + .4 * g2); pre = mix(pre, base, vp * smoothstep(50., 180., d));      // la pelouse : dessinée de près, à la teinte de la photo ; de haut, la photo elle-même si elle est verte, sans tache au bord
+  q = mix(q, pre, smoothstep(.5 - w, .5 + w, he)); noirci *= mix(1., nu, .25) * (.94 + .12 * g3); return mix(mix(base, q, pi), noirci, ch); }`;
 /** Matière standard + l'ombre douce de contact (attribut « jour ») ; « sol » : ombre lue dans une image et grain selon la nature du sol. */
 export function matiere(o, genre, propres = {}) {
   const proche = genre === "toit" || genre === "facade" || genre === "mur";      // couches d'informations : la ville pâlit, la donnée la colore

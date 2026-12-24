@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Les données en direct](JUMEAU_DIRECT.md)
 
-Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naoned), où l'on se déplace dans le cœur de Nantes et à Rezé, du ciel jusqu'à la rue. Ce qui se mesure est mesuré ; ce qui est dessiné est dit.
+Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naoned), où l'on se déplace dans le cœur de Nantes, à Rezé et à Saint-Sébastien-sur-Loire, du ciel jusqu'à la rue. Ce qui se mesure est mesuré ; ce qui est dessiné est dit.
 
 ## Ce qui est réel, ce qui est dessiné
 
@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (71 carrés : le centre, l'île de Nantes et le sud de Rezé) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
+| Sol redessiné (114 carrés : le centre, l'île de Nantes, le sud de Rezé et Saint-Sébastien-sur-Loire) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -58,7 +58,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 
 ## Refaire la maquette
 
-La ville est découpée en 145 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
+La ville est découpée en 188 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé et 43 pour Saint-Sébastien-sur-Loire (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
 
 ```bash
 .venv/bin/python -I telechargement/download_metropole.py wfs # bâtiments, rues et eau de la BD TOPO
@@ -133,7 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur 71 carrés : le centre, l'île de Nantes et le sud de Rezé. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol n'est redessiné que sur 114 carrés : le centre, l'île de Nantes, le sud de Rezé et Saint-Sébastien-sur-Loire. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -219,26 +219,26 @@ Le raccord avec la maquette détaillée est à moins de 6 cm sur 95 % de son tou
 
 ## Étendre à la métropole : note de reprise
 
-Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où l'on habite, le niveau complet restant pour les centres et les lieux connus. Essai fait à Rezé le 24 décembre 2026 (v74), première commune terminée le même jour (v75).
+Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où l'on habite, le niveau complet restant pour les centres et les lieux connus. Essai fait à Rezé le 24 décembre 2026 (v74), première commune terminée le même jour (v75), puis Saint-Sébastien-sur-Loire (v76).
 
 ### Où l'on en est
 
 - **Fait :** Rezé en entier. D'abord 8 carrés (`s1015` à `s1715`, v74), de la Trocardière à la Blordière : 4 208 bâtiments. Puis les 29 qui restaient jusqu'à la limite sud (`m6154` à `m6549`, v75), avec Ragon et le marché d'intérêt national : 8 691 bâtiments. Les cases de 500 m de moins de 20 bâtiments restent en version légère.
-- **Ensuite :** Saint-Sébastien-sur-Loire, 43 carrés, toits et façades calculés.
+- **Fait aussi :** Saint-Sébastien-sur-Loire en entier, 43 carrés, 19 737 bâtiments (v76).
 - **Ce qui est réel :** emprises, hauteurs, toits du LiDAR, relief, arbres, tracé des rues, teintes du sol et des toits.
 - **Ce qui est supposé :** toutes les façades sont dessinées d'après l'époque et l'usage du bâtiment, aucune photo de rue. Au nord de Rezé, dans le carré vérifié, les photos ne couvraient que 0,5 % des murs.
 - **Ce qui change par rapport au niveau complet** (`LEGERS`, dans `preparer.py`) : pas de photos de rue ni de relecture, façades à 9 cm par point sur une seule page, images du sol et des toits à 2048 points au plus.
-- **Manquent dans ces 37 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
+- **Manquent dans ces 80 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
 
 ### Poids et temps mesurés
 
 | | Niveau intermédiaire (29 carrés de la v75) | Niveau complet (108 carrés) |
 |---|---|---|
-| Poids publié par carré | 2,8 Mo en moyenne (3,4 pour les 8 premiers, plus denses) | 6,2 Mo en moyenne |
+| Poids publié par carré | 2,8 Mo en moyenne (3,4 pour les 8 premiers, plus denses ; 3,2 à Saint-Sébastien) | 6,2 Mo en moyenne |
 | Calcul | environ 1 h 35 après les toits et les façades : 68 min pour le sol, 14 de paysage lointain, 13 d'assemblage, de rues, de mobilier et de fiches | bien plus, avec la relecture des photos |
 | Fichiers de travail sur le Mac | 0,3 Go par carré, presque tout recréable (`.las`) | |
 
-Reste à faire si l'on vise les 782 carrés qui ont au moins 100 bâtiments : environ 660 carrés, soit **1,8 à 2,2 Go à publier** à ce poids. Le site entier pèse 1,1 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 25 à 30 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
+Reste à faire si l'on vise les 782 carrés qui ont au moins 100 bâtiments : environ 620 carrés, soit **1,7 à 2,1 Go à publier** à ce poids. Le site entier pèse 1,1 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 25 à 30 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
 
 ### Ajouter une commune
 
@@ -261,14 +261,16 @@ Ensuite, regarder du ciel et à pied, en rendu détaillé et économe, avant de 
 - **Les bâtiments de la BD TOPO** sont rangés une fois pour toutes par cases de 1 km (`autour`, dans `preparer.py`) : un carré ne lit que son voisinage.
 - **Les très grands toits** (plus de 8 000 m²) gardent un écho LiDAR sur six : avec tous les échos, le marché d'intérêt national de Rezé ne sortait pas après quatre minutes ; il en prend moins d'une.
 - **Refaire un carré après `range`** : retélécharger ses dalles (`lidar_brut.py lidar <carré>`), relancer `preparer.py <carré>`, puis `ile.py refait <carré>`. Les dalles du centre ne sont jamais effacées : les ponts s'y relisent.
-- **Une étape qui échoue arrête la chaîne** : `communes.py calcule` ne continue pas sur un carré manquant. Le relancer reprend à l'étape qui a manqué.
+- **Une étape qui échoue arrête la chaîne** : `communes.py calcule` ne continue pas sur un carré manquant. Le relancer reprend à l'étape qui a manqué ; ajouter `assemble` à la fin de la commande évite de refaire le paysage lointain s'il était déjà fait.
 - **Trois carrés à la fois, pas plus, avec 16 Go de mémoire.** L'étape du sol prend jusqu'à 3 Go par carré ; à quatre, ou avec un autre gros calcul à côté, le Mac écrit sa mémoire sur le disque et tout va trois fois plus lentement. Garder 15 Go libres sur le disque.
 - **La rive** se calcule carré par carré, puis se recolle : la mémoire ne dépend plus de l'étendue de la maquette.
-- **Fiches au clic** : hors des 9 km de côté du centre, la fiche d'un bâtiment n'a que la BD TOPO (hauteur, usage, date, étages), et un clic sur le sol n'ouvre rien : les noms de rues et de lieux (`lieux.json`) et les couches s'arrêtent là. À étendre.
+- **L'herbe dessinée et l'herbe de la photo.** Du ciel, la pelouse dessinée au pied des arbres faisait des taches olive sur les prairies de la photo, plus bleutées (vu sur le golf de Saint-Sébastien). Depuis la v76, `matieres.js` (`revetement`) garde la photo au-delà de 180 m là où elle est déjà verte, et de près réchauffe un peu l'herbe de la photo pour qu'elle rejoigne la pelouse dessinée.
+- **L'eau sans écho.** Le laser ne renvoie parfois rien sur une eau lisse : le relief est alors tendu d'une rive à l'autre et le fleuve passe pour une plage. `sol.py` (`riviere`) reconnaît donc aussi comme fleuve une zone basse, sans écho de sol, qui touche l'eau de la carte de l'IGN. Trouvé dans le bras de Loire au nord de Saint-Sébastien. La version légère, juste à l'ouest, garde ce défaut : à marée basse, une partie du bras y montre la photo au lieu de l'eau.
+- **Fiches au clic** : hors des 9 km de côté du centre, la fiche d'un bâtiment n'a que la BD TOPO (hauteur, usage, date, étages), le lieu nommé qui l'entoure et l'adresse la plus proche, à moins de 20 m : ce n'est pas forcément la sienne. Un clic sur le sol donne la rue ou le lieu, la commune et l'altitude, dans les 24 communes. Ces noms viennent de `app/scripts/jumeau_lieux.py loin` (BD TOPO et Base Adresse Nationale) : 88 cases de 3 km, 1,5 Mo en tout, 63 Ko au plus, lues au premier clic. Rien à refaire quand on ajoute une commune. Les couches de couleur, elles, s'arrêtent toujours au centre.
 
 ### La suite, dans l'ordre
 
-1. Saint-Sébastien-sur-Loire, le reste de Nantes, puis les communes qui touchent la ville (Saint-Herblain, Orvault, Bouguenais, Vertou, Les Sorinières, Basse-Goulaine, Sainte-Luce), puis les bourgs plus lointains.
+1. Le reste de Nantes, par lots de 40 carrés (`choisit nantes 40`), puis les communes qui touchent la ville (Saint-Herblain, Orvault, Bouguenais, Vertou, Les Sorinières, Basse-Goulaine, Sainte-Luce), puis les bourgs plus lointains.
 2. Le sol redessiné des 74 carrés complets qui ne l'ont pas encore (voir « La suite, quartier par quartier »).
 
 ## Mettre en ligne
@@ -428,14 +430,14 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 71 carrés (17,8 km²) ont un sol dessiné : le centre, l'île de Nantes et le sud de Rezé (`s1015` à `s1715`, v74, puis les 29 carrés `m`, v75). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 114 carrés (28,5 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75) et Saint-Sébastien-sur-Loire (43 carrés `m`, v76). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
 - **Ce qui est supposé.** Hors des places dessinées dans OpenStreetMap, l'espace piéton est tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le revêtement est celui de l'axe piéton le plus proche dont OpenStreetMap donne la nature, à moins de 15 m ; à défaut, de l'enrobé clair. Les motifs au sol de la place de Bretagne et le marquage des chaussées, que la photo montrait, ne sont pas redessinés.
 - **Défauts connus.** Une petite butte reste au pied de la tour, côté place. Les limites entre deux revêtements ondulent légèrement vues de près, et le sens des dalles change parfois au milieu d'un parvis.
 
-**Refaire ou étendre :** `telechargement/mobilier.py sols <carrés>`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. Après un `sol.py maillage`, effacer `sol_brut.npz` du carré.
+**Refaire ou étendre :** `telechargement/mobilier.py sols <carrés>`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. `sol.py maillage` efface lui-même le `sol_brut.npz` devenu périmé.
 
 ### La suite, quartier par quartier
 
@@ -483,7 +485,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 
 ## Où en est la maquette (23 décembre 2026)
 
-- **Couverture détaillée (v75, 24 décembre 2026) :** 145 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne et Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon) ; 53 236 bâtiments, dont 21 921 dans les carrés de Rezé. Autour, la ville reste en volumes simples.
+- **Couverture détaillée (v76, 24 décembre 2026) :** 188 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon) et Saint-Sébastien-sur-Loire ; 72 973 bâtiments, dont 21 921 dans les carrés de Rezé et 19 737 dans ceux de Saint-Sébastien. Autour, la ville reste en volumes simples.
 - **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
 - **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
 - **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.

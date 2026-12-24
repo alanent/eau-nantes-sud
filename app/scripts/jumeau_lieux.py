@@ -1,8 +1,10 @@
 """Les noms pour la fiche au clic de la maquette : lieux, rues, eaux, ponts, monuments historiques et adresse de chaque bâtiment.
 
     .venv/bin/python -I app/scripts/jumeau_lieux.py      → app/site/jumeau/couches/lieux.json et adresses.bin
+    .venv/bin/python -I app/scripts/jumeau_lieux.py loin → app/site/jumeau/couches/noms/ : rues, lieux et adresses des 24 communes, hors des 9 km du centre
 
 Lu : data/jumeau/lieux/ (BD TOPO par le WFS de l'IGN ; merimee.json, lignes de Nantes de la base Mérimée), data/zoom/ban44.csv.gz (Base Adresse Nationale), data/jumeau/brut/routes.geojson.
+noms/<colonne>_<rang>.bin (JSON en gzip) : une case de 3 km, chargée au premier clic dedans ; mètres depuis O, y vers le nord. {rues, voies, lieux} comme dans lieux.json ; adr : [x, y, rue (à partir de 1), numéro, indice de répétition] à la suite.
 adresses.bin (gzip) : u4 nombre de bâtiments, puis par bâtiment, dans l'ordre de batiments.bin : u2 rue (à partir de 1), u2 numéro, u1 indice de répétition, u1 monument historique (à partir de 1)."""
 import collections, gzip, importlib.util, json, os, re, struct, sys, unicodedata
 import numpy as np, pandas as pd, shapely
@@ -17,10 +19,10 @@ def anneaux(g, tol):
     g = shapely.simplify(shapely.force_2d(shapely.make_valid(g)), tol); return [plat(p.exterior.coords) for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 5]
 
 
-def lieux():
+def lieux(prefixe=""):
     out = []
     for n in ("zone_d_activite_ou_d_interet", "cimetiere", "terrain_de_sport", "equipement_de_transport", "construction_surfacique"):
-        for f in lit(n):
+        for f in lit(prefixe + n):
             p = f["properties"]; g = shapely.from_geojson(json.dumps(f["geometry"])) if f["geometry"] else None; nom = (p.get("toponyme") or "").strip(); nat = p["nature_detaillee"] or p["nature"]
             if g is None or g.area < 5 or p["etat_de_l_objet"] not in ("En service", None) or (not nom and n in ("zone_d_activite_ou_d_interet", "construction_surfacique")) or p["nature"] in ("Carrefour", "Pont"): continue
             a = anneaux(g, 1.5)
@@ -82,6 +84,45 @@ def main():
     print("  rues :", len(R), "· lieux :", len(li), "· eaux :", len(eaux), "· quartiers :", len(qu), "·", JC.poids("lieux.json"), JC.poids("adresses.bin")); print("  natures :", collections.Counter(q[1] for q in li).most_common(60))
 
 
+COTE = 3000
+def telecharge(b):                                                   # les lieux de la BD TOPO sur les 24 communes : les mêmes couches qu'au centre, une fois pour toutes
+    import urllib.parse, urllib.request
+    for n in ("zone_d_activite_ou_d_interet", "cimetiere", "terrain_de_sport", "equipement_de_transport", "construction_surfacique"):
+        f = f"{L}loin_{n}.json"; T, tout = [], None
+        if os.path.exists(f): continue
+        while tout is None or len(T) < tout:
+            p = dict(SERVICE="WFS", VERSION="2.0.0", REQUEST="GetFeature", TYPENAMES="BDTOPO_V3:" + n, OUTPUTFORMAT="application/json", SRSNAME="EPSG:2154", COUNT=1000, STARTINDEX=len(T), SORTBY="cleabs", CQL_FILTER="BBOX(geometrie,%d,%d,%d,%d,'EPSG:2154')" % tuple(b))
+            with urllib.request.urlopen(urllib.request.Request("https://data.geopf.fr/wfs/ows?" + urllib.parse.urlencode(p), headers={"User-Agent": "python"}), timeout=120) as r: d = json.load(r)
+            tout = d["totalFeatures"]; T += d["features"]
+            if not d["features"]: break
+        if len(T) != tout: raise SystemExit(f"{n} : {len(T)} objets lus sur {tout}")
+        json.dump({"features": T}, open(f + ".tmp", "w")); os.replace(f + ".tmp", f); print(" ", n, len(T), flush=True)
+
+
+def loin():
+    sys.path.insert(0, "cartes/jumeau"); import metropole as M
+    G = shapely.union_all([g for _, g in M.communes()]).buffer(30); b = np.array(G.bounds) + np.tile(O[:2], 2); telecharge(b); centre = shapely.box(E[0] - O[0], E[1] - O[1], E[2] - O[0], E[3] - O[1])
+    V = []; W = collections.defaultdict(float)
+    for f in json.load(open("data/jumeau/brut/routes.geojson"))["features"]:
+        p = f["properties"]; n = p.get("nom_voie_ban_gauche")
+        if n and f["geometry"]["type"] == "LineString": V.append((n, float(p.get("largeur_de_chaussee") or 4), shapely.simplify(shapely.LineString(np.asarray(f["geometry"]["coordinates"])[:, :2] - O[:2]), 1)))
+    a = pd.read_csv("data/zoom/ban44.csv.gz", sep=";", usecols=["numero", "rep", "nom_voie", "x", "y"], dtype={"rep": str}); a = a[(a.numero > 0) & (a.numero < 9000)]; ax, ay = a.x.values - O[0], a.y.values - O[1]; av, an = a.nom_voie.values, a.numero.values; ar = [str(r) if isinstance(r, str) else "" for r in a.rep]; ar = [REP.index(q) if q in REP else 0 for r in ar for q in [r.lower() if r.lower() in REP else r.upper()]]
+    LI = lieux("loin_"); LG = [shapely.union_all([shapely.Polygon(np.reshape(q, (-1, 2))).buffer(0) for q in l[2]]) for l in LI]; tv, tl = STRtree([v[2] for v in V]), STRtree(LG); d = C + "noms/"; os.makedirs(d, exist_ok=True); vus = set(); cumul = collections.Counter()
+    for i in range(int(G.bounds[0] // COTE), int(G.bounds[2] // COTE) + 1):
+        for j in range(int(G.bounds[1] // COTE), int(G.bounds[3] // COTE) + 1):
+            k = shapely.box(i * COTE, j * COTE, (i + 1) * COTE, (j + 1) * COTE); z = k.intersection(G).difference(centre)
+            if z.area < 1: continue
+            z = z.buffer(40); iv = sorted(tv.query(z, predicate="intersects")); il = sorted(tl.query(z, predicate="intersects")); m = np.flatnonzero((ax > k.bounds[0] - 40) & (ax < k.bounds[2] + 40) & (ay > k.bounds[1] - 40) & (ay < k.bounds[3] + 40)); m = m[shapely.contains_xy(z, ax[m], ay[m])]
+            noms = sorted({V[q][0] for q in iv} | set(av[m])); rang = {v: q + 1 for q, v in enumerate(noms)}; R = collections.defaultdict(list); larg = {}
+            for q in iv: R[V[q][0]].append(plat_(V[q][2])); larg[V[q][0]] = max(larg.get(V[q][0], 0), V[q][1])
+            t = {"rues": noms, "voies": [[rang[n], round(larg[n], 1), *l] for n, l in R.items()], "lieux": [LI[q] for q in il], "adr": [int(v) for q in m for v in (round(ax[q]), round(ay[q]), rang[av[q]], an[q], ar[q])]}
+            nom = f"{i}_{j}.bin"; vus.add(nom); JC.ecrit_gz("noms/" + nom, json.dumps(t, ensure_ascii=False, separators=(",", ":")).encode()); cumul.update(cases=1, rues=len(R), lieux=len(il), adresses=len(m), octets=os.path.getsize(d + nom))
+    for f in set(os.listdir(d)) - vus: os.remove(d + f)
+    print("  noms/ :", dict(cumul), "· la plus lourde :", max(os.path.getsize(d + f) for f in vus) // 1024, "Ko")
+plat_ = lambda g: [int(round(v)) for v in shapely.get_coordinates(g).ravel()]
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["loin"]: loin(); sys.exit()
     if len(sys.argv) > 1: sys.exit(__doc__)
     main()

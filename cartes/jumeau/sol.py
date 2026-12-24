@@ -85,6 +85,12 @@ def carte_eau(forme, M):                                            # l'eau de s
     return rasterize([(g, 1) for g in G], out_shape=forme, transform=rasterio.transform.from_origin(b[0] - M, b[3] + M, .5, .5), dtype="u1") > 0 if G else np.zeros(forme, bool)
 
 
+def carte_haute(forme, M):                                          # celle qui a son propre niveau : Erdre, étangs, retenues
+    from rasterio.features import rasterize
+    q = shapely.box(b[0] - M, b[1] - M, b[2] + M, b[3] + M); G = [g for _, g in plans() if g.intersects(q)]
+    return rasterize([(g.buffer(3), 1) for g in G], out_shape=forme, transform=rasterio.transform.from_origin(b[0] - M, b[3] + M, .5, .5), dtype="u1") > 0 if G else np.zeros(forme, bool)
+
+
 def riviere(mnt, M, bati):                                         # masque d'eau à 0,5 m : là où le LiDAR n'a pas de sol, relié au fleuve
     import laspy
     p = laspy.read(f"{D}{nom}.las"); C = np.asarray(p.classification); x, y, z = np.asarray(p.x) - ox, np.asarray(p.y) - oy, np.asarray(p.z)
@@ -94,7 +100,9 @@ def riviere(mnt, M, bati):                                         # masque d'ea
     def gros(m, t): lab, _ = ndi.label(m); c = np.bincount(lab.ravel()); c[0] = 0; return np.isin(lab, np.flatnonzero(c > t))
     g2 = grille(C == 2); vu = bord(ndi.binary_dilation, g2, 2); plat = np.abs(z - lire(comble(np.where(g2, mnt, 0), ~g2), x, y, marge=M)) < .5
     g = bord(ndi.binary_closing, g2 | (grille(plat & np.isin(C, (1, 3))) & bord(ndi.binary_dilation, g2, 6)), 3); bas = mnt < niv + 2.5; terre = bord(ndi.binary_opening, g, 7) & (~bas | bord(ndi.binary_opening, g & bas, 10))      # l'ouverture (3,5 m ; 5 m au ras de l'eau) enlève passerelles et pontons
-    terre = gros(g & bord(ndi.binary_dilation, terre, 1), 800); lab, k = ndi.label(~terre & ~bati); t = np.bincount(lab[grille(onde) & ~terre & ~bati], minlength=k + 1); t[0] = 0; eau = np.isin(lab, np.flatnonzero(t > 30))
+    terre = gros(g & bord(ndi.binary_dilation, terre, 1), 800); lab, k = ndi.label(~terre & ~bati); t = np.bincount(lab[grille(onde) & ~terre & ~bati], minlength=k + 1); t[0] = 0
+    muet = ~terre & ~bati & (mnt < NIVEAU + 2) & ~bord(ndi.binary_dilation, g2, 4); carte = carte_eau(mnt.shape, M) & ~carte_haute(mnt.shape, M); lm, km = ndi.label(muet); c = np.bincount(lm[carte & muet], minlength=km + 1); c[0] = 0; muet = np.isin(lm, np.flatnonzero(c > 2000))      # l'eau lisse ne renvoie parfois rien : bas, sans aucun écho de sol et dans l'eau de la carte, c'est aussi le fleuve
+    eau = np.isin(lab, np.flatnonzero(t > 30)) | muet
     lab, k = ndi.label(bati)                                                                        # bateaux et pontons couverts : entourés d'eau
     for i in range(1, k + 1): m = lab == i; c = ndi.binary_dilation(m, iterations=3) & ~m; eau |= m & (eau[c].mean() > .5)
     eau = ~gros(~eau, 2000); eau &= (mnt < niv + 2) | bati | (ndi.distance_transform_edt(~grille(onde)) < 8) | carte_eau(mnt.shape, M)      # un trou dans une chaussée haute, sans écho d'eau et hors de l'eau de la carte : ce n'est pas la Loire
@@ -191,7 +199,7 @@ def maillage():
     V = [pts]; F = [f]; n = len(pts); a = pts[seul]; bas = a.copy(); bas[..., 2] = FOND; k = len(seul); V += [a[:, 0], a[:, 1], bas[:, 0], bas[:, 1]]; i = np.arange(k); F += [np.stack([n + i, n + 2 * k + i, n + k + i], 1), np.stack([n + k + i, n + 2 * k + i, n + 3 * k + i], 1)]; n += 4 * k
     for t in shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.intersection(shapely.buffer(poly, .3), cadre))):
         c = shapely.get_coordinates(t)[:3]; c = c if croix(c[1] - c[0], c[2] - c[0]) > 0 else c[::-1]; V.append(np.c_[c, [FOND] * 3]); F.append(np.array([[n, n + 1, n + 2]])); n += 3
-    V, F = np.concatenate(V).astype("f4"), np.concatenate(F).astype("u4"); np.savez_compressed(S + "sol.npz", v=V, f=F); print(len(V), "sommets,", len(F), "triangles dont", 2 * k, "de paroi")
+    V, F = np.concatenate(V).astype("f4"), np.concatenate(F).astype("u4"); np.savez_compressed(S + "sol.npz", v=V, f=F); os.path.exists(S + "sol_brut.npz") and os.remove(S + "sol_brut.npz"); print(len(V), "sommets,", len(F), "triangles dont", 2 * k, "de paroi")
     large = shapely.intersection(shapely.buffer(poly, .6, join_style="mitre"), cadre)                # l'eau passe de 60 cm sous la terre : pas de jour à la rive
     json.dump({"niveau": niv, "polygones": [[[[round(x, 2), round(y, 2)] for x, y in r.coords[:-1]] for r in [g.exterior, *g.interiors]] for g in shapely.get_parts(large) if g.geom_type == "Polygon" and not g.is_empty]}, open(S + "eau.json", "w")); print("eau à", niv, "m,", round(poly.area), "m²")
     np.save(W + "terrain.npy", sol[2 * M:-2 * M, 2 * M:-2 * M])

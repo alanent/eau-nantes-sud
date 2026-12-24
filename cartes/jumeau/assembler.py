@@ -63,12 +63,12 @@ def ouvre(tri, kind, bat, fac):
     j = [i for _, i in plus]; return tuple(np.concatenate([x[g], y]) for x, y in ((tri, np.array([w for w, _ in plus]).reshape(-1, 3, 3)), (kind, kind[j]), (bat, bat[j]), (fac, fac[j])))
 tri, kind, bat, fac = ouvre(tri, kind, bat, fac)
 def emprunte(F, A):                                                 # un mur mal vu de la rue mais visible du ciel reprend la façade d'un autre mur du même bâtiment : {mur: (modèle, nombre de répétitions)}
-    L = lambda f: float(np.hypot(f["b"][0] - f["a"][0], f["b"][1] - f["a"][1])); par, E = {}, {}
+    L = lambda f: float(np.hypot(f["b"][0] - f["a"][0], f["b"][1] - f["a"][1])); H = lambda f: max(.1, f["z1"] - f["z0"]); par, E = {}, {}      # H : un pan aberrant peut avoir une hauteur nulle, ou négative
     for k, (f, a) in enumerate(zip(F, A)):
         if a and f["aire"] > 40 and L(f) > 5: par.setdefault(f["bat"], []).append(k)
     for k, (f, a) in enumerate(zip(F, A)):
         if a or f["aire"] < 8 or f["bat"] not in par: continue
-        l, h = L(f), f["z1"] - f["z0"]; note = lambda q: 2 * abs(np.log((F[q]["z1"] - F[q]["z0"]) / h)) + abs(np.log(L(F[q]) / l)) * (.5 if L(F[q]) < l else 1); q = min(par[f["bat"]], key=note); E[k] = (q, max(1, round(l / L(F[q]))))
+        l, h = L(f), H(f); note = lambda q: 2 * abs(np.log(H(F[q]) / h)) + abs(np.log(L(F[q]) / l)) * (.5 if L(F[q]) < l else 1); q = min(par[f["bat"]], key=note); E[k] = (q, max(1, round(l / L(F[q]))))
     return E
 E = emprunte(F, A)
 def coupe(tri, kind, bat, fac):                                     # coupe les murs qui répètent leur modèle, pour que chaque morceau ait ses propres coordonnées de texture

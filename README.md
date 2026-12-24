@@ -58,7 +58,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 
 ### La ville mesurée
 
-- **145 carrés de 500 m** (36 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne et Rezé en entier. Les 37 du sud de Rezé sont à un niveau plus léger, prévu pour toute la métropole. [→ note de reprise](docs/JUMEAU.md#étendre-à-la-métropole--note-de-reprise) Autour, la ville est en volumes simples.
+- **188 carrés de 500 m** (47 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne, Rezé et Saint-Sébastien-sur-Loire en entier. Les 80 du sud de Rezé et de Saint-Sébastien sont à un niveau plus léger, prévu pour toute la métropole. [→ note de reprise](docs/JUMEAU.md#étendre-à-la-métropole--note-de-reprise) Autour, la ville est en volumes simples.
 - **40 337 bâtiments**, dont environ 36 900 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
 - **1 943 murs portent une vraie photo de rue**, relue une par une. C'est 2,2 % de la surface : les autres façades sont composées, plausibles mais pas exactes.
 - **Autour, les 24 communes de Nantes Métropole** en version légère : relief, photo aérienne, cours d'eau, environ 162 000 bâtiments en volumes simples, bois et quinze grands ponts. À regarder du ciel : de près, le sol y est flou. [→ ce qui est mesuré et supposé](docs/JUMEAU.md#la-métropole-entière)
@@ -70,7 +70,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 
 ### Le sol, quartier par quartier
 
-Dans le centre, de la place Graslin au château, sur toute l'île de Nantes et au sud de Rezé, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur 17,8 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
+Dans le centre, de la place Graslin au château, sur toute l'île de Nantes, au sud de Rezé et à Saint-Sébastien-sur-Loire, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur 28,5 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
 
 ### L'eau
 
