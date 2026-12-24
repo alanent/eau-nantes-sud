@@ -18,7 +18,7 @@ import concurrent.futures as cf, multiprocessing as mp
 import numba as nb, numpy as np, rasterio, scipy.ndimage as nd
 from PIL import Image
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, relief, zone
+from preparer import LEGERS, CADRES, D, relief, zone
 
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); S = f"{D}{nom}/"; PX = D + "panoramax/"; T0 = time.time(); LIMITE = float(os.environ.get("LIMITE", 50)); PROCS = int(os.environ.get("PROCS", 4))
 # « essai » s'appuie sur des photos de 6144 px et un tri à l'oeil ; le reste de l'île (ILE) sur des photos de 2048 px et des filtres automatiques.
@@ -772,7 +772,7 @@ def cote_rue(F, B, O_):
         if p.intersects(Z): G.append(shapely.make_valid(p).buffer(-.3))
     R = [l for l in (shapely.LineString(np.array(f["geometry"]["coordinates"])[:, :2]) for f in json.load(open("data/jumeau/brut/routes.geojson"))["features"] if not str(f["properties"]["position_par_rapport_au_sol"]).startswith("-") and f["properties"]["nature"] not in ("Type autoroutier", "Bretelle")) if l.intersects(Z)]; TG, TR = STRtree(G), STRtree(R); o = set(); E = []
     for n, q in CADRES.items():
-        if n[0] in "rn" and shapely.box(*q).intersects(Z) and os.path.exists(f"{D}{n}/eau.json"): m = np.array([(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]); E += [shapely.make_valid(shapely.Polygon(np.array(g[0]) + m, [np.array(h) + m for h in g[1:]])) for g in json.load(open(f"{D}{n}/eau.json"))["polygones"]]
+        if n[0] in "rns" and shapely.box(*q).intersects(Z) and os.path.exists(f"{D}{n}/eau.json"): m = np.array([(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]); E += [shapely.make_valid(shapely.Polygon(np.array(g[0]) + m, [np.array(h) + m for h in g[1:]])) for g in json.load(open(f"{D}{n}/eau.json"))["polygones"]]
     TE = STRtree(E)
     for j, f in enumerate(F):
         st = O_.get(f["bat"])
@@ -808,7 +808,7 @@ def styles(F, B):
         x_, y_ = ce[i] + O
         if s["genre"] in ("maison", "ancien") and s["peau"] == "enduit" and TRENTEMOULT[0] < x_ < TRENTEMOULT[2] and TRENTEMOULT[1] < y_ < TRENTEMOULT[3] and s["i"] % 10 < 7: s["mur"] = PECHEURS[s["i"] // 10 % len(PECHEURS)]
         O_[i] = dict(s, emprise=float(emp[i]), centre=ce[i])
-    if nom[0] in "rn" or nom in RUE_AUSSI:
+    if nom[0] in "rns" or nom in RUE_AUSSI:
         o = cote_rue(F, B, O_)
         for v in O_.values(): v["cote_rue"] = o
     return O_
@@ -940,7 +940,7 @@ def atlas():
         return len(pages), o
     k = RES
     if ILE:                                                        # deux pages ; trois si deux demandaient plus de 9,5 cm par pixel pour une photo
-        k = .05
+        k = .09 if nom in LEGERS else .05
         while range_(k)[0] > 2 and k < .095: k += .0025
         if range_(k)[0] > 2: k = RES
         while range_(k)[0] > 3: k += .0025

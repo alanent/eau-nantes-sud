@@ -103,7 +103,7 @@ export function suis(cible) {
   let n = 2 - [...VILLE.carres.values()].filter(c => c.etat === 1).length; for (const c of l.sort((a, b) => a.rang - b.rang)) if (n-- > 0) c.charge(); affine();
 }
 let enCours = 0; function affine() { // la meilleure image utile de chaque surface, trois chargements à la fois, les carrés proches d'abord
-  const l = []; for (const c of VILLE.carres.values()) if (c.etat === 2) for (const e of Object.values(c.im)) { const t = choix(e.genre, c.d, e.t); if (t !== e.t && !e.occupe) l.push([t < e.t ? -1 : c.d, e, t, c]); }
+  const l = []; for (const c of VILLE.carres.values()) if (c.etat === 2) for (const e of Object.values(c.im)) { const t = Math.min(choix(e.genre, c.d, e.t), c.i.leger && e.genre !== "facades" ? 2048 : 4096); if (t !== e.t && !e.occupe) l.push([t < e.t ? -1 : c.d, e, t, c]); }
   for (const [, e, t, c] of l.sort((a, b) => a[0] - b[0])) { if (enCours >= 3) break; enCours++; e.occupe = true; photo(`${e.f}_${t}.webp`, true, t > 2000 ? 8 : 4).then(im => { if (c.etat !== 2 || !Object.values(c.im).includes(e)) { im.dispose(); return; } e.m.map.dispose(); e.m.map = im; e.t = t; demande(); }).catch(x => console.info(x.message)).finally(() => { e.occupe = false; enCours--; affine(); }); }
 }
 

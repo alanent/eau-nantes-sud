@@ -543,11 +543,15 @@ def propre(W, nom, D):                                             # si les toit
 
 
 def lance(nom):
-    from preparer import CADRES, D
+    from preparer import CADRES, D, LEGERS
     W = f"{D}{nom}_facades/"; os.makedirs(W, exist_ok=True); env = {**os.environ, "PROCS": "1", "LIMITE": "1e9", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}
     pres = [n for n, c in CADRES.items() if max(abs(c[0] - CADRES[nom][0]), abs(c[1] - CADRES[nom][1])) <= 500]
     while not all(os.path.exists(f"{D}{n}/bati.npz") for n in pres): time.sleep(15)
     propre(W, nom, D)
+    if nom in LEGERS:                                              # sans photos de rue : tous les murs sont dessinés
+        for e in ("liste", "poses", "choix", "fusion"):
+            open(W + e + ".fait", "w").close()
+            if e in ("choix", "fusion"): open(W + e + ".json", "w").write("{}")
     for e in ("liste", "poses", *AVAL):
         if os.path.exists(W + e + ".fait"): continue
         t = time.time()

@@ -1,5 +1,6 @@
 """Les positions du mobilier de rue autour de la maquette, dans data/jumeau/brut/mobilier/ : Nantes Métropole (Licence Ouverte) et OpenStreetMap (ODbL, osm.json, à garder à part).
-    .venv/bin/python -I telechargement/mobilier.py        ce qui manque ; effacer un fichier pour le mettre à jour"""
+    .venv/bin/python -I telechargement/mobilier.py        ce qui manque ; effacer un fichier pour le mettre à jour
+    .venv/bin/python -I telechargement/mobilier.py complete <carrés>     ajoute à tous les relevés ce qui touche ces carrés, quand la maquette s'agrandit"""
 import concurrent.futures as cf, json, os, sys, time, urllib.parse, urllib.request
 from pyproj import Transformer
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
@@ -46,26 +47,45 @@ CLOS = ["barrier=wall", "barrier=fence", "barrier=hedge", "barrier=retaining_wal
 SOLS = ["highway", "area:highway", "barrier=kerb", "barrier=retaining_wall", "place"]      # rues, places et leur revêtement, pour cartes/jumeau/revetement.py : osm_sols.json
 
 
-def osm(tags=OSM, quoi="nwr"):
+def osm(tags=OSM, quoi="nwr", vide=False):
     q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join(quoi + ("[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) if "=" in k else "[%s];" % json.dumps(k)) for k in tags) + ");out geom;"
     for h in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
-        try: j = lit(h, urllib.parse.urlencode({"data": q}).encode()); assert j["elements"]; return j
+        try: j = lit(h, urllib.parse.urlencode({"data": q}).encode()); assert j["elements"] or vide and "remark" not in j; return j
         except (RuntimeError, AssertionError) as e: print(h, e)
     raise RuntimeError("OpenStreetMap ne répond pas")
 
 
 
-def sols(noms):                                                    # sols <carrés> : les rues de ces carrés, ajoutées à celles déjà relevées ; toute la ville d'un coup est trop lourde pour Overpass
+def autour(noms):                                                  # la boîte de ces carrés, 60 m autour : toute la ville d'un coup est trop lourde pour Overpass
     global S, O, N, E
     c = [CADRES[n] for n in noms]; b = [min(q[0] for q in c) - 60, min(q[1] for q in c) - 60, max(q[2] for q in c) + 60, max(q[3] for q in c) + 60]; p = [T.transform(x, y) for x in b[::2] for y in b[1::2]]; O, E, S, N = min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p)
-    f = D + "osm_sols.json"; j = json.load(open(f)) if os.path.exists(f) else {"elements": []}; d = {(e["type"], e["id"]): e for e in j["elements"]}; n = len(d); d.update({(e["type"], e["id"]): e for e in osm(SOLS, "wr")["elements"]}); j["elements"] = list(d.values())
-    json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"osm_sols.json : {len(d)} objets, dont {len(d) - n} nouveaux, {os.path.getsize(f) / 1e6:.1f} Mo"
+
+
+def rallonge(nom, tags, quoi="nwr"):                               # ajoute à un relevé d'OpenStreetMap ce qui lui manque dans la boîte
+    f = D + nom + ".json"; j = json.load(open(f)) if os.path.exists(f) else {"elements": []}; d = {(e["type"], e["id"]): e for e in j["elements"]}; n = len(d); d.update({(e["type"], e["id"]): e for e in osm(tags, quoi, vide=True)["elements"]}); j["elements"] = list(d.values())
+    json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"{nom}.json : {len(d)} objets, dont {len(d) - n} nouveaux, {os.path.getsize(f) / 1e6:.1f} Mo"
+
+
+def rallonge_nm(nom, cle):                                         # la même chose pour les relevés de Nantes Métropole : un objet identique n'entre qu'une fois
+    f = D + nom + ".geojson"; j = json.load(open(f)); c = lambda q: json.dumps([q["geometry"], q["properties"]], sort_keys=True); d = {c(q): q for q in j["features"]}; n = len(d); d.update({c(q): q for q in nm(cle)["features"]}); j["features"] = list(d.values())
+    json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"{nom}.geojson : {len(d)} objets, dont {len(d) - n} nouveaux"
+
+
+def sols(noms): autour(noms); return rallonge("osm_sols", SOLS, "wr")
+
+
+def complete(noms):                                                # complete <carrés> : tous les relevés pour des carrés ajoutés à la maquette
+    autour(noms)
+    for f in [lambda n=n, k=k: rallonge_nm(n, k) for n, k in NM.items()] + [lambda a=a: rallonge(*a) for a in (("osm", OSM), ("osm_vie", VIE), ("osm_lieux", LIEUX), ("osm_plat", PLAT), ("osm_clos", CLOS), ("osm_haut", HAUT), ("osm_parcs", PARCS, "nw"), ("osm_sols", SOLS, "wr"))]:
+        try: print(f(), flush=True)
+        except Exception as e: print("ÉCHEC", repr(e))
 
 
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
     if "sols" in sys.argv: print(sols(sys.argv[2:])); sys.exit()
+    if "complete" in sys.argv: complete(sys.argv[2:]); sys.exit()
     with cf.ThreadPoolExecutor(4) as x:
         for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:
             try: print(r.result(), flush=True)

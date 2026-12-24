@@ -15,8 +15,12 @@ ANNEAU = [(-1, 5), (-1, 6), (0, 4), (0, 5), (0, 6), (1, 5), (1, 6), (2, 6), (2, 
 ILES = list(CADRES); CADRES.update({f"{q}{i + 2 * (q == 'b')}{j + 2 * (q == 'p')}": (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for q, l in VILLE.items() for i, j in l}); NANTES = list(CADRES)
 CADRES.update({f"r{i + 2}{j + 4}": (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for i, j in REZE})
 CADRES.update({f"n{i + 10:02d}{j + 10:02d}": (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for i, j in ANNEAU})
-ZONES = {"ile": ILES, "ville": NANTES[len(ILES):], "reze": [n for n in CADRES if n[0] == "r"], "anneau": [f"n{i + 10:02d}{j + 10:02d}" for i, j in ANNEAU]}      # dans l'ordre où les quartiers ont été faits
+# s = sud de Rezé, en version allégée : ni photos de rue, ni images les plus fines ; nom : colonne et rang sur deux chiffres, décalés de 10 et de 20
+SUD = [(i, -5) for i in range(8)]
+CADRES.update({f"s{i + 10:02d}{j + 20:02d}": (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for i, j in SUD})
+ZONES = {"ile": ILES, "ville": NANTES[len(ILES):], "reze": [n for n in CADRES if n[0] == "r"], "anneau": [f"n{i + 10:02d}{j + 10:02d}" for i, j in ANNEAU], "sud": [n for n in CADRES if n[0] == "s"]}      # dans l'ordre où les quartiers ont été faits
 zone = lambda nom: next(z for z, l in ZONES.items() if nom in l)
+LEGERS = set(ZONES["sud"])
 D = "data/jumeau/ile/"
 
 

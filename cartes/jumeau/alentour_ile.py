@@ -105,8 +105,8 @@ def reliefs():                                                      # MNT exact 
 
 
 def emprises():                                                     # toutes les emprises de la BD TOPO : précises autour de l'île, celles de l'application ailleurs
-    f = W + "emprises.npz"
-    if not os.path.exists(f):
+    f = W + "emprises.npz"; pour = "|".join(f"{n}:{b}" for n, b in CADRES.items())      # chaque emprise y porte son carré : un carré de plus, et la liste est à refaire, sinon ses bâtiments sont dessinés deux fois
+    if not (os.path.exists(f) and (q := np.load(f)) and "pour" in q and str(q["pour"]) == pour):
         B = np.array(list(CADRES.values())); z = (B[:, 0].min() - 100, B[:, 1].min() - 100, B[:, 2].max() + 100, B[:, 3].max() + 100); P, H, C, T = [], [], [], []
         d = open("app/site/bati.bin", "rb").read(); nb = struct.unpack("<I", d[:4])[0]; pos = 4; toits = np.frombuffer(open("app/site/jumeau/donnees/toits.bin", "rb").read(), "u1", offset=8).reshape(5, -1); ce, tc = [], []
         for i in range(nb):
@@ -119,7 +119,7 @@ def emprises():                                                     # toutes les
             a = np.array(g[0], float); x = (a[0] - O)
             if not (BO[0] < x[0] < BO[2] and BO[1] < x[1] < BO[3]): continue
             r, k = ar.query(a[:-1].mean(0)); n = proprietaire(a); P.append(a); H.append(q["hauteur"] or 3.); C.append(NOMS.index(n) if n else -1); T.append(tc[k] if r < 6 else (False, 0))
-        n = np.cumsum([0] + [len(p) for p in P]); np.savez(f, p=np.concatenate(P) - O, n=n, h=np.array(H, "f4"), carre=np.array(C), pente=np.array([t[0] for t in T]), faite=np.array([t[1] for t in T], "f4"))
+        n = np.cumsum([0] + [len(p) for p in P]); np.savez(f, p=np.concatenate(P) - O, n=n, h=np.array(H, "f4"), carre=np.array(C), pente=np.array([t[0] for t in T]), faite=np.array([t[1] for t in T], "f4"), pour=pour)
     return np.load(f)
 
 

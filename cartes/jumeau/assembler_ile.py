@@ -13,10 +13,10 @@ from fichiers import ecrit, image, lisse, masques
 import rasterio
 from PIL import Image
 from lampes import nefs
-from preparer import CADRES, D, batiments as batiments_topo, plans
+from preparer import CADRES, D, LEGERS, batiments as batiments_topo, plans
 S = D + "ile/"; T = "app/site/jumeau/tuiles/"; W = T + "ile/"; O = np.array([354500, 6688350]); os.makedirs(W, exist_ok=True); A = json.load(open(S + "alentour.json")); I = {}
 livres = [n for n in CADRES if os.path.exists(f"{T}{n}/info.json")]; centre = lambda n: [(CADRES[n][0] + CADRES[n][2]) / 2 - O[0], (CADRES[n][1] + CADRES[n][3]) / 2 - O[1]]
-I["carres"] = {n: {"o": centre(n), "bord": os.path.exists(f"{T}{n}/toits_bord_2048.webp"), "lampes": os.path.exists(f"{T}{n}/lampes.webp"), **({"revet": True} if os.path.exists(f"{T}{n}/revet.webp") else {})} for n in livres}
+I["carres"] = {n: {"o": centre(n), "bord": os.path.exists(f"{T}{n}/toits_bord_2048.webp"), "lampes": os.path.exists(f"{T}{n}/lampes.webp"), **({"leger": True} if n in LEGERS else {}), **({"revet": True} if os.path.exists(f"{T}{n}/revet.webp") else {})} for n in livres}
 
 
 def masque():                                                       # emprises des bâtiments remplacés par un modèle Blender

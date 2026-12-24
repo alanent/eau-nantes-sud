@@ -7,14 +7,14 @@ import shapely
 from PIL import Image, ImageDraw
 from scipy import ndimage
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, relief
+from preparer import CADRES, D, LEGERS, relief
 import fichiers
 from fichiers import lisse, masques
 MODELES = masques(D)
 Image.MAX_IMAGE_PIXELS = None
 def relu(c):                                                       # jamais de photo de façade non relue (visages, plaques) dans le site
     r = json.load(open("cartes/jumeau/facades_relues.json"))["relus"].get(c); return r == 0 or r is not None and os.path.getmtime(f"{D}{c}_facades/habille.json") > r and os.path.exists(f"{D}{c}_facades/atlas.fait")
-if not relu(sys.argv[1]): raise SystemExit(sys.argv[1] + " : façades pas encore relues, ou refaites avant la relecture. Voir relecture.py.")
+if sys.argv[1] not in LEGERS and not relu(sys.argv[1]): raise SystemExit(sys.argv[1] + " : façades pas encore relues, ou refaites avant la relecture. Voir relecture.py.")
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); C = b[2] - b[0]; S = f"{D}{nom}/"; W = f"app/site/jumeau/tuiles/{nom}/"; os.makedirs(W, exist_ok=True); info = {"cadre": b, "origine": O.tolist()}
 mns, mnt, T = relief(nom)
 
@@ -110,7 +110,7 @@ sous = Image.new("L", (1024, 1024)); dr = ImageDraw.Draw(sous)      # sous les h
 for t in tri[(kind == 0) & np.isin(bat, sorted({F[k]["bat"] for k in OUVERT}))]: dr.polygon([((x + C / 2) / C * 1024, (C / 2 - y) / C * 1024) for x, y, _ in t], fill=255)
 sous = ndimage.gaussian_filter(np.asarray(sous) / 255., 4); jour = np.maximum(jour, .5 * sous)
 Image.fromarray((ndimage.gaussian_filter(jour, 1) * 255).astype("u1")).save(W + "jour.webp", quality=80, method=6)
-for dst in ("sol", "toits"): image(accorde(mosaique(dst + "_{}_{}.jpg", None), nom), dst, (4096, 2048, 1024), 78)
+for dst in ("sol", "toits"): image(accorde(mosaique(dst + "_{}_{}.jpg", None), nom), dst, (2048, 1024) if nom in LEGERS else (4096, 2048, 1024), 78)
 if debord > C and (pag == -3).any():                                # les toits qui dépassent du carré : morceaux de photo pris aux carrés voisins, qui les ont redressés aussi
     k = 2048 / debord; m = Image.new("RGB", (2048, 2048), (128, 125, 120))
     for n_, c in CADRES.items():

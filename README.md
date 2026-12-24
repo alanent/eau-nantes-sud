@@ -58,7 +58,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 
 ### La ville mesurée
 
-- **108 carrés de 500 m** (27 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne et le nord de Rezé. Autour, la ville est en volumes simples.
+- **116 carrés de 500 m** (29 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne et une bonne partie de Rezé. Les 8 derniers, au sud de Rezé, essaient un niveau plus léger, prévu pour toute la métropole. [→ note de reprise](docs/JUMEAU.md#étendre-à-la-métropole--note-de-reprise) Autour, la ville est en volumes simples.
 - **40 337 bâtiments**, dont environ 36 900 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
 - **1 943 murs portent une vraie photo de rue**, relue une par une. C'est 2,2 % de la surface : les autres façades sont composées, plausibles mais pas exactes.
 - **Autour, les 24 communes de Nantes Métropole** en version légère : relief, photo aérienne, cours d'eau, environ 162 000 bâtiments en volumes simples, bois et quinze grands ponts. À regarder du ciel : de près, le sol y est flou. [→ ce qui est mesuré et supposé](docs/JUMEAU.md#la-métropole-entière)
