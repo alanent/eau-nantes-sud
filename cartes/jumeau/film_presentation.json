@@ -43,49 +43,130 @@
   "sous": "40 337 bâtiments : leurs volumes, leurs toits, les arbres et le relief viennent des relevés de l'IGN"
  },
  {
-  "nom": "03_elephant",
-  "s": 6,
+  "nom": "03_passages",
+  "s": 5.5,
   "de": {
-   "x": -45,
-   "z": -47,
-   "d": 78,
-   "yaw": -0.7,
-   "pitch": 0.2
+   "x": 465,
+   "z": 2342,
+   "d": 64,
+   "yaw": 0.62,
+   "pitch": 0.66
   },
   "a": {
-   "x": -40,
-   "z": -47,
-   "d": 56,
-   "yaw": 0.45,
-   "pitch": 0.18
+   "x": 462,
+   "z": 2344,
+   "d": 40,
+   "yaw": 0.4,
+   "pitch": 0.6
   },
   "h": 10.6,
-  "titre": "Les lieux connus, dessinés un à un",
-  "sous": "D'après leurs dimensions relevées ; ce qui est supposé est dit dans chaque fiche"
+  "titre": "Équipements publics : les passages piétons",
+  "sous": "Environ 3 100 passages peints, d'après les relevés de Nantes Métropole"
  },
  {
-  "nom": "04_port",
-  "s": 6,
+  "nom": "04_abris",
+  "s": 5.5,
   "de": {
-   "x": 1905,
-   "z": -880,
-   "d": 170,
-   "yaw": -1.0,
-   "pitch": 0.3
+   "x": 1739,
+   "z": -4,
+   "d": 46,
+   "yaw": 0.6,
+   "pitch": 0.4
   },
   "a": {
-   "x": 1870,
-   "z": -840,
-   "d": 115,
-   "yaw": -0.55,
-   "pitch": 0.27
+   "x": 1737,
+   "z": -6,
+   "d": 35,
+   "yaw": 0.5,
+   "pitch": 0.37
   },
-  "h": 18.2,
-  "titre": "Péniches, trains, grues, tombes",
-  "sous": "Retrouvés dans le nuage de points, à leur place le jour du vol"
+  "h": 10.6,
+  "titre": "Équipements publics : les abris de bus",
+  "sous": "386 abris et 412 poteaux d'arrêt, relevés dans OpenStreetMap"
  },
  {
-  "nom": "05_commerce",
+  "nom": "05_parterres",
+  "s": 5.5,
+  "de": {
+   "x": 46,
+   "z": -768,
+   "d": 56,
+   "yaw": 0.5,
+   "pitch": 0.54
+  },
+  "a": {
+   "x": 50,
+   "z": -770,
+   "d": 44,
+   "yaw": 0.3,
+   "pitch": 0.52
+  },
+  "h": 10.6,
+  "titre": "Équipements publics : les parterres",
+  "sous": "323 massifs fleuris à leur place ; les plantes sont imaginées"
+ },
+ {
+  "nom": "06_squares",
+  "s": 5.5,
+  "de": {
+   "x": 3298,
+   "z": -1017,
+   "d": 54,
+   "yaw": 0.48,
+   "pitch": 0.47
+  },
+  "a": {
+   "x": 3298,
+   "z": -1017,
+   "d": 42,
+   "yaw": 0.7,
+   "pitch": 0.43
+  },
+  "h": 10.6,
+  "titre": "Équipements publics : les squares",
+  "sous": "2 394 bancs, 1 825 corbeilles et 89 jeux d'enfants"
+ },
+ {
+  "nom": "07_eclairage",
+  "s": 6.5,
+  "de": {
+   "x": 1527,
+   "z": 1311,
+   "d": 190,
+   "yaw": 0.3,
+   "pitch": 0.38
+  },
+  "a": {
+   "x": 1527,
+   "z": 1311,
+   "d": 120,
+   "yaw": 0.55,
+   "pitch": 0.33
+  },
+  "h": [
+   20.6,
+   22.3
+  ],
+  "titre": "Équipements publics : l'éclairage",
+  "sous": "10 289 lampadaires, d'après l'inventaire de Nantes Métropole"
+ },
+ {
+  "nom": "08_rue",
+  "s": 5,
+  "sol": true,
+  "avance": 13,
+  "de": {
+   "px": 380,
+   "pz": -800,
+   "ry": 0.12,
+   "rp": 0.1
+  },
+  "h": 10.6,
+  "titre": "Descendre dans la rue",
+  "sous": "Place Graslin, à hauteur d'œil"
+ },
+ {
+  "nom": "09_commerce",
   "s": 7,
   "bulles": true,
   "de": {
@@ -107,22 +188,28 @@
   "sous": "Les horaires du jour, et les passages en direct sur la page"
  },
  {
-  "nom": "06_rue",
-  "s": 5,
-  "sol": true,
-  "avance": 13,
+  "nom": "10_elephant",
+  "s": 6,
   "de": {
-   "px": 380,
-   "pz": -800,
-   "ry": 0.12,
-   "rp": 0.1
+   "x": -45,
+   "z": -47,
+   "d": 78,
+   "yaw": -0.7,
+   "pitch": 0.2
+  },
+  "a": {
+   "x": -40,
+   "z": -47,
+   "d": 56,
+   "yaw": 0.45,
+   "pitch": 0.18
   },
   "h": 10.6,
-  "titre": "Descendre dans la rue",
-  "sous": "Place Graslin, à hauteur d'œil"
+  "titre": "Les lieux connus, dessinés un à un",
+  "sous": "D'après leurs dimensions relevées ; ce qui est supposé est dit dans chaque fiche"
  },
  {
-  "nom": "07_pommeraye",
+  "nom": "11_pommeraye",
   "s": 6,
   "interieur": "pommeraye",
   "avance": 20,
@@ -131,7 +218,7 @@
   "sous": "Neuf lieux modelés, comme le passage Pommeraye ; ailleurs, des pièces imaginées"
  },
  {
-  "nom": "08_crue",
+  "nom": "12_crue",
   "s": 8,
   "couche": "crue",
   "crue": [
@@ -157,7 +244,7 @@
   "sous": "Un scénario inspiré de 1910, calculé sur la ville d'aujourd'hui"
  },
  {
-  "nom": "09_epoque",
+  "nom": "13_epoque",
   "s": 5,
   "couche": "epoque",
   "de": {
@@ -179,7 +266,7 @@
   "sous": "Époque des bâtiments, énergie, soleil, bruit, arbres, sols…"
  },
  {
-  "nom": "10_nuit",
+  "nom": "14_nuit",
   "s": 8,
   "de": {
    "x": 760,
@@ -203,7 +290,7 @@
   "sous": "Ou celles que l'on choisit"
  },
  {
-  "nom": "11_fin",
+  "nom": "15_fin",
   "s": 5,
   "plein": true,
   "de": {

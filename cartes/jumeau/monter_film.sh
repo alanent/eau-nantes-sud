@@ -18,7 +18,7 @@ total = t + n[-1]; g.append(f"[{a}]fade=t=in:st=0:d=0.5,fade=t=out:st={total - 0
 subprocess.run(["ffmpeg", "-v", "error", "-y", *e, "-filter_complex", ";".join(g), "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "28", "-maxrate", "2.6M", "-bufsize", "5M", "-movflags", "+faststart", mp4], check=True)
 print(f"{mp4} : {total:.1f} s, {os.path.getsize(mp4) / 1e6:.1f} Mo")
 if gif:
-    c = [("02_chateau", 2.5), ("03_elephant", 3), ("08_crue", 5), ("10_nuit", 5.5)]; e = []
+    c = [("02_chateau", 2.5), ("03_passages", 3), ("05_parterres", 2), ("06_squares", 2), ("07_eclairage", 4.6)]; e = []
     for q, s in c: e += ["-ss", str(s), "-t", "1.4", "-framerate", "25", "-i", f"{d}/{q}/%04d.jpg"]
     f = "".join(f"[{i}:v]" for i in range(len(c))) + f"concat=n={len(c)}:v=1,fps=7,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", *e, "-filter_complex", f, gif], check=True); print(f"{gif} : {os.path.getsize(gif) / 1e6:.1f} Mo")

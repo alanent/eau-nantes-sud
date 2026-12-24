@@ -1,12 +1,159 @@
 [
-{"nom":"jumeau_accueil","de":{"x":780,"z":-700,"d":520,"yaw":0.15,"pitch":0.3},"h":20.3},
-{"nom":"jumeau_elephant","de":{"x":-42,"z":-47,"d":60,"yaw":0.35,"pitch":0.17},"h":10.6},
-{"nom":"jumeau_pommeraye","interieur":"pommeraye","h":12},
-{"nom":"jumeau_gare","de":{"x":1930,"z":-1160,"d":300,"yaw":0.4,"pitch":0.42},"h":10.6},
-{"nom":"jumeau_nuit","de":{"x":760,"z":-740,"d":440,"yaw":0.28,"pitch":0.28},"h":22.3},
-{"nom":"jumeau_crue","de":{"x":1250,"z":300,"d":2300,"yaw":0.25,"pitch":0.5},"h":10.6,"couche":"crue","crue":[1,1]},
-{"nom":"jumeau_epoque","de":{"x":850,"z":-1050,"d":850,"yaw":0.15,"pitch":0.55},"h":10.6,"couche":"epoque"},
-{"nom":"jumeau_port","de":{"x":1890,"z":-860,"d":135,"yaw":-0.8,"pitch":0.28},"h":18.2},
-{"nom":"jumeau_ordinateur","de":{"x":780,"z":-700,"d":520,"yaw":0.3,"pitch":0.42},"h":10.6,"couche":"epoque","interface":true},
-{"nom":"jumeau_telephone","de":{"x":1330,"z":-1150,"d":420,"yaw":0.6,"pitch":0.5},"h":10.6,"interface":true}
+ {
+  "nom": "jumeau_accueil",
+  "de": {
+   "x": 780,
+   "z": -700,
+   "d": 520,
+   "yaw": 0.15,
+   "pitch": 0.3
+  },
+  "h": 20.3
+ },
+ {
+  "nom": "jumeau_elephant",
+  "de": {
+   "x": -42,
+   "z": -47,
+   "d": 60,
+   "yaw": 0.35,
+   "pitch": 0.17
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_pommeraye",
+  "interieur": "pommeraye",
+  "h": 12
+ },
+ {
+  "nom": "jumeau_gare",
+  "de": {
+   "x": 1930,
+   "z": -1160,
+   "d": 300,
+   "yaw": 0.4,
+   "pitch": 0.42
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_nuit",
+  "de": {
+   "x": 760,
+   "z": -740,
+   "d": 440,
+   "yaw": 0.28,
+   "pitch": 0.28
+  },
+  "h": 22.3
+ },
+ {
+  "nom": "jumeau_crue",
+  "de": {
+   "x": 1250,
+   "z": 300,
+   "d": 2300,
+   "yaw": 0.25,
+   "pitch": 0.5
+  },
+  "h": 10.6,
+  "couche": "crue",
+  "crue": [
+   1,
+   1
+  ]
+ },
+ {
+  "nom": "jumeau_epoque",
+  "de": {
+   "x": 850,
+   "z": -1050,
+   "d": 850,
+   "yaw": 0.15,
+   "pitch": 0.55
+  },
+  "h": 10.6,
+  "couche": "epoque"
+ },
+ {
+  "nom": "jumeau_ordinateur",
+  "de": {
+   "x": 780,
+   "z": -700,
+   "d": 520,
+   "yaw": 0.3,
+   "pitch": 0.42
+  },
+  "h": 10.6,
+  "couche": "epoque",
+  "interface": true
+ },
+ {
+  "nom": "jumeau_telephone",
+  "de": {
+   "x": 1330,
+   "z": -1150,
+   "d": 420,
+   "yaw": 0.6,
+   "pitch": 0.5
+  },
+  "h": 10.6,
+  "interface": true
+ },
+ {
+  "nom": "jumeau_passages",
+  "de": {
+   "x": 462.15,
+   "z": 2343.9,
+   "d": 41.2,
+   "yaw": 0.411,
+   "pitch": 0.603
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_abris",
+  "de": {
+   "x": 1738.2,
+   "z": -4.8,
+   "d": 41.6,
+   "yaw": 0.56,
+   "pitch": 0.388
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_parterres",
+  "de": {
+   "x": 49.0,
+   "z": -769.5,
+   "d": 47.0,
+   "yaw": 0.35,
+   "pitch": 0.525
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_squares",
+  "de": {
+   "x": 3298.0,
+   "z": -1017.0,
+   "d": 46.8,
+   "yaw": 0.612,
+   "pitch": 0.446
+  },
+  "h": 10.6
+ },
+ {
+  "nom": "jumeau_eclairage",
+  "de": {
+   "x": 1527.0,
+   "z": 1311.0,
+   "d": 141.0,
+   "yaw": 0.475,
+   "pitch": 0.345
+  },
+  "h": 22.2
+ }
 ]

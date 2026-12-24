@@ -6,9 +6,9 @@
 
 [![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
 
-**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 05), tournée image par image dans la page elle-même.
+**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 25), tournée image par image dans la page elle-même.
 
-[![Extrait de la vidéo : le château, l'Éléphant, une crue, la nuit](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
+[![Extrait de la vidéo : le château, les passages piétons, les parterres, un square, l'éclairage](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
 
 ## Ce qu'on peut y faire
 
@@ -21,7 +21,38 @@
 | ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
 | **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** par couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
 
-Un clic sur presque tout (bâtiment, statue, bateau, arrêt, tombe) ouvre une fiche : ce que c'est, d'où vient l'information, et ce qui est mesuré ou supposé.
+Un clic sur presque tout (bâtiment, banc, abri, arrêt, statue) ouvre une fiche : ce que c'est, d'où vient l'information, et ce qui est mesuré ou supposé.
+
+## Les équipements publics
+
+Le jumeau pose dans la ville les équipements que gèrent la métropole et les communes, un par un, à partir de relevés ouverts : ce qui éclaire, ce qui abrite, ce qui guide, ce qui fleurit.
+
+![L'éclairage public à la tombée de la nuit](docs/img/jumeau_eclairage.jpg)
+
+| | |
+|---|---|
+| ![Un carrefour de Rezé et ses passages piétons](docs/img/jumeau_passages.jpg) | ![Des abris de bus, leur voie réservée et une piste cyclable](docs/img/jumeau_abris.jpg) |
+| **Passages piétons et trottoirs.** Environ 3 100 passages peints sur la chaussée, bande par bande ; le trottoir s'abaisse devant eux. | **Arrêts et abris.** 386 abris, 412 poteaux d'arrêt, les quais du tramway, les voies de bus et les pistes cyclables. |
+| ![Les parterres fleuris du jardin du musée Dobrée](docs/img/jumeau_parterres.jpg) | ![Un square, ses bancs et ses jeux](docs/img/jumeau_squares.jpg) |
+| **Parterres et jardins.** 323 massifs fleuris au contour relevé, des jardinières, 53 bassins et 555 escaliers. | **Squares et aires de jeux.** 2 394 bancs, 1 825 corbeilles, 89 jeux d'enfants et environ 170 terrains de sport, pistes et gradins. |
+
+| Équipement | Dans la maquette | D'où vient la position |
+|---|---|---|
+| Lampadaires | 10 289, à leur hauteur, allumés la nuit | Nantes Métropole |
+| Passages piétons | environ 3 100 | Nantes Métropole |
+| Arceaux et abris à vélos | 4 111 arceaux, 53 abris | Nantes Métropole |
+| Abris et poteaux d'arrêt | 386 abris, presque tous de voyageurs, et 412 poteaux | OpenStreetMap |
+| Bancs et corbeilles | 2 394 et 1 825 | OpenStreetMap |
+| Potelets | 1 552 | OpenStreetMap |
+| Feux et panneaux | 375 feux, 1 371 panneaux | OpenStreetMap ; la place exacte des panneaux est supposée |
+| Conteneurs de tri | 876 | OpenStreetMap |
+| Bornes et bouches d'incendie | 635 | OpenStreetMap |
+| Massifs fleuris | 323 | OpenStreetMap |
+| Eau potable, fontaines, toilettes | 76, 33 et 23 | OpenStreetMap ; Nantes Métropole pour les toilettes |
+
+**Ce qu'il faut savoir.** Les positions sont relevées, les formes sont des modèles types. Les plantes des parterres sont imaginées, et le contour des trottoirs est calculé, car aucun relevé public ne le donne. Un équipement absent des relevés manque aussi ici : ce n'est pas un inventaire complet.
+
+La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux, les trains ou les grues de chantier, et des passants et des voitures imaginés pour l'échelle. Les objets les plus denses n'apparaissent qu'en rendu détaillé, et le téléphone en montre moins.
 
 ## Les travaux
 
@@ -35,19 +66,6 @@ Un clic sur presque tout (bâtiment, statue, bateau, arrêt, tombe) ouvre une fi
 
 - **74 bâtiments et lieux** repris un à un dans Blender, aux volumes du LiDAR et aux façades souvent supposées : hôtel de ville, marché de Talensac, préfecture, Cité des Congrès, Lieu Unique, CHU, Hangar à bananes, stade Marcel-Saupin… En plus des grands monuments : château, cathédrale, Graslin, Machines de l'île, Maison Radieuse.
 - **Vingt-cinq œuvres, statues et monuments** au dessin propre, simplifié, dont la fontaine de la place Royale, le miroir d'eau et Jeanne d'Arc à cheval.
-
-![Le port Saint-Félix et ses bateaux](docs/img/jumeau_port.jpg)
-
-### Tout ce qui remplit la ville
-
-| Sur l'eau et les rails | Dans les rues | Dans les parcs et ailleurs |
-|---|---|---|
-| 202 bateaux et 127 pontons | 3 143 véhicules garés, vus au LiDAR le jour du vol | 6 935 monuments et 5 566 dalles de cimetière |
-| 10 trains, les quais et les abris de la gare | 10 289 lampadaires, des bancs, feux, panneaux et terrasses | environ 170 terrains de sport, pistes et gradins, 89 jeux d'enfants |
-| les rails du tramway, ses poteaux et sa ligne de contact | pistes cyclables et marquages peints | 53 bassins, 555 escaliers, des massifs fleuris |
-| bouées, cales, feux et panneaux de navigation | environ 1 300 figurants, de 7 h à 22 h | 127 km de murs, clôtures et haies, 36 grues de chantier |
-
-Les positions viennent d'OpenStreetMap, de Nantes Métropole, de l'IGN et du LiDAR. Les formes sont le plus souvent des modèles types. Les figurants et les voitures garées le long des rues sont imaginés. Les objets les plus denses (figurants, véhicules des parkings, une partie du mobilier) n'apparaissent qu'en rendu détaillé, et le téléphone en montre moins.
 
 ### L'eau
 
