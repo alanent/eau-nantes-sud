@@ -2,6 +2,7 @@
 // Sept genres : m massifs fleuris, b jardinières, j jardins potagers et familiaux, v vergers, g vignes, a arbustes isolés, k kiosques de jardin.
 // Les contours et les places viennent d'OpenStreetMap, le sol du LiDAR. Les plantes, les planches de culture, les rangs de vigne et les jeunes fruitiers sont
 // imaginés : ils sont tirés au sort d'après la place de l'objet, donc toujours les mêmes d'une visite à l'autre. Chaque fiche dit ce qui est mesuré et ce qui ne l'est pas.
+// Un massif : [x, y, z, surface, nom, contour, morceaux ou 0, m² non dessinés (mur, marche)]. Un arbuste : [x, y, z, hauteur, source (1 mesurée ; 0, 2, 3 supposée), espèce].
 const alea = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const graine = (x, y) => Math.imul(Math.round(x * 10) + 60000, 73856093) ^ Math.imul(Math.round(y * 10) + 60000, 19349663);
 const OSM = "© les contributeurs d'OpenStreetMap, ODbL", LIDAR = "LiDAR HD de l'IGN";
@@ -26,12 +27,12 @@ function triangles(F, c, M) {
 }
 const nappe = (L, tris, c, dh) => { for (const [a, b, d] of tris) L.tri(c, pt(a, dh), pt(b, dh), pt(d, dh), 0, 1, 0); };
 
-/** Une bordure basse le long d'un contour (sens direct) : la face du dehors et le dessus, large de w, haut de h au-dessus du sol. */
+/** Une bordure basse le long d'un contour (sens direct) : la face du dehors et le dessus, large de w, haut de h au-dessus du sol. Pas de bordure sur un côté qui grimpe un mur (pente de plus de 80 %). */
 function bordure(L, c, teinte, w, h) {
   const n = c.length / 3, P = i => { const k = 3 * ((i + n) % n); return [c[k], c[k + 1], c[k + 2]]; }, In = [];
   for (let i = 0; i < n; i++) { const a = P(i - 1), b = P(i), d = P(i + 1), l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(d[0] - b[0], d[1] - b[1]) || 1, n1 = [-(b[1] - a[1]) / l1, (b[0] - a[0]) / l1], n2 = [-(d[1] - b[1]) / l2, (d[0] - b[0]) / l2];
     let bx = n1[0] + n2[0], by = n1[1] + n2[1]; const l = Math.hypot(bx, by) || 1; bx /= l; by /= l; const k = w / Math.max(.5, bx * n1[0] + by * n1[1]); In.push([b[0] + bx * k, b[1] + by * k, b[2]]); }
-  for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), ai = In[i], bi = In[(i + 1) % n];
+  for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), ai = In[i], bi = In[(i + 1) % n]; if (Math.abs(b[2] - a[2]) > .8 * Math.hypot(b[0] - a[0], b[1] - a[1])) continue;
     L.quad(teinte, pt(a, -.12), pt(b, -.12), pt(b, h), pt(a, h), b[1] - a[1], 0, b[0] - a[0]); L.quad(teinte, pt(a, h), pt(b, h), pt(bi, h), pt(ai, h), 0, 1, 0); }
 }
 
@@ -121,9 +122,9 @@ export function dessine(T, d, F) {
       for (let k = 1, m = Math.round(l / 1.2); k < m; k++) T.pose(Y(.025, .5, 4), BOIS, a[0] + (b[0] - a[0]) * k / m, a[2] + (b[2] - a[2]) * k / m + .25, -(a[1] + (b[1] - a[1]) * k / m)); }
     L.vide(); T.fin(); }
 
-  // arbustes isolés : une boule de feuillage à la hauteur relevée (ou supposée)
+  // arbustes isolés : une boule de feuillage à la hauteur mesurée (ou supposée : 0,5 m là où le LiDAR ne voit rien, 1,2 m ailleurs)
   for (const q of d.a) { const [x, y, z, h] = q, R = alea(graine(x, y)), g = VERTS[R() * 6 | 0]; T.debut(["a", q], x, z, -y, 0);
-    boule(L, 0, 0, -.05, Math.max(.45, Math.min(1.6, h * .55)), h + .05, g, VERTS[R() * 6 | 0], R() * 6.3, .6); L.vide(); T.fin(); }
+    boule(L, 0, 0, -.05, Math.max(h < .8 ? .3 : .45, Math.min(1.6, h * .55)), h + .05, g, VERTS[R() * 6 | 0], R() * 6.3, .6); L.vide(); T.fin(); }
 
   // kiosques de jardin : un socle à huit pans, huit poteaux et un toit en pavillon (forme type)
   for (const q of d.k) { const [x, y, z, r, , h] = q, s = Math.min(.8, h * .15), t = h * .62; T.debut(["k", q], x, z, -y, 0);
@@ -133,18 +134,20 @@ export function dessine(T, d, F) {
 
 export function fiche(q, F) {
   const [g, e] = q, f = F.fmt, pos = `Sa place vient d'OpenStreetMap (${OSM})`, cont = `Le contour vient d'OpenStreetMap (${OSM}), le sol du ${LIDAR}`, s = a => `${f(a, a < 10 ? 1 : 0)} m², d'après le contour relevé`;
-  if (g === "m") return {titre: "Massif fleuri", lignes: [["Nom", e[4] || null], ["Surface", s(e[3])], ["Sol", e[6] ? `relevé au LiDAR en ${f(e[6].reduce((n, p) => n + p.length / 3, 0))} points, car le terrain penche` : "relevé au LiDAR à chaque angle du contour"], ["Bordure", "supposée (15 cm)"], ["Plantes", "touffes type : l'espèce, la couleur et la hauteur ne sont pas connues"]],
-    note: `${cont}. Les plantes sont imaginées : leurs formes et leurs teintes sont tirées au sort, toujours de la même façon pour un même massif.`};
+  if (g === "m") return {titre: "Massif fleuri", lignes: [["Nom", e[4] || null], ["Surface", s(e[3])], ["Sol", e[6] ? `relevé au LiDAR en ${f(e[6].reduce((n, p) => n + p.length / 3, 0))} points, car le terrain penche` : "relevé au LiDAR à chaque angle du contour"], ["Non dessiné", e[7] ? `${f(e[7], e[7] < 10 ? 1 : 0)} m² à cheval sur un mur ou une marche, où la terre ne tient pas` : null], ["Bordure", "supposée (15 cm)"], ["Plantes", "touffes type : l'espèce, la couleur et la hauteur ne sont pas connues"]],
+    note: `Les plantes sont imaginées : leurs formes et leurs teintes sont tirées au sort, toujours de la même façon pour un même massif. ${cont}.`};
   if (g === "b") return {titre: "Jardinière", lignes: [["Taille", e[6] ? `${f(e[4], 1)} m sur ${f(e[5], 1)} m, d'après le contour relevé` : "1 m de côté, supposée"], ["Hauteur du bac", "supposée (55 à 75 cm)"], ["Plantes", "arbuste et fleurs type : l'espèce n'est pas connue"]],
     note: `${pos}. Le bac, sa matière et ses plantes sont une forme type ; il est tourné vers la façade la plus proche quand il y en a une à moins de 12 m.`};
-  if (g === "j") return {titre: /famil/i.test(e[4]) ? "Jardins familiaux" : /partag|collectif/i.test(e[4]) ? "Jardin partagé" : "Jardin potager", lignes: [["Nom", e[4] || null], ["Surface", `${f(e[3])} m², d'après le contour relevé`], ["Planches de culture", `${f(e[6].length / 4)}, supposées : placées en rangs là où le LiDAR ne voit ni arbre, ni haie, ni cabanon`], ["Cultures", "non connues"]],
-    note: `${cont}. Les planches, leur place, leur taille et ce qui y pousse sont imaginés : seuls le contour du jardin et les endroits libres (sans arbre ni cabanon au LiDAR) sont réels.`};
-  if (g === "v") return {titre: "Verger", lignes: [["Fruits", e[4] ? e[4].split(";").map(k => ({cherry: "cerises", apple: "pommes", pear: "poires", peach: "pêches", grape: "raisin", plum: "prunes", fig: "figues", walnut: "noix", hazelnut: "noisettes", quince: "coings", apricot: "abricots"}[k.trim()] || k.trim())).join(", ") + ", d'après OpenStreetMap" : null], ["Surface", s(e[3])], ["Arbres vus au LiDAR", e[8] ? `${f(e[8])}, dessinés avec les autres arbres de la maquette` : "aucun"], ["Jeunes fruitiers ajoutés", e[7].length ? `${f(e[7].length / 3)}, supposés (place, taille et forme)` : "aucun"]],
-    note: `${cont}. Les arbres que le LiDAR a vus sont dessinés avec les autres arbres. Les petits fruitiers ajoutés ici dans les vides sont imaginés : rien ne dit qu'un arbre se trouve à cet endroit précis.`};
-  if (g === "g") return {titre: "Vigne", lignes: [["Nom", e[4] || null], ["Surface", s(e[3])], ["Rangs", `${f(e[7].length / 6)}, supposés : un tous les 1,4 m, hauts de 1,3 m, dans le sens de la longueur`]],
-    note: `${cont}. Les rangs, leur sens, leur écart et leur hauteur sont imaginés.`};
-  if (g === "a") return {titre: "Arbuste", lignes: [["Espèce", e[5] ? `${e[5]}, d'après OpenStreetMap` : "non connue"], ["Hauteur", `${f(e[3], 1)} m, ${e[4] ? "mesurée au LiDAR" : "supposée"}`], ["Largeur", "supposée, d'après la hauteur"]],
-    note: `${pos}${e[4] ? `, sa hauteur du ${LIDAR}` : ""}. La forme est une boule type : ni le port de l'arbuste ni la couleur de ses fleurs ne sont connus.`};
+  if (g === "j") return {titre: /famil/i.test(e[4]) ? "Jardins familiaux" : /partag|collectif/i.test(e[4]) ? "Jardin partagé" : "Jardin potager", lignes: [["Nom", e[4] || null], ["Surface", `${f(e[3])} m², d'après le contour relevé`], ["Planches de culture", `${f(e[6].length / 4)}, imaginées : ${e[6].length > 4 ? "rangées" : "posée"} là où le LiDAR ne voit ni arbre, ni haie, ni cabanon, et où la photo aérienne ne montre pas d'allée`], ["Cultures", "non connues"]],
+    note: `Les planches sont imaginées pour montrer un potager : leur nombre, leur place, leur taille, leur sens et ce qui y pousse ne viennent d'aucun relevé. Seuls le contour du jardin et les endroits libres sont réels. ${cont} ; les allées claires sont écartées d'après la photo aérienne de l'IGN.`};
+  const fruits = g === "v" ? (e[4] || "").split(";").map(k => ({cherry: "cerises", apple: "pommes", pear: "poires", peach: "pêches", grape: "raisin", plum: "prunes", fig: "figues", walnut: "noix", hazelnut: "noisettes", quince: "coings", apricot: "abricots", kiwi: "kiwis", olive: "olives", chestnut: "châtaignes", medlar: "nèfles"}[k.trim()])).filter(Boolean) : [];      // un fruit sans nom français connu n'est pas affiché
+  if (g === "v") return {titre: "Verger", lignes: [["Fruits", fruits.length ? fruits.join(", ") + ", d'après OpenStreetMap" : null], ["Surface", s(e[3])], ["Arbres vus au LiDAR", e[8] ? `${f(e[8])}, dessinés avec les autres arbres de la maquette` : "aucun"], ["Jeunes fruitiers ajoutés", e[7].length ? `${f(e[7].length / 3)}, imaginés (place, taille et forme)` : "aucun"]],
+    note: `${e[7].length ? `Les petits fruitiers ajoutés ici dans les vides sont imaginés : rien ne dit qu'un arbre se trouve à cet endroit précis. ` : ""}${cont}. Les arbres que le LiDAR a vus sont dessinés avec les autres arbres.`};
+  if (g === "g") return {titre: "Vigne", lignes: [["Nom", e[4] || null], ["Surface", s(e[3])], ["Rangs", `${f(e[7].length / 6)}, imaginés : un tous les 1,4 m, hauts de 1,3 m, dans le sens de la longueur`]],
+    note: `Les rangs, leur nombre, leur sens, leur écart et leur hauteur sont imaginés. ${cont}.`};
+  if (g === "a") return {titre: "Arbuste", lignes: [["Espèce", e[5] ? `${e[5]}, d'après OpenStreetMap` : "non connue"],
+    ["Hauteur", `${f(e[3], 1)} m, ${["supposée : le LiDAR ne sépare pas l'arbuste de la végétation voisine", "mesurée au LiDAR (le plus haut à moins de 1 m)", "supposée : le LiDAR ne voit rien de plus de 50 cm à cet endroit, l'arbuste est bas ou a été planté après le passage de l'avion", "supposée : sous le feuillage d'un arbre, le LiDAR ne peut pas le mesurer"][e[4]] || "supposée"}`], ["Largeur", "supposée, d'après la hauteur"]],
+    note: `${pos}${e[4] === 1 ? `, sa hauteur du ${LIDAR}` : ""}. La forme est une boule type : ni le port de l'arbuste ni la couleur de ses fleurs ne sont connus.`};
   return {titre: "Kiosque de jardin", lignes: [["Nom", e[7] || null], ["Hauteur", `${f(e[5], 1)} m, ${e[6] ? "mesurée au LiDAR" : "supposée"}`], ["Largeur", `${f(e[3] * 2, 1)} m, ${e[4] ? "d'après le contour relevé" : "supposée"}`]],
     note: `${pos}. Le socle, les huit poteaux et le toit sont une forme type.`};
 }

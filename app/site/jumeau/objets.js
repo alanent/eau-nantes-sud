@@ -6,7 +6,7 @@ import {batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 import {RENDU} from "./rendu.js";
 import * as F from "./formes.js";
 import {ACIER, B, BOIS, BRONZE, CORTEN, EAU, GRANIT, MARBRE, NOIR, PIERRE, S, VITRE, Y, assise, bras, debout, fmt, lin, prisme, robe, socle, tas, ton} from "./formes.js";
-import {AJOUTS} from "./ajouts/liste.js";
+import {AJOUTS, DETAILLE} from "./ajouts/liste.js";
 import {U} from "./matieres.js";
 
 const VER = new URL(import.meta.url).search, URL_ = new URL("couches/objets.json", import.meta.url).href;
@@ -192,10 +192,11 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     for (const q of d.trains) train(T[2], q); for (const q of d.poteaux) poteau(T[2], q); for (const q of d.portiques) portique(T[2], q); for (const q of d.oeuvres) oeuvre(T[2], q); for (const q of d.abris || []) abri(T[2], q); for (const q of d.terrains || []) terrain(T[2], q); for (const q of d.jeux || []) jeu(T[2], q); for (const q of d.hauts || []) haut(T[2], q); for (const q of d.bassins || []) bassin(T[2], q);
     T.forEach((t, i) => { if (!t.P.length) return; const m = t.maille(mat); m.name = ["objets_loire", "objets_sevre", "objets"][i]; m.userData.nappe = i; m.visible = voir; sc.add(m); M.push(m); }); ombre(); demande(); lourds(); }).catch(e => console.info("objets :", e.message));
   // En rendu économe, ce qui pèse et ne se voit que de près n'est ni chargé ni dessiné : les escaliers, les tombes, les murs et clôtures. Tout arrive dès qu'on quitte ce rendu.
-  let faitL = false, faitE = false; function lourds() { if (RENDU.econome) return; if (!faitL) { faitL = true; chargeTombes(); chargeClos(); chargeAjouts(); }
+  let faitL = false, faitE = false; function lourds() { if (RENDU.econome) return; if (!faitL) { faitL = true; chargeTombes(); chargeClos(); } chargeAjouts();
     if (!faitE && D?.escaliers?.length) { faitE = true; const t = tas(); for (const q of D.escaliers) escalier(t, q); const m = t.maille(mat); m.name = "objets_escaliers"; m.userData.nappe = 2; m.visible = voir; sc.add(m); M.push(m); ombre(); demande(); } }
   // Les chantiers de ajouts/ : un module de dessin et un fichier de données par chantier (ajouts/<nom>.js, couches/ajouts/<nom>.json), un maillage chacun.
-  const AJ = {}; async function chargeAjouts() { await Promise.all(AJOUTS.map(async nom => { try { const [mod, d] = await Promise.all([import(new URL(`ajouts/${nom}.js`, import.meta.url).href + VER), fetch(new URL(`couches/ajouts/${nom}.json`, import.meta.url).href + VER).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))]);
+  const AJ = {}, demandes = new Set(); async function chargeAjouts() { const noms = AJOUTS.filter(n => !demandes.has(n) && (RENDU.niveau === "detaille" || !DETAILLE.includes(n))); if (!noms.length) return; noms.forEach(n => demandes.add(n));      // les plus denses attendent le rendu détaillé
+    await Promise.all(noms.map(async nom => { try { const [mod, d] = await Promise.all([import(new URL(`ajouts/${nom}.js`, import.meta.url).href + VER), fetch(new URL(`couches/ajouts/${nom}.json`, import.meta.url).href + VER).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))]);
       const t = tas(), T = {...t, debut: (q, ...a) => t.debut({ajout: nom, q}, ...a)}; mod.dessine(T, d, F); if (!t.P.length) return; AJ[nom] = mod; const m = t.maille(mat); m.name = "ajout_" + nom; m.userData.heures = mod.HEURES || null; m.userData.nappe = mod.NAPPE ?? 2; m.visible = voir; sc.add(m); M.push(m); } catch (e) { console.info("ajout", nom, ":", e.message); } })); ombre(); demande(); }
   let tombes = null;      // les monuments des cimetières : une boîte par volume relevé, à sa place, à sa hauteur, à la teinte de la photo aérienne
   const chargeTombes = () => fetch(new URL("couches/tombes.bin", import.meta.url).href + VER).then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : Promise.reject(new Error(r.status))).then(b => { const n = new Uint32Array(b, 0, 2)[1], x = new Int16Array(b, 8, n), y = new Int16Array(b, 8 + 2 * n, n), z = new Int16Array(b, 8 + 4 * n, n), u = new Uint8Array(b, 8 + 6 * n, 7 * n), im = new THREE.InstancedMesh(B(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .9, metalness: 0}), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), co = new THREE.Color();
