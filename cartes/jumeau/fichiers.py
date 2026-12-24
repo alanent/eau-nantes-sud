@@ -32,3 +32,10 @@ def lisse(v, f, angle=.75):                                         # normales p
     c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); n = np.zeros_like(v)
     for k in range(3): np.add.at(n, f[:, k], c)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+
+
+def sol(f_, v, f, C):                                               # le maillage du sol d'un carré de côté C, avec ses parois et sa jupe : assembler.py et revetement.py
+    g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); raide = g[:, 2] / np.maximum(np.linalg.norm(g, axis=1), 1e-9) < .45; fp = f[~raide]; w = v[f[raide]].reshape(-1, 3); n = np.concatenate([lisse(v, fp), np.repeat(g[raide] / np.linalg.norm(g[raide], axis=1, keepdims=True), 3, 0)])      # parois de quai : leurs propres sommets, pour une arête nette
+    e = np.concatenate([fp[:, [0, 1]], fp[:, [1, 2]], fp[:, [2, 0]]]); c_ = e[:, 0] * len(v) + e[:, 1]; e = e[~np.isin(c_, e[:, 1] * len(v) + e[:, 0])]; au = lambda k: (np.abs(np.abs(v[e[:, 0], k]) - C / 2) < .01) & (np.abs(v[e[:, 0], k] - v[e[:, 1], k]) < .01); e = e[au(0) | au(1)]      # une jupe d'un mètre et demi sous le bord : aucun jour avec le carré voisin
+    p0, p1 = v[e[:, 0]], v[e[:, 1]]; bas = np.array([0, 0, 1.5]); jupe = np.stack([p0, p0 - bas, p1, p1, p0 - bas, p1 - bas], 1).reshape(-1, 3); w = np.concatenate([w, jupe]); n = np.concatenate([n, np.tile([0., 0, 1], (len(jupe), 1))])
+    vv = np.concatenate([v, w]); ff = np.concatenate([fp.ravel(), len(v) + np.arange(len(w))]); ecrit(f_, vv, np.column_stack([vv[:, 0] / C + .5, .5 - vv[:, 1] / C]), n, np.ones(len(vv)), np.zeros(len(vv), int), ff, [{"m": "sol", "a": 0, "n": len(ff)}])

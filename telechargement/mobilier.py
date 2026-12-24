@@ -43,6 +43,8 @@ VIE = ["outdoor_seating=yes", "leisure=outdoor_seating", "railway=platform", "at
 PLAT = ["leisure=pitch", "leisure=track", "leisure=stadium", "leisure=bleachers", "leisure=swimming_pool", "leisure=slipway", "man_made=pier", "leisure=skatepark"]      # ce qui n'est qu'une surface plane dans la maquette : terrains, pistes, bassins, pontons, cales : osm_plat.json
 CLOS = ["barrier=wall", "barrier=fence", "barrier=hedge", "barrier=retaining_wall", "barrier=city_wall"]      # murs, grilles, clôtures et haies : ce qui borde les jardins, les cimetières et les cours : osm_clos.json
 
+SOLS = ["highway", "area:highway", "barrier=kerb", "barrier=retaining_wall", "place"]      # rues, places et leur revêtement, pour cartes/jumeau/revetement.py : osm_sols.json
+
 
 def osm(tags=OSM, quoi="nwr"):
     q = f"[out:json][timeout:80][bbox:{S:.5f},{O:.5f},{N:.5f},{E:.5f}];(" + "".join(quoi + ("[%s=%s];" % tuple(json.dumps(v) for v in k.split("=")) if "=" in k else "[%s];" % json.dumps(k)) for k in tags) + ");out geom;"
@@ -55,6 +57,7 @@ def osm(tags=OSM, quoi="nwr"):
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
+    if "sols" in sys.argv: print(garde("osm_sols.json", lambda: osm(SOLS, "wr"))); sys.exit()      # le premier fichier ne couvre que les quatre carrés de la tour Bretagne : l'effacer avant d'étendre
     with cf.ThreadPoolExecutor(4) as x:
         for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:
             try: print(r.result(), flush=True)

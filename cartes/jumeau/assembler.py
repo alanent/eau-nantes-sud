@@ -104,10 +104,7 @@ info["pages"] = pages; info["aire"] = round(sum(f["aire"] for f, a in zip(F, A) 
 if os.path.exists(S + "sol.npz"): q = np.load(S + "sol.npz"); v, f = q["v"].astype("f8"), q["f"].astype("i8")
 else:
     k = np.arange(-250, 251, 2.); X, Y = np.meshgrid(k, k); c, l = ~T * (X + O[0], Y + O[1]); v = np.column_stack([X.ravel(), Y.ravel(), mnt[l.astype(int), c.astype(int)].ravel()]).astype("f8"); m = len(k); a = (np.arange(m - 1)[:, None] * m + np.arange(m - 1)).ravel(); f = np.concatenate([np.stack([a, a + 1, a + m], 1), np.stack([a + 1, a + m + 1, a + m], 1)])
-g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); raide = g[:, 2] / np.maximum(np.linalg.norm(g, axis=1), 1e-9) < .45; fp = f[~raide]; w = v[f[raide]].reshape(-1, 3); n = np.concatenate([lisse(v, fp), np.repeat(g[raide] / np.linalg.norm(g[raide], axis=1, keepdims=True), 3, 0)])      # parois de quai : leurs propres sommets, pour une arête nette
-e = np.concatenate([fp[:, [0, 1]], fp[:, [1, 2]], fp[:, [2, 0]]]); c_ = e[:, 0] * len(v) + e[:, 1]; e = e[~np.isin(c_, e[:, 1] * len(v) + e[:, 0])]; au = lambda k: (np.abs(np.abs(v[e[:, 0], k]) - C / 2) < .01) & (np.abs(v[e[:, 0], k] - v[e[:, 1], k]) < .01); e = e[au(0) | au(1)]      # une jupe d'un mètre et demi sous le bord : aucun jour avec le carré voisin
-p0, p1 = v[e[:, 0]], v[e[:, 1]]; bas = np.array([0, 0, 1.5]); jupe = np.stack([p0, p0 - bas, p1, p1, p0 - bas, p1 - bas], 1).reshape(-1, 3); w = np.concatenate([w, jupe]); n = np.concatenate([n, np.tile([0., 0, 1], (len(jupe), 1))])
-vv = np.concatenate([v, w]); ff = np.concatenate([fp.ravel(), len(v) + np.arange(len(w))]); ecrit("sol.bin", vv, plan(vv), n, np.ones(len(vv)), np.zeros(len(vv), int), ff, [{"m": "sol", "a": 0, "n": len(ff)}])
+fichiers.sol(W + "sol.bin", v, f, C)
 k = (np.arange(1024) + .5) / 1024 * C - C / 2; X, Y = np.meshgrid(k, -k); c, l = ~T * (X.ravel() + O[0], Y.ravel() + O[1]); jour = ciel(np.column_stack([X.ravel(), Y.ravel(), mnt[l.astype(int), c.astype(int)] + .2]), 40).reshape(1024, 1024)      # l'ombre douce du sol, à 50 cm
 sous = Image.new("L", (1024, 1024)); dr = ImageDraw.Draw(sous)      # sous les halles ouvertes, la verrière laisse passer le jour
 for t in tri[(kind == 0) & np.isin(bat, sorted({F[k]["bat"] for k in OUVERT}))]: dr.polygon([((x + C / 2) / C * 1024, (C / 2 - y) / C * 1024) for x, y, _ in t], fill=255)

@@ -44,6 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
+| Sol redessiné (quatre carrés autour de la tour Bretagne) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -132,6 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
+- Le sol n'est redessiné que sur quatre carrés, autour de la tour Bretagne. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -314,6 +316,43 @@ Deux familles de couches calculées, dans Couches, « Soleil et sols ».
 `telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Le bouton « Trottoirs et mobilier », dans Couches, masque le tout.
 
 Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 0,3 Mo) ajoute les terrasses de café déclarées (165), les quais de tram avec leurs abris, les manèges et les kiosques. Les quais de la gare n'en font pas partie : ils ont leur propre dessin. Beaucoup de terrasses réelles manquent au relevé : la maquette n'en invente pas.
+
+## Le sol redessiné
+
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026 (v71), les quatre carrés autour de la tour Bretagne (`v23`, `v24`, `v33`, `v34`, soit 1 km²) ont un sol dessiné : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+
+- **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
+- **Revêtements.** `tuiles/<carré>/revet.webp` (130 à 180 Ko par carré) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
+- **Ce qui est supposé.** Hors des places dessinées dans OpenStreetMap, l'espace piéton est tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le revêtement est celui de l'axe piéton le plus proche. Les motifs au sol de la place de Bretagne et le marquage des chaussées, que la photo montrait, ne sont pas redessinés.
+- **Défauts connus.** Une petite butte reste au pied de la tour, côté place. Les limites entre deux revêtements ondulent légèrement vues de près, et le sens des dalles change parfois au milieu d'un parvis.
+
+**Refaire ou étendre :** `telechargement/mobilier.py sols`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. Après un `sol.py maillage`, effacer `sol_brut.npz` du carré.
+
+### La suite, quartier par quartier
+
+Rien de ceci n'est fait. Ordre proposé, à revoir avec ce que l'on voit à pied :
+
+1. le centre : Commerce, île Feydeau, Bouffay, Graslin, cours des 50-Otages ;
+2. l'île de Nantes, puis la gare et le château ;
+3. Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff ;
+4. Pirmil, la butte Sainte-Anne et le nord de Rezé, où les jardins privés demandent une vraie limite entre rue et parcelle (cadastre).
+
+Restent 104 carrés, soit environ 16 Mo d'images de plus à publier, à ce poids moyen. À mesurer avant d'étendre : la mémoire de la carte graphique au téléphone (une image de 2048 px de plus par carré chargé).
+
+### Les couches techniques que ce travail rend possibles
+
+Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà et ce qui manque.
+
+| Couche | Ce qu'elle montrerait | Données | Limite |
+|---|---|---|---|
+| Nature des revêtements | enrobé, dalles, pavés, béton, stabilisé, planté | `revet.webp` | déclaré par OpenStreetMap, ou supposé |
+| Partage de la rue | part de chaussée, de trottoir et de plantations, rue par rue | `revet.webp`, axes de la BD TOPO | trottoirs approchés |
+| Largeur des trottoirs | passages de moins de 1,40 m | bordures et façades | la largeur est calculée, pas relevée : à présenter comme un repérage |
+| Pentes à pied | pentes de plus de 5 %, escaliers, itinéraires sans marche | terrain aplani, escaliers d'OpenStreetMap | ressauts et abaissés de trottoir non relevés |
+| Où l'eau s'arrête | creux de la chaussée et des places après une averse | terrain aplani | ni avaloirs ni égouts |
+| Sols à désimperméabiliser | surfaces minérales larges, sans réseau ni circulation connus | `revet.webp`, couche « Sols » | réseaux enterrés inconnus |
+| Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
+| État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
 ## « La ville aujourd'hui »
 

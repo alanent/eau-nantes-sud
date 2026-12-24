@@ -67,6 +67,10 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 - **74 bâtiments et lieux** repris un à un dans Blender, aux volumes du LiDAR et aux façades souvent supposées : hôtel de ville, marché de Talensac, préfecture, Cité des Congrès, Lieu Unique, CHU, Hangar à bananes, stade Marcel-Saupin… En plus des grands monuments : château, cathédrale, Graslin, Machines de l'île, Maison Radieuse.
 - **Vingt-cinq œuvres, statues et monuments** au dessin propre, simplifié, dont la fontaine de la place Royale, le miroir d'eau et Jeanne d'Arc à cheval.
 
+### Le sol, quartier par quartier
+
+Autour de la tour Bretagne, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est un premier essai, sur 1 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
+
 ### L'eau
 
 Le jumeau rejoue les [calculs de crue](docs/EAU.md) faits auparavant sur Nantes Métropole : 80 711 bâtiments situés par rapport à l'eau, les plans de prévention, 48 niveaux de crue de la base nationale des repères, la pente de la Loire et le barrage de la Sèvre. Face à 19 traces de la crue de février 2026, le calcul est trop bas de 10 cm en moyenne, et de 48 cm au pire. [→ le détail et les limites](docs/JUMEAU.md#leau--crues-bâtiments-touchés-chemins-de-la-pluie)
