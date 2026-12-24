@@ -17,7 +17,7 @@ import json, os, sys, time
 import numpy as np
 sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D
-O = np.array([354500., 6688350.]); W = "data/jumeau/objets/"; C = "app/site/jumeau/couches/"; CARRES = [n for n in CADRES if n != "essai" or True]
+O = np.array([354500., 6688350.]); W = "data/jumeau/objets/"; C = "app/site/jumeau/couches/"; CARRES = [n for n in CADRES if os.path.exists(f"{W}{n}.npz") or os.path.exists(f"{D}{n}/arbres.json")]      # les carrés calculés
 
 
 def extrait_un(n):
@@ -26,7 +26,7 @@ def extrait_un(n):
     if os.path.exists(f): return n, 0
     b = CADRES[n]; L = laspy.read(f"{D}{n}.las"); X, Y, Z, K = np.asarray(L.x), np.asarray(L.y), np.asarray(L.z), np.asarray(L.classification); k = (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3]) & np.isin(K, (1, 6, 9, 64, 67)); X, Y, Z, K = X[k], Y[k], Z[k], K[k]
     E = json.load(open(f"{D}{n}_emprises.geojson"))["features"]; G = shapely.union_all([shapely.geometry.shape(q["geometry"]) for q in E]).buffer(1.) if E else shapely.Polygon(); shapely.prepare(G); k = (K != 6) | ~shapely.contains(G, shapely.points(X, Y)); X, Y, Z, K = X[k], Y[k], Z[k], K[k]      # un bâtiment connu a déjà son modèle
-    with rasterio.open(D + "MNT_nantes.tif") as r: a = r.read(1, window=rasterio.windows.from_bounds(*b, r.transform)); t = r.window_transform(rasterio.windows.from_bounds(*b, r.transform))
+    with rasterio.open(D + "MNT_metropole.vrt") as r: a = r.read(1, window=rasterio.windows.from_bounds(*b, r.transform)); t = r.window_transform(rasterio.windows.from_bounds(*b, r.transform))
     i = np.clip(((X - t.c) / t.a).astype(int), 0, a.shape[1] - 1); j = np.clip(((Y - t.f) / t.e).astype(int), 0, a.shape[0] - 1); h = Z - a[j, i]; eau = K == 9; k = eau | (h > .25); k &= ~eau | (np.arange(len(X)) % 8 == 0)      # de l'eau, un point sur huit suffit à lire son niveau
     np.savez_compressed(f, x=(X[k] - O[0]).astype("f4"), y=(Y[k] - O[1]).astype("f4"), z=Z[k].astype("f4"), h=h[k].astype("f4"), k=K[k].astype("u1")); return n, int(k.sum())
 
@@ -126,7 +126,7 @@ def bateaux():
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
     from scipy import ndimage as ndi
-    EAUX = eaux(); ponts = franchissements(); T = []; E9 = []; t0 = time.time(); mnt = rasterio.open(D + "MNT_nantes.tif"); toute = shapely.union_all([g for _, _, g in EAUX]); shapely.prepare(toute); tl = Transformer.from_crs(4326, 2154, always_xy=True)
+    EAUX = eaux(); ponts = franchissements(); T = []; E9 = []; t0 = time.time(); mnt = rasterio.open(D + "MNT_metropole.vrt"); toute = shapely.union_all([g for _, _, g in EAUX]); shapely.prepare(toute); tl = Transformer.from_crs(4326, 2154, always_xy=True)
     jetees = [shapely.LineString(np.array([tl.transform(g["lon"], g["lat"]) for g in e["geometry"]]) - O) for e in json.load(open("data/jumeau/brut/mobilier/osm_plat.json"))["elements"] if e.get("tags", {}).get("man_made") == "pier" and e["type"] == "way" and e["geometry"][0] != e["geometry"][-1]]
     for n in CARRES:
         b = np.array(CADRES[n], float) - [*O, *O]; bx = shapely.box(*b); tr = from_origin(b[0], b[3], .5, .5); M = np.zeros((1000, 1000), "u1")
@@ -244,7 +244,7 @@ def oeuvres():
     from pyproj import Transformer
     tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm.json"))["elements"]; out = []; vus = set()
     if os.path.exists("data/jumeau/brut/mobilier/osm_lieux.json"): E = E + [e for e in json.load(open("data/jumeau/brut/mobilier/osm_lieux.json"))["elements"] if e.get("tags", {}).get("historic") == "monument" or e.get("tags", {}).get("name") in LIEUX]      # monuments et lieux connus (telechargement/mobilier.py)
-    mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); cache = {}; bilan = {"mesurée": 0, "type": 0, "sur un bâtiment": 0}
+    mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); cache = {}; bilan = {"mesurée": 0, "type": 0, "sur un bâtiment": 0}
     for e in E:
         t = e.get("tags", {}); art = t.get("tourism") == "artwork"; mem = t.get("historic") == "memorial"; lieu = t.get("historic") == "monument" or t.get("name") in LIEUX
         if not (art or mem or lieu) or not t.get("name"): continue
@@ -464,7 +464,7 @@ def terrains():
     Écartés : ce qui est sous un toit (gymnases, piscines couvertes), les bassins des jardins privés, ce qui est en pente de plus de 1,5 m."""
     import rasterio, shapely
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm_plat.json"))["elements"]; mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); G = []; out = []; bilan = {}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); E = json.load(open("data/jumeau/brut/mobilier/osm_plat.json"))["elements"]; mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); G = []; out = []; bilan = {}
     for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
     A = shapely.STRtree(shapely.transform(np.array(G), lambda p: p[:, :2] - O)); xy = lambda g: np.array([tr.transform(q["lon"], q["lat"]) for q in g]) - O
     def note(k): bilan[k] = bilan.get(k, 0) + 1
@@ -535,7 +535,7 @@ def pontons():
     Un tronçon à moins de 1,5 m de l'eau flotte et suit sa nappe ; plus haut, c'est une estacade, fixe, au niveau du jour du vol."""
     import rasterio, shapely
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); EAUX = eaux(); out = []; bilan = {"tronçons": 0, "à terre": 0, "déjà relevés": 0, "surfaces sans axe": 0, "trop courts": 0, "déjà modelés ou bâtis": 0, "flottants": 0, "fixes": 0}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); EAUX = eaux(); out = []; bilan = {"tronçons": 0, "à terre": 0, "déjà relevés": 0, "surfaces sans axe": 0, "trop courts": 0, "déjà modelés ou bâtis": 0, "flottants": 0, "fixes": 0}
     for _, _, g in EAUX: shapely.prepare(g)
     B = json.load(open(W + "bateaux.json")); deja = shapely.union_all([shapely.affinity.rotate(shapely.box(q["x"] - q["L"] / 2 - 1, q["y"] - q["l"] / 2 - 1, q["x"] + q["L"] / 2 + 1, q["y"] + q["l"] / 2 + 1), q["a"], origin=(q["x"], q["y"]), use_radians=True) for q in B if q["s"] == "ponton"]); shapely.prepare(deja)
     TEINTES = {"wood": (150, 112, 76), "metal": (128, 130, 132), "concrete": (160, 158, 152)}
@@ -577,7 +577,7 @@ def clos():
     import gzip, struct, rasterio, shapely
     import scipy.spatial as sp
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); mns = rasterio.open(D + "MNS_nantes.tif"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2, "city_wall": 3}; TYPE_ = (1.8, 1.4, 1.3, 5.); S = []; bilan = {"bâti": 0, "hors maquette": 0}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2, "city_wall": 3}; TYPE_ = (1.8, 1.4, 1.3, 5.); S = []; bilan = {"bâti": 0, "hors maquette": 0}
     for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
         t = e.get("tags", {}); g = GENRE.get(t.get("barrier"), 3 if t.get("historic") == "citywalls" else None)
         if g is None or e["type"] != "way" or not e.get("geometry") or t.get("location") in ("underground", "indoor") or t.get("indoor") == "yes" or str(t.get("layer", "0")).startswith("-"): continue
@@ -609,8 +609,8 @@ def clos():
             z = [float(next(mnt.sample([(x + O[0], y + O[1])]))[0]) for x, y in ((x0, y0), (x1, y1))]
             if min(z) < -50: continue
             R.append((x0, y0, x1, y1, z[0], z[1], hh, g | src << 4))
-    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i2") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [np.clip(np.round(R[:, 6] * 10), 3, np.where(R[:, 7].astype(int) & 15 == 3, 250, 60)).astype("u1"), R[:, 7].astype("u1")]
-    open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x534F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0)); L = np.hypot(R[:, 2] - R[:, 0], R[:, 3] - R[:, 1]); g = R[:, 7].astype(int) & 15; s = R[:, 7].astype(int) >> 4
+    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i4") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [np.clip(np.round(R[:, 6] * 10), 3, np.where(R[:, 7].astype(int) & 15 == 3, 250, 60)).astype("u1"), R[:, 7].astype("u1")]
+    open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x324F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0)); L = np.hypot(R[:, 2] - R[:, 0], R[:, 3] - R[:, 1]); g = R[:, 7].astype(int) & 15; s = R[:, 7].astype(int) >> 4
     print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km, remparts %.2f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(4)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
 
 
@@ -621,7 +621,7 @@ def jeux():
     import rasterio, shapely
     from pyproj import Transformer
     from scipy import ndimage as ndi
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); cache = {}; out = []; bilan = {"aires": 0, "aires sans rien": 0, "mâts": 0, "clôtures": 0, "près d'une œuvre": 0}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); cache = {}; out = []; bilan = {"aires": 0, "aires sans rien": 0, "mâts": 0, "clôtures": 0, "près d'une œuvre": 0}
     E = [e for e in json.load(open("data/jumeau/brut/mobilier/osm.json"))["elements"] if e.get("tags", {}).get("leisure") == "playground" and e.get("geometry")]
     Œ = [(q["x"], q["y"], max(4., max(np.ptp(q["c"][::2]), np.ptp(q["c"][1::2])) * .6 if q.get("c") else 0)) for q in json.load(open(W + "oeuvres.json"))] if os.path.exists(W + "oeuvres.json") else []
     for e in E:
@@ -655,7 +655,7 @@ def hauts():
     Écartés : ce qui est sur un toit ou contre un bâtiment (le relevé y mesurerait le bâtiment), les deux grues Titan, la cheminée de la Manufacture et les tours du château (déjà modelées), les clochers et les tours qui sont des bâtiments."""
     import re, rasterio, shapely
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); cache = {}; out = []; bilan = {}; G = []
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); cache = {}; out = []; bilan = {}; G = []
     for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
     G = shapely.transform(np.array(G), lambda p: p[:, :2] - O); A = shapely.STRtree(G)
     DEJA = [(-579, -666), (-227, -32), (2393, 1459)]; GENRE = {"chimney": "cheminee", "mast": "mat", "tower": "mat", "water_tower": "eau", "crane": "grue"}
@@ -696,7 +696,7 @@ def parcs():
     Un escalier : son tracé et le sol du LiDAR en chacun de ses points ; la largeur écrite (sinon 2 m, supposée) ; le nombre de marches écrit (sinon une marche tous les 16 cm de dénivelé). Écartés : les escaliers couverts, en étage, sur un ouvrage ou touchant un bâtiment, ceux du château (il a son modèle), et ceux où le sol du LiDAR ne monte pas de 30 cm (passerelles, ouvrages)."""
     import re, rasterio, shapely
     from pyproj import Transformer
-    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_nantes.tif"); G = []; bas = []; esc = []; bilan = {}
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); G = []; bas = []; esc = []; bilan = {}
     for n in CARRES: G += [shapely.geometry.shape(f["geometry"]) for f in json.load(open(f"{D}{n}_emprises.geojson"))["features"]]
     G = shapely.transform(np.array(G), lambda p: p[:, :2] - O); A = shapely.STRtree(G); N = shapely.union_all([p for _, _, p in eaux()]); sol = lambda P: np.array([v[0] for v in mnt.sample([(a + O[0], b + O[1]) for a, b in P])])
     carre = lambda x, y: next((k for k in CARRES if CADRES[k][0] <= x + O[0] < CADRES[k][2] and CADRES[k][1] <= y + O[1] < CADRES[k][3]), None)

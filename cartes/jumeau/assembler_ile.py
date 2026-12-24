@@ -13,10 +13,10 @@ from fichiers import ecrit, image, lisse, masques
 import rasterio
 from PIL import Image
 from lampes import nefs
-from preparer import CADRES, D, LEGERS, batiments as batiments_topo, plans
+from preparer import CADRES, COMMUNES, D, HORS, LEGERS, zone, batiments as batiments_topo, plans
 S = D + "ile/"; T = "app/site/jumeau/tuiles/"; W = T + "ile/"; O = np.array([354500, 6688350]); os.makedirs(W, exist_ok=True); A = json.load(open(S + "alentour.json")); I = {}
 livres = [n for n in CADRES if os.path.exists(f"{T}{n}/info.json")]; centre = lambda n: [(CADRES[n][0] + CADRES[n][2]) / 2 - O[0], (CADRES[n][1] + CADRES[n][3]) / 2 - O[1]]
-I["carres"] = {n: {"o": centre(n), "bord": os.path.exists(f"{T}{n}/toits_bord_2048.webp"), "lampes": os.path.exists(f"{T}{n}/lampes.webp"), **({"leger": True} if n in LEGERS else {}), **({"revet": True} if os.path.exists(f"{T}{n}/revet.webp") else {})} for n in livres}
+I["carres"] = {n: {"o": centre(n), "bord": os.path.exists(f"{T}{n}/toits_bord_2048.webp"), "lampes": os.path.exists(f"{T}{n}/lampes.webp"), **({"leger": True} if n in LEGERS else {}), **({"hors": 1 + list(COMMUNES).index(zone(n)[8:])} if n in HORS else {}), **({"revet": True} if os.path.exists(f"{T}{n}/revet.webp") else {})} for n in livres}
 
 
 def masque():                                                       # emprises des bâtiments remplacés par un modèle Blender
@@ -74,9 +74,12 @@ def lot_bati(l, t, c, n, mo, co, noms):
 
 def eau():                                                          # la rive des carrés est celle du LiDAR, celle du lointain vient de la carte : une seule nappe couvre les deux, la terre cache le surplus
     e = json.load(open(S + "alentour_eau.json")); lire = lambda p, o: shapely.make_valid(shapely.Polygon(np.array(p[0]) + o, [np.array(h) + o for h in p[1:]])); G = [lire(p, [0, 0]) for p in e["polygones"]]
-    for n in livres: G += [lire(p, centre(n)) for p in json.load(open(f"{T}{n}/eau.json"))["polygones"]]
+    bo = shapely.box(-3300, -3350, 5700, 5650)      # au-delà, l'eau est celle de metropole.py
+    for n in livres: G += [shapely.intersection(lire(p, centre(n)), bo) for p in json.load(open(f"{T}{n}/eau.json"))["polygones"]]
     g = shapely.simplify(shapely.union_all(shapely.buffer(G, 1.5, join_style="mitre")), .4); anneaux = lambda g: [[[[round(x, 1), round(y, 1)] for x, y in r.coords[:-1]] for r in [q.exterior, *(h for h in q.interiors if shapely.Polygon(h).area > 40)]] for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > 20]
-    H = [{"niveau": z, "polygones": anneaux(shapely.difference(shapely.transform(p, lambda c: c - O[:2]).buffer(.4, join_style="mitre"), g))} for z, p in plans()]      # Erdre, canal, douves, étangs : chacun à son niveau
+    ici = shapely.union_all([shapely.box(*(np.array(CADRES[n]) - [*O, *O])) for n in livres if n in HORS]) if set(livres) & set(HORS) else shapely.Polygon()      # hors de l'emprise, metropole.py dessine déjà les plans d'eau d'au moins 1000 m² : seuls les petits, sous un carré détaillé, viennent d'ici
+    def garde(p): d = shapely.difference(p, bo); return p if d.is_empty else shapely.union_all([shapely.intersection(p, bo), shapely.intersection(d, ici) if p.area < 1000 else shapely.Polygon()])
+    H = [{"niveau": z, "polygones": anneaux(shapely.difference(garde(shapely.transform(p, lambda c: c - O[:2])).buffer(.4, join_style="mitre"), g))} for z, p in plans()]      # Erdre, canal, douves, étangs : chacun à son niveau
     json.dump({"niveau": e["niveau"], "polygones": anneaux(g), "hauts": [h for h in H if h["polygones"]]}, open(W + "eau.json", "w"), separators=(",", ":"))
 
 
@@ -109,10 +112,13 @@ def boite_glb(b):                                                   # emprise d'
 
 
 def reste():
-    c, types = collections.Counter(), []; aire = reel = 0
+    c, types = {}, []; aire = reel = 0
     for n in livres:
-        d = json.load(open(f"{T}{n}/arbres.json")) if os.path.exists(f"{T}{n}/arbres.json") else {"types": [], "a": []}; types += [t for t in d["types"] if t not in types]; c.update(d["types"][a[5]] for a in d["a"]); i = json.load(open(f"{T}{n}/info.json")); aire += i.get("aire", 0); reel += i.get("aire", 0) * i["reel"]
-    I["types"] = [[t, c[t]] for t in types]; I["reel"] = round(reel / aire, 4) if aire else None; I["batiments"] = sum(len(json.load(open(f"{T}{n}/info.json"))["batiments"]) for n in livres); I["modeles"] = []
+        d = json.load(open(f"{T}{n}/arbres.json")) if os.path.exists(f"{T}{n}/arbres.json") else {"types": [], "a": []}; types += [t for t in d["types"] if t not in types]; c[n] = collections.Counter(d["types"][a[5]] for a in d["a"]); i = json.load(open(f"{T}{n}/info.json")); aire += i.get("aire", 0); reel += i.get("aire", 0) * i["reel"]
+    ce = {n: np.array(centre(n)) for n in livres}; B = np.array(list(ce.values())); cases = [np.array([x, y]) for x in np.arange(B[:, 0].min() - 2000, B[:, 0].max() + 2001, 500) for y in np.arange(B[:, 1].min() - 2000, B[:, 1].max() + 2001, 500)]; M = collections.Counter()
+    for q in cases:                                                 # la réserve d'arbres de la page : le plus grand nombre qu'elle peut charger à la fois (900 m de rayon et sa marge, voir carres.js), pas le total de la métropole
+        for t, v in sum((c[n] for n, p in ce.items() if np.hypot(*(p - q)) < 1900), collections.Counter()).items(): M[t] = max(M[t], v)
+    I["types"] = [[t, M[t]] for t in types]; I["reel"] = round(reel / aire, 4) if aire else None; I["batiments"] = sum(len(json.load(open(f"{T}{n}/info.json"))["batiments"]) for n in livres); I["modeles"] = []
     for src, dst in ((D + "essai/arbres.glb", "arbres.glb"), (S + "ponts.glb", "ponts.glb"), (D + "essai/emblemes.glb", "emblemes.glb"), *((f, os.path.basename(f)) for f in sorted(glob.glob(S + "emblemes_*.glb")))):
         if os.path.exists(src): o = open(src, "rb").read(); open(W + dst + ".bin", "wb").write(gzip.compress(o, 9)); os.path.exists(W + dst) and os.remove(W + dst); I["modeles"] += [{"f": dst, "b": boite_glb(o)}] if dst != "arbres.glb" else []
 

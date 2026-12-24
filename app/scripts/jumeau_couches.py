@@ -59,7 +59,7 @@ def rvb(a): return np.dstack([a & 255, a >> 8 & 255, a >> 16 & 255]).astype("u1"
 
 
 def cadres():                                                      # CADRES de cartes/jumeau/preparer.py, sans charger laspy
-    ns = {}; exec(open("cartes/jumeau/preparer.py").read().split("def relief")[0].replace("import laspy, numpy as np", "import numpy as np"), ns); return ns["CADRES"]
+    ns = {}; exec(open("cartes/jumeau/preparer.py").read().split("def relief")[0].replace("import laspy, numpy as np", "import numpy as np"), ns); return {n: b for n, b in ns["CADRES"].items() if n[0] != "m" or (b[0] < E[2] and b[1] < E[3] and b[2] > E[0] and b[3] > E[1] and os.path.exists(f"{ILE}{n}/batiments.json"))}      # ceux des communes, s'ils touchent l'emprise des couches
 
 
 # ------------------------------------------------------------------ surfaces
@@ -91,10 +91,10 @@ def batiments():
     vu = np.isin(np.arange(1, n + 1), a); p = np.flatnonzero(~vu & dans); q = p[a[i[p], j[p]] == 0]; a[i[q], j[q]] = q + 1; print("  sans aucune case :", int((~np.isin(np.arange(1, n + 1), a) & dans).sum()))
     Image.fromarray(rvb(a)).save(C + "batiments_id.png", optimize=True); print(" ", poids("batiments_id.png"))
     # le lien avec les bâtiments des carrés : le polygone de bati.bin qui contient leur point intérieur (le plus ressemblant s'il y en a plusieurs), sinon celui qu'ils recouvrent le plus, à 30 % au moins
-    N = {q["cleabs"]: g for q, g in json.load(open(ILE + "batiments_nantes.json"))}; carres, ids = {}, []
+    N = {q["cleabs"]: g for q, g in json.load(open(ILE + "batiments_nantes.json"))}; carres, ids = {}, []      # l'emprise centrale seulement : au-delà, les fiches n'ont que la BD TOPO
     for c in cadres(): l = json.load(open(ILE + c + "/batiments.json")); carres[c] = [len(ids), len(l)]; ids += [b["id"] for b in l]
-    M = len(ids); K = shapely.make_valid(np.array([shapely.Polygon(N[k][0], N[k][1:]) for k in ids])); s = shapely.area(K); i, j = STRtree(G).query(K, predicate="intersects")
-    inter = shapely.area(shapely.intersection(K[i], G[j])); dedans = shapely.contains(G[j], shapely.point_on_surface(K)[i]); note = np.where(dedans, 1 + inter / (s[i] + aire[j] - inter), np.where(inter > .3 * s[i], inter / s[i], 0)); lien = np.zeros(M, "u4")
+    M = len(ids); K = shapely.make_valid(np.array([shapely.Polygon(N[k][0], N[k][1:]) if k in N else shapely.Polygon() for k in ids])); s = shapely.area(K); i, j = STRtree(G).query(K, predicate="intersects")
+    inter = shapely.area(shapely.intersection(K[i], G[j])); dedans = shapely.contains(G[j], shapely.point_on_surface(K)[i]); note = np.where(dedans, 1 + inter / (s[i] + aire[j] - inter), np.where(inter > .3 * s[i], inter / np.maximum(s[i], .01), 0)); lien = np.zeros(M, "u4")
     for k in np.argsort(note, kind="stable"):
         if note[k] > 0: lien[i[k]] = j[k] + 1
     g30 = s >= 30; print("  bâtiments des carrés :", M, "· reliés : %.1f %%" % (100 * (lien > 0).mean()), "· de 30 m² et plus : %.1f %% de %d" % (100 * (lien[g30] > 0).mean(), g30.sum()), "· de moins de 30 m² (absents de bati.bin pour la plupart) : %.1f %% de %d" % (100 * (lien[~g30] > 0).mean(), (~g30).sum()))
@@ -704,7 +704,7 @@ def verifier():
     dit("carrés", len(B["carres"]), list(B["carres"]) == cad and B["n"] == n and sum(v[1] for v in B["carres"].values()) == M and lien.max() <= n); autre = [c for c in cad if os.path.exists(f"app/site/jumeau/tuiles/{c}/info.json") and [q["id"] for q in json.load(open(f"app/site/jumeau/tuiles/{c}/info.json"))["batiments"]] != [q["id"] for q in json.load(open(f"{ILE}{c}/batiments.json"))]]
     long_ = [c for c in cad if len(json.load(open(f"{ILE}{c}/batiments.json"))) != B["carres"][c][1]]; dit("ordre des bâtiments dans tuiles/*/info.json, carrés différents", (autre, long_), not autre and not long_); a = numeros("batiments_id.png"); dit("batiments_id.png", (a.shape, int(a.max()), "bâtiments visibles : %.2f %%" % (100 * (len(np.unique(a)) - 1) / n)), a.shape == (H3, W3) and a.max() <= n and (len(np.unique(a)) - 1) / n > .98)
     H = {q["cleabs"]: (q["hauteur"], g) for q, g in json.load(open(ILE + "batiments_nantes.json"))}; ids = [q["id"] for c in cad for q in json.load(open(f"{ILE}{c}/batiments.json"))]; k = [i for i in range(M) if lien[i] and H[ids[i]][0]]; e = np.array([abs(V["haut"][lien[i] - 1] / 10 - H[ids[i]][0]) for i in k]); dit("hauteur du bâtiment relié : même valeur à 1 m près", "%.1f %%" % (100 * (e < 1).mean()), (e < 1).mean() > .95)
-    p = shapely.get_coordinates(shapely.point_on_surface(np.array([shapely.Polygon(H[ids[i]][1][0], H[ids[i]][1][1:]) for i in k]))); v = a[((E[3] - p[:, 1]) // 3).astype(int), ((p[:, 0] - E[0]) // 3).astype(int)]; e = (v == lien[k]).mean(); dit("l'image donne le même numéro au milieu du bâtiment", "%.1f %%" % (100 * e), e > .95)
+    p = shapely.get_coordinates(shapely.point_on_surface(np.array([shapely.Polygon(H[ids[i]][1][0], H[ids[i]][1][1:]) for i in k]))); d = (p[:, 0] > E[0]) & (p[:, 0] < E[2]) & (p[:, 1] > E[1]) & (p[:, 1] < E[3]); p, k = p[d], np.array(k)[d]; v = a[((E[3] - p[:, 1]) // 3).astype(int), ((p[:, 0] - E[0]) // 3).astype(int)]; e = (v == lien[k]).mean(); dit("l'image donne le même numéro au milieu du bâtiment", "%.1f %%" % (100 * e), e > .95)
     T = lit("transport.json"); xy = np.array([c for l in T["lignes"] for q in l[5] for c in zip(q[::2], q[1::2])]); dit("transport.json", (len(T["lignes"]), "lignes", len(T["arrets"]), "arrêts", xy.min(0).tolist(), xy.max(0).tolist()), xy[:, 0].min() >= -3300.1 and xy[:, 0].max() <= 5700.1 and xy[:, 1].min() >= -3350.1 and xy[:, 1].max() <= 5650.1 and all(0 <= i < len(T["lignes"]) for q in T["arrets"] for i in q[3]))
     rails = shapely.MultiLineString([shapely.get_coordinates(J.shape(f["geometry"])) for f in J.feats("voie_ferree.geojson") if f["properties"]["nature"] == "Tramway" and f["properties"]["etat_de_l_objet"] == "En service"]); trou = shapely.LineString(TROU).buffer(150)
     for l in T["lignes"]:

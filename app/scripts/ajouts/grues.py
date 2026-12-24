@@ -32,6 +32,7 @@ TR = "data/jumeau/objets/ajouts/"; TITAN = [(-579, -666), (-227, -32)]; CL = (1,
 def _las(n, mini=3.):
     """Les points hors sol du carré n, lus dans son .las, toutes classes : x, y (repère de la page), z (NGF), h (au-dessus du sol), k (classe)."""
     import laspy, rasterio
+    if not os.path.exists(D + n + ".las"): return tuple(np.zeros(0, "f4") for _ in range(5))      # commune publiée, nuage rangé (communes.py range)
     b = CADRES[n]; L = laspy.read(D + n + ".las"); K = np.asarray(L.classification); k = np.isin(K, CL); X, Y, Z, K = np.asarray(L.x)[k], np.asarray(L.y)[k], np.asarray(L.z)[k], K[k]
     k = (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3]); X, Y, Z, K = X[k], Y[k], Z[k], K[k]
     with rasterio.open(D + "MNT_nantes.tif") as r: w = rasterio.windows.from_bounds(*b, r.transform); a = r.read(1, window=w); t = r.window_transform(w)

@@ -2,7 +2,7 @@
 // Les noms (couches/lieux.json) et les adresses (couches/adresses.bin) viennent de app/scripts/jumeau_lieux.py ; ils ne sont chargés qu'au premier clic.
 import * as THREE from "three";
 import {clip, fmt, json} from "./outils.js";
-import {EMBLEMES, PONTS, VILLE, altitude, arbresPres, batis, sols} from "./carres.js";
+import {EMBLEMES, PONTS, VILLE, altitude, arbresPres, batis, efface, sols} from "./carres.js";
 import {quand, loire as loireA, pente as penteA} from "./direct.js";
 import {arbreVille, dit, gz, ici, loin, services} from "./couches.js";
 
@@ -132,7 +132,7 @@ const R = new THREE.Raycaster(), S = new THREE.Vector2();
 /** Tout ce qu'on sait de ce qui est sous le doigt : {titre, lignes: [[libellé, valeur]…], note, cible} ou null. `eaux` : les nappes de la scène ; `maj_` est appelé avec une version complétée. */
 export async function sait(px, py, cam, eaux, provisoire) {
   S.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); R.setFromCamera(S, cam); const far = [...VILLE.loin.values()].flat().filter(m => m.isMesh && !m.isInstancedMesh && m.visible);
-  const h = R.intersectObjects([...batis(), ...sols(), ...far, ...EMBLEMES, ...PONTS, ...(eaux || [])], false).find(q => q.object.visible); const arbre = arbresPres(R.ray, h ? h.distance : 1500); if (arbre) return ficheArbre(arbre);
+  const h = R.intersectObjects([...batis(), ...sols(), ...far, ...EMBLEMES, ...PONTS, ...(eaux || [])], false).find(q => q.object.visible && !efface(q)); const arbre = arbresPres(R.ray, h ? h.distance : 1500); if (arbre) return ficheArbre(arbre);
   if (!h) return null; const {x, y, z} = h.point, o = h.object, n = h.face.normal, mur = Math.abs(n.y) < .5;
   if (o.userData.fiche) return o.userData.fiche;
   if (EMBLEMES.includes(o)) { const m = monumentDe(o); if (m) return m; }
@@ -142,7 +142,7 @@ export async function sait(px, py, cam, eaux, provisoire) {
   const c = o.userData.carre, i = c && o === c.bati ? c.bati.geometry.userData.num[c.bati.geometry.index.array[h.faceIndex * 3]] - 1 : -1, b = i >= 0 ? c.info.batiments[i] : null;
   if (b) provisoire?.({titre: titreB(b, null), lignes: [["Hauteur", b.h ? fmt(b.h, 1) + " m" : null]]});
   const xx = x - (mur ? n.x * 1.6 : 0), zz = z - (mur ? n.z * 1.6 : 0); await noms();
-  const d = b ? await dit(c, i) : y > altitude(x, z) + 2 || (c && o === c.bati) ? await loin(xx, zz) : null;
+  const d = b ? await dit(c, i) || await loin(xx, zz) : y > altitude(x, z) + 2 || (c && o === c.bati) ? await loin(xx, zz) : null;
   if (b || d) return ficheBatiment(b, d, xx, zz, c && o === c.bati, c, i);
   const l = lieuEn(x, -z), r = rueEn(x, -z), q = await ici(x, z).catch(() => null), L = []; if (l && r) L.push(["Rue", r]); if (l) L.unshift(["Type", l[0] ? NATURES[l[1]] || l[1] : null]); const iq = await quartier(x, z); if (iq) L.push(["Quartier", iq]); if (q && q.t !== "Ici") L.push([q.t, q.v]); else if (q) L.push([q.titre, q.v]);
   const T = l ? l[0] || NATURES[l[1]] || l[1] : r; return T || L.length ? {titre: maj(T) || iq || "Ici", lignes: L.filter(v => v[1] && v[1] !== T), note: null} : null; }

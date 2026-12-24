@@ -61,9 +61,12 @@ def autour(noms):                                                  # la boîte d
     c = [CADRES[n] for n in noms]; b = [min(q[0] for q in c) - 60, min(q[1] for q in c) - 60, max(q[2] for q in c) + 60, max(q[3] for q in c) + 60]; p = [T.transform(x, y) for x in b[::2] for y in b[1::2]]; O, E, S, N = min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p)
 
 
-def rallonge(nom, tags, quoi="nwr"):                               # ajoute à un relevé d'OpenStreetMap ce qui lui manque dans la boîte
-    f = D + nom + ".json"; j = json.load(open(f)) if os.path.exists(f) else {"elements": []}; d = {(e["type"], e["id"]): e for e in j["elements"]}; n = len(d); d.update({(e["type"], e["id"]): e for e in osm(tags, quoi, vide=True)["elements"]}); j["elements"] = list(d.values())
-    json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"{nom}.json : {len(d)} objets, dont {len(d) - n} nouveaux, {os.path.getsize(f) / 1e6:.1f} Mo"
+def rallonge(L):                                                   # {relevé: étiquettes} : une seule demande par sorte d'objets, chaque objet rangé ensuite dans les relevés qui le concernent
+    for quoi, R in L.items():
+        E = osm(sorted({k for q in R.values() for k in q}), quoi, vide=True)["elements"]
+        for nom, tags in R.items():
+            f = D + nom + ".json"; j = json.load(open(f)) if os.path.exists(f) else {"elements": []}; d = {(e["type"], e["id"]): e for e in j["elements"]}; n = len(d); va = lambda e: any(e.get("tags", {}).get(k.split("=")[0]) == k.split("=")[1] if "=" in k else k in e.get("tags", {}) for k in tags)
+            d.update({(e["type"], e["id"]): e for e in E if va(e)}); j["elements"] = list(d.values()); json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); print(f"{nom}.json : {len(d)} objets, dont {len(d) - n} nouveaux, {os.path.getsize(f) / 1e6:.1f} Mo", flush=True)
 
 
 def rallonge_nm(nom, cle):                                         # la même chose pour les relevés de Nantes Métropole : un objet identique n'entre qu'une fois
@@ -71,20 +74,27 @@ def rallonge_nm(nom, cle):                                         # la même ch
     json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"{nom}.geojson : {len(d)} objets, dont {len(d) - n} nouveaux"
 
 
-def sols(noms): autour(noms); return rallonge("osm_sols", SOLS, "wr")
+def sols(noms): autour(noms); rallonge({"wr": {"osm_sols": SOLS}})
 
 
-def complete(noms):                                                # complete <carrés> : tous les relevés pour des carrés ajoutés à la maquette
-    autour(noms)
-    for f in [lambda n=n, k=k: rallonge_nm(n, k) for n, k in NM.items()] + [lambda a=a: rallonge(*a) for a in (("osm", OSM), ("osm_vie", VIE), ("osm_lieux", LIEUX), ("osm_plat", PLAT), ("osm_clos", CLOS), ("osm_haut", HAUT), ("osm_parcs", PARCS, "nw"), ("osm_sols", SOLS, "wr"))]:
-        try: print(f(), flush=True)
-        except Exception as e: print("ÉCHEC", repr(e))
+def complete(noms):                                                # complete <carrés> : tous les relevés pour des carrés ajoutés à la maquette, par blocs de 4 km : une grande commune d'un coup dépasse ce qu'Overpass accepte
+    blocs = {}; [blocs.setdefault((CADRES[n][0] // 4000, CADRES[n][1] // 4000), []).append(n) for n in noms]; rate = 0
+    for l in blocs.values(): rate += bloc(l)
+    if rate: raise SystemExit(f"{rate} relevés manquent : relancer")
+
+
+def bloc(noms):
+    autour(noms); rate = 0
+    for f in [lambda n=n, k=k: print(rallonge_nm(n, k), flush=True) for n, k in NM.items()] + [lambda: rallonge({"nwr": {"osm": OSM, "osm_vie": VIE, "osm_lieux": LIEUX, "osm_plat": PLAT, "osm_clos": CLOS, "osm_haut": HAUT}}), lambda: rallonge({"nw": {"osm_parcs": PARCS}}), lambda: rallonge({"wr": {"osm_sols": SOLS}})]:
+        try: f()
+        except Exception as e: rate += 1; print("ÉCHEC", repr(e), flush=True)
+    return rate
 
 
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
-    if "sols" in sys.argv: print(sols(sys.argv[2:])); sys.exit()
+    if "sols" in sys.argv: sols(sys.argv[2:]); sys.exit()
     if "complete" in sys.argv: complete(sys.argv[2:]); sys.exit()
     with cf.ThreadPoolExecutor(4) as x:
         for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:

@@ -30,7 +30,7 @@ def genre(e, h, r, con):                                           # le modèle 
 def lire(nom, b):                                                  # le nuage et les rasters du cadre élargi de M mètres
     s = laspy.read(D + nom + ".las"); x, y, z = np.asarray(s.x), np.asarray(s.y), np.asarray(s.z); c = np.asarray(s.classification); nr = np.asarray(s.number_of_returns)
     W, H = int((b[2] - b[0] + 2 * M) / P), int((b[3] - b[1] + 2 * M) / P); tr = rasterio.transform.from_origin(b[0] - M, b[3] + M, P, P)
-    with rasterio.open(D + "MNT_nantes.tif") as r: mnt = r.read(1, window=rasterio.windows.from_bounds(b[0] - M, b[1] - M, b[2] + M, b[3] + M, r.transform), boundless=True, fill_value=np.nan)
+    with rasterio.open(D + "MNT_metropole.vrt") as r: mnt = r.read(1, window=rasterio.windows.from_bounds(b[0] - M, b[1] - M, b[2] + M, b[3] + M, r.transform), boundless=True, fill_value=np.nan)
     mnt = np.where(np.isfinite(mnt) & (mnt > -50), mnt, np.nan); mnt = mnt[tuple(nd.distance_transform_edt(np.isnan(mnt), return_distances=False, return_indices=True))]
     j = ((x - b[0] + M) / P).astype(int); i = ((b[3] + M - y) / P).astype(int); k = (i >= 0) & (i < H) & (j >= 0) & (j < W); x, y, z, c, nr, i, j = (q[k] for q in (x, y, z, c, nr, i, j))
     h = z - nd.map_coordinates(mnt, [(b[3] + M - y) / P - .5, (x - b[0] + M) / P - .5], order=1, mode="nearest")

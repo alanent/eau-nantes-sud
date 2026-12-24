@@ -1,7 +1,7 @@
 """Découpe, pour un cadre, le nuage LiDAR et les emprises de bâtiments (BD TOPO) que « roofer » attend.
     .venv/bin/python -I cartes/jumeau/preparer.py essai"""
 import collections, json, os, sys
-import laspy, numpy as np
+import laspy, numpy as np, shapely
 
 # L'île de Nantes en carrés de 500 m : colonne (0 = pointe ouest) et rang (0 = sud). « essai » est le carré des Nefs, le premier fait.
 ILE = [(0, 0), (0, 1), (1, 0), (2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (4, 0), (4, 1), (5, 0), (5, 1), (5, 2), (6, 0), (6, 1), (6, 2), (7, 1), (7, 2), (8, 1), (8, 2), (9, 2), (9, 3)]
@@ -19,8 +19,13 @@ CADRES.update({f"n{i + 10:02d}{j + 10:02d}": (353750 + 500 * i, 6687600 + 500 * 
 SUD = [(i, -5) for i in range(8)]
 CADRES.update({f"s{i + 10:02d}{j + 20:02d}": (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for i, j in SUD})
 ZONES = {"ile": ILES, "ville": NANTES[len(ILES):], "reze": [n for n in CADRES if n[0] == "r"], "anneau": [f"n{i + 10:02d}{j + 10:02d}" for i, j in ANNEAU], "sud": [n for n in CADRES if n[0] == "s"]}      # dans l'ordre où les quartiers ont été faits
+# Les communes, une à une, au même niveau allégé : communes.json, {commune: [[colonne, rang], …]}, écrit par communes.py ; nom : m, puis colonne et rang décalés de 60
+COMMUNES = json.load(open(os.path.join("cartes", "jumeau", "communes.json"))); nomme = lambda i, j: f"m{i + 60:02d}{j + 60:02d}"
+for _c, _l in COMMUNES.items():
+    CADRES.update({nomme(i, j): (353750 + 500 * i, 6687600 + 500 * j, 354250 + 500 * i, 6688100 + 500 * j) for i, j in _l}); ZONES["commune_" + _c] = [nomme(i, j) for i, j in _l]
 zone = lambda nom: next(z for z, l in ZONES.items() if nom in l)
-LEGERS = set(ZONES["sud"])
+LEGERS = {n for n in CADRES if n[0] in "sm"}
+HORS = [n for n in CADRES if n[0] == "m"]                            # les carrés des communes se posent sur la version légère (alentour_ile.py au centre, metropole.py ailleurs), que la page efface sous eux ; elle n'est donc pas à refaire
 D = "data/jumeau/ile/"
 
 
@@ -29,7 +34,7 @@ def relief(nom, marge=300, dtype="f4"):
     import rasterio
     b = CADRES[nom]; o = []
     for n in ("MNS", "MNT"):
-        with rasterio.open(f"{D}{n}_nantes.tif") as r:
+        with rasterio.open(f"{D}{n}_metropole.vrt") as r:
             w = rasterio.windows.from_bounds(max(b[0] - marge, r.bounds.left), max(b[1] - marge, r.bounds.bottom), min(b[2] + marge, r.bounds.right), min(b[3] + marge, r.bounds.top), r.transform).round_offsets().round_lengths(); o.append(r.read(1, window=w).astype(dtype)); T = r.window_transform(w)
     return o[0], o[1], T
 
@@ -41,23 +46,43 @@ def dalles(b, m=0):                                                # nom d'une d
 def boite(q): return q[:, 0].min(), q[:, 1].min(), q[:, 0].max(), q[:, 1].max()
 
 
-def batiments():                                                   # les bâtiments de la BD TOPO autour de l'île, une fois pour toutes : [propriétés, anneaux]
-    f = D + "batiments_nantes.json"
-    if not os.path.exists(f):
-        B = np.array(list(CADRES.values())); x0, y0, x1, y1 = B[:, 0].min() - 100, B[:, 1].min() - 100, B[:, 2].max() + 100, B[:, 3].max() + 100; o = []
+CLES = ("cleabs", "hauteur", "usage_1", "date_d_apparition", "nombre_d_etages", "materiaux_des_murs", "altitude_minimale_sol", "date_creation", "etat_de_l_objet")
+BOITE = (351100, 6684900, 360300, 6694100)                          # l'emprise centrale, 100 m de marge
+
+
+def cases_bati():                                                  # tous les bâtiments de la métropole (BD TOPO), une fois pour toutes, par cases de 1 km : [propriétés, anneaux]
+    d = D + "bati_km/"
+    if not os.path.exists(d + "fait"):
+        os.makedirs(d, exist_ok=True); K = collections.defaultdict(list)
         for e in json.load(open("data/nm/batiments.geojson"))["features"]:
-            for g in e["geometry"]["coordinates"] if e["geometry"] else []:
-                if x0 < g[0][0][0] < x1 and y0 < g[0][0][1] < y1: q = e["properties"]; o.append([{k: q.get(k) for k in ("cleabs", "hauteur", "usage_1", "date_d_apparition", "nombre_d_etages", "materiaux_des_murs", "altitude_minimale_sol", "date_creation", "etat_de_l_objet")}, [[c[:2] for c in r] for r in g]])
-        json.dump(o, open(f + ".tmp", "w")); os.rename(f + ".tmp", f)
+            for g in e["geometry"]["coordinates"] if e["geometry"] else []: a = np.array([c[:2] for c in g[0]]); q = e["properties"]; K[tuple((a.min(0) // 1000).astype(int).tolist())].append([{k: q.get(k) for k in CLES}, [[c[:2] for c in r] for r in g]])
+        for (x, y), l in K.items(): json.dump(l, open(f"{d}{x}_{y}.json", "w"))
+        open(d + "fait", "w").write(str(sum(map(len, K.values()))))
+    return d
+
+
+def autour(b, m=0):                                                # les bâtiments qui touchent une boîte, m mètres autour
+    d = cases_bati(); x0, y0, x1, y1 = b[0] - m, b[1] - m, b[2] + m, b[3] + m; o = []
+    for x in range(int((x0 - 1000) // 1000), int(x1 // 1000) + 1):      # rangés d'après leur coin sud-ouest ; aucun ne dépasse 1 km
+        for y in range(int((y0 - 1000) // 1000), int(y1 // 1000) + 1):
+            if not os.path.exists(f"{d}{x}_{y}.json"): continue
+            for q in json.load(open(f"{d}{x}_{y}.json")): a = np.array(q[1][0]); u, v = a.min(0), a.max(0); o += [q] if v[0] > x0 and u[0] < x1 and v[1] > y0 and u[1] < y1 else []
+    return o
+
+
+def batiments():                                                   # ceux de l'emprise centrale, d'un seul fichier : batiments_nantes.json
+    f = D + "batiments_nantes.json"; pour = str(BOITE)
+    if not os.path.exists(f) or not os.path.exists(f + ".boite") or open(f + ".boite").read() != pour:
+        json.dump(autour(BOITE), open(f"{f}.{os.getpid()}", "w")); os.rename(f"{f}.{os.getpid()}", f); open(f + ".boite", "w").write(pour)
     return json.load(open(f))
 
 
 def plans():                                                       # les eaux plus hautes que la Loire, d'après la BD TOPO : Erdre, canal Saint-Félix, douves du château, étangs ; [niveau, contour] en Lambert 93
     import rasterio, rasterio.features, shapely
-    f = D + "plans_eau.json"
-    if not os.path.exists(f):
+    f = D + "plans_eau.json"; vrt = D + "MNT_metropole.vrt"
+    if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(vrt):      # le relief s'est étendu
         o = []
-        with rasterio.open(D + "MNT_nantes.tif") as r:
+        with rasterio.open(D + "MNT_metropole.vrt") as r:
             boite_ = shapely.box(*r.bounds)
             for e in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]:
                 g = shapely.make_valid(shapely.force_2d(shapely.geometry.shape(e["geometry"]))); g = shapely.intersection(g, boite_)
@@ -69,9 +94,9 @@ def plans():                                                       # les eaux pl
                 for p in shapely.get_parts(g):
                     if p.geom_type != "Polygon" or p.area < 250: continue
                     i = p.buffer(-1.5); i = p if i.is_empty else i; w = rasterio.windows.from_bounds(*i.bounds, r.transform).round_offsets().round_lengths(); a = r.read(1, window=w); m = rasterio.features.rasterize([(i, 1)], out_shape=a.shape, transform=r.window_transform(w), dtype="u1") > 0
-                    z = float(np.percentile(a[m], 20)) if m.any() else 0
+                    v = a[m]; v = v[v != 0]; z = float(np.percentile(v, 20)) if len(v) > 4 else 0      # 0 : le relief n'est pas téléchargé là
                     if z > 3.7: o.append([round(z, 2), shapely.to_wkt(shapely.simplify(p, .3), rounding_precision=2)])      # la Loire est à 2,23 m ; au-dessous de 3,7 m, c'est elle
-        json.dump(o, open(f + ".tmp", "w")); os.rename(f + ".tmp", f)
+        json.dump(o, open(f"{f}.{os.getpid()}", "w")); os.rename(f"{f}.{os.getpid()}", f)
     return [(z, shapely.from_wkt(g)) for z, g in json.load(open(f))]
 
 
@@ -83,23 +108,31 @@ def proprietaire(a):                                               # à quel car
         if m: return m[0]
 
 
-def nuage(f, bo, classes=None):                                    # découpe des dalles LiDAR sur une boîte
+def dalles_de(nom):                                                # les dalles LiDAR d'un carré, 60 m autour, et celles des bâtiments qu'il possède et qui débordent plus loin (le marché de Rezé)
+    b = CADRES[nom]; G = [boite(a) for a in (np.array(g[0]) for _, g in autour(b)) if proprietaire(a) == nom]
+    return sorted(set(dalles(b, 60)).union(*(dalles(q, 5) for q in G)))
+
+
+def nuage(f, bo, classes=None, vastes=()):                                    # découpe des dalles LiDAR sur une boîte
     tout = []
     for d in dalles(bo):
         if not os.path.exists(f"{D}lidar/{d}.copc.laz"): print("   dalle absente :", d); continue
         p = laspy.read(f"{D}lidar/{d}.copc.laz"); x, y = np.asarray(p.x), np.asarray(p.y); m = (x > bo[0]) & (x < bo[2]) & (y > bo[1]) & (y < bo[3])
         if classes: m &= np.isin(np.asarray(p.classification), classes)
         q = p.points[m]; tout.append([np.asarray(getattr(q, k)) for k in ("x", "y", "z", "classification", "number_of_returns")]); del p
-    X, Y, Z, C, N = (np.concatenate([t[k] for t in tout]) for k in range(5)); h = laspy.LasHeader(point_format=6, version="1.4"); h.scales = [.01] * 3; h.offsets = [np.floor(bo[0]), np.floor(bo[1]), 0]; s = laspy.LasData(h)
+    X, Y, Z, C, N = (np.concatenate([t[k] for t in tout]) for k in range(5))
+    for g in vastes: k = np.ones(len(X), bool); k[np.flatnonzero(shapely.contains_xy(g, X, Y))] = False; k[::6] = True; X, Y, Z, C, N = X[k], Y[k], Z[k], C[k], N[k]
+    h = laspy.LasHeader(point_format=6, version="1.4"); h.scales = [.01] * 3; h.offsets = [np.floor(bo[0]), np.floor(bo[1]), 0]; s = laspy.LasData(h)
     s.x, s.y, s.z = X, Y, Z; s.classification = np.where(C == 67, 6, C); s.number_of_returns = N; s.write(f); return len(X), sorted(collections.Counter(C.tolist()).items())      # 67 : bâti que l'IGN classe à part ; le perdre trouerait les toits
 
 
 if __name__ == "__main__":
     nom = sys.argv[1]; b = CADRES[nom]; M = 15; out = []; bo = np.array([b[0] - M, b[1] - M, b[2] + M, b[3] + M], float)
-    for q, g in batiments():
+    for q, g in autour(b):
         a = np.array(g[0])
         if proprietaire(a) != nom: continue
         out.append({"type": "Feature", "properties": {"fid": len(out), "cleabs": q["cleabs"], "h": q["hauteur"] or 0, "usage": q["usage_1"], "date": q["date_d_apparition"] or "", "etages": q["nombre_d_etages"] or 0, "mur": q["materiaux_des_murs"] or "", "sol": q["altitude_minimale_sol"] or 0, "ztoit": (q["altitude_minimale_sol"] or 0) + (q["hauteur"] or 3)}, "geometry": {"type": "Polygon", "coordinates": g}}); x = boite(a); bo[:2] = np.minimum(bo[:2], np.array(x[:2]) - 5); bo[2:] = np.maximum(bo[2:], np.array(x[2:]) + 5)
     json.dump({"type": "FeatureCollection", "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::2154"}}, "features": out}, open(D + nom + "_emprises.geojson", "w")); print(len(out), "emprises")
     print(*nuage(D + nom + ".las", (b[0] - M, b[1] - M, b[2] + M, b[3] + M)))
-    if (bo != [b[0] - M, b[1] - M, b[2] + M, b[3] + M]).any(): print("bâtiments qui débordent :", *nuage(D + nom + "_bati.las", bo, [2, 6, 67]))
+    vastes = [g for g in (shapely.make_valid(shapely.Polygon(f["geometry"]["coordinates"][0])) for f in out) if g.area > 8000]      # halles, hypermarchés : un écho sur six suffit, « roofer » y passerait des heures
+    if vastes or (bo != [b[0] - M, b[1] - M, b[2] + M, b[3] + M]).any(): print("bâtiments qui débordent :", *nuage(D + nom + "_bati.las", bo, [2, 6, 67], vastes))

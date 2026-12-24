@@ -545,7 +545,7 @@ def propre(W, nom, D):                                             # si les toit
 def lance(nom):
     from preparer import CADRES, D, LEGERS
     W = f"{D}{nom}_facades/"; os.makedirs(W, exist_ok=True); env = {**os.environ, "PROCS": "1", "LIMITE": "1e9", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}
-    pres = [n for n, c in CADRES.items() if max(abs(c[0] - CADRES[nom][0]), abs(c[1] - CADRES[nom][1])) <= 500]
+    pres = [n for n, c in CADRES.items() if max(abs(c[0] - CADRES[nom][0]), abs(c[1] - CADRES[nom][1])) <= 500 and (n in N or os.path.exists(f"{D}{n}/bati.npz"))]      # un voisin d'une commune pas encore calculée ne se fait pas attendre
     while not all(os.path.exists(f"{D}{n}/bati.npz") for n in pres): time.sleep(15)
     propre(W, nom, D)
     if nom in LEGERS:                                              # sans photos de rue : tous les murs sont dessinés
@@ -567,4 +567,4 @@ if __name__ == "__main__":
     sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES
     N = sys.argv[1:] or [n for n in CADRES if n != "essai"]
     with cf.ThreadPoolExecutor(int(os.environ.get("OUVRIERS", 2))) as x: r = list(x.map(lance, N))
-    print("terminé :", sum(r), "/", len(N), "· à revoir :", [n for n, k in zip(N, r) if not k])
+    print("terminé :", sum(r), "/", len(N), "· à revoir :", [n for n, k in zip(N, r) if not k]); sys.exit(0 if all(r) else 1)

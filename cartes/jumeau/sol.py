@@ -21,7 +21,7 @@ S = f"{D}{nom}/"; W = f"{D}{nom}_sol/"; os.makedirs(W, exist_ok=True); FOND = -4
 
 
 def relief(n, marge=0):                                            # fenêtre d'un relief à 0,5 m, ligne 0 au nord
-    with rasterio.open(f"{D}{n}_nantes.tif") as r:
+    with rasterio.open(f"{D}{n}_metropole.vrt") as r:
         w = rasterio.windows.from_bounds(b[0] - marge, b[1] - marge, b[2] + marge, b[3] + marge, r.transform); return r.read(1, window=w)
 
 
@@ -108,11 +108,18 @@ def le_long(a, m, n=5):                                            # lisse les m
     return a
 
 
-def contour(eau, T):                                                # rive : contour du masque, redressé à 80 cm près (les quais sont droits)
+def contour(eau, T): return fini(brut(eau, T))                      # rive : contour du masque, redressé à 80 cm près (les quais sont droits)
+
+
+def brut(eau, T):
     from skimage import measure
     q = np.pad(ndi.gaussian_filter(np.pad(eau, 1, mode="edge").astype("f4"), 1.), 1); L = []; p = shapely.Polygon()
     for c in measure.find_contours(q, .5): L.append(shapely.make_valid(shapely.Polygon(T(c - 2))))
     for g in sorted(L, key=lambda g: -g.area): p = shapely.symmetric_difference(p, g)
+    return p
+
+
+def fini(p):
     p = [g for g in shapely.get_parts(shapely.simplify(p, .8)) if g.geom_type == "Polygon" and g.area > 60]; return shapely.union_all([shapely.Polygon(g.exterior, [r for r in g.interiors if shapely.Polygon(r).area > 60]) for g in p])
 
 
@@ -120,12 +127,18 @@ def masque():                                                       # l'eau vue 
     M = 15; mnt = relief("MNT", M).astype("f4"); zt, _ = raster(*toits(), .5, M); eau, _, _ = riviere(mnt, M, zt > -900); os.makedirs(W, exist_ok=True); np.save(W + "masque.npy", eau)
 
 
-def rive():                                                         # une seule rive pour l'île : les masques des carrés réunis, puis un seul contour ; deux carrés voisins partagent ainsi le même bord
-    M = 15; b = np.array(list(CADRES.values())); x0, y0, x1, y1 = b[:, 0].min() - M, b[:, 1].min() - M, b[:, 2].max() + M, b[:, 3].max() + M; g = np.zeros((int((y1 - y0) * 2), int((x1 - x0) * 2)), bool)
-    for n, c in CADRES.items():
-        if not os.path.exists(f"{D}{n}_sol/masque.npy"): continue
-        m = np.load(f"{D}{n}_sol/masque.npy"); i, j = int((y1 - c[3] - M) * 2), int((c[0] - M - x0) * 2); g[i:i + m.shape[0], j:j + m.shape[1]] |= m
-    p = contour(g, lambda c: np.stack([c[:, 1] * .5 + .25 + x0, y1 - .25 - c[:, 0] * .5], 1)); p = shapely.difference(p, shapely.union_all([g.buffer(1, join_style="mitre") for _, g in plans()])); p = shapely.union_all([g for g in shapely.get_parts(p) if g.geom_type == "Polygon" and g.area > 60]); open(D + "ile/rive.wkt", "w").write(shapely.to_wkt(p, rounding_precision=3)); print("rive de l'île :", round(p.area / 1e4, 1), "ha,", len(shapely.get_parts(p)), "pièces")
+def rive():                                                         # une seule rive pour toute la maquette : le contour se cherche carré par carré, dans son masque réuni à ceux des voisins, puis les morceaux se recollent
+    M = 15; masques = {n: c for n, c in CADRES.items() if os.path.exists(f"{D}{n}_sol/masque.npy")}; lus = {}; P = []
+    def lu(n): lus[n] = lus[n] if n in lus else np.load(f"{D}{n}_sol/masque.npy"); return lus[n]
+    for n, c in masques.items():
+        x0, y0, x1, y1 = c[0] - M, c[1] - M, c[2] + M, c[3] + M; pres = [q for q, d in masques.items() if d[0] - M < x1 and d[2] + M > x0 and d[1] - M < y1 and d[3] + M > y0]; g = np.zeros((int((y1 - y0) * 2), int((x1 - x0) * 2)), bool)
+        for q in pres:
+            m, d = lu(q), masques[q]; i, j = int((y1 - d[3] - M) * 2), int((d[0] - M - x0) * 2); i0, j0, i1, j1 = max(i, 0), max(j, 0), min(i + m.shape[0], g.shape[0]), min(j + m.shape[1], g.shape[1])
+            if i1 > i0 and j1 > j0: g[i0:i1, j0:j1] |= m[i0 - i:i1 - i, j0 - j:j1 - j]
+        if not g.any(): continue
+        ici = shapely.box(c[0] - 14, c[1] - 14, c[2] + 14, c[3] + 14); autres = [masques[q] for q in pres if q != n]; ici = shapely.difference(ici, shapely.union_all([shapely.box(*d) for d in autres])) if autres else ici      # sa part : lui, et 14 m autour là où il n'a pas de voisin
+        P.append(shapely.intersection(brut(g, lambda q: np.stack([q[:, 1] * .5 + .25 + x0, y1 - .25 - q[:, 0] * .5], 1)), ici, grid_size=.001))
+    p = fini(shapely.union_all(P, grid_size=.001)); p = shapely.difference(p, shapely.union_all([g.buffer(1, join_style="mitre") for _, g in plans()])); p = shapely.union_all([g for g in shapely.get_parts(p) if g.geom_type == "Polygon" and g.area > 60]); open(os.environ.get("RIVE", D + "ile/rive.wkt"), "w").write(shapely.to_wkt(p, rounding_precision=3)); print("rive de l'île :", round(p.area / 1e4, 1), "ha,", len(shapely.get_parts(p)), "pièces")
 
 
 def maillage():
@@ -209,7 +222,12 @@ def photo():                                                       # couleurs et
     for n, l in (("rvb", "HR.ORTHOIMAGERY.ORTHOPHOTOS"), ("irc", "ORTHOIMAGERY.ORTHOPHOTOS.IRC"), ("cosia", "IGNF_COSIA_2024-2026")):
         if os.path.exists(W + n + ".png"): continue
         q = f"https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=EPSG:2154&FORMAT=image/png&LAYERS={l}&BBOX={b[0] - MP},{b[1] - MP},{b[2] + MP},{b[3] + MP}&WIDTH={round((2 * LX + 2 * MP) / PP)}&HEIGHT={round((2 * LY + 2 * MP) / PP)}"
-        open(W + n + ".png", "wb").write(u.urlopen(u.Request(q, headers={"User-Agent": "python"}), timeout=120).read())
+        for k in range(4):                                         # le serveur de l'IGN a des absences d'une minute
+            try: im = u.urlopen(u.Request(q, headers={"User-Agent": "python"}), timeout=120).read(); break
+            except OSError:
+                if k == 3: raise
+                time.sleep(20 * (k + 1))
+        assert im[:4] == b"\x89PNG", im[:200]; open(W + n + ".part", "wb").write(im); os.replace(W + n + ".part", W + n + ".png")      # une panne ne laisse pas de photo vide derrière elle
 
 
 def image(n):

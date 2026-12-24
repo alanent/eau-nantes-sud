@@ -25,7 +25,7 @@ import {visites} from "./visites.js";
 import {nouvelles} from "./nouvelles.js";
 import {ouverture, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
-import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
+import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, efface, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
 
 export const force = (h, o) => { if (h != null) { if (fil.oui) choisit("soleil"); regleHeure(h); } if (o) { Object.assign(V, o); Object.assign(W, o); } pose(1); omb = true; image(.016, !RENDU.leger); image(.016, !RENDU.leger); return R.info.render; };      // une image tout de suite : captures et contrôles
 const VER = new URL(import.meta.url).search, TEL = Math.min(innerWidth, innerHeight) < 600, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -174,7 +174,7 @@ let epingle = null; function pique(r) {
 /** L'épingle garde la même taille à l'écran et se tourne vers la caméra ; sa pointe reste au-dessus du toit ou du sol. */
 function tientEpingle() { if (!epingle?.visible) return; const r = epingle.userData, y = Math.max(alt(r.x, r.z), 0) + (V.mode === "sol" ? 3.4 : r.h ?? 0); epingle.position.set(r.x, y, r.z); const d = cam.position.distanceTo(epingle.position); epingle.scale.setScalar(clip(d * .011, .12, 40) / cam.zoom); epingle.rotation.y = Math.atan2(cam.position.x - r.x, cam.position.z - r.z); }
 /** Hauteur du toit à cet endroit, pour y poser l'épingle : null tant que le quartier n'est pas chargé. */
-function toit(x, z) { const g = alt(x, z), b = VILLE.metropole?.sommet(x, z); if (b != null) return Math.max(0, b - g); ray.set(new THREE.Vector3(x, g + 200, z), new THREE.Vector3(0, -1, 0)); const far = [...VILLE.loin.values()].flat().filter(m => m.isMesh && !m.isInstancedMesh && m.visible), h = ray.intersectObjects([...batis(), ...far], false)[0]; return h ? Math.max(0, h.point.y - g) : 0; }
+function toit(x, z) { const g = alt(x, z), b = VILLE.metropole?.sommet(x, z); if (b != null) return Math.max(0, b - g); ray.set(new THREE.Vector3(x, g + 200, z), new THREE.Vector3(0, -1, 0)); const far = [...VILLE.loin.values()].flat().filter(m => m.isMesh && !m.isInstancedMesh && m.visible), h = ray.intersectObjects([...batis(), ...far], false).find(q => !efface(q)); return h ? Math.max(0, h.point.y - g) : 0; }
 /** Se rend à une réponse de recherche.js ; null retire l'épingle. */
 export function rends(r) { tFiche++; if (!r) { pique(null); return; } const loinDe = Math.hypot(r.x - W.x, r.z - W.z) > 900 || V.mode === "sol", large = r.genre === "rue" ? 260 : r.genre === "lieu" ? 230 : 150; auCiel({x: r.x, z: r.z, d: large, pitch: .62}); if (loinDe) Object.assign(W, {x: r.x, z: r.z, d: large * 2.2, pitch: .8}); r.h = toit(r.x, r.z); pique(r); const s = () => { if (epingle.userData === r) { r.h = toit(r.x, r.z); demande(); } }; for (const t of [1500, 4000, 9000]) setTimeout(s, t);
   const c = [...VILLE.carres.values()].some(c => Math.abs(r.x - c.x) <= 250 && Math.abs(r.z - c.z) <= 250); fiche(r.titre, lignes(r.quoi || (r.genre === "lieu" ? "Type" : "Commune"), r.sous), [r.note, c ? null : "Volumes simplifiés : ce quartier n'est pas encore reconstruit en détail.", r.genre === "lieu" ? null : "Position : Base Adresse Nationale."].filter(Boolean).join(" "), {texte: "Descendre dans la rue", fait: () => descends(r)}); }

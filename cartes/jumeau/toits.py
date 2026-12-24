@@ -7,7 +7,7 @@ Sort dans data/jumeau/ile/<cadre>/ :
 import collections, glob, json, os, subprocess, sys
 import numpy as np, rasterio, shapely
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, batiments, relief
+from preparer import CADRES, D, autour, relief
 
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0.]); S = f"{D}{nom}/"; os.makedirs(S, exist_ok=True); R = "data/outils/roofer/"
 if not glob.glob(f"{D}{nom}_toits/*.jsonl"):
@@ -30,7 +30,7 @@ def triangule(P, trous, ux, uy):                                   # polygone pl
 
 
 # ce que le vol de 2024 dit de chaque emprise : au ras du sol, le bâtiment a disparu depuis (fiche ancienne) ou n'était pas encore bâti (fiche récente)
-FICHE = {q["cleabs"]: q for q, _ in batiments()}; VU, EMP, NEUF, VOISIN = {}, {}, {}, []
+FICHE = {q["cleabs"]: q for q, _ in autour(b, 300)}; VU, EMP, NEUF, VOISIN = {}, {}, {}, []
 for f in json.load(open(f"{D}{nom}_emprises.geojson"))["features"]:
     g = shapely.make_valid(shapely.geometry.shape(f["geometry"])).buffer(-.5); g = g if not g.is_empty else shapely.geometry.shape(f["geometry"]); x0, y0, x1, y1 = g.bounds; x, y = np.meshgrid(np.arange(x0, x1 + .5, .5), np.arange(y0, y1 + .5, .5)); k = shapely.contains_xy(g, x, y); x, y = (x[k], y[k]) if k.any() else (np.array([g.centroid.x]), np.array([g.centroid.y])); h = float(np.median(lit(mns, x - O[0], y - O[1]) - lit(mnt, x - O[0], y - O[1]))); VU[f["properties"]["cleabs"]] = h; EMP[f["properties"]["cleabs"]] = (shapely.make_valid(shapely.geometry.shape(f["geometry"])), lit(mns, x - O[0], y - O[1]) - lit(mnt, x - O[0], y - O[1]))
     if h > 5 and g.area > 100: VOISIN.append((g.centroid.x, g.centroid.y, h))

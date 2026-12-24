@@ -19,21 +19,25 @@ from PIL import Image
 from scipy import ndimage as ndi
 from scipy.spatial import Delaunay, cKDTree
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, batiments, plans, proprietaire
+from preparer import CADRES, D, HORS, batiments, plans, proprietaire
 Image.MAX_IMAGE_PIXELS = None
 
 O = np.array([354500., 6688350.]); S = D + "ile/"; W = S + "brut/"; os.makedirs(W, exist_ok=True); FOND, NIV = -4., 2.23; NM = np.array([328000, 6676200, 6705000])
 BO = (-3300, -3350, 5700, 5650); FEN = (-2500, -3350, 4500, 4650)                                # l'emprise ; la fenêtre du relief à 50 cm
-CAR = {n: (b[0] - O[0], b[1] - O[1], b[2] - O[0], b[3] - O[1]) for n, b in CADRES.items()}; NOMS = list(CAR); CARRES = shapely.union_all([shapely.box(*b) for b in CAR.values()])
-XP, YP = [-3300, -2000, -750, 500, 1750, 3000, 4250, 5700], [-3350, -2750, -1250, 0, 1250, 2750, 4250, 5650]; PAVES = [(x0, y0, x1, y1) for y0, y1 in zip(YP, YP[1:]) for x0, x1 in zip(XP, XP[1:])]; MORCEAUX = NOMS + [f"dehors_{i}" for i in range(len(PAVES))]
+CAR = {n: (b[0] - O[0], b[1] - O[1], b[2] - O[0], b[3] - O[1]) for n, b in CADRES.items() if n not in HORS}; NOMS = list(CAR); CARRES = shapely.union_all([shapely.box(*b) for b in CAR.values()])
+XP, YP = [-3300, -2000, -750, 500, 1750, 3000, 4250, 5700], [-3350, -2750, -1250, 0, 1250, 2750, 4250, 5650]; PAVES = [(x0, y0, x1, y1) for y0, y1 in zip(YP, YP[1:]) for x0, x1 in zip(XP, XP[1:])]; BORDS = {n: (b[0] - O[0], b[1] - O[1], b[2] - O[0], b[3] - O[1]) for n in HORS for b in [CADRES[n]] if b[0] - O[0] < BO[2] and b[2] - O[0] > BO[0] and b[1] - O[1] < BO[3] and b[3] - O[1] > BO[1]}
+MORCEAUX = NOMS + [f"dehors_{i}" for i in range(len(PAVES))] + list(BORDS)      # BORDS : carrés à cheval sur le bord de l'emprise ; leurs bâtiments et leurs arbres légers ont leur morceau, leur sol est effacé par la page
+BOITES = dict(zip(MORCEAUX, [list(map(float, b)) for b in (*CAR.values(), *PAVES, *BORDS.values())]))
 PHOTOS = [("alentour.jpg", BO, 4096), ("alentour_ile_0.jpg", (-750, -1250, 1750, 1250), 4096), ("alentour_ile_1.jpg", (1750, -1250, 4250, 1250), 4096),
           ("alentour_nord_0.jpg", (-1250, 1250, 1250, 2750), 4096), ("alentour_nord_1.jpg", (1250, 1250, 3750, 2750), 4096), ("alentour_nord_2.jpg", (250, 2750, 2750, 4250), 4096), ("alentour_ouest.jpg", (-2000, -1250, -750, 1250), 2048), ("alentour_reze_0.jpg", (-2000, -2750, 500, -1250), 4096), ("alentour_reze_1.jpg", (500, -2750, 3000, -1250), 4096)]
 croix = lambda u, v: u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
 t0 = time.time(); dit = lambda *a: print(f"[{time.time() - t0:4.0f} s]", *a, flush=True)
 
 
-def morceau(p):                                                     # le morceau où tombe chaque point
+def morceau(p, bords=False):                                        # le morceau où tombe chaque point
     m = np.full(len(p), -1)
+    if bords:
+        for n, b in BORDS.items(): m[(p[:, 0] >= b[0]) & (p[:, 0] <= b[2]) & (p[:, 1] >= b[1]) & (p[:, 1] <= b[3])] = MORCEAUX.index(n)
     for k, b in enumerate([*CAR.values(), *PAVES]): m[(m < 0) & (p[:, 0] >= b[0]) & (p[:, 0] <= b[2]) & (p[:, 1] >= b[1]) & (p[:, 1] <= b[3])] = k
     return m
 
@@ -104,21 +108,23 @@ def reliefs():                                                      # MNT exact 
     m = np.load("data/nm/mnt_2m.npy", mmap_mode="r"); b = (BO[0] - 200, BO[1] - 200, BO[2] + 200, BO[3] + 200); j0, i0 = int((NM[2] - O[1] - b[3]) / 2), int((b[0] + O[0] - NM[0]) / 2); gros = np.array(m[j0:j0 + (b[3] - b[1]) // 2, i0:i0 + (b[2] - b[0]) // 2]).astype("f4"); b = (NM[0] + 2 * i0 - O[0], 0, 0, NM[2] - 2 * j0 - O[1]); return fin, gros, (b[0], b[3] - 2 * gros.shape[0], b[0] + 2 * gros.shape[1], b[3])
 
 
+RANGS = set(MORCEAUX)
+
+
 def emprises():                                                     # toutes les emprises de la BD TOPO : précises autour de l'île, celles de l'application ailleurs
-    f = W + "emprises.npz"; pour = "|".join(f"{n}:{b}" for n, b in CADRES.items())      # chaque emprise y porte son carré : un carré de plus, et la liste est à refaire, sinon ses bâtiments sont dessinés deux fois
+    f = W + "emprises.npz"; pour = "v2|" + "|".join(f"{n}:{b}" for n, b in CADRES.items())      # chaque emprise y porte son carré : un carré de plus, et la liste est à refaire, sinon ses bâtiments sont dessinés deux fois
     if not (os.path.exists(f) and (q := np.load(f)) and "pour" in q and str(q["pour"]) == pour):
-        B = np.array(list(CADRES.values())); z = (B[:, 0].min() - 100, B[:, 1].min() - 100, B[:, 2].max() + 100, B[:, 3].max() + 100); P, H, C, T = [], [], [], []
+        P, H, C, T = [], [], [], []
         d = open("app/site/bati.bin", "rb").read(); nb = struct.unpack("<I", d[:4])[0]; pos = 4; toits = np.frombuffer(open("app/site/jumeau/donnees/toits.bin", "rb").read(), "u1", offset=8).reshape(5, -1); ce, tc = [], []
         for i in range(nb):
             c, h = d[pos], d[pos + 1] / 2; p = np.frombuffer(d, "<u2", 2 * c, pos + 2).reshape(-1, 2) + NM[:2].astype("f8"); pos += 2 + 4 * c; q = p[0] - O
             if not (BO[0] < q[0] < BO[2] and BO[1] < q[1] < BO[3]): continue
-            t = (toits[0, i] >= 8, toits[1, i] / 10); ce.append(p.mean(0)); tc.append(t)
-            if not (z[0] < p[0][0] < z[2] and z[1] < p[0][1] < z[3]): P.append(p); H.append(h); C.append(-1); T.append(t)
+            ce.append(p.mean(0)); tc.append((toits[0, i] >= 8, toits[1, i] / 10))      # de l'application, seulement la forme du toit : « batiments » couvre toute l'emprise
         ar = cKDTree(np.array(ce))
         for q, g in batiments():
             a = np.array(g[0], float); x = (a[0] - O)
             if not (BO[0] < x[0] < BO[2] and BO[1] < x[1] < BO[3]): continue
-            r, k = ar.query(a[:-1].mean(0)); n = proprietaire(a); P.append(a); H.append(q["hauteur"] or 3.); C.append(NOMS.index(n) if n else -1); T.append(tc[k] if r < 6 else (False, 0))
+            r, k = ar.query(a[:-1].mean(0)); n = proprietaire(a); P.append(a); H.append(q["hauteur"] or 3.); C.append(MORCEAUX.index(n) if n in RANGS else -1); T.append(tc[k] if r < 6 else (False, 0))
         n = np.cumsum([0] + [len(p) for p in P]); np.savez(f, p=np.concatenate(P) - O, n=n, h=np.array(H, "f4"), carre=np.array(C), pente=np.array([t[0] for t in T]), faite=np.array([t[1] for t in T], "f4"), pour=pour)
     return np.load(f)
 
@@ -238,7 +244,7 @@ def sol(budget=122000):
     np.savez_compressed(S + "alentour_sol.npz", v=V.astype("f4"), f=F.astype("u4"), uv=np.stack([(V[:, 0] - BO[0]) / (BO[2] - BO[0]), (V[:, 1] - BO[1]) / (BO[3] - BO[1])], 1).astype("f4")); np.savez_compressed(W + "terrain.npz", m1=m1.astype("f4"), m2=m2.astype("f4"), bg=np.array(bg))
     anneaux = lambda g: [[[[round(x, 1), round(y, 1)] for x, y in r.coords[:-1]] for r in [p.exterior, *p.interiors]] for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 20]
     json.dump({"niveau": NIV, "polygones": anneaux(shapely.simplify(shapely.buffer(eau, .8, join_style="mitre"), .15).intersection(cadre)), "autres": [{"niveau": z, "polygones": anneaux(shapely.simplify(shapely.buffer(g, .5), .5))} for z, g in LQ if g.area > 300]}, open(S + "alentour_eau.json", "w"), separators=(",", ":")); json.dump(shapely.to_wkt(eau), open(W + "eau.json", "w"))
-    note(boite=BO, boites=dict(zip(MORCEAUX, [list(map(float, b)) for b in (*CAR.values(), *PAVES)])), morceaux_sol=[{"m": n, "a": int(de[k]), "n": int(de[k + 1] - de[k])} for k, n in enumerate(MORCEAUX) if de[k + 1] > de[k]], bilan_sol={"sommets": len(V), "triangles": len(F), "parois": 2 * k, "lit": len(L), "carres_repris": fait}); dit("sol :", len(V), "sommets,", len(F), "triangles dont", 2 * len(seul), "de paroi et", len(L), "de lit")
+    note(boite=BO, boites=BOITES, morceaux_sol=[{"m": n, "a": int(de[k]), "n": int(de[k + 1] - de[k])} for k, n in enumerate(MORCEAUX) if de[k + 1] > de[k]], bilan_sol={"sommets": len(V), "triangles": len(F), "parois": 2 * k, "lit": len(L), "carres_repris": fait}); dit("sol :", len(V), "sommets,", len(F), "triangles dont", 2 * len(seul), "de paroi et", len(L), "de lit")
 
 
 def note(**q):                                                      # alentour.json se remplit étape par étape
@@ -270,12 +276,12 @@ def allege(t, r):                                                    # réunit l
 MURS = np.array([(214, 204, 186), (226, 219, 205), (200, 190, 172), (188, 182, 172), (222, 210, 190), (170, 160, 148)])
 
 
-def pates(E, G, loin, ok, coul, Z):                                  # au loin, les bâtiments accolés de même hauteur et de même teinte ne font qu'un
+def pates(E, G, loin, ok, coul, Z, mo):                                  # au loin, les bâtiments accolés de même hauteur et de même teinte ne font qu'un
     H = E["h"].astype("f8"); par = np.arange(len(G)); ar = shapely.area(G)
     def tete(i):
         while par[i] != i: par[i] = par[par[i]]; i = par[i]
         return i
-    c = np.flatnonzero(ok & (loin > 450)); t = shapely.STRtree(G[c]); a, b = t.query(shapely.buffer(G[c], .3), predicate="intersects"); a, b = c[a], c[b]; k = (a < b) & (np.abs(Z[a] + H[a] - Z[b] - H[b]) < 2.6) & (np.abs(coul[a] - coul[b]).max(1) < 42) & (np.abs(Z[a] - Z[b]) < 3)
+    c = np.flatnonzero(ok & (loin > 450)); t = shapely.STRtree(G[c]); a, b = t.query(shapely.buffer(G[c], .3), predicate="intersects"); a, b = c[a], c[b]; k = (a < b) & (np.abs(Z[a] + H[a] - Z[b] - H[b]) < 2.6) & (np.abs(coul[a] - coul[b]).max(1) < 42) & (np.abs(Z[a] - Z[b]) < 3) & (mo[a] == mo[b])      # chacun dans son morceau : la page en éteint un sans l'autre
     for i, j in zip(a[k], b[k]):
         i, j = tete(i), tete(j)
         if i != j and ar[i] + ar[j] < 2500: par[j] = i; ar[i] += ar[j]
@@ -319,8 +325,8 @@ def bati():
             to = to[garde]; n1 += len(u); repris[(ra, ra * .55, ra * .3, 0).index(essai)] += 1; h = float(np.ptp(t[..., 2])); ajoute(u[to], couleur(em), 1, m, 1); ajoute(u[~to], mur(h), 0, m, 1); nt[4] += 1
     dit("toits du LiDAR :", len(fait), "carrés,", nt[4], "bâtiments,", n0, "->", n1, "triangles ; allégés à fond, moins, à peine, pas du tout :", repris)
     # ailleurs : l'emprise de la carte, sa hauteur, un toit simple ; les murs mitoyens sont ôtés, les petites annexes lointaines aussi
-    ce = np.array([p.centroid.coords[0] if not p.is_empty else (1e6, 1e6) for p in G]); loin = shapely.distance(CARRES, shapely.points(ce)); aire = shapely.area(G); H = E["h"].astype("f8"); dej = np.isin(E["carre"], [NOMS.index(n) for n in fait]); ok = ~dej & (aire > 12) & (H >= 1.5) & ~((loin > 250) & (aire < 45) & (H < 5)) & ~((loin > 700) & (aire < 80) & (H < 5)); mo = np.where(E["carre"] >= 0, E["carre"], morceau(ce)); ok &= mo >= 0; hors = ok & (E["carre"] < 0) & (mo < len(NOMS)); mo[hors] = [len(NOMS) + next(i for i, b in enumerate(PAVES) if b[0] <= x <= b[2] and b[1] <= y <= b[3]) for x, y in ce[hors]]
-    dans = lambda p: (p[:, 0] > FEN[0] + 1) & (p[:, 0] < FEN[2] - 1) & (p[:, 1] > FEN[1] + 1) & (p[:, 1] < FEN[3] - 1); pieds = np.where(dans(E["p"]), lire(m1, E["p"], FEN, 1), lire(m2, E["p"], bg, 2)); Z = np.array([pieds[a:b].min() for a, b in zip(E["n"], E["n"][1:])]); coul = np.zeros((len(G), 3)); u = np.flatnonzero(ok); coul[u] = [couleur(G[i]) for i in u]; G, H, PE = pates(E, G, loin, ok, coul, Z); arbre = shapely.STRtree(G)
+    ce = np.array([p.centroid.coords[0] if not p.is_empty else (1e6, 1e6) for p in G]); loin = shapely.distance(CARRES, shapely.points(ce)); aire = shapely.area(G); H = E["h"].astype("f8"); dej = np.isin(E["carre"], [NOMS.index(n) for n in fait]); ok = ~dej & (aire > 12) & (H >= 1.5) & ~((loin > 250) & (aire < 45) & (H < 5)) & ~((loin > 700) & (aire < 80) & (H < 5)); mo = np.where(E["carre"] >= 0, E["carre"], morceau(ce, True)); ok &= mo >= 0; hors = ok & (E["carre"] < 0) & (mo < len(NOMS)); mo[hors] = [len(NOMS) + next(i for i, b in enumerate(PAVES) if b[0] <= x <= b[2] and b[1] <= y <= b[3]) for x, y in ce[hors]]
+    dans = lambda p: (p[:, 0] > FEN[0] + 1) & (p[:, 0] < FEN[2] - 1) & (p[:, 1] > FEN[1] + 1) & (p[:, 1] < FEN[3] - 1); pieds = np.where(dans(E["p"]), lire(m1, E["p"], FEN, 1), lire(m2, E["p"], bg, 2)); Z = np.array([pieds[a:b].min() for a, b in zip(E["n"], E["n"][1:])]); coul = np.zeros((len(G), 3)); u = np.flatnonzero(ok); coul[u] = [couleur(G[i]) for i in u]; G, H, PE = pates(E, G, loin, ok, coul, Z, mo); arbre = shapely.STRtree(G)
     for i in np.flatnonzero(ok & (mo >= 0)):
         P = G[i] if G[i].geom_type == "Polygon" else max(shapely.get_parts(G[i]), key=lambda x: x.area)
         if P.geom_type != "Polygon": P = max((q for q in shapely.get_parts(P) if q.geom_type == "Polygon"), key=shapely.area, default=shapely.Polygon())      # collection imbriquée
@@ -346,8 +352,8 @@ def bati():
                 if Z[j] + H[j] > zt - .6: cp |= shapely.contains_xy(G[j], te[..., 0], te[..., 1])
             k &= ~cp.all(1)
         a, e = a[k], e[k]; o = np.ones((len(a), 1)); a0, a1, e0, e1 = np.c_[a, o * (z - 1)], np.c_[a, o * zt], np.c_[e, o * (z - 1)], np.c_[e, o * zt]; ajoute(np.stack([np.stack([a0, e0, e1], 1), np.stack([a0, e1, a1], 1)], 1), cm, 0, m)
-    T, C, TO, MO, OR = map(np.concatenate, (TR, CO, TO, MO, OR)); o = np.argsort(MO, kind="stable"); compact(T[o], (C[o] / 4).round().clip(0, 63).astype(int) * 4, TO[o], MO[o]); np.savez_compressed(S + "alentour_bati.npz", tri=T[o].astype("f4"), couleur=(C[o] / 4).round().clip(0, 63).astype("u1") * 4, toit=TO[o], morceau=MO[o].astype("u1"), origine=OR[o])
-    note(morceaux_bati=MORCEAUX, bilan_bati={"plats": int(nt[0]), "deux_pans": int(nt[1]), "quatre_pans": int(nt[2]), "versants": int(nt[3]), "lidar": int(nt[4]), "triangles": len(T), "carres_lidar": fait}); dit(int(nt.sum()), "bâtiments :", nt[0], "plats,", nt[1], "à deux pans,", nt[2], "à quatre pans,", nt[3], "à versants,", nt[4], "du LiDAR ;", len(T), "triangles")
+    T, C, TO, MO, OR = map(np.concatenate, (TR, CO, TO, MO, OR)); o = np.argsort(MO, kind="stable"); compact(T[o], (C[o] / 4).round().clip(0, 63).astype(int) * 4, TO[o], MO[o]); np.savez_compressed(S + "alentour_bati.npz", tri=T[o].astype("f4"), couleur=(C[o] / 4).round().clip(0, 63).astype("u1") * 4, toit=TO[o], morceau=MO[o].astype("u2"), origine=OR[o])
+    note(boites=BOITES, morceaux_bati=MORCEAUX, bilan_bati={"plats": int(nt[0]), "deux_pans": int(nt[1]), "quatre_pans": int(nt[2]), "versants": int(nt[3]), "lidar": int(nt[4]), "triangles": len(T), "carres_lidar": fait}); dit(int(nt.sum()), "bâtiments :", nt[0], "plats,", nt[1], "à deux pans,", nt[2], "à quatre pans,", nt[3], "à versants,", nt[4], "du LiDAR ;", len(T), "triangles")
 
 
 # ---------------------------------------------------------------- 5. les arbres : un par houppier
@@ -367,8 +373,8 @@ def arbres(maxi=100000):
     E = emprises(); hb = ndi.grey_dilation(dessin(G, BO, 1, np.round(E["h"] * 10)), size=(25, 25)) / 10.; ok = (r > 1.) & (ht > 2.5) & (ht < 14 * r + 4) & (ht < 38) & ~((ht > 28) & (ht > 6 * r)) & ~((ht > 22) & (hb[y, x] > .7 * ht)); im = np.asarray(np.load(W + "alentour.npy", mmap_mode="r")); pas = (BO[2] - BO[0]) / im.shape[1]; v = im[np.clip((np.arange(h.shape[0]) + .5) / pas, 0, im.shape[0] - 1).astype(int)][:, np.clip((np.arange(h.shape[1]) + .5) / pas, 0, im.shape[1] - 1).astype(int)]; coul = np.stack([ndi.mean(v[..., k], lab, np.arange(1, n + 1)) for k in range(3)], 1); cf = ndi.mean(con, lab, np.arange(1, n + 1)) > .5
     ce = np.where(((r > 2.5) & np.isfinite(cx[:, 0]))[:, None], cx, np.c_[y, x]) + .5; xy = np.c_[BO[0] + ce[:, 1], BO[3] - ce[:, 0]]; L = shapely.distance(CARRES, shapely.points(xy)); ok &= shapely.contains_xy(shapely.box(*BO).buffer(-3), *xy.T); note_ = ai * np.sqrt(ht) / (1 + L / 500)      # trop d'arbres : on garde les plus grands et les plus proches
     k = np.flatnonzero(ok); k = k[np.argsort(-note_[k])][:maxi]; perdu = ok.sum() - len(k); q = np.load(W + "terrain.npz"); p = xy[k]; dans = (p[:, 0] > FEN[0] + 1) & (p[:, 0] < FEN[2] - 1) & (p[:, 1] > FEN[1] + 1) & (p[:, 1] < FEN[3] - 1); z = np.where(dans, lire(q["m1"], p, FEN, 1), lire(q["m2"], p, q["bg"], 2)); z = np.maximum(z, NIV - .2)
-    C = coul[k]; C = np.clip((C + (np.median(C, 0) - C) * .25) * [1.22, 1.20, .98], 0, 255); lu = C.mean(1); ja = (C[:, 0] - C[:, 2]) / np.maximum(lu, 1); rang = lambda a: np.argsort(np.argsort(a)) / max(len(a) - 1, 1); te = np.clip(.6 * rang(lu) + .4 * rang(ja), 0, 1); R = np.clip(r[k] * 1.08, 1., 9); fo = np.where(cf[k], 1, np.where((ht[k] > 6.5 * R) & (ht[k] > 12), 2, 0)); mo = morceau(p); o = np.argsort(mo, kind="stable")
-    a = np.column_stack([p, z, ht[k], R, te])[o].astype("f4"); mo, fo, C = mo[o], fo[o], C[o].round().clip(0, 255).astype("u1"); np.savez_compressed(S + "arbres_loin.npz", a=a, morceau=mo.astype("u1"), forme=fo.astype("u1"), couleur=C)
+    C = coul[k]; C = np.clip((C + (np.median(C, 0) - C) * .25) * [1.22, 1.20, .98], 0, 255); lu = C.mean(1); ja = (C[:, 0] - C[:, 2]) / np.maximum(lu, 1); rang = lambda a: np.argsort(np.argsort(a)) / max(len(a) - 1, 1); te = np.clip(.6 * rang(lu) + .4 * rang(ja), 0, 1); R = np.clip(r[k] * 1.08, 1., 9); fo = np.where(cf[k], 1, np.where((ht[k] > 6.5 * R) & (ht[k] > 12), 2, 0)); mo = morceau(p, True); o = np.argsort(mo, kind="stable")
+    a = np.column_stack([p, z, ht[k], R, te])[o].astype("f4"); mo, fo, C = mo[o], fo[o], C[o].round().clip(0, 255).astype("u1"); np.savez_compressed(S + "arbres_loin.npz", a=a, morceau=mo.astype("u2"), forme=fo.astype("u1"), couleur=C)
     open(S + "arbres_loin.bin", "wb").write(np.round(a[:, 0] * 4).astype("<i2").tobytes() + np.round(a[:, 1] * 4).astype("<i2").tobytes() + np.round(a[:, 2] * 20).astype("<i2").tobytes() + np.round(np.clip(a[:, 3] * 4, 0, 255)).astype("u1").tobytes() + np.round(np.clip(a[:, 4] * 8, 0, 255)).astype("u1").tobytes() + fo.astype("u1").tobytes() + C.T.tobytes())
     nb = np.bincount(mo, minlength=len(MORCEAUX)); note(morceaux_arbres=MORCEAUX, bilan_arbres={"arbres": len(a), "sur_les_carres": int(nb[:len(NOMS)].sum()), "laisses_faute_de_place": int(perdu), "par_forme": np.bincount(fo, minlength=3).tolist()}); dit(len(a), "arbres dont", int(nb[:len(NOMS)].sum()), "sur les carrés ;", int(perdu), "laissés ; hauteur médiane %.1f, rayon %.1f m ; formes" % (np.median(a[:, 3]), np.median(a[:, 4])), np.bincount(fo))
 

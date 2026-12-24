@@ -18,7 +18,7 @@ import concurrent.futures as cf, multiprocessing as mp
 import numba as nb, numpy as np, rasterio, scipy.ndimage as nd
 from PIL import Image
 sys.path.insert(0, "cartes/jumeau")
-from preparer import LEGERS, CADRES, D, relief, zone
+from preparer import LEGERS, CADRES, D, autour, relief, zone
 
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); S = f"{D}{nom}/"; PX = D + "panoramax/"; T0 = time.time(); LIMITE = float(os.environ.get("LIMITE", 50)); PROCS = int(os.environ.get("PROCS", 4))
 # « essai » s'appuie sur des photos de 6144 px et un tri à l'oeil ; le reste de l'île (ILE) sur des photos de 2048 px et des filtres automatiques.
@@ -767,12 +767,12 @@ def cote_rue(F, B, O_):
     Réservé à Rezé, aux carrés faits après et à ceux de RUE_AUSSI ; les autres carrés de l'île et du centre, relus et livrés avant, gardent leurs façades."""
     from shapely.strtree import STRtree
     c = CADRES[nom]; Z = shapely.box(*c).buffer(120); G = []
-    for q, g in json.load(open(D + "batiments_nantes.json")):
+    for q, g in autour(c, 130):
         p = shapely.Polygon(np.array(g[0])[:, :2])
         if p.intersects(Z): G.append(shapely.make_valid(p).buffer(-.3))
     R = [l for l in (shapely.LineString(np.array(f["geometry"]["coordinates"])[:, :2]) for f in json.load(open("data/jumeau/brut/routes.geojson"))["features"] if not str(f["properties"]["position_par_rapport_au_sol"]).startswith("-") and f["properties"]["nature"] not in ("Type autoroutier", "Bretelle")) if l.intersects(Z)]; TG, TR = STRtree(G), STRtree(R); o = set(); E = []
     for n, q in CADRES.items():
-        if n[0] in "rns" and shapely.box(*q).intersects(Z) and os.path.exists(f"{D}{n}/eau.json"): m = np.array([(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]); E += [shapely.make_valid(shapely.Polygon(np.array(g[0]) + m, [np.array(h) + m for h in g[1:]])) for g in json.load(open(f"{D}{n}/eau.json"))["polygones"]]
+        if n[0] in "rnsm" and shapely.box(*q).intersects(Z) and os.path.exists(f"{D}{n}/eau.json"): m = np.array([(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]); E += [shapely.make_valid(shapely.Polygon(np.array(g[0]) + m, [np.array(h) + m for h in g[1:]])) for g in json.load(open(f"{D}{n}/eau.json"))["polygones"]]
     TE = STRtree(E)
     for j, f in enumerate(F):
         st = O_.get(f["bat"])
@@ -795,7 +795,7 @@ def styles(F, B):
     neuf bâtiments sur dix d'avant 1945, 0 pour la moitié de ceux d'après 2000). La couleur vient ensuite d'une photo du bâtiment quand il y en a une (colore)."""
     import facades_ile as di
     z = np.load(S + "bati.npz"); t = z["tri"][z["kind"] == 0].astype("f8"); bb = z["bat"][z["kind"] == 0]; ar = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 2]) / 2; emp = np.bincount(bb, ar, len(B)); n_ = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])); pe = n_[:, 2] / np.maximum(np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1), 1e-9); incl = np.bincount(bb, ar * ((pe < .97) & (pe > .42)), len(B)) / np.maximum(emp, .1); ce = np.stack([np.bincount(bb, ar * t[..., k].mean(1), len(B)) for k in (0, 1)], 1) / np.maximum(emp, .1)[:, None]; O_ = {}
-    par = {}; [par.setdefault(f["bat"], []).append(f) for f in F]; mat = {q["cleabs"]: q["materiaux_des_murs"] or "" for q, _ in json.load(open(D + "batiments_nantes.json"))}; an = np.array([int(x["date"]) if (x["date"] or "").isdigit() else 0 for x in B]); ht = []
+    par = {}; [par.setdefault(f["bat"], []).append(f) for f in F]; mat = {q["cleabs"]: q["materiaux_des_murs"] or "" for q, _ in autour(b, 300)}; an = np.array([int(x["date"]) if (x["date"] or "").isdigit() else 0 for x in B]); ht = []
     for i, x in enumerate(B):
         q = par.get(i, []); bas = [f for f in q if f["z0"] < f["sol"] + 2.5 and f["libre"] > .25] or q
         if not bas: ht.append((0, 3)); continue
@@ -808,7 +808,7 @@ def styles(F, B):
         x_, y_ = ce[i] + O
         if s["genre"] in ("maison", "ancien") and s["peau"] == "enduit" and TRENTEMOULT[0] < x_ < TRENTEMOULT[2] and TRENTEMOULT[1] < y_ < TRENTEMOULT[3] and s["i"] % 10 < 7: s["mur"] = PECHEURS[s["i"] // 10 % len(PECHEURS)]
         O_[i] = dict(s, emprise=float(emp[i]), centre=ce[i])
-    if nom[0] in "rns" or nom in RUE_AUSSI:
+    if nom[0] in "rnsm" or nom in RUE_AUSSI:
         o = cote_rue(F, B, O_)
         for v in O_.values(): v["cote_rue"] = o
     return O_

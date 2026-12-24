@@ -60,9 +60,9 @@ def ordre(P):                                                      # courbe en Z
 CLASSES = {"Route à 1 chaussée": 0, "Rond-point": 1, "Route à 2 chaussées": 2, "Type autoroutier": 3, "Bretelle": 3, "Route empierrée": 4, "Chemin": 4, "Sentier": 5, "Escalier": 6}
 
 
-def rues(marge=0):
+def rues(marge=0, boite=None):
     """Tronçons de la BD TOPO en service : dictionnaires {p (n, 3) dans le sens de circulation, w, v km/h, imp, sens, cl, pos, nom}."""
-    out = []; z = (E[0] - marge, E[1] - marge, E[2] + marge, E[3] + marge)
+    out = []; z = boite or E; z = (z[0] - marge, z[1] - marge, z[2] + marge, z[3] + marge)
     for f in J.feats("routes.geojson"):
         q = f["properties"]; cl = CLASSES.get(q["nature"])
         if cl is None or q["etat_de_l_objet"] != "En service": continue
