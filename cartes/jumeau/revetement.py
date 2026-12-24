@@ -1,6 +1,7 @@
 """Le sol redessiné : terrain aplani dans l'espace public, et carte des revêtements à la place de la photo aérienne.
     .venv/bin/python -I cartes/jumeau/revetement.py v23 v24 v33 v34            puis app/scripts/jumeau_mobilier.py pour les mêmes carrés
     .venv/bin/python -I cartes/jumeau/revetement.py cartes v23 ...             les cartes seules, sans toucher au terrain
+Les carrés voisins déjà redessinés sont repris d'eux-mêmes, pour que le raccord disparaisse.
 Pour chaque carré : sol.npz est refait à partir de sol_brut.npz (l'original, gardé à côté), puis tuiles/<carré>/sol.bin et tuiles/<carré>/revet.webp.
     terrain   bosses de moins de 3 m effacées (voitures, bacs, bruit), chaussée et trottoir lissés chacun de son côté, murs de soutènement rendus francs ; escaliers et vraies pentes gardés
     revet     2048 px pour 500 m (et revet_1024.webp, deux fois moins fine). Rouge : part de chaussée. Vert : part d'espace piéton. Bleu : 128 si c'est planté, + nature x 16, + sens de pose (0 à 5, par pas de 15°)
@@ -109,7 +110,7 @@ def carte(nom, G):                                                 # la carte de
     masque = lambda g: grille(shapely.intersection(g, Z), c, 500 / N)
     for p, t in G["places"]:
         if p.intersects(Z): q = masque(p); r = np.asarray(shapely.minimum_rotated_rectangle(p).exterior.coords); n[q] = t; a[q] = ang(r[0], r[1])
-    n[masque(G["rail"])] = TRAM; n[n == HERBE] = SABLE; vert = ndi.gaussian_filter((masque(G["vert"]) | masque(JM.herbe(nom, o))).astype("f4"), 6) > .5      # la nature du sol est connue au mètre : bord arrondi
+    n[masque(G["rail"])] = TRAM; n[n == HERBE] = SABLE; vert = ndi.gaussian_filter((masque(G["vert"]) | masque(JM.herbe(nom, o))).astype("f4"), 11) > .5      # la nature du sol est connue au mètre : bord arrondi, sans festons
     ecrit(nom, np.stack([R, V, vert * np.uint8(128) + n * 16 + a], -1))
     return os.path.getsize(f"app/site/jumeau/tuiles/{nom}/revet.webp") // 1024, round(float((R > 127).mean()) * 100), round(float((V > 127).mean()) * 100)
 
@@ -127,9 +128,11 @@ def livre(n):                                                      # sol.npz, so
 
 
 if __name__ == "__main__":
-    seules = "cartes" in sys.argv; L = [n for n in sys.argv[1:] if n != "cartes"]; t0 = time.time(); JM.prepare(); B = np.array([CADRES[n] for n in L]); b = (*B[:, :2].min(0), *B[:, 2:].max(0)); H, W = round((b[3] - b[1]) * 2), round((b[2] - b[0]) * 2); z = np.full((H, W), np.nan, "f4")
-    for n in [] if seules else L: c = CADRES[n]; j, i = round((b[3] - c[3]) * 2), round((c[0] - b[0]) * 2); q = np.load(f"{D}{n}_sol/terrain.npy"); z[j:j + q.shape[0], i:i + q.shape[1]] = q
-    G = surfaces(shapely.box(*b)); print("surfaces", round(time.time() - t0), "s")
+    seules = "cartes" in sys.argv; L = [n for n in sys.argv[1:] if n != "cartes"]; t0 = time.time(); JM.prepare(); fini = [n for n in CADRES if os.path.exists(f"{D}{n}/sol_brut.npz")]
+    touche = lambda M: [n for n in fini if n not in M and any(max(abs(CADRES[n][k] - CADRES[q][k]) for k in (0, 1)) <= 500 for q in M)]; L += [] if seules else touche(L); tour = [] if seules else touche(L)      # les voisins déjà faits sont repris, sinon leur bord garde l'ancien sol ; ceux d'après servent d'appui, sans être réécrits
+    B = np.array([CADRES[n] for n in L + tour]); b = (*B[:, :2].min(0), *B[:, 2:].max(0)); H, W = round((b[3] - b[1]) * 2), round((b[2] - b[0]) * 2); z = np.full((H, W), np.nan, "f4")
+    for n in [] if seules else L + tour: c = CADRES[n]; j, i = round((b[3] - c[3]) * 2), round((c[0] - b[0]) * 2); q = np.load(f"{D}{n}_sol/terrain.npy"); z[j:j + q.shape[0], i:i + q.shape[1]] = q
+    G = surfaces(shapely.union_all([shapely.box(*CADRES[n]) for n in L + tour])); print(len(L), "carrés :", *L, "; appui :", *tour); print("surfaces", round(time.time() - t0), "s")
     if seules: z = d = w = pub = None
     else: fait = ~np.isnan(z); z = np.where(fait, z, z[tuple(ndi.distance_transform_edt(~fait, return_distances=False, return_indices=True))]); s, pub = aplanit(z, b, G); bord = np.pad(fait, 1)[1:-1, 1:-1]; dist = ndi.distance_transform_edt(np.pad(fait, 1))[1:-1, 1:-1] * .5; w = np.clip((dist - 1) / 6, 0, 1); d = (s - z) * w; print("terrain", round(time.time() - t0), "s ; écarts dans l'espace public, centiles 5 50 95 : %.2f %.2f %.2f m" % tuple(np.percentile(d[pub], [5, 50, 95])))
     X = dict(z=z, d=d, w=w, pub=pub, b=b, G=G, V=JM.V, t0=t0)

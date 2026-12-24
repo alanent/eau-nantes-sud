@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (douze carrés du centre) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
+| Sol redessiné (34 carrés : le centre et l'île de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -133,7 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur les douze carrés du centre. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol n'est redessiné que sur 34 carrés, le centre et l'île de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -214,6 +214,7 @@ Le raccord avec la maquette détaillée est à moins de 6 cm sur 95 % de son tou
 - Les ruisseaux étroits (la Chézine, le Cens) ne sont visibles que sur la photo. Dans la bande nord de la maquette détaillée, le lit de l'Erdre n'est pas creusé.
 - Au fond d'une carrière plus basse que la Loire, le visiteur à pied reste à la hauteur du fleuve.
 - Les parois de la carrière de Bouguenais gardent de fines rayures. La nuit, les limites des communes restent très blanches au loin.
+- En rendu économe, les arbres s'arrêtent net à 1,1 km : la limite se voit au-dessus d'un bois. En rendu léger, à 1,8 km.
 - Rien ne bouge dans ces communes : ni trafic, ni trams, ni bateaux.
 
 ## Mettre en ligne
@@ -373,7 +374,7 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, douze carrés du centre (3 km²) ont un sol dessiné : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 34 carrés (8,5 km²) ont un sol dessiné, le centre et l'île de Nantes. L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
@@ -387,11 +388,11 @@ Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de
 Ordre proposé, à revoir avec ce que l'on voit à pied :
 
 1. ~~le centre : Commerce, île Feydeau, Bouffay, Graslin, cours des 50-Otages~~, fait le 24 décembre 2026 (v72), château et cathédrale compris ;
-2. l'île de Nantes, puis la gare ;
+2. ~~l'île de Nantes~~, faite le 24 décembre 2026 (v73) ; puis la gare ;
 3. Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff ;
 4. Pirmil, la butte Sainte-Anne et le nord de Rezé, où les jardins privés demandent une vraie limite entre rue et parcelle (cadastre).
 
-Restent 96 carrés, soit environ 29 Mo d'images (deux finesses) de plus à publier, à ce poids moyen. Pas encore essayé sur un vrai téléphone.
+Restent 74 carrés, soit environ 17 Mo d'images (deux finesses) de plus à publier, à ce poids moyen. Pas encore essayé sur un vrai téléphone.
 
 ### Les couches techniques que ce travail rend possibles
 

@@ -61,6 +61,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 - **108 carrés de 500 m** (27 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne et le nord de Rezé. Autour, la ville est en volumes simples.
 - **40 337 bâtiments**, dont environ 36 900 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
 - **1 943 murs portent une vraie photo de rue**, relue une par une. C'est 2,2 % de la surface : les autres façades sont composées, plausibles mais pas exactes.
+- **Autour, les 24 communes de Nantes Métropole** en version légère : relief, photo aérienne, cours d'eau, environ 162 000 bâtiments en volumes simples, bois et quinze grands ponts. À regarder du ciel : de près, le sol y est flou. [→ ce qui est mesuré et supposé](docs/JUMEAU.md#la-métropole-entière)
 
 ### Les lieux redessinés
 
@@ -69,7 +70,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 
 ### Le sol, quartier par quartier
 
-Dans le centre, de la place Graslin au château et de la tour Bretagne à l'île Feydeau, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur 3 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
+Dans le centre, de la place Graslin au château, et sur toute l'île de Nantes, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur 8,5 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
 
 ### L'eau
 
