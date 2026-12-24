@@ -80,3 +80,277 @@ dialog { margin: auto; border: 0; border-radius: 16px; padding: 24px 26px; max-w
   #fiche .note { margin-top: 5px; font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer } #fiche .note.tout { display: block } #fiche .action { margin-top: 8px; min-height: 36px; font-size: 14px } #fiche .fermer, #couches .fermer, #nouvelles .fermer { top: 3px; right: 3px; width: 32px; height: 32px; font-size: 18px }
   :is(#couches, #nouvelles) { max-height: 56dvh !important; padding: 10px 12px 8px } :is(#couches, #nouvelles) h2 { font-size: 16px } #couches h3 { font-size: 14px; margin: 10px 0 2px } #couches summary { min-height: 34px; line-height: 34px; font-size: 14px } #couches .liste button { min-height: 34px; padding: 5px 10px; font-size: 14px } :is(#couches, #nouvelles) .note { font-size: 12.5px } .suite > li { padding: 7px 0 } .suite .quand { font-size: 12.5px }
 }
+
+/* =====================================================================================================================
+   JUMEAU — SOIN D'ENSEMBLE DU DESSIN (ordinateur, tablette, téléphone)
+   Bloc à coller tel quel À LA FIN de style.css : il surcharge ce qui précède par l'ordre des règles.
+   Il va avec les changements de index.html et des modules décrits dans changements.md (les deux s'appliquent ensemble).
+
+   Le parti :
+   - trois colonnes sur ordinateur : à gauche le titre, puis « Couches » ou « La ville aujourd'hui » dessous, à la même place ;
+     au centre la recherche et, dessous, les couches allumées ; à droite le zoom, et la fiche à sa gauche ;
+   - tout ce qui flotte sur la maquette est une « pièce de papier » : les deux mesures du titre deviennent deux pièces,
+     comme les couches allumées ; seul le message d'aide est une pièce d'encre, pour rester lisible sur les toits clairs ;
+   - plus aucune hauteur écrite en dur : tout se cale sur --titre (bas du titre) et --barre (hauteur de la barre), mesurés par scene.js ;
+   - dans « Couches », la liste d'abord ; la légende de chaque couche allumée se replie sous son bouton.
+   - au téléphone, un seul panneau en bas : la feuille de « ⋯ » ou « Couches » effacent la fiche sans la fermer, elle revient ensuite ;
+   - écran large mais bas (téléphone couché) : le panneau de gauche monte sous « Nantes », la fiche sous la recherche.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------- 1. Jetons */
+:root { --survol: #eeece3; --appui: #e4e1d6; --teinte: #e2eef2; --teinte-forte: #d3e5ec; --loire-fonce: #1a6079; --ombre-petite: 0 1px 6px rgba(15, 30, 40, .24) }
+
+/* ------------------------------------------------------------------------------------------ 2. Toucher et défilement */
+/* Pas de texte grossi en paysage, pas de voile gris au toucher, pas de « tirer pour actualiser » au bout d'un panneau. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+html, body { overscroll-behavior: none }
+button, a, summary, select, input, label { -webkit-tap-highlight-color: transparent }
+#fiche, #couches, #nouvelles, #reponses, #actives, dialog { overscroll-behavior: contain }
+#fiche, #couches, #nouvelles, #reponses { scrollbar-color: #cbc8bb transparent }
+button, select, summary { transition: background-color .12s, color .12s }
+
+/* ------------------------------------------------------------------------- 3. Le titre : deux mesures, deux pièces de papier */
+/* La météo et la Loire ne sont plus du texte blanc souligné posé sur les toits : ce sont deux boutons de papier. */
+#titre p { font-size: 16px }
+#titre :is(#direct, #loireDit) { display: block; width: fit-content; max-width: 100%; margin-top: 5px; padding: 6px 11px; min-height: 32px; border-radius: 10px; background: var(--papier); color: var(--encre); opacity: 1; text-shadow: none; box-shadow: var(--ombre-petite); font-size: 14px; line-height: 1.4; text-align: left; text-decoration: none }
+#direct span { color: var(--gris) }
+
+/* ------------------------------------------------------------------------------------ 4. Le message d'aide : une pièce d'encre */
+#aide { padding: 6px 12px; border-radius: 10px; background: rgba(29, 39, 48, .88); color: #fff; text-shadow: none; font-size: 14px; line-height: 1.35 }
+#aide:empty { display: none }
+
+/* -------------------------------------------------------------------------- 5. La croix reste en vue quand le panneau défile */
+/* Elle flotte en haut à droite et s'y colle : le texte la contourne, rien ne passe dessous au repos, et elle reste là quand on fait défiler.
+   « top » se compte depuis le bord du contenu du panneau : il reprend la marge haute négative qui loge la croix dans le coin.
+   Là où un navigateur ne collerait pas un élément flottant, la croix défile avec le contenu, comme avant. */
+.fermer { position: sticky; float: right; z-index: 2; top: -6px; right: auto; margin: -6px -8px 0 8px; background: var(--papier) }
+dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
+.fermer:focus-visible { outline-offset: -3px }      /* collée au bord du panneau, qui coupe ce qui dépasse : le contour de focus se dessine en dedans */
+
+/* ---------------------------------------------------------------------------------- 6. Listes déroulantes : une seule flèche */
+.temps select, #couches select, #nouvelles select { -webkit-appearance: none; appearance: none; padding: 0 26px 0 10px; text-overflow: ellipsis; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235d6972' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E") right 9px center / 10px no-repeat }
+
+/* --------------------------------------------------------------- 7. La barre : le bleu plein est réservé au point de vue */
+/* « Couches » et « Mesurer » sont des bascules : enfoncées, elles passent en bleu teinté. */
+#barre :is(#btCouches, #mesurer)[aria-pressed=true] { background: var(--teinte); color: #17566d; box-shadow: inset 0 0 0 1px rgba(31, 111, 139, .4) }
+
+/* ---------------------------------------------------------------- 8. Le panneau « Couches » : la liste, puis les légendes */
+#couches .choix { margin-top: 6px }
+#couches .choix > details > summary small { font-size: 13px; font-weight: 400; color: var(--loire) }
+/* Une couche = une case à cocher. */
+#couches .choix > details > button { position: relative; display: block; width: calc(100% + 20px); margin-left: -10px; padding: 7px 10px 7px 36px; min-height: 38px; border: 0; border-radius: 9px; background: none; text-align: left; line-height: 1.3; cursor: pointer }
+#couches .choix > details > button + button { margin-top: 2px }
+#couches .choix > details > button::before { content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 1.5px solid #a3abb0; border-radius: 5px; background: var(--papier) }
+#couches .choix > details > button[aria-pressed=true] { background: var(--teinte); font-weight: 500 }
+#couches .choix > details > button[aria-pressed=true]::before { border-color: var(--loire); background: var(--loire) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.7 11.5 12.5 5'/%3E%3C/svg%3E") center / 12px no-repeat }
+#couches .choix > details > button:focus-visible, #couches summary:focus-visible { outline-offset: -3px }
+/* La légende d'une couche allumée : repliée sous son bouton, avec ses textes « simulé », « supposé », ses heures et ses sources. */
+#couches .leg { margin: 0 0 4px }
+#couches .leg > summary { min-height: 36px; line-height: 36px; padding-left: 2px; font-size: 14px; font-weight: 400; color: var(--loire) }
+#couches .leg > div { margin-left: 7px; padding: 0 0 6px 14px; border-left: 2px solid var(--trait) }
+#couches .leg > div > :first-child, #couches .leg > div > div > :first-child { margin-top: 0 }
+#couches .leg h3 { font-size: 14px; margin: 12px 0 2px }
+#couches .leg > div > div > h3:first-child { display: none }              /* le nom de la couche : son bouton le dit déjà */
+#couches .leg > div > div > h3:first-child + * { margin-top: 0 }
+#couches .leg .vie, #couches .leg .puces { font-size: 15px }
+#couches .leg dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; margin-top: 4px }
+#couches .leg h3 + dl { margin-top: 2px }
+#couches .leg dt { color: var(--gris) }
+#couches .leg dd { text-align: right; font-variant-numeric: tabular-nums }
+
+/* ------------------------------------------------------------------------------------------------------- 9. La fiche */
+/* Un long libellé n'écrase plus sa valeur ; une longue valeur passe à la ligne. */
+#fiche dl { grid-template-columns: fit-content(46%) 1fr }
+#fiche dd { overflow-wrap: anywhere }
+#fiche dl.rangs { grid-template-columns: 1fr auto }                    /* les passages à un arrêt : la ligne à gauche, l'heure à droite */
+/* « Lire la suite » : n'apparaît que si la note est coupée (au téléphone). */
+#fiche .lire { display: block; border: 0; background: none; padding: 0; min-height: 36px; margin: -9px 0 -11px; font-size: 13px; color: var(--loire); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+
+/* -------------------------------------------------------------------------------------------- 10. Survols et appuis */
+/* Le survol n'existe que là où il y a une souris : sur un écran tactile il resterait collé au dernier bouton touché. */
+@media (hover: hover) {
+  #couches .choix > details > button:hover, #btNouvelles:hover, #titre :is(#direct, #loireDit):hover, #barre #revenir:hover { background-color: var(--survol) }
+  .temps select:hover, #couches select:hover, #nouvelles select:hover { background-color: var(--survol) }
+  #barre button[aria-pressed=true]:hover, #btNouvelles[aria-expanded=true]:hover, #fiche .action:hover, .lecteur button:hover { background-color: var(--loire-fonce) }
+  #barre :is(#btCouches, #mesurer)[aria-pressed=true]:hover, #couches .choix > details > button[aria-pressed=true]:hover { background-color: var(--teinte-forte) }
+  #couches summary:hover, .dates summary:hover, .onglets button:hover, #effacer:hover { color: var(--loire) }
+  #fiche .lire:hover { text-decoration-thickness: 2px }
+}
+@media (hover: none) {
+  #barre button:not([aria-pressed=true], [aria-expanded=true]):hover, #zoom button:hover, .active button:hover, #nouvelles .plus:hover, #reponses li:not([aria-selected=true]):hover { background: none }
+  .fermer:hover { background: var(--papier) }
+}
+/* L'appui se voit, au doigt comme à la souris. */
+:is(#barre, #zoom, .active) button:not([aria-pressed=true], [aria-disabled=true], [aria-expanded=true]):active, #couches .choix > details > button:not([aria-pressed=true]):active, .fermer:active, #nouvelles .plus:active, #btNouvelles:not([aria-expanded=true]):active, #titre :is(#direct, #loireDit):active, #barre #revenir:active { background: var(--appui) }
+#fiche .action:active, .lecteur button:active { background: #175368 }
+
+/* =====================================================================================================================
+   ORDINATEUR ET TABLETTE (761 px et plus) : trois colonnes, calées sur le titre et sur la barre
+   ===================================================================================================================== */
+@media (min-width: 761px) {
+  /* --haut : là où commencent les panneaux de gauche, sous le titre. --bas : ce qu'il faut laisser à la barre. */
+  :root { --haut: calc(var(--titre, 196px) + 12px); --bas: calc(max(18px, env(safe-area-inset-bottom)) + var(--barre, 56px) + 12px) }
+  body:has(#revenir:not([hidden])) { --bas: calc(max(18px, env(safe-area-inset-bottom)) + var(--barre, 56px) + 62px) }      /* « Revenir à maintenant » flotte au-dessus de la barre */
+
+  /* Colonne de gauche : le titre, le bouton « La ville aujourd'hui » à son coin, les panneaux dessous. */
+  #titre { left: 20px; max-width: 312px }
+  #titre p { text-wrap: balance }
+  #btNouvelles { top: max(14px, env(safe-area-inset-top)); left: 296px; right: auto; width: 36px; height: 36px; border-radius: 10px }
+  #btNouvelles svg { width: 20px; height: 20px }
+  #couches, #nouvelles { top: var(--haut); max-height: calc(100vh - var(--haut) - var(--bas)); max-height: calc(100dvh - var(--haut) - var(--bas)); padding: 16px 18px 14px }
+  body:has(#revenir:not([hidden])) :is(#couches, #nouvelles) { max-height: calc(100dvh - var(--haut) - var(--bas)) }
+
+  /* Colonne du centre : la recherche, avec sa loupe, et les couches allumées dessous, plus légères qu'elle. */
+  #cherche { padding-left: 42px; background: var(--papier) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6972' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") 14px center / 17px no-repeat }
+  #actives { left: 388px; right: 388px; gap: 6px }
+  .active { border-radius: 10px; box-shadow: var(--ombre-petite) }
+  .active button { min-height: 32px; font-size: 14px }
+  .active button:first-child { padding: 0 2px 0 11px }
+  .active .croix { width: 30px; font-size: 17px; color: var(--gris) }
+
+  /* Colonne de droite : le zoom, la fiche à sa gauche, en haut, quelle que soit la hauteur de la barre. */
+  #fiche { top: max(20px, env(safe-area-inset-top)); bottom: auto; right: 76px; max-height: calc(100vh - 56px - var(--bas)); max-height: calc(100dvh - 56px - var(--bas)); padding: 14px 16px 16px }
+  #fiche > .fermer { width: 32px; height: 32px }      /* 32 px : la croix ne mord pas sur la première ligne */
+  #fiche h2 { font-size: 18px; line-height: 1.25 }
+  #fiche dl { gap: 3px 12px; margin-top: 8px; font-size: 15px; line-height: 1.4 }
+  #fiche dt { font-size: 14px; line-height: 1.5 }
+  #fiche .lire { display: none }
+
+  /* L'aide : juste au-dessus de la barre ; un panneau de gauche ouvert la pousse dans la place libre. */
+  #aide { bottom: calc(var(--bas) + 2px) }
+  body:has(#revenir:not([hidden])) #aide { margin-bottom: 0 }
+  body:has(:is(#couches, #nouvelles):not([hidden])) #aide { left: calc(50% + 166px); max-width: calc(100vw - 380px) }
+}
+/* Pendant la visite d'un intérieur, le bandeau « Sortir » tient le haut de l'écran : la fiche passe dessous. */
+@media (min-width: 1101px) { body.dedans #fiche { top: calc(max(18px, env(safe-area-inset-top)) + 84px); max-height: calc(100dvh - 140px - var(--bas)) } }
+
+/* Barre sur un seul rang : quatre filets fins séparent les groupes (lieu | heure et météo | couches et mesure | rendu et sources). */
+@media (min-width: 1331px) {
+  #reglages > :is(.temps:first-child, .heure, #btCouches, label[data-nom="Rendu"]) { position: relative }
+  #reglages > :is(.temps:first-child, .heure, #btCouches, label[data-nom="Rendu"])::before { content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 1px; background: var(--trait) }
+}
+
+/* Grand écran : des colonnes un peu plus larges. */
+@media (min-width: 1600px) {
+  #titre { max-width: 352px }
+  #couches, #nouvelles { width: 352px }
+  #btNouvelles { left: 336px }
+  #fiche { width: 340px }
+  #recherche { width: 360px }
+  #actives { left: 428px; right: 428px }
+  body:has(:is(#couches, #nouvelles):not([hidden])) #aide { left: calc(50% + 186px); max-width: calc(100vw - 420px) }
+}
+
+/* Tablette (761 à 1100 px) : la recherche tient le haut à droite ; les couches allumées s'alignent dessous, la fiche se pose en bas à droite. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  #recherche { width: min(320px, calc(100vw - 448px)) }
+  #actives { left: 352px; right: 84px; justify-content: flex-end }
+  #fiche { top: auto; right: 20px; bottom: var(--bas); max-height: calc(100vh - var(--bas) - 216px); max-height: calc(100dvh - var(--bas) - 216px) }
+  #fiche:not([hidden]) ~ #aide { visibility: hidden }
+}
+
+/* Écran large mais bas (téléphone couché, petite fenêtre) : le titre et un panneau ne tiennent pas l'un sous l'autre (à 844 × 390, il restait 49 px au panneau).
+   Le panneau de gauche monte sous « Nantes » et le bouton du journal ; le sous-titre et les deux mesures s'effacent le temps qu'il est ouvert. */
+@media (min-width: 761px) and (max-height: 560px) {
+  :root { --haut: calc(max(18px, env(safe-area-inset-top)) + 40px) }
+  body:has(:is(#couches, #nouvelles):not([hidden])) #titre > :not(h1) { visibility: hidden }
+}
+/* … et, sous 1101 px, la fiche monte sous la recherche, à gauche du zoom ; les couches allumées s'effacent le temps qu'elle est ouverte. */
+@media (min-width: 761px) and (max-width: 1100px) and (max-height: 560px) {
+  #fiche { right: 76px; max-height: calc(100vh - var(--bas) - 74px); max-height: calc(100dvh - var(--bas) - 74px) }
+  body:has(#fiche:not([hidden])) #actives { visibility: hidden }
+}
+
+/* Écran tactile large : des cibles de 36 px au moins. */
+@media (min-width: 761px) and (hover: none) {
+  .active button { min-height: 36px }
+  .active .croix { width: 36px }
+  #titre :is(#direct, #loireDit) { min-height: 36px; padding: 8px 11px }
+  #nouvelles .actes :is(a, button), #nouvelles details button, #nouvelles details summary { min-height: 36px; line-height: 36px }
+  body:has(#revenir:not([hidden])) #vue.sol ~ #aide { margin-bottom: 44px }      /* au sol, « Avancer » est affiché : le message reste au-dessus de lui */
+}
+
+/* =====================================================================================================================
+   TÉLÉPHONE (760 px et moins) : la maquette d'abord
+   En haut, trois rangs serrés : titre et boutons, les deux mesures, les couches allumées. En bas, la barre et un seul panneau à la fois.
+   ===================================================================================================================== */
+@media (max-width: 760px) {
+  /* ---------------------------------------------------------------------------------------------------- le haut */
+  /* Rang 1 : « Nantes », la recherche et « La ville aujourd'hui ». Rang 2 : météo (se raccourcit) et Loire (entière). */
+  #titre { left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px }
+  #titre h1 { flex: 0 0 100% }
+  #titre :is(#direct, #loireDit) { margin-top: 0; padding: 0 9px; min-height: 26px; line-height: 26px; border-radius: 9px; font-size: 12px; white-space: nowrap }
+  #titre #direct { flex: 1 1 0; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis }
+  #titre #loireDit { flex: none }
+  #direct .ici, #loireDit .ou { display: none }                           /* « En ce moment : » et « à Nantes » : dits par le titre, gardés pour les lecteurs d'écran */
+  /* Rang 3 : les couches allumées, juste sous le titre, où qu'il finisse. */
+  #actives { top: calc(var(--titre, 76px) + 4px); gap: 4px; padding: 0 12px 6px }
+  .active { border-radius: 9px; background: var(--papier); box-shadow: var(--ombre-petite) }
+  .active button:first-child { padding: 0 0 0 9px; max-width: 124px }
+  .active .croix { width: 26px; font-size: 14px }                         /* 26 px, la taille voulue pour ces pastilles : les trois d'ouverture tiennent encore dans 375 px (mesuré : 358 sur 363) */
+  /* La recherche remplie mais quittée s'arrête avant le bouton « La ville aujourd'hui » ; ses réponses restent au-dessus du clavier. */
+  #recherche:not(:focus-within):has(#cherche:not(:placeholder-shown)) { right: 58px; z-index: 3 }
+  #reponses { max-height: min(264px, 40dvh) }
+
+  /* ---------------------------------------------------------------------------------------- la barre et sa feuille */
+  /* La feuille de « ⋯ » passe devant tout ; tant qu'elle est ouverte, le panneau du bas s'efface (il revient à sa fermeture). */
+  #barre { z-index: 4; border-radius: 12px }
+  #barre button { font-size: 14px }
+  body:has(#barre.ouvert) :is(#fiche, #couches, #nouvelles) { visibility: hidden }
+  body:has(#couches:not([hidden])) #fiche { visibility: hidden }          /* « Couches » tient la place de la fiche : elle s'efface sans se fermer (l'étape d'une visite guidée n'est pas perdue) et revient à la fermeture du panneau */
+  #plus { position: relative }
+  #barre #plus[aria-expanded=true] { background: var(--loire); color: #fff }
+  #barre:has(#mesurer[aria-pressed=true]) #plus:not([aria-expanded=true])::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--loire) }      /* la mesure est en marche */
+  /* Quatre rangs pleins : Couches | Mesurer, l'heure, Météo | Rendu, Aller à… | Sources. */
+  #reglages > button { grid-column: span 3; font-size: 15px }
+  #reglages > #infos { order: 2 }
+  #reglages > div.temps[data-nom] { order: 2; grid-column: span 3 }
+  #reglages > div.temps[data-nom]::before { display: none }               /* la liste dit déjà « Aller à… » */
+  #reglages > [data-nom]::before { font-size: 12px }
+  #reglages > .heure { flex-wrap: nowrap; gap: 10px; min-height: 36px }
+  #reglages > .heure::before { width: auto }
+  #reglages .heure input { height: 36px }
+  #reglages select { min-height: 40px; font-size: 16px }                  /* 16 px : sinon l'iPhone agrandit la page */
+  #barre #revenir { min-height: 36px }
+
+  /* ----------------------------------------------------------------------------------------------- l'aide */
+  #aide { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--barre, 48px) + 10px); font-size: 13px; max-width: calc(100vw - 24px) }
+  #vue.sol ~ #aide { margin-bottom: 62px }
+  body:has(#revenir:not([hidden])) #vue.sol ~ #aide { margin-bottom: 108px }
+  body:has(#revenir:not([hidden])) #marche { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--barre, 48px) + 56px) }
+  body:has(#barre.ouvert, #couches:not([hidden]), #nouvelles:not([hidden])) #marche { display: none }      /* sinon 2 px de « Avancer » dépassent sous le panneau quand « Revenir à maintenant » est affiché */
+  /* Un panneau ou la feuille tient le bas : le message monte sous les couches allumées. */
+  /* « visibility: visible » : la fiche effacée sous la feuille ou sous « Couches » ne doit pas cacher le message (règle « #fiche:not([hidden]) ~ #aide »). z-index 4 : devant les panneaux, derrière les réponses de la recherche. */
+  body:has(#barre.ouvert, #couches:not([hidden]), #nouvelles:not([hidden])) #aide { top: calc(var(--titre, 76px) + 40px); bottom: auto; margin-bottom: 0; z-index: 4; visibility: visible }
+
+  /* -------------------------------------------------------------------------------- les panneaux du bas */
+  :is(#fiche, #couches, #nouvelles) { border-radius: 14px }
+  :is(#fiche, #couches, #nouvelles) > .fermer { top: -8px; right: auto; width: 36px; height: 36px; margin: -8px -10px 0 6px; font-size: 18px }
+  :is(#couches, #nouvelles) { max-height: min(50dvh, 420px) !important }
+  body.dedans #fiche { bottom: auto !important }                          /* dans un intérieur, la fiche se pose sous le bandeau « Sortir » */
+
+  /* La fiche : les couples libellé / valeur se suivent sur la ligne, séparés par un point. Le tableau « En direct » et les passages à un arrêt gardent leurs rangs. */
+  #fiche { padding: 10px 12px }
+  #fiche h2 { font-size: 16px; margin-right: 0 }                          /* le texte contourne la croix */
+  #fiche dl:is(.direct, .rangs) { clear: both }
+  #fiche dl:not(.direct, .rangs) { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5 }
+  #fiche dl:not(.direct, .rangs) :is(dt, dd) { display: inline }
+  #fiche dl:not(.direct, .rangs) dt { font-size: 12px }
+  #fiche dl:not(.direct, .rangs) dt::after { content: "\00a0" }
+  #fiche dl:not(.direct, .rangs) dd { font-weight: 500 }
+  #fiche dl:not(.direct, .rangs) dd:not(:last-child)::after { content: "\00a0· "; font-weight: 400; color: var(--gris) }
+
+  /* « Couches » : des rangs de 36 px, des légendes dans le même corps que la liste. */
+  #couches summary { min-height: 36px; line-height: 36px }
+  #couches .choix > details > button { min-height: 36px; padding: 6px 10px 6px 36px; font-size: 14px }
+  #couches .leg .vie, #couches .leg .puces, #couches .leg dl { font-size: 14px }
+  :is(#couches, #nouvelles) .note, .suite .quand { font-size: 13px }
+
+  /* La fenêtre « Sources » : presque tout l'écran, des marges de téléphone. */
+  dialog { width: calc(100vw - 20px); max-height: 86dvh; padding: 16px 16px 14px; border-radius: 14px }
+  dialog > .fermer { top: -12px; margin: -12px -12px 0 8px }
+  dialog h2 { font-size: 18px }
+  dialog h3 { font-size: 16px }
+}
+/* Téléphone couché : la feuille de « ⋯ » monte jusqu'aux couches allumées, qui s'effacent le temps qu'elle est ouverte. */
+@media (max-width: 760px) and (max-height: 400px) { body:has(#barre.ouvert) #actives { visibility: hidden } }

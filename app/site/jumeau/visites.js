@@ -20,7 +20,7 @@ export function visites({fiche, auCiel, couche, crue}) {
   async function va(i) {
     k = i; const moi = ++tour, e = V.etapes[k], dernier = k === V.etapes.length - 1; auCiel(e.vue); let S = null;
     try { if (V.couche) S = await couche(V.couche, V.situation); if (moi !== tour) return; if (e.crue) crue(e.crue); } catch (err) { console.info("visite :", err.message); }
-    fiche(e.titre, [], e.texte(S)); const f = $("fiche"); f.querySelector("h2").before(el("p", {class: "note", style: "margin: 0 28px 2px 0"}, `${V.nom} · ${k + 1} sur ${V.etapes.length}`));
+    fiche(e.titre, [], e.texte(S)); const f = $("fiche"); f.querySelector("h2 ~ .note")?.classList.add("tout");      // le récit de l'étape se lit en entier f.querySelector("h2").before(el("p", {class: "note", style: "margin: 0 28px 2px 0"}, `${V.nom} · ${k + 1} sur ${V.etapes.length}`));
     f.append(el("div", {style: "display: flex; gap: 8px; margin-top: 12px"}, el("button", {class: "action", type: "button", style: "margin-top: 0; flex: 1", disabled: k === 0, onclick: () => va(k - 1)}, "Précédent"), el("button", {class: "action", type: "button", style: "margin-top: 0; flex: 1", onclick: () => dernier ? f.querySelector(".fermer").click() : va(k + 1)}, dernier ? "Terminer" : "Suivant"))); f.querySelector("div .action:last-child").focus({preventScroll: true});
   }
   return {liste: VISITES.map(v => [v.id, v.nom]), lance(id) { V = VISITES.find(v => v.id === id); if (V) va(0); }};

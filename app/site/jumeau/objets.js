@@ -6,7 +6,7 @@ import {batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 import {RENDU} from "./rendu.js";
 import * as F from "./formes.js";
 import {ACIER, B, BOIS, BRONZE, CORTEN, EAU, GRANIT, MARBRE, NOIR, PIERRE, S, VITRE, Y, assise, bras, debout, fmt, lin, prisme, robe, socle, tas, ton} from "./formes.js";
-import {AJOUTS, DETAILLE} from "./ajouts/liste.js";
+import {AJOUTS, DETAILLE, TOUJOURS} from "./ajouts/liste.js";
 import {U} from "./matieres.js";
 
 const VER = new URL(import.meta.url).search, URL_ = new URL("couches/objets.json", import.meta.url).href;
@@ -191,11 +191,11 @@ export function objets({etat, demande, ombre, fiche, lignes, eau}) {
     d.bateaux.forEach((b, i) => { const t = T[b[7]]; t.debut({bateau: b}, b[1], b[7] === 2 ? b[8] : 0, -b[2], b[3]); bateau(t, b, i); t.fin(); });
     for (const q of d.trains) train(T[2], q); for (const q of d.poteaux) poteau(T[2], q); for (const q of d.portiques) portique(T[2], q); for (const q of d.oeuvres) oeuvre(T[2], q); for (const q of d.abris || []) abri(T[2], q); for (const q of d.terrains || []) terrain(T[2], q); for (const q of d.jeux || []) jeu(T[2], q); for (const q of d.hauts || []) haut(T[2], q); for (const q of d.bassins || []) bassin(T[2], q);
     T.forEach((t, i) => { if (!t.P.length) return; const m = t.maille(mat); m.name = ["objets_loire", "objets_sevre", "objets"][i]; m.userData.nappe = i; m.visible = voir; sc.add(m); M.push(m); }); ombre(); demande(); lourds(); }).catch(e => console.info("objets :", e.message));
-  // En rendu économe, ce qui pèse et ne se voit que de près n'est ni chargé ni dessiné : les escaliers, les tombes, les murs et clôtures. Tout arrive dès qu'on quitte ce rendu.
-  let faitL = false, faitE = false; function lourds() { if (RENDU.econome) return; if (!faitL) { faitL = true; chargeTombes(); chargeClos(); } chargeAjouts();
+  // Les tombes, les dalles et les grues de chantier sont là dans tous les rendus. En rendu économe, le reste de ce qui pèse et ne se voit que de près n'est ni chargé ni dessiné : escaliers, murs et clôtures, autres chantiers. Tout arrive dès qu'on quitte ce rendu.
+  let faitT = false, faitL = false, faitE = false; function lourds() { if (!faitT) { faitT = true; chargeTombes(); } chargeAjouts(); if (RENDU.econome) return; if (!faitL) { faitL = true; chargeClos(); }
     if (!faitE && D?.escaliers?.length) { faitE = true; const t = tas(); for (const q of D.escaliers) escalier(t, q); const m = t.maille(mat); m.name = "objets_escaliers"; m.userData.nappe = 2; m.visible = voir; sc.add(m); M.push(m); ombre(); demande(); } }
   // Les chantiers de ajouts/ : un module de dessin et un fichier de données par chantier (ajouts/<nom>.js, couches/ajouts/<nom>.json), un maillage chacun.
-  const AJ = {}, demandes = new Set(); async function chargeAjouts() { const noms = AJOUTS.filter(n => !demandes.has(n) && (RENDU.niveau === "detaille" || !DETAILLE.includes(n))); if (!noms.length) return; noms.forEach(n => demandes.add(n));      // les plus denses attendent le rendu détaillé
+  const AJ = {}, demandes = new Set(); async function chargeAjouts() { const noms = AJOUTS.filter(n => !demandes.has(n) && (RENDU.niveau === "detaille" || (RENDU.econome ? TOUJOURS.includes(n) : !DETAILLE.includes(n)))); if (!noms.length) return; noms.forEach(n => demandes.add(n));      // les plus denses attendent le rendu détaillé
     await Promise.all(noms.map(async nom => { try { const [mod, d] = await Promise.all([import(new URL(`ajouts/${nom}.js`, import.meta.url).href + VER), fetch(new URL(`couches/ajouts/${nom}.json`, import.meta.url).href + VER).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))]);
       const t = tas(), T = {...t, debut: (q, ...a) => t.debut({ajout: nom, q}, ...a)}; mod.dessine(T, d, F); if (!t.P.length) return; AJ[nom] = mod; const m = t.maille(mat); m.name = "ajout_" + nom; m.userData.heures = mod.HEURES || null; m.userData.nappe = mod.NAPPE ?? 2; m.visible = voir; sc.add(m); M.push(m); } catch (e) { console.info("ajout", nom, ":", e.message); } })); ombre(); demande(); }
   let tombes = null;      // les monuments des cimetières : une boîte par volume relevé, à sa place, à sa hauteur, à la teinte de la photo aérienne
