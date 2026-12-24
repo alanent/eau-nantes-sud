@@ -69,7 +69,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 
 ### Le sol, quartier par quartier
 
-Autour de la tour Bretagne, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est un premier essai, sur 1 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
+Dans le centre, de la place Graslin au château et de la tour Bretagne à l'île Feydeau, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur 3 km² ; le reste de la ville garde la photo pour l'instant. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
 
 ### L'eau
 

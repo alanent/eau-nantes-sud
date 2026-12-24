@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (quatre carrés autour de la tour Bretagne) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
+| Sol redessiné (douze carrés du centre) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -133,7 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur quatre carrés, autour de la tour Bretagne. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol n'est redessiné que sur les douze carrés du centre. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -161,6 +161,60 @@ Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en
 Mesuré le 23 décembre 2026 sur un Mac M4 déjà occupé par d'autres calculs, fenêtre de 1024 × 768 : une image prend 17 ms au lieu de 48 devant les Machines, 24 au lieu de 80 au-dessus du centre. Les photos de sol, de toits et de façades prennent 341 Mo au lieu de 1 559, et 134 au lieu de 1 045 (estimation d'après la taille des images).
 
 Le réglage est dans `rendu.js` ; `carres.js`, `scene.js` et `circulation.js` le lisent à chaque usage.
+
+## La métropole entière
+
+Autour de la maquette détaillée (9 km de côté), la page montre les 24 communes de Nantes Métropole en version légère : le relief, la photo aérienne, les cours d'eau, les bâtiments en volumes simples, les arbres, quinze grands ponts, les limites et les noms des communes. « Aller à… », « Toute la métropole » montre tout d'un coup. Le menu des couches permet de retirer les communes, ou seulement leurs limites et leurs noms. Au-delà des 24 communes, le sol est grisé et reste sans bâtiments ni arbres.
+
+### Ce qui est mesuré, supposé, imaginé
+
+| Élément | Mesuré | Supposé ou imaginé |
+|---|---|---|
+| Relief | modèle de terrain de l'IGN au pas de 2 m, simplifié | sous l'eau, le fond et la pente des berges sont supposés |
+| Couleur du sol | photo aérienne de l'IGN, à 4 m par point (2 m le long de la Loire, de l'Erdre et de la Sèvre) | |
+| Eau | rives de l'IGN, altitude des plans d'eau ; la Loire suit le niveau de la page et monte vers l'amont, d'après le relief relevé dans son lit | en crue, la Loire monte dans son lit mais ne déborde pas hors de la maquette détaillée |
+| Bâtiments | 161 694 emprises de la BD TOPO, avec leur hauteur ; 61 949 toits à deux pans dont la hauteur du faîte est connue | 4 788 hauteurs inconnues (2,8 %) : 3 m, 6 m au-delà de 300 m², davantage sur un terrain en pente, 9 m au plus. Forme des toits, couleurs, fenêtres. 8 170 constructions de moins de 4 m² sont laissées de côté |
+| Arbres | les zones boisées de CoSIA (IGN) | la place, la taille et la teinte de chaque arbre sont imaginées |
+| Grands ponts | tracé de la BD TOPO ; altitude et largeur du tablier au LiDAR HD ; à Mauves, hors de nos relevés, altitudes de la BD TOPO | ce que les sources publiées ne donnent pas : place des piles, épaisseur du tablier, garde-corps, teintes. La fiche de chaque pont le dit |
+| Communes | contours de l'IGN et de l'INSEE, simplifiés à 10 m ; habitants : recensement 2023 ; mairies : base des équipements de l'INSEE | |
+
+Le pont de Cheviré mesure 1 562 m d'une culée à l'autre, comme la longueur publiée. Ses 21 piles viennent du compte publié (9 au nord, 12 au sud) ; neuf ont été calées sur leur ombre dans la photo aérienne.
+
+### Refaire
+
+```
+.venv/bin/python -I cartes/jumeau/metropole.py tout           # ou une étape : sol photo eau bati arbres controle
+.venv/bin/python -I cartes/jumeau/ponts_metropole.py          # les quinze ponts
+.venv/bin/python -I app/scripts/jumeau_communes.py            # limites, noms et fiches ; « verifier » : le contrôle seul
+```
+
+Rien n'est téléchargé : tout vient de `data/`. Dans la page, `metropole.js` charge et affiche, `metropole_ponts.js` pose les ponts, `metropole_communes.js` trace les limites et les noms. `scene.js` les lance après le premier affichage ; s'ils échouent, la maquette détaillée marche sans eux. À publier ensemble : ces trois fichiers, `carres.js`, `scene.js`, `couches.js`, `recherche.js`, `style.css`, `couches/communes.json`, `couches/dates.json` et le dossier `tuiles/metropole/`.
+
+### Poids et distances
+
+21,6 Mo sur le disque, en 696 fichiers : photos 14,5, bâtiments 3,7, relief 2,0, arbres 0,8, eau 0,35, ponts 0,25. Le premier affichage du terrain en demande 1,3 Mo ; le reste arrive par pavés de 2 250 m.
+
+| Visible jusqu'à | Détaillé | Léger | Économe |
+|---|---|---|---|
+| Relief fin | 6 km | 3,8 km | 2 km |
+| Tous les bâtiments | 2,8 km | 1,8 km | 1,1 km |
+| Grands bâtiments | 8 km | 5 km | 2,6 km |
+| Arbres | 6 km | 1,8 km | 1,1 km |
+
+Mesuré le 24 décembre 2026 sur un Mac M4 occupé par d'autres calculs, rendu détaillé, 1600 × 900 : 10 ms par image au-dessus d'Orvault, 17 ms au-dessus de Saint-Herblain, à 2 300 m de haut.
+
+Le raccord avec la maquette détaillée est à moins de 6 cm sur 95 % de son tour, 12 cm au plus. Au centre-ville, la même vue avec et sans la métropole ne diffère que par le feuillage qui bouge (0,07 % des points), hors un carré qui était en détail dans une vue et pas dans l'autre.
+
+### Défauts connus
+
+- De près, la photo du sol est floue et les murs sont tous du même dessin : ces communes sont faites pour être vues du ciel. Les églises, châteaux et silos sont de simples blocs.
+- Sur un terrain très en pente, 511 bâtiments ont un côté du toit au ras du sol ou dessous. Leur hauteur est mesurée d'un autre côté : elle n'a pas été changée.
+- Les couches d'information (bruit, sols, crues…) s'arrêtent au bord de la maquette détaillée. Leur légende le dit.
+- L'extrémité sud du pont de la Beaujoire dépasse du sol d'environ un mètre : le relief est plus grossier de ce côté du raccord.
+- Les ruisseaux étroits (la Chézine, le Cens) ne sont visibles que sur la photo. Dans la bande nord de la maquette détaillée, le lit de l'Erdre n'est pas creusé.
+- Au fond d'une carrière plus basse que la Loire, le visiteur à pied reste à la hauteur du fleuve.
+- Les parois de la carrière de Bouguenais gardent de fines rayures. La nuit, les limites des communes restent très blanches au loin.
+- Rien ne bouge dans ces communes : ni trafic, ni trams, ni bateaux.
 
 ## Mettre en ligne
 
@@ -319,25 +373,25 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026 (v71), les quatre carrés autour de la tour Bretagne (`v23`, `v24`, `v33`, `v34`, soit 1 km²) ont un sol dessiné : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, douze carrés du centre (3 km²) ont un sol dessiné : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
-- **Revêtements.** `tuiles/<carré>/revet.webp` (130 à 180 Ko par carré) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
-- **Ce qui est supposé.** Hors des places dessinées dans OpenStreetMap, l'espace piéton est tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le revêtement est celui de l'axe piéton le plus proche. Les motifs au sol de la place de Bretagne et le marquage des chaussées, que la photo montrait, ne sont pas redessinés.
+- **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
+- **Ce qui est supposé.** Hors des places dessinées dans OpenStreetMap, l'espace piéton est tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le revêtement est celui de l'axe piéton le plus proche dont OpenStreetMap donne la nature, à moins de 15 m ; à défaut, de l'enrobé clair. Les motifs au sol de la place de Bretagne et le marquage des chaussées, que la photo montrait, ne sont pas redessinés.
 - **Défauts connus.** Une petite butte reste au pied de la tour, côté place. Les limites entre deux revêtements ondulent légèrement vues de près, et le sens des dalles change parfois au milieu d'un parvis.
 
-**Refaire ou étendre :** `telechargement/mobilier.py sols`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. Après un `sol.py maillage`, effacer `sol_brut.npz` du carré.
+**Refaire ou étendre :** `telechargement/mobilier.py sols <carrés>`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. Après un `sol.py maillage`, effacer `sol_brut.npz` du carré.
 
 ### La suite, quartier par quartier
 
-Rien de ceci n'est fait. Ordre proposé, à revoir avec ce que l'on voit à pied :
+Ordre proposé, à revoir avec ce que l'on voit à pied :
 
-1. le centre : Commerce, île Feydeau, Bouffay, Graslin, cours des 50-Otages ;
-2. l'île de Nantes, puis la gare et le château ;
+1. ~~le centre : Commerce, île Feydeau, Bouffay, Graslin, cours des 50-Otages~~, fait le 24 décembre 2026 (v72), château et cathédrale compris ;
+2. l'île de Nantes, puis la gare ;
 3. Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff ;
 4. Pirmil, la butte Sainte-Anne et le nord de Rezé, où les jardins privés demandent une vraie limite entre rue et parcelle (cadastre).
 
-Restent 104 carrés, soit environ 16 Mo d'images de plus à publier, à ce poids moyen. À mesurer avant d'étendre : la mémoire de la carte graphique au téléphone (une image de 2048 px de plus par carré chargé).
+Restent 96 carrés, soit environ 29 Mo d'images (deux finesses) de plus à publier, à ce poids moyen. Pas encore essayé sur un vrai téléphone.
 
 ### Les couches techniques que ce travail rend possibles
 
@@ -389,7 +443,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
-| 6. L'étendue | | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game, 24 communes |
+| 6. L'étendue | les 24 communes en version légère (24 décembre 2026, voir « La métropole entière ») | textures allégées, reste de Nantes (268 carrés à télécharger), reste de Rezé, serious game |
 
 ### Les 100 lieux à remodeler
 

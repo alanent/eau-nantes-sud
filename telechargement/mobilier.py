@@ -54,10 +54,18 @@ def osm(tags=OSM, quoi="nwr"):
     raise RuntimeError("OpenStreetMap ne répond pas")
 
 
+
+def sols(noms):                                                    # sols <carrés> : les rues de ces carrés, ajoutées à celles déjà relevées ; toute la ville d'un coup est trop lourde pour Overpass
+    global S, O, N, E
+    c = [CADRES[n] for n in noms]; b = [min(q[0] for q in c) - 60, min(q[1] for q in c) - 60, max(q[2] for q in c) + 60, max(q[3] for q in c) + 60]; p = [T.transform(x, y) for x in b[::2] for y in b[1::2]]; O, E, S, N = min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p)
+    f = D + "osm_sols.json"; j = json.load(open(f)) if os.path.exists(f) else {"elements": []}; d = {(e["type"], e["id"]): e for e in j["elements"]}; n = len(d); d.update({(e["type"], e["id"]): e for e in osm(SOLS, "wr")["elements"]}); j["elements"] = list(d.values())
+    json.dump(j, open(f + ".tmp", "w"), ensure_ascii=False); os.replace(f + ".tmp", f); return f"osm_sols.json : {len(d)} objets, dont {len(d) - n} nouveaux, {os.path.getsize(f) / 1e6:.1f} Mo"
+
+
 if __name__ == "__main__":
     os.makedirs(D, exist_ok=True)
     if "ajouts" in sys.argv: print(garde("osm_ajouts.json", lambda: osm(AJOUTS, "nw"))); sys.exit()
-    if "sols" in sys.argv: print(garde("osm_sols.json", lambda: osm(SOLS, "wr"))); sys.exit()      # le premier fichier ne couvre que les quatre carrés de la tour Bretagne : l'effacer avant d'étendre
+    if "sols" in sys.argv: print(sols(sys.argv[2:])); sys.exit()
     with cf.ThreadPoolExecutor(4) as x:
         for r in [x.submit(garde, n + ".geojson", lambda k=k: nm(k)) for n, k in NM.items()] + [x.submit(garde, "osm.json", osm), x.submit(garde, "osm_vie.json", lambda: osm(VIE)), x.submit(garde, "osm_lieux.json", lambda: osm(LIEUX)), x.submit(garde, "osm_plat.json", lambda: osm(PLAT)), x.submit(garde, "osm_clos.json", lambda: osm(CLOS)), x.submit(garde, "osm_haut.json", lambda: osm(HAUT)), x.submit(garde, "osm_parcs.json", lambda: osm(PARCS, "nw"))]:
             try: print(r.result(), flush=True)

@@ -52,7 +52,7 @@ class Carre {
   async charge() {
     this.etat = 1; const f = this.nom + "/", mort = () => this.etat !== 1;
     try {
-      const [inf, gs, gb, tj, tm, arb, tl, tv] = await Promise.all([json(RACINE + f + "info.json" + VER), maillage(f + "sol.bin"), maillage(f + "bati.bin"), photo(f + "jour.webp", false), absent(photo(f + "matiere.webp", false)), absent(json(RACINE + f + "arbres.json" + VER)), this.i.lampes ? absent(photo(f + "lampes.webp", false)) : null, this.i.revet ? absent(photo(f + "revet.webp", false)) : null]);
+      const [inf, gs, gb, tj, tm, arb, tl, tv] = await Promise.all([json(RACINE + f + "info.json" + VER), maillage(f + "sol.bin"), maillage(f + "bati.bin"), photo(f + "jour.webp", false), absent(photo(f + "matiere.webp", false)), absent(json(RACINE + f + "arbres.json" + VER)), this.i.lampes ? absent(photo(f + "lampes.webp", false)) : null, this.i.revet ? absent(photo(f + (TEL || RENDU.econome ? "revet_1024.webp" : "revet.webp"), false)) : null]);
       const pages = inf.pages || [], [ts, tt, tb, ...tf] = await Promise.all([photo(f + "sol_1024.webp"), photo(f + "toits_1024.webp"), this.i.bord ? absent(photo(f + "toits_bord_2048.webp")) : null, ...pages.map(k => photo(f + `facades_${k}_1024.webp`)), ...pages.map(k => photo(f + `nuit_${k}_1024.webp`, false))]);
       if (mort()) { for (const t of [tj, tm, tl, tv, ts, tt, tb, ...tf]) t?.dispose(); return; }
       const P = {uJour: {value: tj}, uMat: {value: tm || tj}, uLampes: {value: tl || noir}, uRevet: {value: tv || noir}, uBati: {value: noir}}, mats = {}; this.propres = P; gb.setAttribute("num", new THREE.BufferAttribute(gb.userData.num, 1)); this.fixes = [tj, tm, tl, tv, tb, ...tf.slice(pages.length)].filter(Boolean);
