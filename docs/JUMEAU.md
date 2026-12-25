@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (155 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et le premier lot de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
+| Sol redessiné (195 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les deux premiers lots de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -58,7 +58,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 
 ## Refaire la maquette
 
-La ville est découpée en 229 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé, 43 pour Saint-Sébastien-sur-Loire et 41 pour le premier lot de Nantes (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
+La ville est découpée en 269 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé, 43 pour Saint-Sébastien-sur-Loire et 81 pour les deux premiers lots de Nantes (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
 
 ```bash
 .venv/bin/python -I telechargement/download_metropole.py wfs # bâtiments, rues et eau de la BD TOPO
@@ -133,7 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur 155 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et le premier lot de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol n'est redessiné que sur 195 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les deux premiers lots de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -228,18 +228,19 @@ Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où
 - **Ce qui est réel :** emprises, hauteurs, toits du LiDAR, relief, arbres, tracé des rues, teintes du sol et des toits.
 - **Ce qui est supposé :** toutes les façades sont dessinées d'après l'époque et l'usage du bâtiment, aucune photo de rue. Au nord de Rezé, dans le carré vérifié, les photos ne couvraient que 0,5 % des murs.
 - **Ce qui change par rapport au niveau complet** (`LEGERS`, dans `preparer.py`) : pas de photos de rue ni de relecture, façades à 9 cm par point sur une seule page, images du sol et des toits à 2048 points au plus.
-- **Premier lot de Nantes :** 41 carrés autour du centre (Zola, Procé, Longchamp, Petit-Port, Doulon), dont un petit carré de Rezé au bord de la Loire ; 18 313 bâtiments (v77). Il reste 119 carrés à Nantes.
-- **Manquent dans ces 121 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
+- **Premier lot de Nantes :** 41 carrés autour du centre (Zola, Procé, Longchamp, Petit-Port, Doulon), dont un petit carré de Rezé au bord de la Loire ; 18 313 bâtiments (v77).
+- **Deuxième lot de Nantes :** 40 carrés (le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud), 16 064 bâtiments (v78). Il reste 79 carrés à Nantes, soit deux lots.
+- **Manquent dans ces 161 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
 
 ### Poids et temps mesurés
 
 | | Niveau intermédiaire (29 carrés de la v75) | Niveau complet (108 carrés) |
 |---|---|---|
-| Poids publié par carré | 2,8 Mo en moyenne (3,4 pour les 8 premiers, plus denses ; 3,2 à Saint-Sébastien, 3,7 à Nantes) | 6,2 Mo en moyenne |
+| Poids publié par carré | 2,8 Mo en moyenne (3,4 pour les 8 premiers, plus denses ; 3,2 à Saint-Sébastien, 3,4 à 3,7 à Nantes) | 6,2 Mo en moyenne |
 | Calcul | environ 1 h 35 après les toits et les façades : 68 min pour le sol, 14 de paysage lointain, 13 d'assemblage, de rues, de mobilier et de fiches | bien plus, avec la relecture des photos |
 | Fichiers de travail sur le Mac | 0,3 Go par carré, presque tout recréable (`.las`) | |
 
-Reste à faire si l'on vise les 782 carrés qui ont au moins 100 bâtiments : environ 580 carrés, soit **1,6 à 2,1 Go à publier** à ce poids. Le site entier pèse 1,3 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 25 à 30 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
+Reste à faire si l'on vise les 782 carrés qui ont au moins 100 bâtiments : environ 540 carrés, soit **1,5 à 2 Go à publier** à ce poids. Le site entier pèse 1,5 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 25 à 30 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
 
 ### Ajouter une commune
 
@@ -301,7 +302,7 @@ La couche « Crues et inondations » rejoue les calculs de la page [/nantes](NAN
 **La Loire en pente, la Sèvre et les berges** (`jumeau_couches.py sevre vase`).
 
 - **La pente de la Loire.** Sur 6 809 jours communs, de 1999 à 2026, la pleine mer de la station de Bellevue (7,5 km en amont) dépasse celle du pont Anne-de-Bretagne d'autant plus que le débit est fort : rien en dessous de 300 m³/s, 0,95 m au-dessus de 5 000 m³/s. La page en tire une pente selon le débit de Montjean : nulle aux débits ordinaires, 9 cm par km vers 3 700 m³/s, 12 cm par km à 5 000 m³/s, 20 cm par km au plus. La nappe de la Loire penche d'autant autour du pont Anne-de-Bretagne, les bateaux suivent, et la fiche de la Loire donne la pente dès qu'elle atteint 2 cm par km.
-- **La Sèvre derrière son barrage.** Le barrage de Pont-Rousseau (1995, trois vannes de 21 m) retient la Sèvre jusqu'à l'écluse de Vertou et s'ouvre aux bateaux autour de la pleine mer (EPTB Sèvre nantaise). La maquette coupe donc la Sèvre de la Loire à cet endroit (21 ha) et la tient à la plus haute des deux valeurs : le niveau de la Loire, ou 2,4 m. Un mur figure le barrage.
+- **La Sèvre derrière son barrage.** Le barrage de Pont-Rousseau (1995, trois vannes de 21 m) retient la Sèvre jusqu'à l'écluse de Vertou et s'ouvre aux bateaux autour de la pleine mer (EPTB Sèvre nantaise). La maquette coupe donc la Sèvre de la Loire à cet endroit (23 ha) et la tient à la plus haute des deux valeurs : le niveau de la Loire, ou 2,4 m. Un mur figure le barrage. Jusqu'à la v77, 1,7 ha manquait au carré `r71`, calculé avant que l'eau sans écho ne soit reconnue : on y voyait le lit.
 - **Les berges de marée basse.** Un ruban de 20 m longe les 44 km de rives de la Loire. Il part du bord de l'eau le jour du vol LiDAR (2,15 m) et descend à -2,6 m, sous la plus basse mer : à marée basse, la rive découvre au lieu de tomber à pic.
 
 **Limites.**
@@ -433,12 +434,12 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 155 carrés (39 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76) et le premier lot de Nantes (41 carrés `m`, v77). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 195 carrés (49 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76) et les deux premiers lots de Nantes (81 carrés `m`, v77 et v78). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
 - **Ce qui est supposé.** Hors des places dessinées dans OpenStreetMap, l'espace piéton est tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le revêtement est celui de l'axe piéton le plus proche dont OpenStreetMap donne la nature, à moins de 15 m ; à défaut, de l'enrobé clair. Les motifs au sol de la place de Bretagne et le marquage des chaussées, que la photo montrait, ne sont pas redessinés.
-- **Jardins et cimetières.** Toutes leurs allées étant des rues pour OpenStreetMap, la règle des 22 m les couvrait de bitume ou de sable. Depuis la v77, `osm_jardins.json` (`mobilier.py jardins`, toute la métropole d'un coup) les en sort : seules les allées sont dessinées. Après un lot, relancer `jumeau_objets.py tombes` puis `ajouts/cimetieres.py` : les tombes des nouveaux carrés s'y ajoutent.
+- **Jardins et cimetières.** Toutes leurs allées étant des rues pour OpenStreetMap, la règle des 22 m les couvrait de bitume ou de sable. Depuis la v77, `osm_jardins.json` (`mobilier.py jardins`, toute la métropole d'un coup) les en sort : seules les allées sont dessinées. Les tombes des nouveaux carrés sont relevées par `communes.py calcule`.
 - **Défauts connus.** Une petite butte reste au pied de la tour, côté place. Les limites entre deux revêtements ondulent légèrement vues de près, et le sens des dalles change parfois au milieu d'un parvis.
 
 **Refaire ou étendre :** `telechargement/mobilier.py sols <carrés>`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. `sol.py maillage` efface lui-même le `sol_brut.npz` devenu périmé.
@@ -489,7 +490,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 
 ## Où en est la maquette (23 décembre 2026)
 
-- **Couverture détaillée (v77, 24 décembre 2026) :** 229 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon), Saint-Sébastien-sur-Loire et une première couronne de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon) ; 91 286 bâtiments, dont 21 921 dans les carrés de Rezé, 19 737 dans ceux de Saint-Sébastien et 18 313 dans ce premier lot. Autour, la ville reste en volumes simples.
+- **Couverture détaillée (v78, 25 décembre 2026) :** 269 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon), Saint-Sébastien-sur-Loire et une première couronne de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud) ; 107 350 bâtiments, dont 21 921 dans les carrés de Rezé, 19 737 dans ceux de Saint-Sébastien et 34 377 dans les deux premiers lots de Nantes. Autour, la ville reste en volumes simples.
 - **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
 - **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
 - **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.

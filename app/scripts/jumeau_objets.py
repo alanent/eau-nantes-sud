@@ -311,7 +311,7 @@ def abris():
 # ------------------------------------------------------------------ dans les cimetières
 def cimetieres():
     import urllib.request
-    u = "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:cimetiere&SRSNAME=EPSG:2154&BBOX=351200,6685000,360200,6694000,EPSG:2154&OUTPUTFORMAT=application/json&COUNT=500"
+    u = "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:cimetiere&SRSNAME=EPSG:2154&BBOX=334000,6676000,371500,6705500,EPSG:2154&OUTPUTFORMAT=application/json&COUNT=500"
     b = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "python"}), timeout=90).read(); n = len(json.loads(b)["features"]); assert 10 < n < 500, n; open("data/jumeau/brut/cimetieres.geojson", "wb").write(b); print("  %d cimetières, %d Ko" % (n, len(b) / 1024))
 
 

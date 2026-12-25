@@ -50,7 +50,7 @@ def calcule(n, depuis=""):
     if manque: raise SystemExit("sol pas fini : " + " ".join(manque))
     if dedans and depuis != "assemble":                                                     # la commune touche l'emprise centrale : son paysage lointain change
         for e in ("bati", "arbres"): et("cartes/jumeau/alentour_ile.py", e)
-    et("telechargement/mobilier.py", "complete", *N); et("cartes/jumeau/ile.py", "assemble", *N); et("cartes/jumeau/revetement.py", *N); et("app/scripts/jumeau_mobilier.py", *N, OUVRIERS="4"); et("app/scripts/jumeau_couches.py", "batiments"); et("app/scripts/jumeau_couches.py", "sevre", "vase"); et("app/scripts/jumeau_objets.py", "extrait", "clos"); et("cartes/jumeau/metropole.py", "controle"); print("commune calculée :", n, len(N), "carrés")
+    et("telechargement/mobilier.py", "complete", *N); et("cartes/jumeau/ile.py", "assemble", *N); et("cartes/jumeau/revetement.py", *N); et("app/scripts/jumeau_mobilier.py", *N, OUVRIERS="4"); et("app/scripts/jumeau_couches.py", "batiments"); et("app/scripts/jumeau_couches.py", "sevre", "vase"); et("app/scripts/jumeau_objets.py", "extrait", "clos", "tombes"); et("app/scripts/ajouts/cimetieres.py"); et("cartes/jumeau/metropole.py", "controle"); print("commune calculée :", n, len(N), "carrés")
 
 
 def range_(n):
