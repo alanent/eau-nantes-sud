@@ -1,0 +1,122 @@
+// Un e-Busway de la ligne 4 (Hess lighTram, 24 m, deux articulations), arrêté au terminus Foch - Cathédrale, tel que le montrent deux photos de sa présentation.
+// Repère : origine au milieu du bus, x vers le quai (l'ouest), v vers l'avant (le sud-est), y depuis le plancher (19,42 m NGF).
+// Mesuré (LiDAR) : la voie entre deux quais, leur bord et leur hauteur ; place du quai : horaires ouverts du réseau (GTFS). Connu : 24 m de long, 2,55 m de large, trois caisses, plancher bas, portes à droite.
+// Vu sur photo : plafond lumineux à motif de feuillage, joues grises, écrans, barres courbes, sièges à coque claire et dossier vert ajouré, assises vert sombre, prises sous les sièges, plancher façon bois.
+// Supposé : le nombre et la place des portes, des baies et des sièges, l'avant et l'arrière du bus. Les textes des écrans et le nom du réseau ne sont pas repris.
+// Ce bus n'existe que dans la visite : dehors, la ligne 4 continue de circuler à l'heure, sans lui.
+import {Marche} from "../moteur.js";
+import {PLI, hasard, jour, lieuDe, mur, nappe, salle} from "./outils.js";
+import {acier, arrondi, joint, plaque, rosace} from "./tram_incentro.js";
+
+const {PI, abs, cos, hypot, max, min, sin} = Math, TO = 2 * PI, HA = [0, 1, 0], BA = [0, -1, 0], AV = [0, 0, 1], FO = [0, 0, -1];
+const W = 1.22, YS = 2.0, PL = 2.33, XL = .46;                                        // demi-largeur, haut des parois, plafond, demi-largeur du panneau lumineux
+const AR = -12.15, AV_ = 12.2, CAB = 10.75;                                            // arrière, nez, cloison du poste de conduite
+const CAISSES = [[AR, -4.6], [-3.6, 2.6], [3.6, AV_]], PLIS = [[-4.6, -3.6], [2.6, 3.6]];
+const GRIS = 0xb9bdbf, GRIS2 = 0x93979a, CLAIR = 0xd3d7da, COQUE = 0xc9ced3, VERT = 0x8cc21c, VALID = 0x55bb22, SAPIN = 0x0d6a58, NOIR = 0x121416, ACIER = 0xc6c4c0, BRUN = 0x5a504c, BOIS = 0x6d645e, BEIGE = 0xe0d0c4;
+const LA = "laque", ME = "metal", UN = "uni", BAIE = [.70, 1.93], HP = 1.96, LP = 1.15;
+const PORTES = [-9.3, -5.4, -.2, 7.1, 11.35];
+const BAIES_D = [[-11.75, -10.08], [-8.5, -6.2], [-3.3, -1.02], [.62, 2.35], [3.9, 6.3], [7.9, 10.55]], BAIES_G = [[-11.75, -9.75], [-9.6, -7.4], [-7.25, -4.95], [-3.3, -1.45], [-1.3, .45], [.6, 2.35], [3.9, 6.05], [6.2, 8.35], [8.5, 10.55]];
+const DEUX = [[.275, .715], [.725, 1.165]], UN_ = [[.70, 1.155]], PAIRES = [[-7.45, DEUX, .12], [-2.35, UN_, .22], [1.55, UN_, .22], [4.75, UN_, .22], [9.15, DEUX, .12]];
+
+/** Une place : coque claire, dossier vert troué de petits points, assise sombre. Dossier en z = 0, on regarde vers +z ; de x = a à b. */
+const DZ = -.13, DY = .60, dos = (h, e = 0) => [.45 + h * DY + e * .21, h * DZ + .03 + e * .977];      // point du dossier à la hauteur h (0 à 1), écarté de e vers l'avant : [y, z]
+function place(t, a, b) {
+  const l = b - a, m = (a + b) / 2, N = [0, .21, .977], R = [0, -.21, -.977], P = (x, h, e = 0) => { const [y, z] = dos(h, e); return [x, y, z]; }, D = arrondi(a, b, 0, 1, .07, 3), n = D.length - 1, I = arrondi(a + .036, b - .036, .12, .94, .05, 3), O = D.map(([x, h]) => [x, h < .5 ? h : .5 + (h - .5) * 1]), c = [m, .5];
+  nappe(t, LA, (s, k) => { const i = Math.round(s * n), [x, h] = k < .5 ? O[i] : I[i]; return P(x, h, k < .5 ? .004 : .016); }, n, 1, COQUE, N, true); nappe(t, LA, (s, k) => { const [x, h] = I[Math.round(s * n)]; return P(x, h, .016 - .016 * k); }, n, 1, 0xa7adb2, p => [c[0] - p[0], .8 - p[1], 0]); nappe(t, LA, (s, k) => { const [x, h] = O[Math.round(s * n)]; return P(x, h, .004 - .045 * k); }, n, 1, COQUE, p => [p[0] - m, p[1] - .75, 0]); nappe(t, LA, (s, k) => { const i = Math.round(s * n), [x, h] = k < .5 ? O[i] : I[i]; return P(x, h, -.041); }, n, 1, COQUE, R, true);
+  const [y0, z0] = dos(.1), [y1, z1] = dos(.94), panneau = (e, nn, coul) => nappe(t, LA, (s, k) => P(a + .035 + (l - .07) * s, .1 + .84 * k, e), 1, 4, coul, nn, true); panneau(0, N, (s, k) => { const f = .95 - .35 * k; return [.24 * f, .42 * f, .010 * f]; }); panneau(-.025, R, (s, k) => { const f = .7 - .2 * k; return [.24 * f, .42 * f, .010 * f]; });
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { const x = a + .085 + (l - .17) * i / 5, h = .19 + .66 * j / 8, [y, z] = dos(h, .0025), e = .0042; t.pan(UN, [x - e, y - e, z], [2 * e, 0, 0], [0, 2 * e, -.0018], N, 0xd4e89a); }
+  // l'assise : une cuvette claire, un tissu sombre un peu creusé, le dessous arrondi
+  nappe(t, LA, (s, k) => { const z = .02 + .445 * k; return [m + (s - .5) * (l - (k > .9 ? .09 : k < .1 ? .05 : .01)), .443 + .012 * k - .02 * (k > .9), z]; }, 1, 5, COQUE, HA); nappe(t, "tissu", (s, k) => { const u = 1 - abs(2 * s - 1) ** 4, v = 1 - abs(2 * k - 1) ** 6, x = m + (s - .5) * (l - .055) * (k < .12 ? .93 : 1); return [x, .452 + .012 * k + .008 * u * v - .010 * (1 - (2 * s - 1) ** 2), .055 + .365 * k]; }, 6, 6, SAPIN, HA); t.tube(LA, [[a + .02, .435, .06], [a + .018, .44, .40], [a + .05, .44, .462], [m, .438, .478], [b - .05, .44, .462], [b - .018, .44, .40], [b - .02, .435, .06]], .021, COQUE, 7); t.pan(LA, [a + .01, .415, 0], [l - .02, 0, 0], [0, 0, .46], BA, 0xa7adb2);
+  t.tube(LA, Array.from({length: 15}, (_, i) => { const w = PI * i / 14, c = cos(w), q = sin(w); return P(m - Math.sign(c) * abs(c) ** .55 * (l / 2 - .032), .95 + .19 * q ** .6, -.018); }), .019, COQUE, 8);
+}
+/** Un rang de places de chaque côté du couloir, sur son socle brun ; h : hauteur du socle. */
+function rang(t, z, sens, places, h) {
+  t.dans(0, 0, z, sens > 0 ? 0 : PI); for (const c of [-1, 1]) { t.dans(0, h - .02, 0, 0); for (const [a, b] of places) place(t, c > 0 ? a : -b, c > 0 ? b : -a); t.fin(); const a = places[0][0] + .06, l = 1.2 - a; t.boite(LA, c > 0 ? a : -a - l, 0, -.17, l, h + .40, .52, GRIS2, "bh"); t.boite(LA, c > 0 ? a - .035 : -W, 0, -.17, W - a + .035, h, .66, BRUN); const x = c > 0 ? a - .02 : -a - .004; t.boite(LA, x, h + .30, .30, .024, .035, .05, 0xeceeee, ""); t.pan("veille", [c > 0 ? x - .001 : x + .025, h + .312, .318], [0, 0, .012], [0, .012, 0], [-c, 0, 0], 0x3f7cff); } t.fin();
+}
+function dosados(t, [z, places, h]) { for (const s of [-1, 1]) rang(t, z + s * .20, s, places, h); }
+
+/** Une barre qui monte du plancher ou du coin d'un siège et s'écarte vers le bord du panneau lumineux. Rend son écart à la hauteur y. */
+const ecart = (x0, y) => x0 + (XL + .06 - x0) * max(0, (y - .8) / (PL - .85)) ** 1.7;
+function courbe(t, s, x0, z, y0 = 0) { const P = []; for (let i = 0; i <= 14; i++) { const y = y0 + (PL - .01 - y0) * i / 14; P.push([s * ecart(x0, y), y, z]); } t.tube(ME, P, .0185, ACIER, 9); if (!y0) rosace(t, s * x0, z); }
+const bague = (t, x, y, z) => t.coussin(LA, x, y - .03, z, .062, .06, .062, .02, GRIS2);
+/** Deux traverses entre une barre et la paroi, et une lisse vers le couloir : la place debout est protégée. */
+function barriere(t, s, x, z) { for (const y of [.62, .92]) { t.tube(ME, [[s * x, y, z], [s * (W - .02), y, z]], .0165, ACIER, 8); bague(t, s * x, y, z); } }
+/** Le valideur : un boîtier vert, sans signe, sur sa barre. */
+function valideur(t, x, y, z, a = 0) { t.dans(x, y, z, a); t.coussin(LA, 0, 0, .075, .15, .27, .12, .02, VALID); t.boite(LA, -.045, .08, .134, .09, .11, .006, 0x1b1e21, "f"); t.pan("veille", [-.03, .10, .1415], [.06, 0, 0], [0, .06, 0], AV, 0x2f6f8c); t.tour(ME, 0, .272, .075, [[.014, 0], [.012, .006], [0, .008]], ACIER, 10); t.fin(); }
+/** L'écran suspendu : un cadre noir, la ligne dessinée d'un trait jaune à points bleus. */
+function ecran(t, z, sens) {
+  t.dans(0, 0, z, sens > 0 ? 0 : PI); const l = .92, h = .27, y = 1.83; t.boite(LA, -l / 2, y, 0, l, h, .03, NOIR, "f"); t.pan("veille", [-l / 2 + .025, y + .035, .0315], [l - .05, 0, 0], [0, h - .055, 0], AV, 0xb9c9d8); t.pan(UN, [-l / 2 + .025, y + .012, .0315], [l - .05, 0, 0], [0, .02, 0], AV, 0x05070a); const f = y + .145; t.pan("veille", [-.33, f - .004, .034], [.62, 0, 0], [0, .009, 0], AV, 0xe0a712); t.boite("veille", -.35, f - .012, .034, .024, .026, .001, 0xe0a712, "f");
+  for (let i = 0; i < 15; i++) { const x = -.30 + i * .042; t.pan("veille", [x - .004, f - .004, .0355], [.008, 0, 0], [0, .009, 0], AV, i % 7 ? 0x3f78c8 : 0xffffff); t.barre("veille", [x, f + (i % 2 ? .016 : -.012), .0345], [x + (i % 7 ? .028 : .06), f + (i % 2 ? .036 : -.03), .0345], .004, i % 7 ? 0x6f95d0 : 0xe0a712, .001); } for (const x of [-.25, .25]) t.cylindre(ME, x, y + h, 0, .012, PL - y - h, ACIER, 8, false); t.fin();
+}
+
+/** La voûte d'un côté : joue grise galbée, du haut de la baie au bord du panneau lumineux. */
+const joue = k => { const a = k * PI / 2; return [W - (W - XL) * (1 - cos(a)) ** .82, YS - .02 + (PL - YS + .02) * sin(a) ** .9]; };
+/** Le plafond d'un tronçon : deux joues, une rainure sombre, un panneau de lumière semé de feuilles. */
+function plafond(t, z0, z1, g, lumiere = true) {
+  const l = z1 - z0, nz = max(1, Math.round(l / 1.1)); for (const s of [-1, 1]) { nappe(t, LA, (u, k) => { const [x, y] = joue(k); return [s * x, y, z0 + l * u]; }, nz, 9, GRIS, [-s, -.8, 0]); for (let z = z0 + 1.3; z < z1 - .4; z += 1.55) t.tube(UN, Array.from({length: 7}, (_, i) => { const [x, y] = joue(.12 + i * .145); return [s * (x - .001), y - .001, z]; }), .003, 0x6f7476, 4); for (let z = z0 + .5; z < z1; z += 1.1) { const [x, y] = joue(.42); t.tour(LA, s * x, y - .012, z, [[.001, 0], [.02, .004], [.03, .014]], 0xe8eaea, 10); } t.pan(UN, [s > 0 ? XL - .035 : -XL, PL - .004, z0], [.035, 0, 0], [0, 0, l], BA, 0x1a1d1f); t.pan(LA, [s > 0 ? XL - .06 : -XL + .035, PL - .012, z0], [.025, 0, 0], [0, 0, l], BA, 0xdfe3e4); }
+  if (!lumiere) { t.pan(LA, [-XL, PL, z0], [2 * XL, 0, 0], [0, 0, l], BA, CLAIR, .8); return; } const n = max(1, Math.round(l / 1.9)), r = hasard(g), e = l / n, L = XL - .06; for (let i = 0; i < n; i++) { const a = z0 + i * e + .05, p = e - .1; t.pan("veille", [-L, PL - .008, a], [2 * L, 0, 0], [0, 0, p], BA, 0xf4f8fa);
+    for (let j = 0; j < 70; j++) { const x = (r() - .5) * 2 * (L - .09), z = a + .1 + (p - .2) * r(), an = r() * TO, u = .035 + .045 * r(), w = u * (.28 + .2 * r()), c = r() < .5 ? 0xdbe4e8 : 0xe6edef; nappe(t, "veille", (s, k) => { const q = s * TO, X = u * k * cos(q), Z = w * k * sin(q) * (1 - .35 * cos(q)); return [x + X * cos(an) - Z * sin(an), PL - .0095 - .0004 * (j % 6), z + X * sin(an) + Z * cos(an)]; }, 9, 1, c, BA, true); }
+    t.boite(LA, -XL + .03, PL - .014, z0 + i * e - .05, 2 * XL - .06, .014, .1, CLAIR, "h"); } t.boite(LA, -XL + .03, PL - .014, z1 - .05, 2 * XL - .06, .014, .05, CLAIR, "h");
+}
+
+/** Une porte double, noire et vitrée, vue du dedans, dans le repère du mur. */
+function porte(t, m, vit) {
+  const a = m - LP / 2, w = LP / 2; t.pan(LA, [a, 0, -.05], [LP, 0, 0], [0, 0, .05], HA, 0x3a3c3e); t.pan(LA, [a, HP, -.05], [LP, 0, 0], [0, 0, .05], BA, NOIR); for (const d of [-1, 1]) t.pan(LA, [m + d * LP / 2, 0, -.05], [0, 0, .05], [0, HP, 0], [-d, 0, 0], NOIR);
+  for (const x of [a, m]) { mur(t, LA, x, x + w, 0, HP, -.04, 1, [{s: x + w / 2, w: w - .09, y0: .09, y1: HP - .08, f: 0}], 0x1c1f22, 1); vit(x + .045, x + w - .045, .09, HP - .08, -.07); t.tube(ME, [[x + (x > a ? .07 : w - .07), .75, -.04], [x + (x > a ? .07 : w - .07), .75, .0], [x + (x > a ? .07 : w - .07), 1.35, .0], [x + (x > a ? .07 : w - .07), 1.35, -.04]], .013, ACIER, 7); }
+  for (const d of [-1, 1]) t.boite(LA, m + d * (LP / 2 + .05) - .05, 0, 0, .10, YS - .02, .07, 0x24272a, "bf"); t.boite(LA, a - .1, HP, 0, LP + .2, .14, .10, 0x24272a, "f"); t.boite("veille", m - .06, HP + .05, .10, .12, .035, .003, 0xe05a30, "f"); for (const d of [-1, 1]) { t.coussin(LA, m + d * (LP / 2 + .05), 1.05, .075, .06, .09, .03, .012, 0x2f62c8); }
+}
+/** Le dessin clair collé sur les vitres : un éclair et un fil qui serpente. */
+function eclair(t, m, y, c) { t.dans(m, y, -.028, 0); const G = 0xa9b2b4; t.tri(UN, [[.02 * c, .19, 0], [-.07 * c, .0, 0], [.012 * c, .02, 0], [.012 * c, .02, 0], [-.012 * c, .0, 0], [.07 * c, .03, 0], [.07 * c, .03, 0], [-.012 * c, .0, 0], [-.03 * c, -.17, 0]], G, Array(9).fill(AV)); t.tube(UN, Array.from({length: 26}, (_, i) => { const k = i / 25; return [(-.03 + .8 * k) * c, -.17 + .15 * sin(k * 6.6) * (1 - .3 * k) - .16 * k, .0]; }), .0032, G, 4); t.fin(); }
+/** Un côté du bus. s : 1 le quai, -1 l'autre ; z0, z1 : les bouts. */
+function paroi(t, s, z0, z1, baies, portes, vit) {
+  t.dans(s * W, 0, 0, s > 0 ? PLI.d : PLI.g); const L = (a, b) => s > 0 ? [a, b] : [-b, -a], [a, b] = L(z0, z1), dedans = ([p, q]) => p >= z0 && q <= z1, B = baies.filter(dedans).map(q => L(...q)), P = portes.filter(m => m > z0 && m < z1).map(m => s * m).sort((p, q) => p - q), v = (p, q, y, h, d) => vit(s, s > 0 ? p : -q, s > 0 ? q : -p, y, h, d);
+  mur(t, LA, a, b, 0, YS, 0, 1, [...B.map(([p, q]) => ({s: (p + q) / 2, w: q - p, y0: BAIE[0], y1: BAIE[1], f: 0})), ...P.map(m => ({s: m, w: LP, y0: 0, y1: HP, f: 0}))], GRIS2, .7);
+  B.forEach(([p, q], i) => { joint(t, p, q, ...BAIE, .006, .045, .035); v(p, q, ...BAIE, -.05); if (s < 0) { t.boite(LA, p, 1.48, -.05, q - p, .075, .075, NOIR, ""); const o = arrondi(p + .10, q - .10, 1.60, 1.88, .03, 2); t.tube(LA, o.map(([x, y]) => [x, y, -.015]), .011, NOIR, 6); if (i % 2) { const x = p - .075; plaque(t, LA, x - .03, x + .03, 1.42, 1.78, 0, GRIS, .012, .01); t.boite(LA, x - .022, 1.5, .01, .044, .16, .03, 0xc4231c, "f"); t.boite(LA, x - .035, 1.62, .025, .07, .03, .03, 0xc4231c, ""); } eclair(t, p + .35, 1.12, 1); } else if (q - p > 1.7) eclair(t, q - .5, 1.25, -1); });
+  for (const m of P) porte(t, m, v); let x = a; for (const m of [...P, 1e3]) { const f = min(b, m - LP / 2 - .10); if (f > x) { t.boite(LA, x, 0, 0, f - x, .10, .014, BRUN, "bf"); t.boite(LA, x, .58, 0, f - x, .06, .05, CLAIR, "f"); t.pan(LA, [x, .10, .004], [f - x, 0, 0], [0, .48, 0], AV, GRIS, .7); } x = m + LP / 2 + .10; } t.fin();
+}
+/** Le bout d'une caisse, au bord d'une articulation : pilastres gris, arche claire. Tourné vers +v. */
+function arche(t) {
+  for (const s of [-1, 1]) { t.boite(LA, s > 0 ? .93 : -W, 0, 0, W - .93, YS + .05, .05, 0xa3a7aa, "bf"); t.tube(LA, [[s * .93, 0, .05], [s * .93, YS + .02, .05]], .022, GRIS2, 7); }
+  nappe(t, LA, (s, k) => { const a = -1 + 2 * s, [x, y] = joue(min(1, 1.12 * (1 - abs(a)))), X = Math.sign(a || 1) * (abs(a) < .108 ? XL * abs(a) / .108 : x); return [X, k < .5 ? min(y, 2.02 + .06 * (1 - a * a)) : y + .01, .05]; }, 30, 1, CLAIR, AV, true); nappe(t, LA, (s, k) => [W * (2 * s - 1), 2.02 + .06 * (1 - (2 * s - 1) ** 2), .05 * k], 12, 1, GRIS2, BA);
+}
+/** L'articulation : plateau beige rond, soufflet gris derrière des panneaux clairs, plafond sans lumière. */
+function pliage(t, z0, z1) {
+  const l = z1 - z0, m = (z0 + z1) / 2; t.pan("lino", [-W, 0, z0], [2 * W, 0, 0], [0, 0, l], HA, BEIGE, .8); for (const s of [-1, 1]) nappe(t, ME, (u, k) => { const a = (u - .5) * 1.75, r = .98 + .025 * k; return [r * sin(a), .004, m + s * (r * cos(a) - .52)]; }, 22, 1, 0x9a8b83, HA, true);
+  for (const s of [-1, 1]) { t.dans(s * (W - .12), 0, m, s > 0 ? PLI.d : PLI.g); const n = 9, e = l / n; for (let i = 0; i < n; i++) { const a = -l / 2 + i * e; for (const [p, q, d0, d1] of [[0, .5, 0, .055], [.5, 1, .055, 0]]) nappe(t, LA, (u, k) => [a + e * (p + (q - p) * u), 2.16 * k, d0 + (d1 - d0) * u], 1, 4, u => u > .5 === p < .5 ? [.42, .44, .45] : [.20, .21, .22], [p < .5 ? -.7 : .7, 0, 1], true); } for (const y of [.55, .95]) t.tube(ME, [[-l / 2 + .02, y, .05], [-l / 2 + .02, y, .13], [l / 2 - .02, y, .13], [l / 2 - .02, y, .05]], .015, ACIER, 7); t.fin(); }
+  for (let i = 0; i < 6; i++) { const a = z0 + i * l / 6; for (const [p, q, h0, h1] of [[0, .5, 0, .035], [.5, 1, .035, 0]]) nappe(t, LA, (u, k) => { const x = W * (2 * u - 1); return [x, 2.10 + .04 * (1 - (x / W) ** 2) + h0 + (h1 - h0) * k, a + l / 6 * (p + (q - p) * k)]; }, 8, 1, p ? 0x9a9ea1 : 0xb4b8ba, BA, true); }
+}
+/** Le poste de conduite et l'avant, supposés : cloison noire et vitrée à gauche, pupitre, grand pare-brise. */
+function avant(t, vit) {
+  t.pan("lino", [-W, 0, CAB], [2 * W, 0, 0], [0, 0, AV_ - CAB], HA, 0x4e4a48); t.dans(0, 0, CAB, PI); mur(t, LA, -.10, W, 0, YS, 0, 1, [{s: .56, w: 1.12, y0: 1.0, y1: 1.92, f: 0}], 0x2b2e31, .7); t.pan("voile", [0, 1.0, -.01], [1.12, 0, 0], [0, .92, 0], AV, 0x1c2022); joint(t, .02, 1.10, 1.02, 1.9, .006, .03, .04); t.fin(); t.dans(0, 0, CAB + .02, 0); mur(t, LA, -W, .10, 0, YS, 0, 1, [{s: -.56, w: 1.12, y0: 1.0, y1: 1.92, f: 0}], 0x2b2e31, .7); t.fin();
+  t.dans(.10, 0, 0, PLI.d); mur(t, LA, CAB, 11.75, 0, 1.06, -.02, 1, [], 0x2b2e31, .7); t.pan("voile", [CAB, 1.06, -.01], [.98, 0, 0], [0, .5, 0], AV, 0x6f8288); t.tube(ME, [[CAB + .02, 1.06, -.01], [CAB + .02, 1.56, -.01], [11.72, 1.56, -.01], [11.72, 1.06, -.01]], .014, ACIER, 7); t.fin(); t.dans(.10, 0, 0, PLI.g); mur(t, LA, -11.75, -CAB, 0, 1.06, 0, 1, [], 0x2b2e31, .7); t.fin(); t.pan(LA, [.08, 1.06, CAB], [.04, 0, 0], [0, 0, 1], HA, 0x2b2e31); t.boite(LA, .08, 0, 11.74, .02, 1.06, .012, 0x2b2e31);
+  t.dans(-W, 0, 0, PLI.g); mur(t, LA, -AV_, -CAB, 0, YS, 0, 1, [{s: -11.45, w: 1.1, y0: .85, y1: 1.93, f: 0}], 0x5a5e61, .8); joint(t, -12.0, -10.9, .85, 1.93, .006, .045, .05); vit(-1, 10.9, 12.0, .85, 1.93, -.05); t.fin();
+  t.dans(0, 0, AV_, PI); mur(t, LA, -W, W, 0, YS + .36, 0, 1, [{s: 0, w: 2.24, y0: .72, y1: 1.98, f: 0}], 0x33373a, .8); joint(t, -1.12, 1.12, .72, 1.98, .008, .06, .12); t.fin(); vit(0, -1.12, 1.12, .72, 1.98, -.05);
+  nappe(t, UN, (s, k) => [-W + 1.34 * s, k < .35 ? .72 * k / .35 : .74 + .14 * (k - .35) / .65, AV_ - .62 + .60 * max(0, (k - .35) / .65)], 6, 6, 0x24282b, [0, .7, -.7]); t.pan(LA, [.12, 0, AV_ - .62], [0, 0, .62], [0, .82, 0], [1, 0, 0], 0x24282b); t.pan("veille", [-.86, .775, AV_ - .55], [.36, 0, 0], [0, .06, .18], [0, .9, -.4], 0x24435c); t.tube(LA, Array.from({length: 21}, (_, i) => { const a = i / 20 * TO; return [-.66 + .22 * cos(a), .86 + .06 * sin(a), AV_ - .74 + .20 * sin(a)]; }), .014, NOIR, 7); t.cylindre(LA, -.66, .55, AV_ - .70, .03, .32, NOIR, 8);
+  t.coussin("tissu", -.66, .42, 11.18, .48, .12, .46, .05, 0x2a3034); t.coussin("tissu", -.66, .54, 10.95, .46, .68, .10, .05, 0x2a3034); t.cylindre(ME, -.66, 0, 11.18, .07, .42, 0x4a4d50, 10, false); valideur(t, .10, 1.12, 11.62, -PI / 2);
+}
+/** Le fond du bus, supposé : quatre places sur un haut socle, une paroi grise et sa lunette sombre. */
+function fond(t, vit) {
+  t.dans(0, 0, AR, 0); mur(t, LA, -W, W, 0, YS + .36, 0, 1, [{s: 0, w: 1.7, y0: 1.32, y1: 1.92, f: 0}], GRIS, .8); joint(t, -.85, .85, 1.32, 1.92, .006, .05, .07); t.fin(); vit(2, -.85, .85, 1.32, 1.92, -.05); t.boite(LA, -W, 0, AR, 2 * W, .26, 1.02, BRUN, "bg"); t.boite(ME, -W, .26, AR + .97, 2 * W, .006, .05, 0xc9b03a, "b"); t.dans(0, .24, AR + .22, 0); for (const c of [-1, 1]) for (const [a, b] of [[.24, .69], [.71, 1.16]]) place(t, c > 0 ? a : -b, c > 0 ? b : -a); t.fin(); t.boite(LA, -1.18, .26, AR, 2.36, .38, .55, GRIS2, "bg");
+}
+
+export default l => {
+  const M = new Marche(), S = CAISSES.map(([a, b]) => salle(-W, W, a, b, 0, PL)), J = PLIS.map(([a, b]) => salle(-W, W, a, b, 0, 2.14)), ou = z => { for (const p of S) if (z > p.v0 && z < p.v1) return p; }, hm = (BAIE[0] + BAIE[1]) / 2, hh = (BAIE[1] - BAIE[0]) / 2;
+  for (const [s, B] of [[1, BAIES_D], [-1, BAIES_G]]) for (const [a, b] of B) jour(ou((a + b) / 2), [s * W, hm, (a + b) / 2], [0, 0, (b - a) / 2 - .04], [0, hh - .03, 0], [-s, 0, 0], .8, 3, 2); for (const m of PORTES) jour(ou(m), [W, 1, m], [0, 0, .5], [0, .9, 0], [-1, 0, 0], .8, 2, 2); jour(S[2], [0, 1.35, AV_], [1.08, 0, 0], [0, .6, 0], [0, 0, -1], .8, 3, 2); jour(S[2], [-W, 1.39, 11.45], [0, 0, .5], [0, .5, 0], [1, 0, 0], .8, 2, 1); jour(S[0], [0, 1.62, AR], [.8, 0, 0], [0, .28, 0], [0, 0, 1], .5, 2, 1);
+  for (const p of S) for (let z = p.v0 + .9; z < p.v1; z += 1.6) p.lampes.push({p: [0, PL - .06, z + .001], f: 1.5, veille: true}); J.forEach((j, i) => { j.lampes.push({p: [0, 1.95, (j.v0 + j.v1) / 2], f: 1.6, veille: true}); for (const [p, z, n] of [[S[i], j.v0, 1], [S[i + 1], j.v1, -1]]) { jour(j, [0, 1.02, z], [.93, 0, 0], [0, 1, 0], [0, 0, n], 1, 2, 2, p); jour(p, [0, 1.02, z], [.93, 0, 0], [0, 1, 0], [0, 0, -n], 1, 2, 2, j); } });
+  // où l'on marche : un seul plancher ; sièges, barrières, poste de conduite et bords des articulations gênent
+  M.zone(-W + .28, AR + 1.3, W - .28, CAB - .28, 0); M.zone(.10 + .30, CAB - .5, W - .28, AV_ - .95, 0); const b = (x, v, l, p, y0 = 0, y1 = 1.2) => { for (const c of [-1, 1]) M.bloc(c * x, v, l, p, 0, y0, y1); }; for (const [z, places] of PAIRES) { const a = min(.47, places[0][0]); b((a + 1.2) / 2, z, (1.2 - a) / 2, .68); } for (const [z0, z1] of PLIS) b(1.08, (z0 + z1) / 2, .16, .55, 0, 2); const HAUTES = [[-6.62, -1], [-8.45, 1], [8.15, 1], [6.35, -1], [-1.2, 1]]; for (const [z] of HAUTES) b(.82, z, .38, .02);
+  const F = lieuDe(l, {M, L: [...S, ...J], top: 2.7, lueur: 2.0, boite: {x0: -1.35, x1: 1.35, v0: AR - .1, v1: AV_ + .1}, vues: ["g", "d"], sonde: c => [c === "g" ? -2.3 : 2.3, 0], rayon: 30, debuts: [[0, -.2, 0]], coques: [[-1.35, 1.35, 2.42, 2.55, AR, AV_], [1.27, 1.36, 2.0, 2.55, AR, AV_], [-1.36, -1.27, 2.0, 2.55, AR, AV_]],
+    mots: [[-2, 2, CAB - .05, 13, -1, 4, "L'avant du bus", "Le poste de conduite et l'avant sont supposés : aucune photo ne les montre."], [-2, 2, -13, AR + 1.05, -1, 4, "Le fond du bus", "Cette partie est supposée : aucune photo ne la montre."], ...PLIS.map(([a, c]) => [-2, 2, a, c, -1, 4, "L'articulation", "Un plateau tournant et un soufflet : le bus se plie deux fois pour prendre les virages."]),
+      [-.6, .6, -13, 13, PL - .05, 4, "Le plafond lumineux", "Des panneaux éclairés, ornés d'un motif de feuillage. Le dessin est simplifié."], [-.6, .6, -13, 13, 1.8, 2.12, "L'écran", "Il montre la ligne et ses arrêts. Ici, un simple trait à points, sans texte."], [-2, 2, -13, 13, .1, 1.3, "Les sièges", "Une coque claire, un dossier vert ajouré, une assise vert sombre. Une prise USB se trouve sous le bord des sièges."],
+      [-2, 2, -13, 13, -1, 4, "e-Busway, ligne 4", "Un bus électrique de 24 mètres, à deux articulations, en service depuis 2019 entre Foch - Cathédrale et Porte de Vertou. Il se recharge en route. Ce bus arrêté n'existe que dans la visite ; la place des portes et des sièges est supposée."]],
+    dessine(t, vitres) {
+      const vit = (s, a, c, y0, y1, d) => { if (!s || s === 2) { const m = (c - a) / 2; for (const [k, x] of [["g", -m], ["d", 0]]) (vitres[k] ||= []).push([[x, y0, s ? AR + d : AV_ - d], [m, 0, 0], [0, y1 - y0, 0], [0, 0, s ? 1 : -1]]); return; }      // devant et derrière : la moitié gauche montre la vue de gauche, l'autre celle de droite
+        (vitres[s > 0 ? "d" : "g"] ||= []).push([[s * (W - d), y0, a], [0, 0, c - a], [0, y1 - y0, 0], [-s, 0, 0]]); };
+      CAISSES.forEach(([a, c], i) => { t.piece = S[i]; const f = i > 1 ? CAB : c; t.pan("planches", [-W, 0, a], [2 * W, 0, 0], [0, 0, f - a], HA, BOIS, .9); paroi(t, 1, a, c, BAIES_D, PORTES, (...q) => vit(...q)); paroi(t, -1, a, f, BAIES_G, [], vit); plafond(t, a, c, 41 + i); if (i) { t.dans(0, 0, a, 0); arche(t); t.fin(); } if (i < 2) { t.dans(0, 0, c, PI); arche(t); t.fin(); } for (const q of PAIRES) if (q[0] > a && q[0] < c) dosados(t, q); }); PLIS.forEach(([a, c], i) => { t.piece = J[i]; pliage(t, a, c); }); t.piece = S[2]; avant(t, vit); t.piece = S[0]; fond(t, vit);
+      const T = z => { t.piece = ou(z); }; for (const [z, d] of HAUTES) { T(z); for (const s of [-1, 1]) { courbe(t, s, .42, z); barriere(t, s, .42, z); bague(t, s * ecart(.42, 1.45), 1.45, z); } }
+      for (const [z, places] of PAIRES) { T(z); const large = places[0][0] < .5; for (const s of [-1, 1]) {
+        if (large) { courbe(t, s, .30, z, .5); bague(t, s * ecart(.30, 1.28), 1.28, z); continue; } for (const e of [-.66, .66]) { courbe(t, s, .45, z + e); bague(t, s * .45, .62, z + e); } const x = ecart(.45, 1.92); t.tube(ME, [[s * x, 1.92, z - .66], [s * x, 1.92, z + .66]], .0165, ACIER, 8); t.tube(ME, [[s * .45, .62, z - .66], [s * .45, .62, z + .66]], .0165, ACIER, 8);
+        for (const e of [-1, 1]) { t.coussin(LA, s * .575, .98, z + e * .16, .22, .40, .05, .045, NOIR); t.tube(LA, arrondi(-.125, .125, .96, 1.40, .06, 3).map(([u, y]) => [s * .575 + u, y, z + e * .14]), .014, COQUE, 6); t.cylindre(LA, s * .575, .15, z + e * .14, .02, .82, COQUE, 8, false); } t.boite(LA, s > 0 ? .45 : -.70, .0, z - .2, .25, .15, .4, BRUN); } }
+      for (const [z, e] of [[-6.35, -1], [-1.35, -1], [3.95, -1], [8.0, -1]]) { T(z); ecran(t, z, e); ecran(t, z, -e); } for (const [z, a] of [[-8.45, PI], [-6.62, 0], [6.35, 0], [8.15, PI], [-1.2, 0]]) { T(z); valideur(t, .42, .98, z, a); }
+    }}); F.regard = () => [-.05, 1]; return F;
+};

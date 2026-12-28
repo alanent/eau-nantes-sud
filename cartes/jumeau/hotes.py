@@ -19,6 +19,8 @@ for cle, portes, sorties, pieces in L:
     for i in sorted(trouve): H.setdefault(i, []).append(cle)
     if not trouve: vides.append(cle)
 H.setdefault("BATIMENT0000000304021997", ["beaujoire"])                    # l'autre moitié de l'anneau de tribunes
+# Les autres corps de bâtiment d'un même lieu, où ne tombe ni la porte ni la première salle.
+for i, k in (("BATIMENT0000002499682749", "tapage"), ("BATIMENT0000000302929976", "ecole_architecture"), ("BATIMENT0000000304000843", "mairie_doulon"), ("BATIMENT0000002499720156", "little_atlantique"), ("BATIMENT0000002335125948", "atlantide"), ("BATIMENT0000000303963153", "saint_clement")): H.setdefault(i, []).append(k) if k not in H.get(i, []) else None
 # Un monument modelé dans Blender remplace son bâtiment : sa fiche ne connaît que son nom.
 for f in glob.glob("cartes/jumeau/blender_*.py"):
     for nom, masque in re.findall(r'"(\w+)": dict\(masque=\[([^\]]*)\]', open(f).read()):

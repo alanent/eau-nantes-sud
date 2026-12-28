@@ -15,7 +15,7 @@ export function jour(p, c, u, w, n, f = 1, i = 2, k = 2, vers = null) { const L 
 /** L'intérieur d'un lieu, tel que monde.js l'attend. d : {boite, top, L (salles), depart, regard, dessine(t, vitres), quoi, …} */
 export function lieuDe(l, d) {
   const P = cadre(...l.ori), M = d.M || new Marche(), F = {P, M, lieu: true, tout: true, sansVoisins: true, vues: [], n: 1, etages: [0], hauteur: () => d.top, y: () => 0, G: null, niv: [], nature: "modelé", porte: {x: 0, w: 2, h: 3, v: 0}, ...d};
-  F.prepare = () => { if (!F.niv[0]) { equilibre(d.L); F.niv[0] = {k: 0, L: d.L, E: [], Y: 0, h: d.top}; } return F.niv[0]; }; const k = l.entree || 0, E = l.entrees[k]; F.depart = () => { F.prepare(); const [x, v, y] = d.debuts?.[k] || E.debut; return M.libre(x, v, y + .2, 8); }; F.regard = () => E.regard;
+  F.prepare = () => { if (!F.niv[0]) { equilibre(d.L); F.niv[0] = {k: 0, L: d.L, E: [], Y: 0, h: d.top}; } return F.niv[0]; }; const k = l.entree || 0, E = l.entrees[k]; F.depart = () => { F.prepare(); const [x, v, y] = d.debuts?.[k] || E.debut; return M.libre(x, v, y + .2, 8); }; F.regard = () => d.regards?.[k] || E.regard;
   F.dessine = (k, t, vitres) => { d.dessine(t, vitres); for (const p of d.L) { t.piece = p; for (const u of p.meubles) { t.dans(u.x, u.y, u.v, u.a); MEUBLES[u.nom](t, u.o, hasard(u.g)); t.fin(); } } };
   F.quoi = (x, y, v, o) => { for (const [a, b, c, e, f, g, ti, info] of d.mots || []) if (x >= a && x <= b && v >= c && v <= e && y >= f && y <= g) return [ti, info]; return d.quoi?.(x, y, v, o) || null; };
   return F;

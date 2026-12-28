@@ -134,7 +134,7 @@ const sevre = () => json("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observa
 /** Le monument auquel appartient un maillage : le modèle porte son nom. */
 const AUTRES = {bateau: ["Bateau", "Un bateau à quai, posé ici comme illustration."], barge: ["Barge", "Une barge à quai, posée ici comme illustration."], cales: ["Les anciennes cales de lancement", "Les navires des chantiers Dubigeon y étaient construits, puis glissaient vers la Loire."], pylones: ["Pylône", null], lampadaires: ["Lampadaire", null]};
 const nomDe = o => { for (; o; o = o.parent) if (o.name && o.name !== "Scene") return o.name + "|" + (o.parent?.name || ""); return ""; };
-function monumentDe(o) { const n = nomDe(o), m = MONUMENTS.find(q => n.startsWith(q[0]) || n.includes("|" + q[0])); if (m) return ficheMonument(m); const k = Object.keys(AUTRES).find(k => n.startsWith(k)); return k ? {titre: AUTRES[k][0], lignes: [], note: AUTRES[k][1]} : null; }
+function monumentDe(o) { const n = nomDe(o), m = MONUMENTS.find(q => n.startsWith(q[0]) || n.includes("|" + q[0])); if (m) return ficheMonument(m); const k = Object.keys(AUTRES).find(k => n.startsWith(k)); return k ? {titre: AUTRES[k][0], lignes: [], note: AUTRES[k][1], cible: {monument: k}} : null; }
 
 const R = new THREE.Raycaster(), S = new THREE.Vector2();
 /** Le dernier endroit cliqué, pour le bas de la fiche (autour.js) : `p` = [x, z] ou null, `t` = la fiche à laquelle il appartient. */
@@ -159,7 +159,8 @@ export async function sait(px, py, cam, eaux, provisoire) {
   if (b) provisoire?.({titre: titreB(b, null), lignes: [["Hauteur", b.h ? fmt(b.h, 1) + " m" : null]]});
   const xx = x - (mur ? n.x * 1.6 : 0), zz = z - (mur ? n.z * 1.6 : 0), T = await nomsEn(xx, -zz);
   const d = b ? await dit(c, i) || await loin(xx, zz) : y > altitude(x, z) + 2 || (c && o === c.bati) ? await loin(xx, zz) : null;
-  if (b || d) return ficheBatiment(b, d, xx, zz, c && o === c.bati, c, i, T);
+  if (b || d) { const f = await ficheBatiment(b, d, xx, zz, c && o === c.bati, c, i, T);
+    if (f && EMBLEMES.includes(o)) { const [n, p] = nomDe(o).split("|"); f.cible = {monument: p && p !== "Scene" ? p : n, titre: f.titre}; } return f; }      // un modèle sans fiche à lui (églises, mairies) mène quand même à sa visite
   return ficheSol(x, z, T); }
 /** Ce qu'on sait d'un point du sol : lieu, rue, quartier ou commune, et la couche affichée. */
 async function ficheSol(x, z, T) {
