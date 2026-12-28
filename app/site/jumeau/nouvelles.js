@@ -78,4 +78,4 @@ export function nouvelles({va}) {
   B.onclick = () => ouvre(P.hidden); P.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); ouvre(false); B.focus(); } else e.stopPropagation(); });
   const place = new MutationObserver(() => { if (!P.hidden && (!$("couches").hidden || etroit.matches && !$("fiche").hidden)) ouvre(false); }); for (const i of ["couches", "fiche"]) place.observe($(i), {attributes: true, attributeFilter: ["hidden"]});      // ils tiennent la même place
   setInterval(() => { if (document.hidden) return; rafraichit(); releve().catch(() => {}); }, 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && E.vu) { rafraichit(); releve().catch(() => {}); } });
-  if (!petit.matches && innerHeight > 700) ouvre(true); else releve().catch(() => {}); return {ouvre}; }
+  releve().catch(() => {}); return {ouvre}; }      // à l'ouverture, la place revient au menu des couches ; la pastille du bouton compte les alertes

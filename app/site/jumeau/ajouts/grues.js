@@ -3,7 +3,7 @@
 // le relèvement de son bout, la contre-flèche, le sommet, le côté de la cabine quand il est net.
 // Supposés (forme type) : la teinte, le dessin du treillis, la forme de la cabine, le lest, le chariot, le crochet, le massif au pied.
 // Une ligne : [x, y, altitude du pied, cap de la flèche (degrés, 0 = est, sens inverse des aiguilles), hauteur sous flèche près du fût, épaisseur au fût, épaisseur au bout, portée, contre-flèche, sommet, côté du fût,
-//   fût (1 vu et mesuré, 2 vu mais côté supposé, 0 non vu), vue deux fois, angle des faces du fût par rapport à la flèche (degrés, sens inverse des aiguilles), relèvement du bout de la flèche, cabine (1 à gauche, -1 à droite, 0 non vue)]
+//   fût (1 vu et mesuré, 2 vu mais côté supposé, 0 non vu), vue deux fois, angle des faces du fût par rapport à la flèche (degrés, sens inverse des aiguilles), relèvement du bout de la flèche, cabine (1 à gauche, -1 à droite, 0 non vue), 1 si la grue du nouvel hôpital a été déplacée vers l'ouest]
 const JAUNE = [.56, .36, .03], ROUGE = [.36, .05, .035], BETON = [.42, .41, .38], CLAIR = [.60, .60, .57];
 const teinte = q => (Math.abs(Math.round(q[0] * 7 + q[1] * 13)) % 3 ? JAUNE : ROUGE), pointe = q => q[9] - q[4] - q[5] > 2;
 export function dessine(T, d, F) {
@@ -43,13 +43,15 @@ export function dessine(T, d, F) {
 }
 const ROSE = ["l'est", "le nord-est", "le nord", "le nord-ouest", "l'ouest", "le sud-ouest", "le sud", "le sud-est"];
 export function fiche(q, F) {
-  const [, , , cap, hb, , , av, ar, hs, lf, vu, deux, , rel = 0, cab = 0] = q, m = v => `${F.fmt(v, 1)} m`;
+  const [, , , cap, hb, , , av, ar, hs, lf, vu, deux, , rel = 0, cab = 0, place = 0] = q, m = v => `${F.fmt(v, 1)} m`;
   return {titre: "Grue de chantier", lignes: [["Hauteur sous la flèche", `${m(hb)} près du fût, mesurée au LiDAR`], ["Sommet", `${m(hs)} au-dessus du sol, mesuré`], ["Portée de la flèche", `${m(av)}, mesurée`], ["Contre-flèche", `${m(ar)}, mesurée`],
       ["Bout de la flèche", rel >= .5 ? `${m(rel)} plus haut que près du fût, mesuré : la flèche est cintrée vers le haut` : null],
       ["Flèche tournée vers", `${ROSE[((Math.round(cap / 45) % 8) + 8) % 8]}, le jour du vol`], ["Forme", pointe(q) ? "avec une pointe au-dessus de la flèche ; les tirants sont un tracé type" : "flèche à plat, sans pointe au-dessus"],
       ["Fût", vu === 1 ? `vu au LiDAR : environ ${m(lf)} de côté, mesuré` : vu ? `vu au LiDAR ; côté de ${m(lf)} supposé` : `non vu par le LiDAR ; posé sous la tourelle, dans l'axe de la flèche ; côté de ${m(lf)} supposé`],
       ["Cabine", cab ? `à ${cab === 1 ? "gauche" : "droite"} de la flèche, comme la montre le LiDAR ; sa forme est supposée` : null],
       ["Vue deux fois", deux ? "la flèche a tourné de quelques degrés entre deux passages de l'avion ; on montre le passage le plus net" : null]],
-    note: "Cette grue était là le jour du vol du LiDAR HD de l'IGN (mars-avril 2024) : elle a pu être démontée depuis. Sa place, ses hauteurs, sa portée et la direction de sa flèche ce jour-là sont mesurées dans le nuage de points. "
+    note: place ? "Le chantier de l'ouest de l'île, à côté du nouvel hôpital. Cette grue a la forme et la taille d'une grue mesurée en mars-avril 2024 sur l'hôpital, alors en construction ; elle est posée ici, 100 m plus à l'ouest, d'après le signalement d'un utilisateur du jumeau. "
+      + "Sa place, sa direction et le nombre de grues d'aujourd'hui ne sont donc pas mesurés. Source de la forme : LiDAR HD de l'IGN."
+      : "Cette grue était là le jour du vol du LiDAR HD de l'IGN (mars-avril 2024) : elle a pu être démontée depuis. Sa place, ses hauteurs, sa portée et la direction de sa flèche ce jour-là sont mesurées dans le nuage de points. "
       + "La teinte, le dessin du treillis, la cabine, le lest, le chariot, le crochet et le massif au pied sont supposés (forme type). Source : LiDAR HD de l'IGN."};
 }

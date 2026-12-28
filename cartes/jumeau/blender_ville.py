@@ -357,13 +357,12 @@ def immaculee(): return releve("chapelle_immaculee", "immaculee", (1623., 1316.)
 # -- dix bâtiments de plus, sans photo de rue relue : volumes du relevé, façades supposées.
 HALLE6 = {**_c, **dict(mur=(BRIQUE, "brique"), nu=(BRIQUE, "brique"), rubans=[(.8, 3.4), (5.6, 3.2)], trumeaux=(5., .7), vitre=lin((66, 84, 96)), menu=NOIR, retrait=.15)}
 TREMPO = {**_c, **dict(mur=(BET, "beton"), nu=(BET, "beton"), rubans=[(1. + 3.6 * k, 1.5) for k in range(8)], trumeaux=(3.4, 1.6), vitre=SOMBRE, retrait=.2)}
-BEGHIN = {**_c, **dict(mur=(lin((44, 88, 150)), "tole"), nu=(lin((44, 88, 150)), "tole"), rubans=[(5.5, 1.2)], trumeaux=(6., 2.5), vitre=SOMBRE, retrait=.1, socle=(BET_S, "beton"), pied=1.2)}
 TOUCHE = dict(zr=lambda g: g + .4, pas=3.4, court=2.5, seuil=3., niveaux=[("sp_fen", 1., 3.6), ("sp_fen", 4.8, 7.4), ("sp_fen", 8.4, 11.)], etage=0, mur=(TUF_S, "moellon"), nu=(TUF_S, "moellon"), bas=4., plat=2.)
 PISCINE = {**_c, **dict(mur=(BLANC, "peint"), nu=(BLANC, "peint"), rubans=[(.6, 3.2)], trumeaux=(4.5, .35), vitre=lin((70, 100, 112)), menu=ALU, retrait=.25)}
 TEMPLE = {**CHAPELLE, **dict(bas=4., niveaux=[("sa_baie", 1., 6.2)], mur=(BET_C, "beton"), nu=(BET_C, "beton"))}
 GARE_REZE = {**JV, **dict(niveaux=[("jv_fen", .9, 3.3)], bas=2.8)}
 AUDITORIUM = {**_c, **dict(mur=(ANTHRA, "tole"), nu=(ANTHRA, "tole"), rubans=[(.5, 2.8)], trumeaux=(5., .3), vitre=lin((70, 84, 92)), menu=ALU, retrait=.4)}
-DIX = {"halle_6": ("halle6", (399., 34.), HALLE6), "trempo": ("trempo", (283., -113.), TREMPO), "sucrerie_beghin_say": ("beghin_say", (1106., -599.), BEGHIN), "manoir_de_la_touche": ("manoir_touche", (85., 744.), TOUCHE), "piscine_leo_lagrange": ("leo_lagrange", (551., 460.), PISCINE),
+DIX = {"halle_6": ("halle6", (399., 34.), HALLE6), "trempo": ("trempo", (283., -113.), TREMPO), "manoir_de_la_touche": ("manoir_touche", (85., 744.), TOUCHE), "piscine_leo_lagrange": ("leo_lagrange", (551., 460.), PISCINE),
        "piscine_petite_amazonie": ("petite_amazonie", (2721., 1063.), PISCINE), "temple_protestant": ("temple", (307., 1494.), TEMPLE), "eglise_sainte_madeleine": ("sainte_madeleine", (1314., -117.), CHAPELLE), "gare_reze_pont_rousseau": ("gare_reze", (1237., -1425.), GARE_REZE), "auditorium_reze": ("auditorium", (772., -2252.), AUDITORIUM)}
 ORANGERIE = {**JV, **dict(pas=2.6, bas=2.5, niveaux=[("jv_fen", .5, 2.9)])}
 DIX.update({"ateliers_de_bitche": ("bitche", (1908., 587.), {**JV, **dict(niveaux=[("jv_fen", .9, 3.3), ("jv_fen", 4.4, 6.8), ("jv_fen", 7.9, 10.3)], bas=4.)}), "orangerie_jardin_des_plantes": ("orangerie", (1845., 1640.), ORANGERIE), "chateau_de_la_persagotiere": ("persagotiere", (2115., -1593.), {**TOUCHE, **dict(mur=(TUF, "tuffeau"), nu=(TUF, "tuffeau"))})})
@@ -503,8 +502,62 @@ def memorial():                                                      # u le long
     return s
 
 
+# -- la raffinerie Béghin-Say : volumes et toits du relevé pour l'usine, l'entrepôt des sucres bruts, la cartonnerie à sheds et l'atelier ; le silo et la cheminée, que la carte ne donne pas, sont dessinés sur leurs points LiDAR.
+# Les deux hautes halles (sucres raffinés et sirops) sont bleues depuis 1991 (PSS-Archi) ; l'étendue exacte du bleu, le rythme des vitrages et les autres teintes sont supposés.
+BLEU_BS, GRIS_BS, ROUX, ROUX_S, CREME_BS = lin((58, 104, 164)), lin((206, 208, 206)), lin((150, 98, 74)), lin((112, 84, 78)), lin((222, 218, 206))
+_b = {**_c, **dict(toit=(ROUX_S, "tole"), menu=ALU, socle=(BET_S, "beton"), pied=1., retrait=.4)}
+BS_USINE = {**_b, **dict(mur=(GRIS_BS, "tole"), nu=(GRIS_BS, "tole"), rubans=[(5.2, 1.4)], trumeaux=(5.6, 1.6), vitre=SOMBRE)}
+BS_BRUT = {**_b, **dict(mur=(GRIS_BS, "tole"), nu=(GRIS_BS, "tole"), rubans=[(8., 1.1)], trumeaux=(6., 1.), vitre=SOMBRE)}
+BS_ATELIER = {**_b, **dict(toit=(GRIS_T, "zinc"), mur=(CREME_BS, "peint"), nu=(CREME_BS, "peint"), rubans=[(1.1, 2.2)], trumeaux=(4.2, .8), vitre=lin((66, 84, 96)), bas=4.)}
+
+
+def bs_halle(s, m, o):                                               # un mur des deux hautes halles : bardage bleu, une rangée de vitrages par niveau au-dessus des toits voisins
+    a, b = np.array(m["a"]) - o, np.array(m["b"]) - o; L = float(np.linalg.norm(b - a)); d = (b - a) / L; s.face(*((a + b) / 2), math.atan2(-d[0], d[1])); P = [(x - L / 2, z) for x, z in m["tour"]]; s.mur(P, (), BLEU_BS, "tole")
+    if L > 8:
+        z0, z1 = max(m["z0"], m["sol"] + 1.), max(m["haut"]); nb = max(1, round((L - 1.6) / 4.6)); p = (L - 1.6) / nb; H, Bm = np.array(m["haut"]), np.array(m["bas"])
+        for z in np.arange(z0 + 1.6, z1 - 2.6, 4.4):
+            for k in range(nb):
+                x = -L / 2 + .8 + (k + .5) * p; i, j = max(0, int((x + L / 2 - p / 2) / .5)), int((x + L / 2 + p / 2) / .5) + 1
+                if H[i:j].min(initial=99) < z + 2.7 or Bm[i:j].max(initial=0) > z - .5: continue      # le mur ne monte pas, ou ne descend pas, jusque-là
+                s.mur(rect(x - p / 2 + .45, x + p / 2 - .45, z, z + 2.1), (), SOMBRE, "verre", -.04); s.mur(rect(x - .04, x + .04, z, z + 2.1), (), BLANC, "peint", -.07); s.mur(rect(x - p / 2 + .45, x + p / 2 - .45, z + 1.02, z + 1.1), (), BLANC, "peint", -.07)
+    s.fin()
+
+
+def beghin_say():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((1000., -630.)); s = Bat("sucrerie_beghin_say", *o, 0., lambda u, v: 7.2); q = J["beghin_usine"]; haut = [m for m in q["murs"] if m["z1"] > 34. and m["z1"] - m["z0"] > 6. and 918. < (m["a"][0] + m["b"][0]) / 2 < 1012.]
+    T = np.array(q["toits"]) - [*o, 0.]
+    for t in T: s.faces([tuple(p) for p in (t if np.cross(t[1] - t[0], t[2] - t[0])[2] >= 0 else t[::-1])], [(0, 1, 2)], ROUX if t[:, 2].min() > 36. else ROUX_S if t[:, 1].max() < -8. else GRIS_T, "tole")
+    nb = sum(habille(s, m, o, q["zsol"], BS_USINE) for m in q["murs"] if m not in haut); [bs_halle(s, m, o) for m in haut]; print("    halles :", len(haut), "murs bleus,", nb, "baies", flush=True)
+    for k, st in (("brut", BS_BRUT), ("sheds", {**BS_ATELIER, **dict(toit=(BET_C, "beton"))}), ("atelier", BS_ATELIER), ("galerie", BS_USINE)): ajoute(s, J["beghin_" + k], o, st)
+    # -- le silo : cylindre de 17,6 m, rebord à 47 m, toit en retrait à 41,4 m, lanterne centrale ; la tour carrée des élévateurs au sud (LiDAR)
+    u, v, r = 22.4, 46.4, 8.8; s.dans((u, v, 0.), 0.); s.tour([(r, 6.), (r, 46.7), (r + .15, 46.7), (r + .15, 47.), (r - .5, 47.), (r - .5, 41.4), (0, 41.6)], 40, BLANC, "beton"); s.tour([(2.4, 41.4), (2.4, 46.4), (0, 47.)], 20, ROUX, "beton"); s.fin()
+    s.boite((u + .4, 35.4, 6.), (8.4, 6.4, 42.7), BLANC, "beton", dessous=False); s.boite((u + .4, 35.4, 48.7), (8.7, 6.7, .25), BET_S, "beton")
+    # -- la galerie qui relie les halles au silo (LiDAR : dessus à 26 m)
+    s.poutre((-37., 41.6, 24.3), (18.4, 37.6, 24.3), 4.6, GRIS_BS, "tole", h=3.2)
+    for k in range(1, 5): s.boite((-37. + 55.4 * k / 5, 41.6 - 4. * k / 5, 6.), (.6, 2.6, 17.), BET_S, "beton", dessous=False)
+    # -- la cheminée : 78 m au-dessus du sol au LiDAR (la ville écrit 83 m), 5,6 m au pied, 3,4 m en tête
+    s.dans((61.9, -9., 0.), 0.); s.tour([(2.8, 6.), (1.7, 84.4), (1.9, 84.5), (1.9, 85.2), (1.3, 85.2), (1.3, 83.)], 24, BET_C, "beton"); [s.tour([(2.8 - 1.1 * (z - 6) / 78.4 + e, z + h) for e, h in ((.0, -.1), (.07, -.1), (.07, .1), (0, .1))], 24, FER, "peint") for z in (20, 35, 50, 65, 78)]; s.fin()
+    return s
+
+
+# -- le nouvel hôpital (Loire Santé) : emprises et hauteurs de la BD TOPO (ville_releve.py, pave) ; toits bruns ou sable d'après la photo aérienne ; façades supposées.
+HOPITAL = {**_c, **dict(mur=(lin((226, 222, 212)), "peint"), nu=(lin((226, 222, 212)), "peint"), toit=(lin((104, 88, 82)), "beton"), rubans=[(1. + 3.9 * k, 2.) for k in range(9)], trumeaux=(3.6, 1.1), vitre=lin((62, 82, 94)), menu=ALU, retrait=.5, bas=4., pied=.7)}
+SABLE_H = ("9477509", "9653461", "9653456", "9477510"); GRIS_H = ("9653452", "9653451", "9653454", "9653455", "9653457", "9653458", "9653459", "9653460", "9653462", "9653463", "9682815")
+
+
+def hopital():
+    J = json.load(open(D + "ville_releve.json")); o = np.array((596., -590.)); s = Bat("hopital_loire_sante", *o, 0., lambda u, v: 6.6)
+    for k in sorted((k for k in J if k.startswith("hopital_")), key=lambda k: int(k[8:])):
+        q = J[k]; c = q["id"][-7:]; st = {**HOPITAL, **dict(toit=(lin((196, 184, 170)) if c in SABLE_H else lin((138, 146, 150)) if c in GRIS_H else HOPITAL["toit"][0], "beton"))}; ajoute(s, q, o, {**st, **dict(rubans=[(.6, 3.)] + [(4.9 + 3.9 * i, 2.) for i in range(8)])} if c in GRIS_H else st)
+        for A in q["bords"]:                                         # l'acrotère clair, vu sur la photo aérienne
+            for a, b in zip(np.array(A[:-1]) - o, np.array(A[1:]) - o):
+                L = float(np.linalg.norm(b - a))
+                if L > .6: d = (b - a) / L; m = (a + b) / 2 - np.array((d[1], -d[0])) * .2; s.boite((*m, q["ztoit"] - .05), (L, .4, .85), BLANC, "peint", rz=math.atan2(d[1], d[0]), dessous=False)
+    return s
+
+
 # ---- sortie
-FAIRE = dict(talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44, hotel_region=hotel_region, cga=cga, conservatoire=conservatoire, saint_jacques=saint_jacques, oratoire=oratoire, immaculee=immaculee, **{q: globals()["dix_" + q] for q, _, _ in DIX.values()}); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(hopital=hopital, beghin_say=beghin_say, talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44, hotel_region=hotel_region, cga=cga, conservatoire=conservatoire, saint_jacques=saint_jacques, oratoire=oratoire, immaculee=immaculee, **{q: globals()["dix_" + q] for q, _, _ in DIX.values()}); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
@@ -538,7 +591,8 @@ FICHE = {                                                            # bâtiment
     "chapelle_immaculee": dict(masque=[BAT + "303963161"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les baies en plein cintre, le soubassement, la corniche ; le portail manque." + NOM),
     "halle_6": dict(masque=["BATIMENT0000002011295819"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : la brique et les deux bandes vitrées ; la halle a été transformée, son état actuel n'est pas relevé." + NOM),
     "trempo": dict(masque=["BATIMENT0000000327814936"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : le béton et les fenêtres en bandes (huit niveaux) ; année (2011) : BD TOPO." + NOM),
-    "sucrerie_beghin_say": dict(masque=["BATIMENT0000000302927121"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : le bardage bleu, repris de mémoire, et sa bande vitrée ; les silos et la cheminée ne sont pas détaillés." + NOM),
+    "sucrerie_beghin_say": dict(masque=[BAT + c for c in ("302927285", "302926945", "302927284", "302927128", "302926950", "302926947")], source="Volume, toits, place et hauteur des murs : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits ; silo et cheminée dessinés sur leurs points LiDAR (cheminée : 78 m au-dessus du sol ; Nantes Métropole écrit 83 m). Composition de l'usine, dates et protection : notice Mérimée PA44000077 et Nantes Métropole ; bleu des halles depuis 1991 : PSS-Archi. Couleur des toits : photo aérienne de l'IGN. Supposé, non mesuré : l'étendue exacte du bleu, le nombre et la place des vitrages, les teintes des autres murs, les poteaux de la galerie." + NOM),
+    "hopital_loire_sante": dict(masque=["BATIMENT000000" + c for c in ("2479477501", "2479477502", "2479477503", "2479477504", "2479477505", "2479477506", "2479477507", "2479477508", "2479477509", "2479477510", "2499653451", "2499653452", "2499653454", "2499653455", "2499653456", "2499653457", "2499653458", "2499653459", "2499653460", "2499653461", "2499653462", "2499653463", "2499682815")], source="Emprises et cours : BD TOPO de l'IGN, fiches de 2024 à 2026. Hauteurs : LiDAR HD 2024 pour les quatre blocs déjà couverts ce jour-là, BD TOPO pour les autres, que le LiDAR a vus en chantier. Couleur des toits et bord clair : photo aérienne de l'IGN. Supposé, non mesuré : toutes les façades (teinte, hauteur des étages, rythme des fenêtres) ; les équipements techniques des toits et les passerelles manquent." + NOM),
     "manoir_de_la_touche": dict(masque=["BATIMENT0000000302928254"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : la pierre et les fenêtres à encadrement clair (une travée tous les 3,4 m)." + NOM),
     "piscine_leo_lagrange": dict(masque=["BATIMENT0000000302923050"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les murs blancs et la bande vitrée du rez-de-chaussée." + NOM),
     "piscine_petite_amazonie": dict(masque=["BATIMENT0000000303973910"], source="Volume, toits, place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Position et nom : OpenStreetMap (ODbL). Supposé, non mesuré : les murs blancs et la bande vitrée ; année (2007) : BD TOPO." + NOM),

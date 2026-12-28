@@ -1,5 +1,6 @@
 """Chantier : les grues de chantier (grues à tour) présentes le jour du vol du LiDAR HD de l'IGN — travail n° 193 de docs/JUMEAU.md.
     .venv/bin/python -I app/scripts/ajouts/grues.py                écrit app/site/jumeau/couches/ajouts/grues.json
+    .venv/bin/python -I app/scripts/ajouts/grues.py corrige        n'applique que la correction du nouvel hôpital au fichier déjà écrit (les nuages de points de 2024 ne sont plus tous là)
     .venv/bin/python -I app/scripts/ajouts/grues.py planches       écrit aussi les planches de contrôle data/jumeau/objets/ajouts/grues_pl*.png (coupe et plan de chaque candidat)
 Aucun relevé ne liste ces grues : elles sont cherchées dans le nuage de points lui-même.
 1. Les points « en l'air » de tous les carrés livrés : ceux de nuage(carré) à plus de 12 m du sol et à plus de 3,5 m au-dessus du MNS (le MNS garde des morceaux de grue : ces points-là sont perdus ici, et retrouvés à l'étape 3 dans les .las),
@@ -24,7 +25,8 @@ Une ligne du fichier : [x, y, altitude du pied, cap de la flèche en degrés (0 
     t : 1 si la grue a été vue deux fois, la flèche tournée de quelques degrés entre deux passages de l'avion
     angle du fût : celui de ses faces par rapport à la flèche, de 0 à 89° dans le sens inverse des aiguilles (0 quand il n'est pas mesuré)
     relèvement : de combien le dessous de la flèche est plus haut au bout que près du fût
-    cabine : 1 à gauche de la flèche (en regardant vers son bout), -1 à droite, 0 côté non vu."""
+    cabine : 1 à gauche de la flèche (en regardant vers son bout), -1 à droite, 0 côté non vu.
+    un 17e nombre, 1 : grue du nouvel hôpital déplacée (voir hopital())."""
 import sys; sys.path.insert(0, "app/scripts/ajouts"); from commun import *
 TR = "data/jumeau/objets/ajouts/"; TITAN = [(-579, -666), (-227, -32)]; CL = (1, 3, 4, 5, 6, 64, 67); _t = {}
 
@@ -279,10 +281,26 @@ def ligne(q):
             round(max(q["zs"], q["zb"] + q["ep0"]) - q["sol"], 1), round(q["lf"] or (1.6 if q["av"] < 40 else 2.), 1), q["vu"] * (1 if q["lf"] else 2), int(q.get("tournee", 0)), int(round(q["af"])) % 90, round(q["rel"], 1) + 0., q["cote_cab"]]
 
 
+def hopital(L):
+    """Le nouvel hôpital est construit : ses quinze grues de 2024 n'ont plus lieu d'être (la photo aérienne de l'IGN, plus récente que le LiDAR, n'en montre plus qu'une ; gros œuvre fini en 2025 d'après Nantes Métropole).
+    Signalé le 28 décembre 2026 : les grues sont maintenant une centaine de mètres à l'ouest. Chaque grue est donc décalée de 100 m vers l'ouest, et gardée seulement si elle tombe sur la parcelle libre,
+    entre la rue du Sénégal et le boulevard Simone-Veil. Leur place exacte et leur nombre d'aujourd'hui ne sont mesurés nulle part : la fiche le dit."""
+    import rasterio
+    dedans = lambda q: 370 < q[0] < 850 and -690 < q[1] < -480; libre = lambda x, y: 250 < x < 340 and -620 < y < -460; o = []
+    with rasterio.open(D + "MNT_nantes.tif") as r:
+        for q in L:
+            if len(q) > 16 or not dedans(q): o.append(q); continue
+            x = round(q[0] - 100, 1)
+            if libre(x, q[1]): o.append([x, q[1], round(float(next(r.sample([(x + O[0], q[1] + O[1])]))[0]), 2), *q[3:16], 1])
+    return o
+
+
 if __name__ == "__main__":
+    if "corrige" in sys.argv:
+        f = "app/site/jumeau/couches/ajouts/grues.json"; L = json.load(open(f))["g"]; N = hopital(L); ecrit("grues", {"g": N}, f"· {len(L)} grues avant, {len(N)} après"); raise SystemExit
     S, C, G, bilan = cherche()
     if "planches" in sys.argv: planches(sorted(C, key=lambda q: ("avis" in q, -q["L"])), "pl")
     for q in G: g, d = q["cab"]; q["cote_cab"] = 1 if g >= 10 and g > 3 * d else -1 if d >= 10 and d > 3 * g else 0
     out = [ligne(q) for q in G]
     for o, q in zip(out, G): print("   ", o, "· carré du fût : côté %.2f, à %+.2f m de l'axe de la flèche, %d points" % (q["lf0"], q["ecart"], q["nf"]) if q["vu"] else "· fût non vu", "· cabine g %d d %d" % q["cab"], "· vue deux fois" if q.get("tournee") else "", "· dans une emprise" if dans_bati(o[0], o[1]) else "")
-    ecrit("grues", {"g": out}, f"· {len(out)} grues · fût vu : {sum(o[11] > 0 for o in out)} (largeur mesurée : {sum(o[11] == 1 for o in out)}), posé sous la tourelle : {sum(o[11] == 0 for o in out)} · bout de flèche relevé de {min(o[14] for o in out)} à {max(o[14] for o in out)} m · {len(C)} droites examinées de près · {bilan}")
+    out = hopital(out); ecrit("grues", {"g": out}, f"· {len(out)} grues · fût vu : {sum(o[11] > 0 for o in out)} (largeur mesurée : {sum(o[11] == 1 for o in out)}), posé sous la tourelle : {sum(o[11] == 0 for o in out)} · bout de flèche relevé de {min(o[14] for o in out)} à {max(o[14] for o in out)} m · {len(C)} droites examinées de près · {bilan}")

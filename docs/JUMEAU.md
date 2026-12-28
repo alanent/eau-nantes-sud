@@ -292,7 +292,7 @@ La couche « Crues et inondations » rejoue les calculs de la page [/nantes](NAN
 - **Les bâtiments touchés.** Pour chacun des 80 711 bâtiments de l'emprise, `jumeau_couches.py pieds` relève le bas de son pied : le 10e centile du sol sur son contour, un point tous les 2 m, au LiDAR à 50 cm pour 77 % d'entre eux et à 2 m pour les autres. Un bâtiment est touché quand le calcul met de l'eau dans la case de 30 m de ce point et que cette eau dépasse le sol du LiDAR. Il se colore selon la hauteur d'eau, et sa fiche la donne.
 - **Le bilan.** `jumeau_couches.py bilan` compte, à chaque heure, les bâtiments avec plus de 20 cm d'eau au pied et leurs habitants estimés. Crue de 1910, au plus fort : 4 900 bâtiments et environ 36 800 habitants dans les 9 km de côté de la maquette. La page refait le même compte, et les deux concordent.
 - **La mer de 2100.** Deux situations de plus : l'hiver classique et la crue de 1910 avec la mer 1 m plus haut. Au plus fort, l'hiver classique passe de 31 à 503 bâtiments touchés, la crue de 1910 de 4 900 à 6 140 (environ 48 400 habitants). Elles sont calculées par /nantes (`?calcul=fin&ecrire-resultats=classique,1910&mer=1`, serveur local), puis rangées dans `data/jumeau/crues/`, hors du site.
-- **Les chemins de la pluie** (« Ajouter par-dessus ») : les axes de ruissellement de /nantes, 621 km de lignes dans l'emprise, plus larges quand plus de surface s'y écoule. Des tirets descendent vers l'aval.
+- **Les chemins de la pluie** (thème « Eau ») : les axes de ruissellement de /nantes, 621 km de lignes dans l'emprise, plus larges quand plus de surface s'y écoule. Des tirets descendent vers l'aval.
 
 **Limites.**
 - Une case sèche pour le calcul ne compte jamais, même si une voisine est mouillée : un bâtiment bas, juste au bord de l'eau dessinée, peut donc rester « au sec ».
@@ -389,7 +389,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
   - **À faire :** les abris de quai de la gare de Nantes sont dessinés pleins, comme des hangars, et cachent une partie des trains à quai.
   - **Refaire :** `app/scripts/jumeau_trains.py telecharge calcule verifier` (la SNCF publie six mois : le fichier s'arrête au 25 juin 2027), et `app/scripts/jumeau_circulation.py horaires` pour le Navibus (7 mars 2027). Au-delà, la page montre un jour ordinaire et le dit.
 - **Téléphone couché (v68) :** sous 500 px de haut, la barre courte et la feuille « ⋯ » du téléphone debout remplacent la barre complète, qui prenait deux rangs. Contrôlé à 844 × 390, sans chevauchement.
-- **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Le dernier groupe de « Couches », « Retirer de la maquette », replié, permet de les enlever ; ce choix n'est pas gardé pour la visite suivante.
+- **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Le thème « Maquette » du menu des couches permet de les enlever ; ce choix n'est pas gardé pour la visite suivante.
 - **Circulation à la carte (v83, 28 décembre 2026) :**
   - **Cases à cocher** dans la légende de « Circulation » : voitures, vélos, piétons, bus, trams, trains, Navibus, carte de chaleur (`MODES` dans `circulation.js`). Le choix est gardé dans le navigateur (`jumeau-modes`). Les avions auront leur case quand ils seront dans la maquette.
   - **Carte de chaleur** (`chaleur.js`) : au-dessus de 700 m environ, chaque rue prend la couleur de son débit, de 50 à 4 000 véhicules par heure, sur une échelle logarithmique. Les deux sens s'ajoutent, sauf sur les routes à chaussées séparées. Les débits sont ceux des voitures simulées : mesurés sur les axes équipés, moyens publiés sur les grandes routes, estimés ailleurs. Les petites rues sans mesure n'y sont pas.
@@ -492,6 +492,14 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Sols à désimperméabiliser | surfaces minérales larges, sans réseau ni circulation connus | `revet.webp`, couche « Sols » | réseaux enterrés inconnus |
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
+
+## v84 : l'hôpital, la raffinerie et le menu des couches (28 décembre 2026)
+
+- **Nouvel hôpital (Loire Santé).** Le jumeau montrait le chantier de 2024 : des ailes à mi-hauteur et des mâts de grue pris pour des tours. Les 23 bâtiments de la BD TOPO sont remodelés par `hopital()` dans `cartes/jumeau/blender_ville.py`. Quatre blocs ont la hauteur de toit mesurée au LiDAR, les autres celle de la BD TOPO. Façades supposées.
+- **Grues.** 13 grues du chantier de 2024 sont retirées. Deux sont placées 100 m plus à l'ouest, sur la parcelle libre, d'après le signalement d'un utilisateur : aucune mesure ne le confirme et leur fiche le dit. Mode `corrige` de `app/scripts/ajouts/grues.py`.
+- **Raffinerie Béghin-Say.** Le modèle de la v60 était posé sur le mauvais bâtiment. Il est refait sur la vraie raffinerie, juste à l'ouest : halles, entrepôt, sheds, silo et cheminée mesurés au LiDAR ; étendue du bleu et vitrages supposés.
+- **À l'ouverture**, « Circulation », « Tram et bus » et « Services et équipements » s'allument dans tous les rendus, téléphone compris, sauf si la personne les a retirés (`jumeau2-…` dans son navigateur). Le menu s'ouvre de lui-même sur ordinateur et tablette ; au téléphone, un bouton « Couches » ouvre la rangée du haut. « La ville aujourd'hui » attend derrière son bouton, avec le nombre d'alertes.
+- **Le menu** est rangé en sept thèmes, un seul ouvert à la fois (`THEMES` dans `couches.js`). Une couche ajoutée sans y être citée tombe dans « Maquette » : l'inscrire dans son thème.
 
 ## « La ville aujourd'hui »
 
@@ -650,7 +658,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | rien à ajouter : les cheminées d'OpenStreetMap sont déjà modelées (Manufacture), prises dans un bâtiment ou hors des carrés livrés |
 | 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | à faire |
 | 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | à faire |
-| 91 | Sucrerie Béghin-Say | bâtiment | 1071, -642 | en ligne (v60) |
+| 91 | Sucrerie Béghin-Say | bâtiment | 1000, -630 | en ligne (v84) : refaite sur le bon bâtiment |
 | 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | en ligne (v61) |
 | 93 | Manoir de la Touche | bâtiment | 85, 745 | en ligne (v60) |
 | 94 | Piscine et gymnase Léo-Lagrange | bâtiment | 554, 441 | en ligne (v60) |
@@ -681,7 +689,7 @@ Relevé de plus : `osm_ajouts.json` (OpenStreetMap, liste `AJOUTS` de `telecharg
 | `cimetieres` | 5 566 dalles de tombes vues sur la photo aérienne dans six cimetières, 21 croix, oratoires et statues | photo aérienne de l'IGN, OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page à Miséricorde. Relevé très partiel (dalles claires et dégagées) ; il reste environ une dalle fausse sur huit ; Saint-Paul de Rezé retiré (photo trop floue). Affiché dans tous les rendus depuis la v67 |
 | `gens` | 1 316 figurants imaginés, de 7 h à 22 h : sur les bancs, aux arrêts, aux terrasses, sur les terrains, aux aires de jeux, sur les marchés | places du mobilier et d'OpenStreetMap ; personnages imaginés, dits tels dans chaque fiche | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page, figurants non regardés un à un. En rendu détaillé seulement. Les marchés ont des figurants tous les jours |
 | `parkings` | 3 613 objets : véhicules garés le jour du vol (voitures, fourgons, camions) et places tracées | LiDAR HD (points non classés), photo aérienne pour la teinte, OpenStreetMap | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page au parking Gloriette. Beaucoup de voitures réelles manquent (vues à moitié ou sous les arbres) ; teinte lue sur une photo d'un autre jour. En rendu détaillé seulement |
-| `grues` | 36 grues de chantier présentes le jour du vol (n° 193) | LiDAR HD | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page sur le chantier du CHU. Teinte supposée ; elles ont pu être démontées depuis, la fiche le dit |
+| `grues` | 23 grues de chantier : celles du jour du vol (n° 193), moins 13 de l'hôpital (v84) | LiDAR HD | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page sur le chantier du CHU. Teinte supposée ; elles ont pu être démontées depuis, la fiche le dit |
 | `marquage` | 1 891 rubans : bandes et pistes cyclables, couloirs de bus (n° 181, 182) | OpenStreetMap pour le tracé, BD TOPO pour la largeur de chaussée | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page. La place en travers de la rue est supposée : sur 12 bandes comparées à la photo, 3 ou 4 sont à 2 m ou plus du vrai marquage |
 | `velos` | 984 objets : arceaux, râteliers, abris et boxes à vélos | OpenStreetMap, LiDAR pour quelques abris | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page. Sens des rangées supposé pour 965 |
 | `aires` | 109 jeux et sols des aires de jeux | OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page |

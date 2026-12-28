@@ -139,14 +139,13 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 
 /* ---------------------------------------------------------------- 8. Le panneau « Couches » : la liste, puis les légendes */
 #couches .choix { margin-top: 6px }
-#couches .choix > details > summary small { font-size: 13px; font-weight: 400; color: var(--loire) }
 /* Une couche = une case à cocher. */
-#couches .choix > details > button { position: relative; display: block; width: calc(100% + 20px); margin-left: -10px; padding: 7px 10px 7px 36px; min-height: 38px; border: 0; border-radius: 9px; background: none; text-align: left; line-height: 1.3; cursor: pointer }
-#couches .choix > details > button + button { margin-top: 2px }
-#couches .choix > details > button::before { content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 1.5px solid #a3abb0; border-radius: 5px; background: var(--papier) }
-#couches .choix > details > button[aria-pressed=true] { background: var(--teinte); font-weight: 500 }
-#couches .choix > details > button[aria-pressed=true]::before { border-color: var(--loire); background: var(--loire) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.7 11.5 12.5 5'/%3E%3C/svg%3E") center / 12px no-repeat }
-#couches .choix > details > button:focus-visible, #couches summary:focus-visible { outline-offset: -3px }
+#couches .choix > button { position: relative; display: block; width: calc(100% + 20px); margin-left: -10px; padding: 7px 10px 7px 36px; min-height: 38px; border: 0; border-radius: 9px; background: none; text-align: left; line-height: 1.3; cursor: pointer }
+#couches .choix > button + button { margin-top: 2px }
+#couches .choix > button::before { content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 1.5px solid #a3abb0; border-radius: 5px; background: var(--papier) }
+#couches .choix > button[aria-pressed=true] { background: var(--teinte); font-weight: 500 }
+#couches .choix > button[aria-pressed=true]::before { border-color: var(--loire); background: var(--loire) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.7 11.5 12.5 5'/%3E%3C/svg%3E") center / 12px no-repeat }
+#couches .choix > button:focus-visible, #couches summary:focus-visible { outline-offset: -3px }
 /* La légende d'une couche allumée : repliée sous son bouton, avec ses textes « simulé », « supposé », ses heures et ses sources. */
 #couches .leg { margin: 0 0 4px }
 #couches .leg > summary { min-height: 36px; line-height: 36px; padding-left: 2px; font-size: 14px; font-weight: 400; color: var(--loire) }
@@ -172,10 +171,10 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 /* -------------------------------------------------------------------------------------------- 10. Survols et appuis */
 /* Le survol n'existe que là où il y a une souris : sur un écran tactile il resterait collé au dernier bouton touché. */
 @media (hover: hover) {
-  #couches .choix > details > button:hover, #btNouvelles:hover, #titre :is(#direct, #loireDit):hover, #barre #revenir:hover { background-color: var(--survol) }
+  #couches .choix > button:hover, #btNouvelles:hover, #titre :is(#direct, #loireDit):hover, #barre #revenir:hover { background-color: var(--survol) }
   .temps select:hover, #couches select:hover, #nouvelles select:hover { background-color: var(--survol) }
   #barre button[aria-pressed=true]:hover, #btNouvelles[aria-expanded=true]:hover, #fiche .action:hover, .lecteur button:hover { background-color: var(--loire-fonce) }
-  #barre :is(#btCouches, #mesurer)[aria-pressed=true]:hover, #couches .choix > details > button[aria-pressed=true]:hover { background-color: var(--teinte-forte) }
+  #barre :is(#btCouches, #mesurer)[aria-pressed=true]:hover, #couches .choix > button[aria-pressed=true]:hover { background-color: var(--teinte-forte) }
   #couches summary:hover, .dates summary:hover, .onglets button:hover, #effacer:hover { color: var(--loire) }
   #fiche .lire:hover { text-decoration-thickness: 2px }
 }
@@ -184,7 +183,7 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
   .fermer:hover { background: var(--papier) }
 }
 /* L'appui se voit, au doigt comme à la souris. */
-:is(#barre, #zoom, .active) button:not([aria-pressed=true], [aria-disabled=true], [aria-expanded=true]):active, #couches .choix > details > button:not([aria-pressed=true]):active, .fermer:active, #nouvelles .plus:active, #btNouvelles:not([aria-expanded=true]):active, #titre :is(#direct, #loireDit):active, #barre #revenir:active { background: var(--appui) }
+:is(#barre, #zoom, .active) button:not([aria-pressed=true], [aria-disabled=true], [aria-expanded=true]):active, #couches .choix > button:not([aria-pressed=true]):active, .fermer:active, #nouvelles .plus:active, #btNouvelles:not([aria-expanded=true]):active, #titre :is(#direct, #loireDit):active, #barre #revenir:active { background: var(--appui) }
 #fiche .action:active, .lecteur button:active { background: #175368 }
 
 /* =====================================================================================================================
@@ -345,7 +344,7 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 
   /* « Couches » : des rangs de 36 px, des légendes dans le même corps que la liste. */
   #couches summary { min-height: 36px; line-height: 36px }
-  #couches .choix > details > button { min-height: 36px; padding: 6px 10px 6px 36px; font-size: 14px }
+  #couches .choix > button { min-height: 36px; padding: 6px 10px 6px 36px; font-size: 14px }
   #couches .leg .vie, #couches .leg .puces, #couches .leg dl { font-size: 14px }
   :is(#couches, #nouvelles) .note, .suite .quand { font-size: 13px }
 
@@ -394,3 +393,13 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 #couches .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 8px 0 4px } #couches .modes label { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; cursor: pointer } #couches .modes label:last-child { grid-column: 1 / -1 } #couches .modes input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--loire) }
 #chaleur { position: fixed; z-index: 1; right: 20px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--barre, 60px) + 14px); width: 236px; padding: 10px 14px 8px; background: var(--papier); border-radius: 12px; box-shadow: 0 6px 28px rgba(15, 30, 40, .22); font-size: 13px; pointer-events: none } #chaleur[hidden] { display: none } #chaleur b { font-weight: 500 } #chaleur i { display: block; height: 8px; border-radius: 4px; margin: 6px 0 3px; background: linear-gradient(90deg, #f3cd45, #f3c93a 33%, #fca52b 66%, #ee3f1c 84%, #b30d22) } #chaleur p { display: flex; justify-content: space-between; color: var(--gris) }
 @media (max-width: 760px) { #chaleur { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--barre, 48px) + 8px); width: 190px; padding: 7px 10px 5px; font-size: 11px } #fiche:not([hidden]) ~ #chaleur, #couches:not([hidden]) ~ #chaleur { display: none } }
+/* Le menu des couches (v84) : les thèmes en haut, un seul ouvert à la fois ; les couches du thème dessous. */
+#couches .themes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px }
+#couches .themes button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 18px; background: none; font-size: 14.5px; cursor: pointer }
+#couches .themes button[aria-pressed=true] { background: var(--loire); border-color: var(--loire); color: #fff; font-weight: 500 }
+#couches .themes small { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--loire); color: #fff; font-size: 12px; line-height: 18px; text-align: center }
+#couches .themes button[aria-pressed=true] small { background: #fff; color: var(--loire) }
+#couches .choix > button + button { margin-top: 2px } #couches .choix > .note { margin: 0 0 8px }
+@media (hover: hover) { #couches .themes button:not([aria-pressed=true]):hover { background: var(--survol) } }
+.active.menu { display: none } .active.menu button { font-weight: 600; padding: 0 11px !important }
+@media (max-width: 760px) { .active.menu { display: flex } body:has(#couches:not([hidden])) .active.menu { display: none } #couches .themes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -12px 8px 0 } #couches .themes::-webkit-scrollbar { display: none } #couches .themes button { flex: none; min-height: 34px; font-size: 13.5px } }
