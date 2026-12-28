@@ -1,0 +1,49 @@
+{
+ "ecrit": "2026-12-28, avant tout calcul de rue coupée. Seuls ont été vus : le point bas du périphérique nord-est (5,05 m, case sèche dans le calcul de février 2026) et les niveaux d'eau déjà publiés aux 19 laisses de crue.",
+ "methode": {
+  "eau": "calcul de /nantes, grille de 30 m, une image par heure, toute la métropole",
+  "rue": "altitude du relief LiDAR à 2 m, médiane de 3 × 3 mesures, un point tous les 10 m au plus",
+  "hauteur": "niveau de l'eau dans la case moins altitude de la rue ; une case sèche ne mouille jamais une rue, même plus basse (règle déjà suivie pour les bâtiments). Hauteur d'une rue : la plus grande qui tient sur deux points de suite.",
+  "exclus": "ponts et passages souterrains (altitude du relief fausse) ; rues déjà mouillées à la première image de « Hiver classique », eau au repos (défaut du relief ou de la grille)",
+  "seuils": "15 cm et 30 cm. Hypothèse haute : une rue n'est coupée qu'à partir de 30 cm (repère des consignes publiques : une voiture peut être emportée). Hypothèse basse : dès 15 cm (supposé). Les deux sont calculées, comme pour les temps de trajet."
+ },
+ "faits_fevrier_2026": [
+  {
+   "id": "trentemoult",
+   "source": "arrêté 0329/2026 de la Ville de Rezé, 18 février 2026 : place des Filets, quai Marcel-Boissard, quai Surcouf, allée Choemet interdits. C'est une mesure de précaution : elle dit un risque, pas une hauteur.",
+   "attendu": "au moins 3 de ces 4 voies ont 15 cm d'eau ou plus à un moment du 18 au 23 février"
+  },
+  {
+   "id": "morice",
+   "source": "Nantes Métropole, mars 2026 : voie sur berge du quai André-Morice fermée, chaussée soulevée par la Loire",
+   "attendu": "15 cm ou plus sur la voie sur berge, si elle est dans le réseau de calcul ; sinon « non contrôlable »"
+  },
+  {
+   "id": "laisses",
+   "source": "19 laisses nivelées du 20 février 2026 (base nationale des repères de crue)",
+   "attendu": "pour chaque laisse à moins de 30 m d'une rue du réseau : la rue est-elle sous le niveau relevé d'au moins 15 cm, oui ou non ? Le calcul donne la même réponse pour au moins 80 % des laisses"
+  },
+  {
+   "id": "peripherique",
+   "source": "préfecture, 20 au 24 février 2026 : N844 fermée entre les portes de la Beaujoire et de La Chapelle, chaussée inondée ; la presse l'attribue au Gesvres",
+   "attendu": "ÉCHEC attendu : le débit du Gesvres n'est pas dans le calcul. Cette coupure sera posée à la main pour février 2026 seulement, écrite « observée, non calculée ». Les autres crues diront que le Gesvres n'est pas calculé."
+  }
+ ],
+ "temoins": [
+  {
+   "id": "rocade",
+   "attendu": "en février 2026, aucune autre partie de la N844 n'a 15 cm d'eau : les déviations officielles passaient par le reste de la rocade (déduit, non écrit)"
+  },
+  {
+   "id": "ordre",
+   "attendu": "la crue de 1910 coupe plus de kilomètres que « Hiver classique », et la mer de 2100 en coupe au moins autant que la même crue sans elle"
+  },
+  {
+   "id": "mouvement",
+   "attendu": "moins de 10 % des rues exclues comme déjà mouillées parmi toutes celles que février 2026 mouille ; au-delà, le relief des rues n'est pas fiable et il faut chercher pourquoi"
+  }
+ ],
+ "naif": "méthode sans altitude de rue : toute rue dans une case mouillée de 15 cm est coupée. Elle est publiée à côté, et doit donner plus de fausses coupures aux laisses ou sur la N844.",
+ "regle": "On publie si trentemoult, laisses et les trois témoins passent (morice compte s'il est contrôlable). Sinon on n'affiche aucune rue coupée, et le résultat est consigné.",
+ "soins": "Hôpitaux avec urgences : Hôtel-Dieu, Hôpital privé du Confluent, Santé Atlantique (annuaire santé, à vérifier). Le temps va de l'hôpital vers la rue. Il ne dit rien des moyens de secours ni des bateaux."
+}
