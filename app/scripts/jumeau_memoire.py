@@ -2,6 +2,10 @@
 
     python app/scripts/jumeau_memoire.py DOSSIER             un relevé de plus dans DOSSIER, et son index.json ; retire les relevés de plus de 3 jours
     python app/scripts/jumeau_memoire.py verifier DOSSIER    contrôle les fichiers
+    python app/scripts/jumeau_memoire.py profil DOSSIER      dit combien d'heures de la semaine sont couvertes, semaine par semaine
+
+Chaque relevé de trafic s'ajoute aussi à un résumé gardé pour toujours, profils/AAAA-Sss.json.gz (une semaine ISO, heure de Nantes) : par axe et par station, pour les
+jours ouvrés, le samedi et le dimanche, heure par heure, le nombre de relevés, la somme des débits et celle des vitesses. Il sert à caler la simulation du trafic.
 
 Le trafic, les parkings, l'air et les pollens ne gardent que leur dernière valeur à la source : ce script la note à chaque passage, un fichier par
 relevé (AAAA-MM-JJ/HHMM.json, heure UTC) plus index.json. La Loire et la météo n'y sont pas : leurs sources donnent elles-mêmes le passé.
@@ -10,8 +14,9 @@ rien n'est écrit, code 1. Dernier relevé de moins de 25 minutes : rien n'est �
 Le trafic de la rocade et des voies rapides vient des stations de la DIR Ouest (Bison Futé, un fichier refait toutes les six minutes, que la page ne peut pas lire elle-même).
 Données : Bison Futé (Licence Ouverte 2.0), Nantes Métropole, Air Pays de la Loire, Pollinarium sentinelle de Nantes (Open Database License).
 """
-import http.client, json, os, re, sys, time, urllib.parse, urllib.request
+import gzip, http.client, json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 B = "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/"; PLAFOND = 4_000_000; JOURS = 3; ATTENTE = 25      # jours gardés ; minutes au moins entre deux relevés
 SOURCES = {
@@ -73,6 +78,40 @@ def releve():
     return R, pannes
 
 
+def lit_profil(f):
+    with gzip.open(f, "rt", encoding="utf-8") as g: P = json.load(g)
+    assert P.get("version") == 1, f + " illisible"; return P
+
+
+def resume(dossier, R):
+    """Ajoute un relevé au résumé de sa semaine. La même heure de mesure n'est comptée qu'une fois (la source ne se rafraîchit pas toujours entre deux passages)."""
+    for quoi, cle in (("trafic", "axes"), ("dir", "stations")):
+        X = R.get(quoi)
+        if not X: continue
+        try: t = datetime.fromisoformat(str(X.get("h") or R["t"]).replace("Z", "+00:00"))
+        except ValueError: t = datetime.fromisoformat(R["t"].replace("Z", "+00:00"))
+        t = (t if t.tzinfo else t.replace(tzinfo=ZoneInfo("Europe/Paris"))).astimezone(ZoneInfo("Europe/Paris")); an, sem, jour = t.isocalendar(); f = os.path.join(dossier, "profils", f"{an}-S{sem:02d}.json.gz")
+        P = lit_profil(f) if os.path.exists(f) else {"version": 1, "semaine": f"{an}-S{sem:02d}", "heure": "Europe/Paris", "quoi": "72 cases par axe : 24 heures des jours ouvrés, puis du samedi, puis du dimanche ; n relevés, q somme des débits (véh/h), v somme des vitesses (km/h), nv relevés de vitesse", "vus": {}, "axes": {}, "stations": {}}
+        h = t.strftime("%Y-%m-%dT%H:%M"); vus = P["vus"].setdefault(cle, [])
+        if h in vus: continue
+        vus.append(h); c = (0 if jour < 6 else jour - 5) * 24 + t.hour
+        for i, q, v in zip(X["id"], X["q"], X["v"]):
+            if q is None or q < 0: continue
+            A = P[cle].setdefault(str(i), {"n": [0] * 72, "q": [0] * 72, "v": [0] * 72, "nv": [0] * 72}); A["n"][c] += 1; A["q"][c] += q
+            if v is not None and v > 0: A["v"][c] += v; A["nv"][c] += 1
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f + ".neuf", "wb") as g: g.write(gzip.compress(json.dumps(P, separators=(",", ":"), ensure_ascii=False).encode(), 9, mtime=0))
+        os.replace(f + ".neuf", f)
+
+
+def profil(dossier):
+    d = os.path.join(dossier, "profils"); L = sorted(f for f in os.listdir(d) if f.endswith(".json.gz")) if os.path.isdir(d) else []
+    for f in L:
+        P = lit_profil(os.path.join(d, f)); H = [h for h in range(24) if any(a["n"][h] for a in P["axes"].values())]
+        print(P["semaine"], "·", len(P["vus"].get("axes", [])), "relevés des axes,", len(P["vus"].get("stations", [])), "de la rocade · heures des jours ouvrés couvertes :", len(H), "sur 24 ·", os.path.getsize(os.path.join(d, f)) // 1024, "Ko")
+    return 0 if L else 1
+
+
 def range_(dossier):
     """Lit l'index, ajoute un relevé, retire ce qui a plus de 3 jours. Un index présent mais illisible arrête tout : on ne repart jamais de zéro."""
     f = os.path.join(dossier, "index.json"); I = {"version": 1, "releves": []}
@@ -89,6 +128,7 @@ def range_(dossier):
         if os.path.exists(p): os.remove(p)
         if os.path.isdir(os.path.dirname(p)) and not os.listdir(os.path.dirname(p)): os.rmdir(os.path.dirname(p))
     L = [x for x in L if x >= limite]
+    resume(dossier, R)
     json.dump({"version": 1, "jours": JOURS, "maj": R["t"], "releves": L, "quoi": "Trafic, parkings, air et pollens de Nantes, relevés par le projet à chaque passage du robot. Heures UTC.", "sources": ["DIR Ouest, Bison Futé (Licence Ouverte 2.0)", "Nantes Métropole", "Air Pays de la Loire", "Pollinarium sentinelle de Nantes"], "licence": "Open Database License (ODbL)"}, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"{nom} : {os.path.getsize(os.path.join(dossier, nom + '.json')) / 1024:.0f} Ko · {len(L)} relevés gardés" + (f" · en panne : {', '.join(pannes)}" if pannes else "")); return 3 if pannes else 0
 
@@ -102,12 +142,15 @@ def verifier(dossier):
         for k in ("parkings", "relais"):
             if k in R: ok &= all(len(p) == 9 and -1.9 < p[2] < -1.2 and 47 < p[3] < 47.5 for p in R[k])
         ok &= any(k in R for k in ("trafic", "dir", "parkings", "relais", "air", "pollens"))
+    if os.path.isdir(os.path.join(dossier, "profils")):
+        for n in os.listdir(os.path.join(dossier, "profils")): P = lit_profil(os.path.join(dossier, "profils", n)); ok &= all(len(A[k]) == 72 and min(A[k]) >= 0 for c in ("axes", "stations") for A in P[c].values() for k in ("n", "q", "v", "nv"))
     d = (datetime.strptime(L[-1], "%Y-%m-%d/%H%M") - datetime.strptime(L[0], "%Y-%m-%d/%H%M")).days if L else 0; ok &= d <= JOURS
     print(("✓" if ok else "✗"), len(L), "relevés, du", L[0], "au", L[-1], "·", sum(os.path.getsize(os.path.join(dossier, n + ".json")) for n in L) // 1024, "Ko"); return 0 if ok else 1
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[:1] == ["profil"] and len(a) == 2: sys.exit(profil(a[1]))
     if a[:1] == ["verifier"] and len(a) == 2: sys.exit(verifier(a[1]))
     if len(a) != 1: sys.exit(__doc__)
     sys.exit(range_(a[0]))

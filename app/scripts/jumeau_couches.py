@@ -653,7 +653,7 @@ def sources():
         "soleil_ete": s("Calcul du projet (jumeau_couches.py soleil) sur le relief de surface du LiDAR HD de l'IGN, au pas de 1 m", LO + " (données d'entrée)", SOL_NOTE),
         "sols": s("IGN, CoSIA, occupation du sol lue sur les photos aériennes, au pas de 4 m", LO, "Lecture automatique des photos : une cour gravillonnée ou un toit végétalisé peuvent être mal classés. Sous les arbres, on ne sait pas ce qu'il y a au sol."),
         "pluie": s("Calcul du projet (simulation/nantes/nm_talwegs.py) sur le relief IGN LiDAR HD moyenné à 4 m, bâtiments de la BD TOPO en obstacles, occupation du sol CoSIA", LO + " (données d'entrée)", "Chemins déduits du relief seul, tracés à partir d'un hectare drainé : les égouts, les bordures de trottoir et les murets n'y sont pas."),
-        "crue": s("Simulation du projet (page /nantes, grille de 30 m) ; relief IGN LiDAR HD, débits et hauteurs Hub'Eau, pluie Météo-France", LO + " (données d'entrée)", "Modèle simplifié à but pédagogique, calé sur des niveaux mesurés : ce n'est ni une prévision ni une carte réglementaire.")})
+        "crue": s("Simulation du projet (page /nantes, grille de 30 m) ; relief IGN LiDAR HD, débits et hauteurs Hub'Eau, pluie Météo-France", LO + " (données d'entrée)", "Modèle simplifié à but pédagogique. Les niveaux de la Loire et de la mer viennent de mesures, mais l'étendue de l'eau n'a pas été calée sur une crue observée : ce n'est ni une prévision ni une carte réglementaire.")})
 
 
 # ------------------------------------------------------------------ sols et soleil

@@ -1,6 +1,8 @@
 # Note ce que la ville mesure (trafic, parkings, air, pollens) pour que la page /jumeau/ puisse rejouer les 48 dernières heures.
 # Ces valeurs disparaissent de la source : la branche « memoire » en garde 3 jours, en un seul commit refait à chaque passage (rien ne s'accumule).
-# GitHub saute beaucoup de passages programmés : on se présente toutes les 10 minutes, et le script ne note rien si le dernier relevé a moins de 25 minutes.
+# GitHub saute beaucoup de passages programmés (un toutes les 4 à 6 heures en décembre 2026) : on se présente toutes les 10 minutes, et chaque passage reste
+# environ trois heures, avec un relevé toutes les 30 minutes. Le script ne note rien si le dernier relevé a moins de 25 minutes.
+# Un résumé par heure et par semaine (profils/) est gardé pour toujours : il servira à caler la simulation du trafic.
 # La page lit https://raw.githubusercontent.com/<dépôt>/memoire/index.json (et AAAA-MM-JJ/HHMM.json à côté)
 name: Mémoire du direct
 on:
@@ -15,7 +17,7 @@ concurrency:
 jobs:
   releve:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 200
     env:
       GH_TOKEN: ${{ github.token }}
       MEMOIRE: ${{ github.workspace }}/../memoire
@@ -37,22 +39,24 @@ jobs:
           else
             echo "::error::Le dépôt ne répond pas (code $code) : on ne repart pas de zéro"; exit 1
           fi
-      - name: Relever les mesures
-        id: releve
+      - name: Relever et publier, toutes les 30 minutes
         run: |
-          code=0; python3 app/scripts/jumeau_memoire.py "$MEMOIRE" || code=$?   # 3 = une source en panne, les autres sont rangées ; 4 = trop tôt, rien n'est écrit
-          if [ "$code" != 0 ] && [ "$code" != 3 ] && [ "$code" != 4 ]; then exit "$code"; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" != 4 ]; then python3 app/scripts/jumeau_memoire.py verifier "$MEMOIRE"; fi
-      - name: Publier dans la branche memoire
-        if: steps.releve.outputs.code != '4'
-        run: |
-          cd "$MEMOIRE"
-          rm -rf .git && git init -q -b memoire
-          git add -- index.json '*/*.json'
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Mémoire du direct, $(date -u +%FT%H:%MZ)"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" memoire
-      - name: Signaler une source en panne
-        if: steps.releve.outputs.code == '3'
-        run: |
-          echo "::warning::Une source au moins ne répondait pas ; les autres ont été rangées"
+          publie() {
+            ( cd "$MEMOIRE"; rm -rf .git; git init -q -b memoire; git add -- index.json '*/*.json'; if [ -d profils ]; then git add -- profils; fi
+              git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Mémoire du direct, $(date -u +%FT%H:%MZ)"
+              git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" memoire )
+          }
+          echec=0
+          for tour in 1 2 3 4 5 6 7; do
+            code=0; python3 app/scripts/jumeau_memoire.py "$MEMOIRE" || code=$?      # 3 = une source en panne, les autres sont rangées ; 4 = trop tôt, rien n'est écrit
+            if [ "$code" = 0 ] || [ "$code" = 3 ]; then
+              python3 app/scripts/jumeau_memoire.py verifier "$MEMOIRE"               # un dossier abîmé arrête tout : rien n'est publié
+              publie
+              if [ "$code" = 3 ]; then echo "::warning::Une source au moins ne répondait pas ; les autres ont été rangées"; fi
+            elif [ "$code" != 4 ]; then
+              echec=$((echec + 1)); echo "::warning::Relevé manqué (code $code)"
+              if [ "$echec" -ge 3 ]; then exit "$code"; fi
+            fi
+            if [ "$tour" != 7 ]; then sleep 1800; fi
+          done
+          python3 app/scripts/jumeau_memoire.py profil "$MEMOIRE" || true
