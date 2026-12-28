@@ -13,7 +13,8 @@ function lit(nom) { if (!donnees.has(nom)) { const p = fetch(ICI + "carres/" + n
 const charge = () => moteur ||= Promise.all([import("./interieurs/fabrique.js"), import("./interieurs/monde.js"), import("./interieurs/lieux.js")]).then(([f, m, l]) => ({...f, ...m, ...l})).catch(e => { moteur = null; throw e; });
 const nomDe = c => typeof c === "string" ? c : c?.nom, joli = s => s ? s[0].toLowerCase() + s.slice(1) : "";
 /** Le lieu marquant qui remplace un bâtiment ou qui porte ce nom. */
-const lieuDe = (c, i) => typeof c === "string" && i == null ? LIEUX.find(l => l.cle === c || l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => c.toLowerCase().includes(n))) : null;
+const HOMONYMES = /ancien[ _]palais|persagoti/i;      // ils portent le nom d'un lieu modelé, mais n'en sont pas
+const lieuDe = (c, i) => typeof c === "string" && i == null && !HOMONYMES.test(c) ? LIEUX.find(l => l.cle === c || l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => c.toLowerCase().includes(n))) : null;
 function titre(d, b, f) { const r = joli(d.rues[b.r]); return (PRECIS[b.q] && f !== "eglise" ? PRECIS[b.q] : MOTS[f]) + (r ? ", " + r : ""); }
 
 /** Peut-on entrer ? Rend {titre, nature: "modelé" | "imaginé"} ou null. Attend les données du carré si besoin (promesse). */

@@ -493,6 +493,31 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v88 : dix lieux de plus à visiter (28 décembre 2026)
+
+Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](INTERIEURS_LOT_1.md)) restent dans `data/`, ni publiées ni copiées dans la maquette ; peintures, vitraux et affiches sont des compositions abstraites.
+
+| Lieu | Mesuré | Vu sur les photos | Supposé |
+|---|---|---|---|
+| La Cigale | emprise, porte sur la place | décor Art nouveau, mobilier | forme et place des trois salles, hauteurs |
+| Le Lieu Unique | aile, hauteurs du dehors | atelier 1 | hall, bar, porte, place de l'atelier |
+| Tour LU | enveloppe, dôme | panneaux, escalier, salle du dôme | altitude des étages, sens de l'escalier |
+| Le Nid (fermé depuis 2020, montré tel qu'il était) | sommet de la tour | cigogne, coquilles, terrasse | place exacte du mobilier. On entre au pied de la tour |
+| Le Cinématographe | rien : le relevé date du chantier | la grande salle | hall, étages, place des salles ; dehors, le bâtiment neuf manque |
+| Cité des congrès | volumes de l'auditorium et de la scène | scène, sièges, projecteurs | dessin du parterre et du balcon, foyer, entrée |
+| Gare | mezzanine, toits, escaliers des quais, halls | arbres, charpente, sol, boutiques | halls bas, boutiques, horaires affichés |
+| Saint-Donatien et sa crypte | murs, travées, voûtes d'après le dehors | décor, mobilier, crypte | plan de la crypte |
+| Notre-Dame-de-Bon-Port | murs, coupole, baies | décor, chaire, lustre | voûtes, chapelles d'angle |
+| Chapelle de l'Immaculée | plan | voûtes, vitraux, autel, tribune | hauteurs |
+| Maillé-Brézé | coque et superstructures | passerelle, infirmerie, poste, machines, poste électrique | ordre et place des pièces |
+
+- Un fichier par lieu dans `app/site/jumeau/interieurs/lieux/`, chargé seulement quand on entre. Quatre fichiers sont serrés ; leur version lisible est dans `cartes/jumeau/interieurs_sources/`.
+- Contrôlé dans la page : l'entrée de chaque lieu, le seuil côté rue, la ville vue des fenêtres du Nid, de la gare, de la tour LU et de La Cigale. Pas essayé sur un vrai téléphone.
+- **Fiches corrigées :** l'ancien palais de justice et le château de la Persagotière ouvraient la visite d'un autre bâtiment.
+- **Radios :** quand une station ne répond pas, un message nomme la cause probable (réseau d'entreprise ou d'école) et donne le lien de son site.
+- **À corriger dehors :** l'ancien hall au toit de toile de la gare sud est habillé en immeuble à fenêtres ; la façade de La Cigale est nue ; le nouveau bâtiment du Cinématographe manque.
+- **Suite :** les 148 lieux qui ont des photos, puis des photos à chercher pour 225 autres ; un intérieur type, signalé comme imaginé, pour ceux qui n'en ont pas. Prochaine liste : [vague 1](INTERIEURS_VAGUE_1.md).
+
 ## v87 : les rues, les lampadaires, le réseau de chaleur et les radios (28 décembre 2026)
 
 - **Trottoirs.** `cartes/jumeau/cadastre.py` lit les parcelles de la BDNB (déjà sur le disque) et en tire le domaine public. Le trottoir remplit l'espace entre la chaussée et les parcelles, jusqu'à 6 m, et ne monte plus sur les jardins. Là où une rue passe dans une parcelle (de 0 % des rues au centre à 67 % ailleurs), l'ancienne bande de 2 à 2,5 m reste. Marche de 14 cm, abaissée aux passages.
@@ -549,7 +574,7 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 - **89 % des bâtiments** des carrés assemblés se visitent (35 876 sur 40 337). Les autres sont trop petits ou n'ont pas de données.
 - **Mesuré ou repris de la maquette :** emprise, hauteur, façades et fenêtres.
 - **Imaginé :** pièces, cloisons, meubles et place exacte des portes. Le bandeau de la visite le dit toujours.
-- **Neuf lieux ont un intérieur modelé, simplifié :** passage Pommeraye, cathédrale, théâtre Graslin, palais de justice, Nefs, musée d'Arts, Saint-Nicolas, Sainte-Croix et château.
+- **Vingt et un lieux ont un intérieur modelé, simplifié :** passage Pommeraye, cathédrale, théâtre Graslin, palais de justice, Nefs, musée d'Arts, Saint-Nicolas, Sainte-Croix, château, Mémorial, et les onze de la v88 (voir « v88 : dix lieux de plus à visiter »).
 - Après chaque réassemblage d'un carré, relancer `cartes/jumeau/interieurs.py <carré>` : le rang des bâtiments doit rester le même.
 
 ## Où en est la maquette (23 décembre 2026)
@@ -567,6 +592,7 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 |---|---|---|
 | Le reste de la métropole | 377 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 26 h, 42 h ou 69 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
 | Avions | par un relais, car les flux ADS-B refusent l'appel depuis une page web | 1 à 2 h |
+| Hélicoptère de secours « Dragon » | demandé le 28 décembre 2026, à faire avec les avions : vols simulés, signalés comme tels, qui entrent et sortent de la carte et se posent à l'hôpital. Vérifier d'abord le nom, les couleurs et l'hélistation (Dragon est l'indicatif de la Sécurité civile, le Samu a son propre appareil) | 1 h |
 | Constructions absentes de la carte | façades pour la centaine de volumes de plus de 6 m, aujourd'hui blancs | 1 h |
 | Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
 | Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
