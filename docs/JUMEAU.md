@@ -389,7 +389,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
   - **À faire :** les abris de quai de la gare de Nantes sont dessinés pleins, comme des hangars, et cachent une partie des trains à quai.
   - **Refaire :** `app/scripts/jumeau_trains.py telecharge calcule verifier` (la SNCF publie six mois : le fichier s'arrête au 25 juin 2027), et `app/scripts/jumeau_circulation.py horaires` pour le Navibus (7 mars 2027). Au-delà, la page montre un jour ordinaire et le dit.
 - **Téléphone couché (v68) :** sous 500 px de haut, la barre courte et la feuille « ⋯ » du téléphone debout remplacent la barre complète, qui prenait deux rangs. Contrôlé à 844 × 390, sans chevauchement.
-- **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Le thème « Maquette » du menu des couches permet de les enlever ; ce choix n'est pas gardé pour la visite suivante.
+- **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Depuis la v85, le menu ne permet plus de les enlever.
 - **Circulation à la carte (v83, 28 décembre 2026) :**
   - **Cases à cocher** dans la légende de « Circulation » : voitures, vélos, piétons, bus, trams, trains, Navibus, carte de chaleur (`MODES` dans `circulation.js`). Le choix est gardé dans le navigateur (`jumeau-modes`). Les avions auront leur case quand ils seront dans la maquette.
   - **Carte de chaleur** (`chaleur.js`) : au-dessus de 700 m environ, chaque rue prend la couleur de son débit, de 50 à 4 000 véhicules par heure, sur une échelle logarithmique. Les deux sens s'ajoutent, sauf sur les routes à chaussées séparées. Les débits sont ceux des voitures simulées : mesurés sur les axes équipés, moyens publiés sur les grandes routes, estimés ailleurs. Les petites rues sans mesure n'y sont pas.
@@ -493,13 +493,21 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v85 : le Sillon de Bretagne et un menu plus direct (28 décembre 2026)
+
+- **Sillon de Bretagne (Saint-Herblain).** `sillon()` dans `cartes/jumeau/ville_releve.py` mesure les gradins sur le relief LiDAR HD de l'IGN au pas de 0,5 m (`data/jumeau/sillon/MNS.tif` et `MNT.tif`, 700 m de côté, service WMS de data.geopf.fr) ; `sillon()` dans `blender_ville.py` le dessine. Onze blocs, toit à 84 m du sol, mât à 113 m. Les sources publient 97 m et 123 m : la fiche donne les deux. Étage de 2,70 m, déduit des gradins.
+  - Supposé : dessin des fenêtres, répartition du blanc et du gris, épaisseur du mât. Le bardage d'aluminium gris et blanc et les menuiseries anthracite viennent de textes, pas d'une photo relue. Les tours d'ascenseurs du côté sud manquent.
+- **Menu des couches.** Six thèmes, toujours tous visibles. Rond : la couche colore la ville, une seule à la fois ; carré : elle s'ajoute. La légende d'une couche de couleur s'ouvre après la liste, pour que rien ne bouge quand on passe de l'une à l'autre.
+- **Sans rouvrir le menu**, les flèches ‹ › de l'étiquette du haut passent à la donnée voisine du même thème, et une petite légende (`#cle`) reste sur la carte quand le menu est fermé.
+- **« Retirer de la maquette » est supprimé**, à la demande de l'utilisateur : trottoirs, mobilier, bateaux, trains, œuvres, cimetières, communes et leurs limites sont toujours affichés.
+
 ## v84 : l'hôpital, la raffinerie et le menu des couches (28 décembre 2026)
 
 - **Nouvel hôpital (Loire Santé).** Le jumeau montrait le chantier de 2024 : des ailes à mi-hauteur et des mâts de grue pris pour des tours. Les 23 bâtiments de la BD TOPO sont remodelés par `hopital()` dans `cartes/jumeau/blender_ville.py`. Quatre blocs ont la hauteur de toit mesurée au LiDAR, les autres celle de la BD TOPO. Façades supposées.
 - **Grues.** 13 grues du chantier de 2024 sont retirées. Deux sont placées 100 m plus à l'ouest, sur la parcelle libre, d'après le signalement d'un utilisateur : aucune mesure ne le confirme et leur fiche le dit. Mode `corrige` de `app/scripts/ajouts/grues.py`.
 - **Raffinerie Béghin-Say.** Le modèle de la v60 était posé sur le mauvais bâtiment. Il est refait sur la vraie raffinerie, juste à l'ouest : halles, entrepôt, sheds, silo et cheminée mesurés au LiDAR ; étendue du bleu et vitrages supposés.
 - **À l'ouverture**, « Circulation », « Tram et bus » et « Services et équipements » s'allument dans tous les rendus, téléphone compris, sauf si la personne les a retirés (`jumeau2-…` dans son navigateur). Le menu s'ouvre de lui-même sur ordinateur et tablette ; au téléphone, un bouton « Couches » ouvre la rangée du haut. « La ville aujourd'hui » attend derrière son bouton, avec le nombre d'alertes.
-- **Le menu** est rangé en sept thèmes, un seul ouvert à la fois (`THEMES` dans `couches.js`). Une couche ajoutée sans y être citée tombe dans « Maquette » : l'inscrire dans son thème.
+- **Le menu** est rangé par thèmes, un seul ouvert à la fois (`THEMES` dans `couches.js`). Une couche ajoutée sans y être citée tombe dans « Vie en ville » : l'inscrire dans son thème.
 
 ## « La ville aujourd'hui »
 

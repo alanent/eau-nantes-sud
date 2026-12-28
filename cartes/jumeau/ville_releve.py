@@ -57,6 +57,39 @@ def hopital():
     mnt = rasterio.open(D + "MNT_nantes.tif"); f = {p["cleabs"][-10:]: (p, g) for p, g in json.load(open(D + "batiments_nantes.json"))}; return {f"hopital_{k}": pave(*f[c], h, mnt) for k, (c, h) in enumerate(HOPITAL.items())}
 
 
+# Le Sillon de Bretagne, à Saint-Herblain : hors des carrés détaillés, donc relevé ici sur le relief de l'IGN (LiDAR HD, pas de 0,5 m), data/jumeau/sillon/. Trois ailes à 120° autour de C, en paliers.
+# Un palier s'arrête là où le toit commence à descendre : au-delà, le relief n'est qu'une interpolation dans l'ombre du mur. Tous les toits tombent à moins de 40 cm d'un multiple de 2,70 m sous le plus haut : c'est la hauteur d'étage retenue.
+SILLON = ["303216681", "314934616", "303216683"]; C_S = np.array([-2882.5, 4523.5]); AXES_S = {"o": (C_S, np.array([-3003.5, 4530.9])), "s": (C_S, np.array([-2851., 4458.])), "t": (np.array([-2851., 4458.]), np.array([-2831., 4412.])), "u": (np.array([-2830.5, 4413.]), np.array([-2858.7, 4369.8]))}
+PALIERS_S = [("o", 31., 48., 107.78), ("o", 48., 65., 94.42), ("o", 65., 79., 83.76), ("o", 79., 93.3, 75.62), ("o", 93.3, 140., 67.52), ("s", 30., 46.7, 107.77), ("s", 46.7, 63.8, 91.74), ("s", 63.8, 78.2, 78.25), ("t", 5.5, 19.3, 70.52)]; HAUT_S, BAS_S, ETAGE_S, NIV_S = 129.45, 64.83, 2.7, 45.75
+
+
+def sillon():
+    with rasterio.open("data/jumeau/sillon/MNT.tif") as r: sol = lambda p: float(next(r.sample([tuple(np.array(p) + O)]))[0]); return _sillon(sol)
+
+
+def _sillon(sol):
+    E = [shapely.Polygon([c[:2] for c in g[0]]) for p, g in json.load(open(D + "batiments_nantes.json")) if p["cleabs"][-9:] in SILLON]; assert len(E) == 3
+    reste = shapely.transform(shapely.union_all([e.buffer(.05, join_style="mitre") for e in E]).buffer(-.05, join_style="mitre"), lambda c: c - O).simplify(.6).buffer(.7, join_style="mitre")      # la carte, élargie de 0,7 m : la largeur vue par le LiDAR, balcons compris
+
+    def bande(k, s0, s1, t0=-20., t1=20.): a, b = AXES_S[k]; d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]); return shapely.Polygon([a + d * s0 + n * t0, a + d * s1 + n * t0, a + d * s1 + n * t1, a + d * s0 + n * t1])
+    P = []
+    for k, s0, s1, z in PALIERS_S: g = shapely.intersection(reste, bande(k, s0, s1)); reste = shapely.difference(reste, bande(k, s0, s1)); P.append((max(shapely.get_parts(g), key=lambda q: q.area), z))
+    M = sorted((q for q in shapely.get_parts(reste) if q.area > 60), key=lambda q: -q.bounds[3]); assert len(M) == 2, [q.area for q in M]
+    P += [(M[0], HAUT_S), (shapely.union(M[1], bande("u", 0., 51.3, -10.4, 4.6)).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre"), BAS_S)]; J = {}      # le bout du sud est plus large que sur la carte
+    for i, (g, z1) in enumerate(P):
+        g = shapely.geometry.polygon.orient(shapely.Polygon(g.exterior).simplify(.15), 1.); A = np.array(g.exterior.coords); murs, bords = [], []
+        X = [np.array(q) for q in A[:-1]]; aretes = []                       # une arête qui longe deux paliers est coupée à leur limite
+        for a, b in zip(A[:-1], A[1:]):
+            l = shapely.LineString([a, b]); T = sorted({0., l.length, *(round(l.project(shapely.Point(c)), 2) for q, _ in P if q is not g for c in q.exterior.coords if l.distance(shapely.Point(c)) < .25 and 1. < l.project(shapely.Point(c)) < l.length - 1.)}); aretes += [(np.array(l.interpolate(u).coords[0]), np.array(l.interpolate(v).coords[0])) for u, v in zip(T[:-1], T[1:])]
+        for a, b in aretes:
+            L = float(np.linalg.norm(b - a)); d = (b - a) / L; m = (a + b) / 2 + np.array([d[1], -d[0]]) * .4; v = max([z for j, (q, z) in enumerate(P) if j != i and q.contains(shapely.Point(m))], default=None)
+            if v is not None and v >= z1 - .1: continue
+            z0 = round(v if v is not None else min(NIV_S, sol(m + np.array([d[1], -d[0]]) * 1.6) - .4), 2); n = max(1, len(np.arange(.25, L, .5))); bords.append(np.round([a, b], 2).tolist())
+            murs.append(dict(n=-1, a=np.round(a, 2).tolist(), b=np.round(b, 2).tolist(), z0=z0, z1=z1, libre=1., sol=NIV_S, tour=[(0., z0), (round(L, 2), z0), (round(L, 2), z1), (0., z1)], haut=[z1] * n, bas=[z0] * n, pignon=v is not None))
+        J[f"sillon_{i}"] = dict(id="BATIMENT0000000" + SILLON[0], carre="", zsol=NIV_S, ztoit=z1, toits=[[[round(x, 2), round(y, 2), z1] for x, y in shapely.get_coordinates(t)[:3]] for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g))], murs=murs, bords=bords)
+    return J
+
+
 if __name__ == "__main__":
-    J = {n: releve(*q, n) for n, q in QUOI.items()}; J.update(hopital()); json.dump(J, open(D + "ile/ville_releve.json", "w"), separators=(",", ":"))
+    J = {n: releve(*q, n) for n, q in QUOI.items()}; J.update(hopital()); J.update(sillon()); json.dump(J, open(D + "ile/ville_releve.json", "w"), separators=(",", ":"))
     for n, r in J.items(): print(f"{n} : {len(r['toits'])} triangles de toit, {len(r['murs'])} murs, dont {sum(1 for m in r['murs'] if m['libre'] > .3 and m['z0'] < r['zsol'] + 1)} sur rue ou sur cour ; sol {min(m['sol'] for m in r['murs'])} à {max(m['sol'] for m in r['murs'])} m")

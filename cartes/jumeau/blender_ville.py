@@ -113,10 +113,11 @@ def habille(s, m, o, zsol, st):                                      # un mur du
         if not len(K): s.fin(); return 0
         xa, xb = (-L / 2 if K.min() == 0 else -L / 2 + K.min() * .5), (L / 2 if K.max() == len(H) - 1 else -L / 2 + (K.max() + 1) * .5); t = float(H[K].min()); e = st.get("retrait", .5) if xb - xa > 3 else 0.
         for off, h in st["rubans"]:
-            if t > g + off + h + .3: s.mur(rect(xa + e, xb - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -.04); [s.mur(rect(xa + e, xb - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -.07) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
+            if t > g + off + h + .3: s.mur(rect(xa + e, xb - e, g + off, g + off + h), (), st.get("vitre", VITRE), "verre", -st.get("saillie", .04)); [s.mur(rect(xa + e, xb - e, z - .04, z + .04), (), st.get("menu", ALU), "peint", -st.get("saillie", .04) - .03) for z in np.arange(g + off + 1.5, g + off + h - .5, 1.5)]
+        if st.get("alleges"): [s.mur(rect(xa + e, xb - e, g + off - st["alleges"][0], g + off), (), *st["alleges"][1], -st.get("saillie", .04)) for off, h in st["rubans"] if t > g + off + h + .3]
         if st.get("trumeaux") and xb - xa > 3:                        # trumeaux pleins devant les bandeaux, un par travée
             pas, w = st["trumeaux"]; R = [(o_, h_) for o_, h_ in st["rubans"] if t > g + o_ + h_ + .3]; nb = max(1, round((xb - xa - 2 * e) / pas)); pp = (xb - xa - 2 * e) / nb
-            if R: [s.mur(rect(x - w / 2, x + w / 2, g + R[0][0] - .1, g + R[-1][0] + R[-1][1] + .1), (), col, mat, -.07) for x in (xa + e + k * pp for k in range(1, nb))]
+            if R: [s.mur(rect(x - w / 2, x + w / 2, g + R[0][0] - .1, g + R[-1][0] + R[-1][1] + .1), (), col, mat, -1.75 * st.get("saillie", .04)) for x in (xa + e + k * pp for k in range(1, nb))]
         if st.get("socle"): s.mur(rect(xa, xb, min(m["z0"], g) - 1.2, g + st.get("pied", .8)), (), *st["socle"], -.05)
         s.fin(); return 0
     if m["z0"] > zsol + st.get("seuil", 1.) or L < st.get("court", 4.) or H.max() - g < st.get("bas", 6.) or n in st.get("nus", ()): s.mur(P, (), *st.get("nu", (TUF_S, mat))); s.fin(); return 0      # mur de comble, refend, petit retour : nu
@@ -556,9 +557,27 @@ def hopital():
     return s
 
 
+# -- le Sillon de Bretagne : volumes de ville_releve.sillon(), origine sur la tour. Un niveau tous les 2,70 m, calé sur les toits : la même trame pour toutes les ailes.
+SIL = lin((226, 227, 224)); SIL_B = lin((120, 125, 128)); C_S = (-2882.5, 4523.5)
+SILLON = {**_c, **dict(mur=(SIL, "peint"), nu=(SIL, "peint"), toit=(lin((150, 146, 140)), "beton"), rubans=[(.95 + 2.7 * k, 1.35) for k in range(31)], trumeaux=(3.3, .9), alleges=(.85, (lin((150, 156, 160)), "peint")), vitre=lin((58, 70, 80)), menu=lin((52, 56, 60)), retrait=.7, bas=4., pied=.7, plafond=140., seuil=8., saillie=.16)}
+
+
+def sillon():
+    J = json.load(open(D + "ville_releve.json")); o = np.array(C_S); s = Bat("sillon_de_bretagne", *o, 0., lambda u, v: 45.75)
+    for k in sorted((k for k in J if k.startswith("sillon_")), key=lambda k: int(k[7:])):
+        q = J[k]; ajoute(s, q, o, SILLON); z1 = q["ztoit"]
+        for a, b in (np.array(x) - o for x in q["bords"]):                # l'acrotère : 1,1 m au-dessus du toit au LiDAR
+            L = float(np.linalg.norm(b - a))
+            if L > .6: d = (b - a) / L; m = (a + b) / 2 - np.array((d[1], -d[0])) * .15; s.boite((*m, z1 - .05), (L, .3, 1.15), SIL_B, "peint", rz=math.atan2(d[1], d[0]), dessous=False)
+    P = [(5.6 * math.cos(i * math.pi / 3 + .52), 5.6 * math.sin(i * math.pi / 3 + .52)) for i in range(6)]; s.etages([(129.4, P), (132., P)], SIL_B, "peint", (False, True))      # l'étage technique, six pans au LiDAR
+    for z0, z1, l, c in ((132., 141., .9, FER), (141., 150., .55, FER), (150., 159.5, .22, SIL)): s.boite((-.4, 0., z0), (l, l, z1 - z0), c, "peint", dessous=False)      # le mât : hauteur mesurée, épaisseur supposée
+    return s
+
+
 # ---- sortie
-FAIRE = dict(hopital=hopital, beghin_say=beghin_say, talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44, hotel_region=hotel_region, cga=cga, conservatoire=conservatoire, saint_jacques=saint_jacques, oratoire=oratoire, immaculee=immaculee, **{q: globals()["dix_" + q] for q, _, _ in DIX.values()}); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
+FAIRE = dict(sillon=sillon, hopital=hopital, beghin_say=beghin_say, talensac=talensac, hotel=hotel, prefecture=prefecture, congres=congres, bourse=bourse, quais=quais, hangar=hangar, memorial=memorial, chu=chu, museum=museum, serres=serres, manufacture=manufacture, lieu_unique=lieu_unique, clemenceau=clemenceau, ensa=ensa, beaux_arts=beaux_arts, gare_etat=gare_etat, mediatheque=mediatheque, saupin=saupin, beaulieu=beaulieu, ancien_palais=ancien_palais, porte_saint_pierre=porte_saint_pierre, jules_verne=jules_verne, sainte_anne=sainte_anne, cap44=cap44, hotel_region=hotel_region, cga=cga, conservatoire=conservatoire, saint_jacques=saint_jacques, oratoire=oratoire, immaculee=immaculee, **{q: globals()["dix_" + q] for q, _, _ in DIX.values()}); BAT = "BATIMENT0000000"; NOM = " Nom et emprise : BD TOPO et OpenStreetMap."
 FICHE = {                                                            # bâtiments de la BD TOPO remplacés, sources datées, et ce qui est supposé
+    "sillon_de_bretagne": dict(masque=[BAT + "303216681", "BATIMENT0000000314934616", BAT + "303216683"], source="Paliers, hauteur des toits, largeur des ailes, étage technique et haut du mât : relief LiDAR HD de l'IGN au pas de 0,5 m. Tracé des ailes : BD TOPO, élargie de 0,7 m d'après le LiDAR. Supposé, non mesuré : tout le dessin des façades (un bandeau vitré par étage de 2,70 m, une travée tous les 3,3 m), la répartition du blanc et du gris, l'épaisseur du mât. Bardage d'aluminium gris et blanc, menuiseries anthracite : presse et forum PSS-Archi, lus et non vérifiés sur photo. Manquent : les tours d'ascenseurs du flanc sud." + NOM),
     "marche_talensac": dict(masque=[BAT + "302944758", BAT + "302944759", BAT + "302944760"], source="Position, nef voûtée en trois paliers, hauteur des bas-côtés en gradins, auvent, bouts à pans coupés, lanterneaux du faîte : LiDAR HD 2024. Béton gris, bandeau vitré de la nef, vitrage en éventail des pignons, porche de béton du sud-est, briques : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), petites et prises de loin. Supposé, non mesuré : nombre et largeur des boutiques, rideaux de tôle, place des trois entrées latérales (déduites de l'auvent plus haut à ces endroits), dessin du bout nord-ouest." + NOM),
     "prefecture": dict(masque=[BAT + "302930352", BAT + "302930353"], source="Volume, toits, place et hauteur de chaque mur du palais et de son aile : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Soubassement de granit, deux étages de hautes fenêtres, corniche, avant-corps au milieu des deux grandes façades, fenêtres de l'aile : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0). Supposé, non mesuré : nombre exact et place des fenêtres (une travée tous les 4,1 m pour le palais, 3 m pour l'aile), colonnes et fronton des avant-corps (quatre colonnes, dessin type), portes ; les escaliers du quai et les lucarnes manquent." + NOM),
     "cite_des_congres": dict(masque=[BAT + "302923943", BAT + "302932577", BAT + "302932676", BAT + "302932675"], source="Volume, toits (dont les sheds de la grande halle et la cage de scène de l'auditorium), place et hauteur de chaque mur : LiDAR HD 2024, tels que la maquette les avait déjà reconstruits. Bardage clair et bandeau vitré de la cage de scène, vitrage du bas de l'auditorium sous des lames de métal, bandeaux vitrés de la halle : photos de rue Panoramax de 2025 déjà relues pour la maquette (Etalab 2.0), peu nombreuses. Supposé, non mesuré : hauteur et nombre des bandeaux vitrés, toutes les façades que les photos ne montrent pas (dont la grande galerie d'entrée), les portes ; aucune enseigne n'est dessinée." + NOM),

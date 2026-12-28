@@ -21,7 +21,7 @@ I["carres"] = {n: {"o": centre(n), "bord": os.path.exists(f"{T}{n}/toits_bord_20
 
 def masque():                                                       # emprises des bâtiments remplacés par un modèle Blender
     m = {*masques(D), "BATIMENT0000000327814876"};      # le dernier : la barge, modelée elle aussi
-    return shapely.union_all([shapely.make_valid(shapely.Polygon(np.array(g[0]) - O)).buffer(.6) for q, g in batiments_topo() if q["cleabs"] in m])
+    return shapely.union_all([shapely.make_valid(shapely.Polygon(np.array(g[0]) - O)).buffer(1.2 if q["cleabs"].endswith("303216681") else .6) for q, g in batiments_topo() if q["cleabs"] in m])      # 1,2 m au Sillon de Bretagne : un mur simplifié du lointain s'y écarte d'un mètre de l'emprise
 
 
 LOT = 1500.; lot = lambda m: tuple(int((A["boites"][m][k] + A["boites"][m][k + 2]) // 2 // LOT) for k in (0, 1)); LOTS = sorted({lot(m) for m in A["boites"]}); I["lots"] = [{"b": None, "h": 0, "bati": False, "arbres": []} for _ in LOTS]
