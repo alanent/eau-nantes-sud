@@ -204,9 +204,13 @@ def comptes(R):
         if n and not R[i]["br"]: par[n].append(i)
     court = lambda t: t[0] + str(int("".join(c for c in t[1:5] if c.isdigit()) or 0)) if t else ""; tmj = np.zeros(len(R)); f = lambda s: float(str(s).replace(",", ".") or 0); vu = collections.Counter()
     T = pd.concat([pd.read_csv(TRAFIC + n, sep=";", dtype=str, encoding="latin1", keep_default_na=False)[["route", "xD", "yD", "xF", "yF", "TMJA"]] for n in ("tmja.csv", "tmja2019.csv")]).reset_index(drop=True); T = T[[METRO[0] - 5000 < f(x) < METRO[2] + 5000 and METRO[1] - 5000 < f(y) < METRO[3] + 5000 for x, y in zip(T.xD, T.yD)]]; S = collections.defaultdict(list)
-    C24 = len(pd.read_csv(TRAFIC + "tmja.csv", sep=";", dtype=str, encoding="latin1")); S24 = {court(r.route) for r in T.itertuples() if r.Index < C24}      # 2024 pour les autoroutes concédées ; le reste de l'État n'est publié que jusqu'en 2019
+    C24 = len(pd.read_csv(TRAFIC + "tmja.csv", sep=";", dtype=str, encoding="latin1"))      # 2024 pour les autoroutes concédées ; le reste de l'État n'est publié que jusqu'en 2019
+    N24 = collections.defaultdict(list)                              # une ligne de 2019 ne cède la place que si 2024 décrit le même tronçon, pas seulement la même route
     for r in T.itertuples():
-        if f(r.TMJA) > 0: (r.Index < C24 or court(r.route) not in S24) and S[court(r.route)].append((np.array([f(r.xD), f(r.yD)]), np.array([f(r.xF), f(r.yF)]), f(r.TMJA)))
+        if r.Index < C24: N24[court(r.route)].append(shapely.LineString([(f(r.xD), f(r.yD)), (f(r.xF), f(r.yF))]))
+    neuf = lambda r: min((g.distance(shapely.Point((f(r.xD) + f(r.xF)) / 2, (f(r.yD) + f(r.yF)) / 2)) for g in N24[court(r.route)]), default=1e9) > 800
+    for r in T.itertuples():
+        if f(r.TMJA) > 0: (r.Index < C24 or neuf(r)) and S[court(r.route)].append((np.array([f(r.xD), f(r.yD)]), np.array([f(r.xF), f(r.yF)]), f(r.TMJA)))
     for n, l in S.items():
         for i in par.get(n, []): e, q = min(((np.hypot(*(mi[i] - a)) + np.hypot(*(mi[i] - b)) - np.hypot(*(a - b)), t) for a, b, t in l), key=lambda z: z[0]); (e < 1500) and (tmj.__setitem__(i, q), vu.update(["État"]))
     D = {}

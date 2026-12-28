@@ -22,15 +22,15 @@ export function lit(buf) {
 
 /** Les arcs qui partent de chaque carrefour, et le temps de chacun selon l'hypothèse (attente au bout comprise). */
 function sorties(N) {
-  const d = new Int32Array(N.m + 1), deg = new Uint8Array(N.m), fort = new Uint8Array(N.m).fill(9), unique = e => N.genre[e] & 8;
-  for (let e = 0; e < N.n; e++) { d[N.a[e] + 1]++; if (!unique(e)) d[N.b[e] + 1]++; for (const n of [N.a[e], N.b[e]]) { deg[n]++; fort[n] = Math.min(fort[n], N.imp[e]); } }
+  const d = new Int32Array(N.m + 1), deg = new Uint8Array(N.m), vite = new Uint8Array(N.m), fort = new Uint8Array(N.m).fill(9), unique = e => N.genre[e] & 8;
+  for (let e = 0; e < N.n; e++) { d[N.a[e] + 1]++; if (!unique(e)) d[N.b[e] + 1]++; for (const n of [N.a[e], N.b[e]]) { deg[n]++; if ((N.genre[e] & 23) === 3) vite[n] = 1; fort[n] = Math.min(fort[n], N.imp[e]); } }
   for (let i = 0; i < N.m; i++) d[i + 1] += d[i]; const p = d.slice(), arc = new Int32Array(d[N.m]); for (let e = 0; e < N.n; e++) { arc[p[N.a[e]]++] = 2 * e; if (!unique(e)) arc[p[N.b[e]]++] = 2 * e + 1; }
   const rapide = new Float32Array(2 * N.n), prudent = new Float32Array(2 * N.n);
-  for (let c = 0; c < 2 * N.n; c++) { const e = c >> 1, n = c & 1 ? N.a[e] : N.b[e]; rapide[c] = N.t[e] / 10; prudent[c] = rapide[c] + (deg[n] > 2 ? attente(N.genre[e], N.imp[e], fort[n]) : 0); }
+  for (let c = 0; c < 2 * N.n; c++) { const e = c >> 1, n = c & 1 ? N.a[e] : N.b[e]; rapide[c] = N.t[e] / 10; prudent[c] = rapide[c] + (deg[n] > 2 ? attente(N.genre[e], N.imp[e], fort[n], vite[n]) : 0); }
   N.dep = d; N.arc = arc; N.cout = {rapide, prudent};
 }
-/** Attente supposée au bout d'une rue, en secondes : rien sur une voie rapide ni dans un giratoire, plus longue quand on débouche sur une rue plus importante. */
-function attente(genre, imp, fort) { const cl = genre & 7; return cl === 3 || cl === 1 ? 0 : fort < imp ? 8 : imp <= 4 ? 4 : 2; }
+/** Attente supposée au bout d'une rue, en secondes : rien sur une voie rapide, sur une bretelle qui la rejoint ni dans un giratoire, plus longue quand on débouche sur une rue plus importante. */
+function attente(genre, imp, fort, vite) { const cl = genre & 7; return cl === 1 || cl === 3 && (vite || !(genre & 16)) ? 0 : fort < imp ? 8 : imp <= 4 ? 4 : 2; }
 
 /** Le point d'une rue le plus proche d'un lieu : {e, f (part du trajet depuis le bout a), d (distance)}. Les voies rapides et les bacs ne sont pas des adresses. */
 export function accroche(N, x, y) {

@@ -42,16 +42,19 @@ def reseau():
                 if u @ np.array(p["sens"]) < 0: r["p"] = r["p"][::-1]
     # un bout de rue = un nœud, au décimètre
     k = lambda q: (round(q[0], 1), round(q[1], 1)); E = []
-    for r in R:
+    for r in R: r["a"], r["b"] = k(r["p"][0]), k(r["p"][-1])
+    tmj, _, _, _ = M.comptes(R)                                       # trafics moyens publiés : pour caler et contrôler les reports, jamais affichés d'ici
+    for r, tj in zip(R, tmj):
         p = np.asarray(r["p"], float); L = float(np.hypot(*np.diff(p[:, :2], axis=0).T).sum())
         if L < .05: continue
-        E.append({"a": k(p[0]), "b": k(p[-1]), "p": p[:, :2], "t": L / (r["v"] / 3.6), "L": L, "imp": r["imp"], "sens": r["sens"], "cl": r["cl"], "br": r["br"], "nom": r["nom"] or r["num"], "pos": r["pos"], "bac": 0})
+        E.append({"a": k(p[0]), "b": k(p[-1]), "p": p[:, :2], "t": L / (r["v"] / 3.6), "L": L, "imp": r["imp"], "sens": r["sens"], "cl": r["cl"], "br": r["br"], "nom": r["nom"] or r["num"], "pos": r["pos"], "bac": 0, "w": r["w"] * L, "tmj": tj, "num": r["num"], "sous": r["pos"] < 0})
     B = np.array([e[c] for e in E for c in "ab"]); K = cKDTree(B); cles = [e[c] for e in E for c in "ab"]
     for n, a, b, freq, duree in BACS:
-        q = [cles[K.query(np.array(c) + O)[1]] for c in (a, b)]; d = [round(float(K.query(np.array(c) + O)[0])) for c in (a, b)]; print(" ", n, ": quais à", d, "m d'une rue"); E.append({"a": q[0], "b": q[1], "p": np.array(q), "t": 60 * (freq / 2 + duree), "L": float(np.hypot(*(np.array(q[1]) - q[0]))), "imp": 5, "sens": False, "cl": 0, "br": False, "nom": n, "pos": 0, "bac": 1})
-    # on ne garde que les rues d'où l'on peut aller partout et revenir
+        q = [cles[K.query(np.array(c) + O)[1]] for c in (a, b)]; d = [round(float(K.query(np.array(c) + O)[0])) for c in (a, b)]; print(" ", n, ": quais à", d, "m d'une rue"); E.append({"a": q[0], "b": q[1], "p": np.array(q), "t": 60 * (freq / 2 + duree), "L": float(np.hypot(*(np.array(q[1]) - q[0]))), "imp": 5, "sens": False, "cl": 0, "br": False, "nom": n, "pos": 0, "bac": 1, "w": 0, "tmj": 0, "num": "", "sous": False})
+    # on ne garde que les rues d'où l'on peut aller partout et revenir ; au-delà du cadre, on suppose qu'on peut faire demi-tour, sinon les autoroutes seraient coupées à leur dernier échangeur
+    x0, y0, x1, y1 = M.METRO; dehors = lambda q: not (x0 < q[0] < x1 and y0 < q[1] < y1)
     def graphe():
-        ids = {}; I = lambda q: ids.setdefault(q, len(ids)); a = np.array([I(e["a"]) for e in E]); b = np.array([I(e["b"]) for e in E]); s = np.array([e["sens"] for e in E]); i, j = np.concatenate([a, b[~s]]), np.concatenate([b, a[~s]]); _, c = connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(ids),) * 2), connection="strong"); g = np.bincount(c).argmax(); return a, b, c == g
+        ids = {}; I = lambda q: ids.setdefault("dehors" if dehors(q) else q, len(ids)); a = np.array([I(e["a"]) for e in E]); b = np.array([I(e["b"]) for e in E]); s = np.array([e["sens"] for e in E]); i, j = np.concatenate([a, b[~s]]), np.concatenate([b, a[~s]]); _, c = connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(ids),) * 2), connection="strong"); g = np.bincount(c).argmax(); return a, b, c == g
     a, b, ok = graphe(); perdu = [e for e, x, y in zip(E, a, b) if not (ok[x] and ok[y])]; E = [e for e, x, y in zip(E, a, b) if ok[x] and ok[y]]; print("  rues sans aller et retour possible, retirées : %d, %.0f km" % (len(perdu), sum(e["L"] for e in perdu) / 1000), collections.Counter(e["imp"] for e in perdu))
     # deux rues qui se suivent sans carrefour n'en font qu'une : même sens, même importance, même nom
     deg = collections.defaultdict(list)
@@ -68,7 +71,7 @@ def reseau():
                 if x["sens"]: break
                 x["p"] = x["p"][::-1]; x["a"], x["b"] = x["b"], x["a"]
         if r["b"] != n or s["a"] != n or r["a"] == s["b"]: continue
-        r["p"] = np.concatenate([r["p"], s["p"][1:]]); r["b"] = s["b"]; r["t"] += s["t"]; r["L"] += s["L"]; mort.add(js); m = deg[s["b"]]; m[m.index(js)] = ir
+        r["p"] = np.concatenate([r["p"], s["p"][1:]]); r["b"] = s["b"]; r["t"] += s["t"]; r["L"] += s["L"]; r["w"] += s["w"]; r["sous"] |= s["sous"]; r["tmj"] = r["tmj"] or s["tmj"]; mort.add(js); m = deg[s["b"]]; m[m.index(js)] = ir
     E = [e for i, e in enumerate(E) if i not in mort]
     TB = M.Tabliers(); o = M.ordre([e["p"] for e in E]); E = [E[i] for i in o]; P, Z = [], []
     for e in E:
@@ -78,6 +81,7 @@ def reseau():
     q = np.round(np.concatenate(P) - O).astype(int); n = np.array([len(p) for p in P]); k0 = np.cumsum(n) - n; d = np.diff(q, axis=0, prepend=[[0, 0]]); d[k0] = 0; o0 = np.diff(q[k0], axis=0, prepend=[[0, 0]])
     ids = {}; I = lambda c: ids.setdefault(c, len(ids)); a = [I(e["a"]) for e in E]; b = [I(e["b"]) for e in E]; noms = sorted({e["nom"] for e in E}); rang = {s: i for i, s in enumerate(noms)}; pont = []
     for e in E: pont.append(next((i + 1 for i, p in enumerate(PONTS) if e["bac"] == 0 and coupe(e["p"], p["ligne"])), 0) or (len(PONTS) + 1 + [x[0] for x in BACS].index(e["nom"]) if e["bac"] else 0))
+    os.makedirs("data/jumeau/simulation", exist_ok=True); XY = np.array(list(ids)); np.savez_compressed("data/jumeau/simulation/trafic.npz", w=[e["w"] / e["L"] for e in E], tmj=[e["tmj"] for e in E], num=[e["num"] for e in E], sous=[e["sous"] for e in E], noeuds=XY - O, bord=[dehors(q) for q in ids])      # hors du dépôt : largeurs, trafics moyens, bouts de rue au bord du cadre
     os.makedirs(S, exist_ok=True); av = M.T; M.T = S
     M.ecrit("rues.bin", {"version": 1, "date": "2026-12-28", "licence": "Rues : BD TOPO (IGN), Licence Ouverte 2.0", "n": len(E), "noeuds": len(ids), "noms": noms, "ponts": PONTS + [{"nom": x[0], "bac": True} for x in BACS]}, [
         ("x0", o0[:, 0], "<i4"), ("y0", o0[:, 1], "<i4"), ("x", d[:, 0], "<i2"), ("y", d[:, 1], "<i2"), ("n", n, "<u2"), ("z", np.concatenate(Z).astype(int), "u1"), ("a", a, "<i4"), ("b", b, "<i4"), ("t", [max(1, round(e["t"] * 10)) for e in E], "<u2"), ("l", [min(65535, round(e["L"])) for e in E], "<u2"),

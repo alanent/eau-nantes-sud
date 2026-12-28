@@ -228,6 +228,25 @@ Critères : `tests/simulation/fevrier2026.json`, enregistrés avant le calcul (`
 
 Le premier affichage de ce contrôle donnait 12 sur 12 : il lisait les coordonnées des laisses à l'envers. Corrigé, sans toucher aux critères.
 
+### Lot 3, second essai, le 28 décembre 2026 : le niveau de Loire qui atteint chaque rue, non publié
+
+Critères : même fichier, partie `second_essai`, enregistrés avant le calcul (`61f7ad2`). L'eau part de la Loire et avance sur le relief à 2 m en passant par-dessus quais et digues (`jumeau_crues_rues.py seuils`, puis `controle2`).
+
+| Critère | Exigé | Résultat |
+|---|---|---|
+| Carte officielle (PPRI Loire aval, 6 362 points de rue inondables) : points retrouvés | 80 % | **73,6 %, raté** |
+| Points mouillés qui sont dans la carte | 80 % | 84,0 %, passé |
+| Même classe, plus ou moins de 1 m | 75 % | 89,8 %, passé |
+| Février 2026 : les deux rues vraiment noyées | 2 sur 2 | **0 sur 2, raté** |
+| Février 2026 : rues à sec mouillées à tort | 2 sur 16 au plus | 0, passé |
+| Rocade sans eau à 4,97 m | aucun tronçon | **raté** : trois tronçons au nord de Bellevue, jusqu'à 2,25 m au point le plus bas |
+
+Pour comparer, sur la carte officielle : la méthode sans digues retrouve 90,6 % des points, mais 71,0 % seulement de ses points mouillés sont dans la carte ; la grille de 30 m du scénario 1910 en retrouve 97,4 %, avec 20,2 % seulement de justes.
+
+**Ce que les manques disent.** 1 081 des 1 677 points manqués sont assez bas, mais le calcul n'y trouve pas de passage pour l'eau (quartier Dalby, Olivettes, Baco). Causes possibles, non vérifiées : l'eau y arrive par les égouts ou par des ouvrages absents du relief, ou la carte officielle ne compte pas sur les digues.
+
+**Décision.** Règle appliquée : aucune rue coupée affichée, pas de troisième méthode dans la foulée. Suite possible : ne plus calculer l'étendue de l'eau, et croiser les rues avec les **cartes officielles** (PPRI déjà là ; cartes du TRI de Nantes : crue fréquente, moyenne et extrême, archive Géorisques de 86,5 Mo à télécharger avec accord). On saurait quelles rues, mais pas à quelle heure. La coupure du périphérique par le Gesvres resterait posée à la main, « observée, non calculée ».
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
