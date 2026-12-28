@@ -1,0 +1,82 @@
+{
+ "ecrit": "2026-12-28, avant tout calcul de report. Ne pas modifier après coup : si un critère se révèle mauvais, le dire dans JUMEAU_PHASE_B.md.",
+ "scenario": "Pont de Cheviré fermé dans les deux sens, jour ouvré, 17 h à 18 h, du 28 juillet au 1er août 2025. Anne-de-Bretagne ouvert seulement de l'île vers le centre.",
+ "faits": [
+  {
+   "id": "nord-est",
+   "dit": "file entre les portes d'Anjou et d'Orvault, sens extérieur",
+   "attendu": "parmi les tronçons de la rocade, la charge sur capacité y augmente, et dépasse 0,9 avec le pont fermé"
+  },
+  {
+   "id": "a11",
+   "dit": "file sur l'A11 à La Chapelle-sur-Erdre",
+   "attendu": "charge en hausse, au-dessus de 0,9 avec le pont fermé"
+  },
+  {
+   "id": "bellevue",
+   "dit": "Bellevue dense",
+   "attendu": "premier ou deuxième pont pour le nombre de véhicules reçus en plus"
+  },
+  {
+   "id": "ville",
+   "dit": "Audibert et Anne-de-Bretagne chargés",
+   "attendu": "débit en hausse sur les deux"
+  }
+ ],
+ "temoin": {
+  "axe": "N249, de la rocade à la limite de la carte",
+  "attendu": "charge sur capacité sous 0,9, avec le pont ouvert comme avec le pont fermé"
+ },
+ "comptages": {
+  "mis_de_cote": "un cinquième des sections : empreinte sha256 du nom de la section, reste de la division par 5 égal à 0",
+  "mesures": [
+   "GEH médian en véhicules par heure moyenne",
+   "part des sections à moins de 25 % d'écart",
+   "corrélation des logarithmes"
+  ]
+ },
+ "naif": "même nombre de véhicules et mêmes portes d'entrée, mais des origines et des destinations tirées au hasard parmi les mêmes zones (graine 1), recalées par le même coefficient unique",
+ "regle": "On publie les reports si le modèle fait mieux que le naïf sur les trois mesures des comptages mis de côté, retrouve les quatre faits, et laisse le témoin fluide. Sinon la page garde les détours sans bouchon.",
+ "complement": {
+  "ecrit": "2026-12-28 au soir, après relecture par trois vérificateurs et avant tout calcul de la fermeture du pont. Le texte d'origine ci-dessus est gardé tel quel ; ce complément le remplace là où il diffère.",
+  "pourquoi": [
+   "premier passage sur les comptages : le modèle perdait sur la corrélation (0,895 contre 0,918) ; capacités de la rocade, bretelles et lieux extérieurs étaient faux",
+   "les critères ne disaient ni la mesure, ni l'essai qui juge"
+  ],
+  "juge": "l'essai « ete » seul : demande de 17 h à 18 h multipliée par 0,85 (vacances, supposé). Charge = débit sur capacité, moyenne pondérée par la longueur.",
+  "faits": [
+   {
+    "id": "nord-est",
+    "zone": "rocade extérieure de l'échangeur de l'A811 (6750, 3050) à l'A82 (-3400, 6300), tronc commun avec l'A11 compris ; le pont de la Beaujoire en fait partie",
+    "attendu": "la charge moyenne monte d'au moins 0,10, et la longueur chargée à plus de 0,9 augmente d'au moins 3 km"
+   },
+   {
+    "id": "a11",
+    "zone": "A11 à l'est de x = 1000, chaque sens à part",
+    "attendu": "la charge moyenne d'un sens monte d'au moins 0,10. Peut échouer pour une raison de méthode : la vraie file est sans doute une remontée depuis la rocade, que ce calcul ne représente pas"
+   },
+   {
+    "id": "bellevue",
+    "attendu": "premier ou deuxième pont pour les véhicules reçus en plus, et charge d'un sens au-dessus de 0,9"
+   },
+   {
+    "id": "ville",
+    "attendu": "débit en hausse d'au moins 5 % sur Général-Audibert et sur Anne-de-Bretagne"
+   }
+  ],
+  "temoins": [
+   "N249 : charge moyenne sous 0,9 avant et après (témoin faible : c'est une porte calée)",
+   "pont ouvert en été, moins de 20 % de la rocade au-dessus de 0,9"
+  ],
+  "comptages": {
+   "mis_de_cote": "nouveau cinquième, reste égal à 1 ; les sections qui donnent le trafic d'une porte du cadre n'y entrent pas. Ces sections avaient servi au premier calage : elles ne sont pas tout à fait neuves.",
+   "a_publier": "aussi le score d'une copie de la section comptée voisine, sans condition"
+  },
+  "naifs": [
+   "hasard : départs et arrivées internes tirés au hasard (graine 1)",
+   "melange : mêmes départs et mêmes arrivées que l'enquête, appariés au hasard ; il teste ce que l'enquête apporte vraiment, qui va où"
+  ],
+  "coefficient": "le coefficient unique ne touche que les trajets internes, pour tous les modèles",
+  "regle": "On publie les reports si le modèle fait mieux que les deux naïfs sur les trois mesures des sections mises de côté, retrouve les quatre faits, passe les deux témoins, et retrouve au moins un fait qu'un naïf manque. Sinon la page garde les détours sans bouchon."
+ }
+}

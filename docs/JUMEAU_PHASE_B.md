@@ -222,8 +222,8 @@ Le lot 4 dépend peu du trafic : il peut avancer en parallèle dès la fin du lo
 
 | Donnée | Pour | Source | Taille et licence |
 |---|---|---|---|
-| Enquête déplacements 2015 (20 799 personnes) | Lot 2 | Département de Loire-Atlantique | Taille inconnue ; Licence Ouverte 2.0 |
-| Flux domicile-travail 2022, de commune à commune | Lot 2 | INSEE | 11 Mo ; licence à lire |
+| Enquête déplacements 2015 (20 799 personnes) | Lot 2 | Département de Loire-Atlantique | 9,4 Mo en trois fichiers : `donnees_EDGT44_2015.zip` (3,0), `3_Documents_explicatifs.zip` (5,7), `Notice.pdf` (0,7) ; Licence Ouverte 2.0 |
+| Flux domicile-travail 2022, de commune à commune | Lot 2 | INSEE | **Téléchargé le 28 décembre** (12 Mo) ; extrait par `jumeau_demande.py insee` |
 | Hauteurs permises et autres règles du PLUm (62 712 surfaces) | Lot 4 | Nantes Métropole | Taille inconnue ; Licence Ouverte |
 | Lignes aériennes moyenne tension | Lot 5, facultatif | Enedis, data.gouv.fr | Taille inconnue ; Licence Ouverte 2.0 |
 | Débit du Gesvres à Treillières, février 2026 | Lot 3 | Hub'Eau, station M635702301 | Petites requêtes |
