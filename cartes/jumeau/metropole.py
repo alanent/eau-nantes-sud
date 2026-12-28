@@ -12,7 +12,7 @@ Sort dans app/site/jumeau/tuiles/metropole/, tout en gzip sauf les images :
     eau.bin           « nappe() » : la Loire (z = écart au niveau de la page), la Sèvre aval (écart à la retenue), les autres (altitude)
     bati_<i>_<j>_0.bin les grands bâtiments, _1.bin tous les autres. Format : « ecrit_bati() »
     arbres_<i>_<j>.bin 250 x 250 cases de 9 m, uint8 0 à 3 : part de la case couverte d'arbres ; la page y sème les arbres, toujours aux mêmes places"""
-import gzip, json, mmap, os, pickle, struct, sys, time
+import glob, gzip, json, mmap, os, pickle, struct, sys, time
 from multiprocessing import get_context
 import numpy as np, rasterio.features, rasterio.transform, rasterio.warp, shapely
 from numba import njit
@@ -341,6 +341,11 @@ def maison(p, faite, la):                                            # un contou
     q = [p[a] + (p[(a + 1) % len(p)] - p[a]) * s[a] / (s[a] - s[(a + 1) % len(p)]) for a in k]; a, b = k; un = p[a + 1:b + 1]; deux = np.concatenate([p[b + 1:], p[:a + 1]]); return np.concatenate([[q[0]], un, [q[1]], deux]), len(un) + 1
 
 
+def remplaces():                                                     # un point au milieu de chaque bâtiment que remplace un modèle Blender (emblemes_<nom>.json), pour l'ôter d'ici
+    m = {c for f in glob.glob("data/jumeau/ile/ile/emblemes_*.json") for c in json.load(open(f))["masque"]}; f = "data/jumeau/brut/exterieurs/emprises.json"
+    return [shapely.Polygon(q["rings"][0]).representative_point() for l in json.load(open(f)).values() for q in l if q["id"] in m] if os.path.exists(f) else []
+
+
 def _bati(ij):
     """Un pavé : simplifie les contours, choisit les toits, lit la couleur sur la photo et le pied sur le relief."""
     i, j = ij; E = EAU["emp"]; x0, y0 = coin(i, j); K = EAU["par"].get(ij, []); out = [[], []]; n = dict(bat=0, supposee=0, interpolee=0, deux_pans=0, faite_mesure=0, plats=0, cours=0, petits=0)
@@ -362,6 +367,7 @@ def _bati(ij):
         if m and len(m[0]) < 250: p, B = m; mes = .5 <= fa <= 7; hf = float(np.clip(fa if mes else .32 * co, .6, .62 * co)); n["deux_pans"] += 1; n["faite_mesure"] += int(mes)
         else: n["plats"] += 1
         i_, j_ = np.clip((p[:, 0] - X0) / 2, 0, l - 1).astype(int), np.clip((Y1 - p[:, 1]) / 2, 0, l - 1).astype(int); pied = z[j_, i_].min(); h = max(h, min(z[j_, i_].max() - pied + 2, 9.)) if sup else h; c = ph[j_[0], i_[0]] if absent[q] else cou[q]; c = np.clip(c * ga.uniform(.95, 1.05), 38, 235)
+        if any(g.contains(o) for o in EAU["hors"]): n["remplaces"] = n.get("remplaces", 0) + 1; continue
         out[0 if aire > 700 or h > 14 else 1].append((p - [x0, y0], [t - [x0, y0] for t in T], B, pied, h, hf, c, int(us) | (128 if sup else 64 if itp else 0)))
     return ij, out, n
 
@@ -377,6 +383,7 @@ def ecrit_bati(nom, L):
 def bati():
     _eau(); E = EAU["emp"] = garde("emprises.pkl", emprises); [source(k) for k in range(4)]; p = E["p"][E["d"][E["r"][:-1]]]; ok = E["com"] >= 0; I, J = ((p[:, 0] - BO[0]) // C).astype(int), ((p[:, 1] - BO[1]) // C).astype(int); par = EAU["par"] = {}
     for k in np.flatnonzero(ok): par.setdefault((int(I[k]), int(J[k])), []).append(k)
+    EAU["hors"] = remplaces()
     P, tot, ko = {}, {}, [0, 0]; [os.remove(S + f) for f in os.listdir(S) if f.startswith("bati_")]
     with get_context("fork").Pool(3) as pool:
         for (i, j), out, n in pool.imap_unordered(_bati, sorted(par, key=lambda q: -len(par[q]))):

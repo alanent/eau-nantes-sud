@@ -493,6 +493,22 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v92 : cinq extérieurs refaits (28 décembre 2026)
+
+Le Zénith, l'aérogare, Mixt, La Cigale et une halle de Basse-Goulaine étaient des boîtes sommaires dehors. Ils sont modelés dans Blender : un fichier par lieu dans `cartes/jumeau/exterieurs/`, assemblé par [`blender_exterieurs.py`](../cartes/jumeau/blender_exterieurs.py), un modèle par lieu pour que la page ne charge que les proches (1,7 Mo en tout).
+
+- **Références** : 45 photos de rue Panoramax (Etalab 2.0 ou CC BY-SA 4.0) et une photo du Zénith de Kalepom (Wikimedia Commons, CC BY-SA 3.0). Elles restent dans `data/`, rien n'en est copié. [`exterieurs_vues.py`](../cartes/jumeau/exterieurs_vues.py) photographie chaque modèle depuis le point de la vraie photo, les deux images côte à côte.
+- **Zénith** : tracé de la BD TOPO, hauteurs mesurées sur les photos recalées (coque à 70,5 m NGF, écran du nom à 78 m).
+- **Mixt** : salle et cage de scène au LiDAR, qui date d'avant les travaux ; charpente de bois mesurée sur les photos de 2026. Son contrôle a été interrompu à la demande de l'utilisateur.
+- **La Cigale** : volume et toits du LiDAR ; façade blanche mesurée travée par travée.
+- **Aérogare** : une seule photo, de 2019. La porte par laquelle on visite l'intérieur tombe sur un mur nu, à une quarantaine de mètres de l'entrée dessinée.
+- **À corriger : Pôle Sud.** Le bâtiment 303769344, pris jusqu'ici pour le centre commercial, porte sur les photos l'enseigne d'un magasin de bricolage ; la pharmacie Pôle Sud est dans le bâtiment 302790130, 600 m au nord-ouest. Le modèle s'appelle donc « Halle de commerces », et l'intérieur « Pôle Sud » est sans doute à déplacer.
+- Dans la version légère, `metropole.py bati` retire désormais les bâtiments remplacés par un modèle (`remplaces()`).
+
+**Refaire un lieu** : `EXT_LIVRE=1 Blender -b --factory-startup --python cartes/jumeau/blender_exterieurs.py -- zenith`, puis `assembler.py` pour son carré (Mixt `n1516`, La Cigale `v23`) ou `metropole.py bati` pour les autres, enfin `assembler_ile.py`.
+
+Pas regardé dans la page avant la mise en ligne, à la demande de l'utilisateur.
+
 ## v91 : la galerie des intérieurs (28 décembre 2026)
 
 Une icône photo, à côté des nouvelles et de la radio, ouvre [`galerie.js`](../app/site/jumeau/galerie.js) : les 126 lieux à visiter, chacun avec un aperçu, rangés en sept genres, et un bouton « Au hasard ». Un clic sur un aperçu fait entrer dans le lieu ; l'icône reste là pendant la visite pour passer à un autre. À la première venue, une bulle annonce les lieux à visiter, puis s'en va.
