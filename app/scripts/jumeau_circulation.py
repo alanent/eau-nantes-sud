@@ -540,7 +540,7 @@ class Tram:
 
 def horaires():
     z = zipfile.ZipFile(J.B + "gtfs.zip"); version = max(i.date_time for i in z.infolist())[:3]; lit = lambda n, **k: pd.read_csv(z.open(n + ".txt"), dtype=str, keep_default_na=False, **k); jour = lambda s: datetime.datetime.strptime(s, "%Y%m%d").date()
-    st, ro, tr, cal, exc = lit("stops"), lit("routes"), lit("trips", usecols=["route_id", "service_id", "trip_id", "trip_headsign"]), lit("calendar"), lit("calendar_dates"); ro = ro[ro.route_type != "4"]; tr = tr[tr.route_id.isin(ro.route_id)]      # sans les navettes fluviales
+    st, ro, tr, cal, exc = lit("stops"), lit("routes"), lit("trips", usecols=["route_id", "service_id", "trip_id", "trip_headsign"]), lit("calendar"), lit("calendar_dates"); MODE = lambda r: {"0": "t", "4": "n"}.get(rt[r], "b")      # tram, navette fluviale ou bus
     actifs = collections.defaultdict(set)
     for r in cal.itertuples():
         d, f = jour(r.start_date), jour(r.end_date)
@@ -564,7 +564,7 @@ def horaires():
     V = {k: frozenset(v) for k, v in V.items() if v}; print("  voyages dans l'emprise :", mini, "→ distincts :", len(V), flush=True)
     # les tracés d'un arrêt au suivant : rails pour les trams, rues pour les bus et décalage vers la voie de droite
     paires = collections.defaultdict(set)
-    for k in V: m = "t" if rt[k[0]] == "0" else "b"; paires[m] |= set(zip(k[2], k[2][1:]))
+    for k in V: paires[MODE(k[0])] |= set(zip(k[2], k[2][1:]))
     TB = Tabliers(); PDS = {1: 3, 2: 1.3, 3: 1.1, 4: 1, 5: 1, 6: 1.6}; Q, droits = {}, []
     def trace(m, a, b, p, A):                                      # chaque pas de A : pour un bus, (largeur, sens unique, pont, genre de rue) ; pour un tram, voir la classe Tram
         zz = []; PP = []; W = []; V = []
@@ -579,6 +579,9 @@ def horaires():
         if (a, b) in R and not trop(R[a, b][0], math.dist(XY[a], XY[b])): trace("t", a, b, *R[a, b])
         else: droit("t", a, b)
     print("  tram : raccords entre les deux relevés de voies", TR.raccords, "· arrêts posés sur une autre voie que la plus proche, pour rouler dans le bon sens :", sorted({nom[s] for s in TR.autre}), "· virages impossibles :", [(nom[a], nom[b], k) for a, b, k in TR.vire])
+    quais = {}
+    for (a, b), (p, qa, qb) in navettes(paires["n"], {s: (nom[s], next(rl for rl in V if s in rl[2])[0].split(":")[-1]) for q in paires["n"] for s in q}, TB).items(): Q["n", a, b] = (p, np.zeros(len(p), int)); quais[a], quais[b] = qa, qb
+    XY.update(quais)                                               # l'arrêt d'un bateau est son ponton
     pts, GG, at = graphe([(r["p"], r["sens"], PDS[r["imp"]] * (1.15 if r["cl"] == 4 else 1), (r["w"], r["sens"], r["pos"], r["cl"])) for r in rues(14000) if r["cl"] < 5]); KD = cKDTree(pts[:, :2]); dep = collections.defaultdict(list); ua = {s: KD.query(XY[s]) for p in paires["b"] for s in p}
     for a, b in sorted(paires["b"]): dep[ua[a][1]].append((a, b))
     src = list(dep)
@@ -602,14 +605,55 @@ def horaires():
     for i, g in enumerate(GRP): bits[i, list(g)] = 1
     tot = np.bincount(voy[:, 2], minlength=len(GRP)) @ bits.astype(int); types = []
     for w in range(7): js = [j for j in range(nj) if (D0 + datetime.timedelta(j)).weekday() == w]; mode = collections.Counter(int(tot[j]) // 40 for j in js).most_common(1)[0][0]; types.append(next(j for j in js[::-1] if tot[j] // 40 == mode))
-    print("  voyages par jour : de %d à %d" % (tot.min(), tot.max()), "· jour type de chaque jour de la semaine :", [str(D0 + datetime.timedelta(j)) for j in types]); xa = np.round((np.array([XY[s] for s in AR]) - O) * 10).astype(int); PA = [ip["t" if rt[LI[k[0]]] == "0" else "b", a, b] for k in pat for a, b in zip(k[2], k[2][1:])]
+    print("  voyages par jour : de %d à %d" % (tot.min(), tot.max()), "· jour type de chaque jour de la semaine :", [str(D0 + datetime.timedelta(j)) for j in types]); xa = np.round((np.array([XY[s] for s in AR]) - O) * 10).astype(int); PA = [ip[MODE(LI[k[0]]), a, b] for k in pat for a, b in zip(k[2], k[2][1:])]
     pla = places(AR, XY, pat, Q, LI, rt, TB, TR); num = [int(s.split(":")[-1]) for s in AR]; assert len(set(num)) == len(num)
     print("  lignes : %d · arrêts : %d · destinations : %d · profils : %d · groupes de jours : %d · paires : %d" % (len(LI), len(AR), len(DE), len(prof), len(GRP), len(cp))); assert max(len(prof), len(GRP), len(cp), len(AR)) < 65536
-    ecrit("horaires.bin", {"licence": "Horaires Naolib (Semitan, Nantes Métropole), GTFS, ODbL 1.0. Voies et quais de tram : © les contributeurs d'OpenStreetMap, ODbL 1.0 ; voies au-delà et rues : BD TOPO (IGN), Licence Ouverte 2.0.", "debut": str(D0), "jours": nj, "version": "%04d-%02d-%02d" % version, "types": types, "lignes": [[rl_.route_short_name[r], rl_.route_long_name[r], "#" + (rl_.route_color[r] or "888888"), int(rt[r]), r.split(":")[-1]] for r in LI], "dest": DE, "noms": NM, "paires": len(cp), "parcours": len(pat), "groupes": len(GRP)}, [
+    ecrit("horaires.bin", {"licence": "Horaires Naolib (Semitan, Nantes Métropole), GTFS, ODbL 1.0. Voies et quais de tram : © les contributeurs d'OpenStreetMap, ODbL 1.0 ; voies au-delà et rues : BD TOPO (IGN), Licence Ouverte 2.0.", "debut": str(D0), "jours": nj, "version": "%04d-%02d-%02d" % version, "types": types, "lignes": [[rl_.route_short_name[r], rl_.route_long_name[r], "#" + (rl_.route_color[r] or "888888"), int(rt[r]), r.split(":")[-1]] for r in LI], "dest": DE, "noms": NM, "bateaux": {k: v[:2] for k, v in BATEAUX.items()}, "erdre": 4.49, "paires": len(cp), "parcours": len(pat), "groupes": len(GRP)}, [
         *ecarts([Q[k][0] for k in cp]), ("z", np.concatenate([Q[k][1] for k in cp]), "<i2"), ("ax", xa[:, 0], "<i4"), ("ay", xa[:, 1], "<i4"), ("an", num, "<u2"), ("anom", [inm[nom[s]] for s in AR], "<u2"),
         ("pl", [k[0] for k in pat], "<u2"), ("pd", [k[1] for k in pat], "<u2"), ("pn", [len(k[2]) for k in pat], "u1"), ("pb", [k[3] | 2 * k[4] for k in pat], "u1"), ("pa", [ar[s] for k in pat for s in k[2]], "<u2"), ("pp", PA, "<u2"),
         ("fp", [k[0] for k in prof], "<u2"), ("fa", np.concatenate([np.diff((0,) + k[1]) for k in prof]), "u1"), ("fd", np.concatenate([k[2] for k in prof]), "u1"),
         ("vf", np.diff(voy[:, 0], prepend=0), "<u2"), ("vt", voy[:, 1], "<u2"), ("vg", voy[:, 2], "<u2"), ("g", np.packbits(bits, axis=1, bitorder="little").ravel(), "u1"), ("sx", pla[:, 0], "<i4"), ("sy", pla[:, 1], "<i4"), ("sa", pla[:, 2], "<u2")])
+
+
+# Les pontons vus par le LiDAR (couches/objets.json) : (ligne, arrêt) → centre du bateau à quai et cap, dans le repère de la maquette ; le cap se lit dans les deux sens. Port-Boyer n'a pas de ponton relevé : la place vient du tracé d'OpenStreetMap.
+BATEAUX = {"N1": (19.3, 5.5, 24), "N2": (12.3, 5.2, 18), "N3": (8., 2.6, 9)}      # longueur, largeur, rayon de virage. N1 et N2 : les bateaux que le LiDAR a vus aux escales, largeur de la N1 publiée (Semitan) ; N3 : supposé
+ACCOSTE = {("N1", "Gare Maritime"): (-483.3, 35., -.72), ("N1", "Trentemoult Sablières"): (-1689.3, -1210.5, .294), ("N2", "Trentemoult Sablières"): (-1712., -1217.4, .294), ("N2", "Bas-Chantenay"): (-1738., -1011.7, .413), ("N2", "Hangar à Bananes"): (-500.3, -690.6, -.056),
+           ("N3", "Petit Port - Facultés"): (1707.3, 4083.1, -.695), ("N3", "Port Boyer"): (1799.4, 3960., .876)}
+PONTONS = {("N1", "Gare Maritime"): (-478.5, 40.4), ("N1", "Trentemoult Sablières"): (-1687.2, -1217.4), ("N2", "Trentemoult Sablières"): (-1709.9, -1224.2), ("N2", "Bas-Chantenay"): (-1739.9, -1007.4), ("N2", "Hangar à Bananes"): (-499.9, -684.), ("N3", "Petit Port - Facultés"): (1704.6, 4081.6), ("N3", "Port Boyer"): (1801., 3957.7)}      # où attendre
+
+
+def dubins(a, b, r, pas=1.5):
+    """Les chemins d'une pose (x, y, cap) à une autre sans virer plus court que r : arc, ligne droite, arc, en virant d'un bord ou de l'autre ; [(points, longueur)…], du plus court au plus long."""
+    tour = lambda v: v % (2 * math.pi); T = []
+    for g in (1, -1):
+        for d in (1, -1):
+            A, B = [np.array((p[0] - s * r * math.sin(p[2]), p[1] + s * r * math.cos(p[2]))) for p, s in ((a, g), (b, d))]; v = B - A; l = math.hypot(*v)
+            if g != d and l < 2 * r: continue
+            c = math.atan2(v[1], v[0]) + (0 if g == d else g * math.asin(2 * r / l)); t = l if g == d else math.sqrt(l * l - 4 * r * r); u, w = tour(g * (c - a[2])), tour(d * (b[2] - c)); u, w = [0 if q > 2 * math.pi - 1e-3 else q for q in (u, w)]; L = r * (u + w) + t
+            arc = lambda C, s, h0, x: [(C[0] + s * r * math.sin(h0 + s * q), C[1] - s * r * math.cos(h0 + s * q)) for q in np.linspace(0, x, max(2, int(x * r / pas) + 2))]; p = np.array(arc(A, g, a[2], u) + arc(B, d, c, w) + [b[:2]]); T.append((p[np.concatenate([[True], np.hypot(*np.diff(p, axis=0).T) > .05])], L))
+    return sorted(T, key=lambda x: x[1])
+
+
+def navettes(P, qui, TB):
+    """Le trajet de chaque Navibus d'une escale à l'autre : la ligne d'OpenStreetMap au large, de vrais virages près des pontons ; l'avant d'un bateau à quai regarde toujours du même côté, celui qui raccourcit le plus l'ensemble des trajets. Sauf à la Gare Maritime, trop près de la berge pour une boucle : la page y fait pivoter le bateau à quai."""
+    W = [np.array(J.L93.transform([q["lon"] for q in e["geometry"]], [q["lat"] for q in e["geometry"]])).T - O for e in json.load(open(J.B + "sncf/osm_rail.json"))["elements"] if (e.get("tags") or {}).get("route") == "ferry" and "Navibus" in e["tags"].get("name", "")]; R, S = {}, {}; sec = lambda p, l: shapely.LineString(p + O).buffer(l / 2).difference(TB.eau).area
+    def chemin(a, b, r, ha, hb, la):
+        A, B = (*a[:2], a[2] + ha * math.pi), (*b[:2], b[2] + hb * math.pi); w = min(W, key=lambda w: min(np.hypot(*(w - a[:2]).T)) + min(np.hypot(*(w - b[:2]).T))); i, j = [int(np.argmin(np.hypot(*(w - q[:2]).T))) for q in (a, b)]; m = w[min(i, j):max(i, j) + 1][::1 if i < j else -1]; g = [q for q in m if min(math.dist(q, a[:2]), math.dist(q, b[:2])) > 4.5 * r]; D = [A]
+        if len(g) > 1:
+            g = shapely.LineString(g); n = max(2, int(g.length / 90)); s = np.linspace(0, g.length, n + 1); q = shapely.get_coordinates(g.interpolate(s)); q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4; h = np.gradient(q, axis=0); D += [(*x, math.atan2(y[1], y[0])) for x, y in zip(q, h)]
+        D.append(B); l = [min(dubins(p, q, r), key=lambda x: x[1] + 20 * sec(x[0], la)) for p, q in zip(D, D[1:])]; return np.concatenate([l[0][0]] + [x[0][1:] for x in l[1:]]), sum(x[1] for x in l)
+    for li in sorted({v[1] for v in qui.values()}):
+        pr = sorted(p for p in P if qui[p[0]][1] == li); no = sorted({(qui[s][0], i if qui[s][0] == "Gare Maritime" else 0) for p in pr for i, s in enumerate(p)}); r = BATEAUX[li][2]; mieux = None
+        for k in range(2 ** len(no)):
+            h = {n: k >> i & 1 for i, n in enumerate(no)}; cap = lambda p, i: h.get((qui[p[i]][0], i), h.get((qui[p[i]][0], 0), 0)); C = {p: chemin(ACCOSTE[li, qui[p[0]][0]], ACCOSTE[li, qui[p[1]][0]], r, cap(p, 0), cap(p, 1), BATEAUX[li][1]) for p in pr}; se = sum(sec(c[0], BATEAUX[li][1]) for c in C.values()); L = sum(c[1] for c in C.values()) + 20 * se
+            if mieux is None or L < mieux[0]: mieux = (L, C, se)
+        for p, (c, l) in mieux[1].items():
+            g = [0]
+            for i in range(1, len(c) - 1):
+                if math.dist(c[i], c[g[-1]]) > 1.2 and math.dist(c[i], c[-1]) > 1.2: g.append(i)
+            c = c[[*g, len(c) - 1]]; R[p] = (c + O, np.array(PONTONS[li, qui[p[0]][0]]) + O, np.array(PONTONS[li, qui[p[1]][0]]) + O); S[li, qui[p[0]][0], qui[p[1]][0]] = round(l)
+        print("  Navibus", li, ":", {k[1:]: v for k, v in S.items() if k[0] == li}, "m · surface de passage hors de l'eau (deux sens) : %.0f m²" % mieux[2])
+    return R
 
 
 def decale_dur(p, d):                                              # comme decale(), mais garde un point par point
@@ -628,7 +672,7 @@ def simplifie(p, z, tol):                                          # numéros de
 
 def places(AR, XY, pat, Q, LI, rt, TB, TR):
     """Où attendre à chaque arrêt : sur le quai, à droite du véhicule (du côté gauche au quai central d'un tram), hors des murs, des chaussées, des voies et de l'eau. Un arrêt resté sans place passe par secours()."""
-    G = batiments(); AB = STRtree(shapely.buffer(G, .5)); R = [r for r in rues() if r["v"] > 0]; AC = STRtree([shapely.LineString(r["p"][:, :2]).buffer(r["w"] / 2 + .1, cap_style="flat") for r in R]); rl = STRtree(TR.emprises()); vus = {}; ou = {}; rng = np.random.default_rng(7)
+    pat = [k for k in pat if rt[LI[k[0]]] != "4"]; G = batiments(); AB = STRtree(shapely.buffer(G, .5)); R = [r for r in rues() if r["v"] > 0]; AC = STRtree([shapely.LineString(r["p"][:, :2]).buffer(r["w"] / 2 + .1, cap_style="flat") for r in R]); rl = STRtree(TR.emprises()); vus = {}; ou = {}; rng = np.random.default_rng(7)
     for k in pat:
         m = "t" if rt[LI[k[0]]] == "0" else "b"
         for i, s in enumerate(k[2]):
@@ -674,8 +718,8 @@ def verifier():
     h, C = relit("horaires.bin")
     def tracs(C):
         c = np.concatenate([[0], np.cumsum(C["n"].astype(int))]); xy = np.stack([C["x"], C["y"]], 1).astype(int); o = np.cumsum(np.stack([C["x0"], C["y0"]], 1), axis=0); return [(np.cumsum(xy[a:b], axis=0) + k) / 10 + O for a, b, k in zip(c, c[1:], o)]
-    P = tracs(C); c = 0; tram, bus = set(), set()
-    for l, n in zip(C["pl"].tolist(), C["pn"].tolist()): (tram if h["lignes"][l][3] == 0 else bus).update(C["pp"][c:c + n - 1].tolist()); c += n - 1
+    P = tracs(C); c = 0; tram, bus, eau = set(), set(), set()
+    for l, n in zip(C["pl"].tolist(), C["pn"].tolist()): ({0: tram, 4: eau}.get(h["lignes"][l][3], bus)).update(C["pp"][c:c + n - 1].tolist()); c += n - 1
     def ecart(ids, ref):
         A = STRtree(ref); q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(P[i]), 5)) for i in ids]); q = q[(q[:, 0] > E[0]) & (q[:, 0] < E[2]) & (q[:, 1] > E[1]) & (q[:, 1] < E[3])]; d = A.query_nearest(shapely.points(q), return_distance=True, all_matches=False)[1]; return "médiane %.2f m, 95 %% %.2f m, 99 %% %.2f m, pire %.1f m (%d points)" % (*np.quantile(d, [.5, .95, .99]), d.max(), len(d))
     q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(P[i]), 5)) for i in tram]); q = shapely.points(q[(q[:, 0] > E[0]) & (q[:, 0] < E[2]) & (q[:, 1] > E[1]) & (q[:, 1] < E[3])]); d, e = (STRtree(l).query_nearest(q, return_distance=True, all_matches=False)[1] for l in ([shapely.LineString(p) for p, _ in voies_osm()], [shapely.LineString(p[:, :2]) for p, *_ in rails()])); m = d < .25

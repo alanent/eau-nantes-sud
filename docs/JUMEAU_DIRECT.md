@@ -14,7 +14,8 @@ But : ouvrir `/jumeau/` et voir Nantes comme elle est maintenant. Météo, eau e
 | Maine, Ognon, Gesvres | Hub'Eau, M745301010, M820502010, M635702301 | hauteur et débit |
 | Trafic routier | Nantes Métropole, fluidité | 889 axes, appelable depuis la page ; « Indéterminé » sur les axes regardés vers minuit |
 | Rocade et voies rapides | DIR Ouest, Bison Futé | 42 stations en Loire-Atlantique, toutes les 6 minutes ; la page ne peut pas lire le fichier, le robot le note |
-| Retards des trams et bus | flux GTFS-RT Naolib | branché dans `circulation.js`, contrôlé en journée |
+| Retards des trams, des bus et du Navibus | flux GTFS-RT Naolib | branché dans `circulation.js`, contrôlé en journée |
+| Retards des trains | flux GTFS-RT de la SNCF, par le relais de transport.data.gouv.fr (247 Ko, renouvelé toutes les 2 minutes) | branché dans `fer.js`, contrôlé le 28 décembre 2026 à 7 h 25 : 82 trains de Nantes annoncés, dont un supprimé |
 | Parkings, parcs-relais | Nantes Métropole | branchés le 23 décembre : 27 parkings et 21 parcs-relais, relevés toutes les quelques minutes ; les parkings vélos ne sont pas branchés |
 | Air | Air Pays de la Loire, indice ATMO par commune | branché : indice du jour pour Nantes, prévision puis valeur consolidée |
 | Pollens | Pollinarium sentinelle de Nantes | branché : 15 espèces, « émission en cours » ou non |

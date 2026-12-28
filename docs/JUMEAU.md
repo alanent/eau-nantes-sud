@@ -376,8 +376,18 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
   - **Au loin :** au-delà de 1,5 km, seuls la rocade, les grandes routes et les boulevards portent des voitures (jusqu'à 7 km en rendu détaillé, 3 km en rendu léger, aucune en rendu économe). Elles sont dessinées plus grosses que nature, jusqu'à 4,5 fois, sinon on ne les verrait pas. Coût mesuré : 0,6 ms par image.
   - **Ponts :** 164 ponts routiers absents de la maquette sont franchis tout droit au lieu de plonger dans la tranchée.
   - **Vélos :** 1 124 pistes et voies vertes hors chaussée (130 km). Une piste qui longe une rue prend les quatre cinquièmes de ses vélos, au prorata de la longueur longée (supposé). Loin des 64 compteurs, leur nombre baisse, faute de mesure.
-  - **Gare de Nantes :** 20,5 millions de voyageurs en 2025 (SNCF), soit environ 5 050 à l'heure de pointe si elle fait 9 % du jour (supposé) : 336 passants de plus autour et 420 personnes sur les quais. Les trains n'y sont pas encore.
+  - **Gare de Nantes :** 20,5 millions de voyageurs en 2025 (SNCF), soit environ 5 050 à l'heure de pointe si elle fait 9 % du jour (supposé) : 336 passants de plus autour et 420 personnes sur les quais.
   - **Refaire :** `app/scripts/jumeau_circulation.py trafics`, puis `reseau`, `marche`, `horaires`, `verifier` (environ 5 minutes).
+- **Navibus et trains (v81, 28 décembre 2026) :** ils suivent leur horaire du jour et leurs retards, dans « Circulation ». Dessin dans `circulation.js` (bateaux) et `fer.js` (trains).
+  - **Navibus :** lignes N1, N2 et N3, trajets d'OpenStreetMap, virages arrondis au rayon supposé du bateau, vérifiés sans aucun mètre carré hors de l'eau. Les bateaux flottent au niveau du moment pour la Loire, au niveau relevé pour l'Erdre. Longueur du N1 et du N2 vue par le LiDAR ; taille du N3 supposée.
+  - **Trains :** 1 421 trains différents, 481 un mardi ordinaire et 249 un samedi, TGV, OUIGO, Intercités, TER et tram-trains. Chacun suit les voies d'OpenStreetMap, avec leurs vitesses limites, et s'arrête aux gares de la carte. Seuls les trains qui desservent Nantes y sont, sans le fret.
+  - **Contrôlé :** sur les 181 jours du fichier, aucun des 73 985 passages n'est perdu ni doublé, toutes les heures affichées sont celles de la SNCF à la minute, jamais deux trains sur le même quai de Nantes hors rames accouplées. Il reste de brefs croisements (moins d'une minute) aux aiguillages, qui ne sont pas simulés.
+  - **À chaque ponton, un seul bateau à la fois :** il attend à quai son prochain départ, quarante minutes au plus. Les correspondances entre deux traversées sont supposées.
+  - **Supposé, et dit dans la fiche :** la voie à quai à Nantes, la longueur et la couleur des rames, la circulation à gauche, 12 minutes à quai avant un départ et 6 après un terminus.
+  - **Retards des trains :** flux ouvert de la SNCF, lu toutes les 2 à 5 minutes, seulement quand la couche est affichée à l'heure actuelle. La position entre deux gares est calculée.
+  - **Ce que la couche remplace :** les 10 rames et les 2 Navibus vus par le LiDAR sont cachés tant qu'elle est affichée.
+  - **À faire :** les abris de quai de la gare de Nantes sont dessinés pleins, comme des hangars, et cachent une partie des trains à quai.
+  - **Refaire :** `app/scripts/jumeau_trains.py telecharge calcule verifier` (la SNCF publie six mois : le fichier s'arrête au 25 juin 2027), et `app/scripts/jumeau_circulation.py horaires` pour le Navibus (7 mars 2027). Au-delà, la page montre un jour ordinaire et le dit.
 - **Téléphone couché (v68) :** sous 500 px de haut, la barre courte et la feuille « ⋯ » du téléphone debout remplacent la barre complète, qui prenait deux rangs. Contrôlé à 844 × 390, sans chevauchement.
 - **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Le dernier groupe de « Couches », « Retirer de la maquette », replié, permet de les enlever ; ce choix n'est pas gardé pour la visite suivante.
 - **Trois rendus (v64) :** « économe », « normal » (l'ancien non détaillé) et « détaillé », au choix dans la barre ; `?rendu=econome|leger|detaille`. L'économe est celui de l'ouverture au téléphone : pas d'ombres portées, pas de halo, un pixel d'écran par pixel d'image, détail à 260 m au lieu de 380, moins de voitures et de passants, et ni les escaliers, ni les tombes, ni les murs et clôtures ne sont chargés (ils arrivent dès qu'on change de rendu). Seuls les trams et les bus s'allument d'eux-mêmes ; la circulation et les services restent à un toucher. Gain non mesuré sur un vrai téléphone.
@@ -389,7 +399,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Constructions absentes de la carte :** 3 399 abris, hangars et tribunes. L'étape `tri` en a retiré 545 sur 3 944 (v79) : auvents et rampes où le laser voit des échos à toutes les hauteurs, débords de toit qui devenaient des murs jusqu'au sol (au pied de la tour Bretagne, rue Saint-Stanislas). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
 **Limites.**
-- Bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
+- Sans la couche « Circulation », bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
 - Deux bateaux amarrés à couple peuvent ne faire qu'un ; un amas trop mince, trop creux ou collé à la rive est écarté.
 - Les œuvres en plusieurs morceaux (relations d'OpenStreetMap : Mémorial de l'abolition de l'esclavage, Ping-Pong Park, Miroirs des temps…) ne sont pas dessinées : leur milieu ne dit pas où elles sont. Le monument aux Cinquante Otages est tourné vers le sud par supposition. Les jets du miroir d'eau sont figés ; le vrai alterne miroir, brume et jets.
 - Les 120 œuvres posées sur un bâtiment (plaques, bustes de façade, statues d'attique) ne sont pas montrées : rien ne dit à quelle hauteur du mur elles se trouvent.
@@ -511,8 +521,8 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 |---|---|---|
 | Finir Nantes | dernier lot, 39 carrés | 2 h 45 de calcul |
 | Le reste de la métropole | 416 carrés d'au moins 100 bâtiments, dernier lot de Nantes compris (74 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 29 h, 45 h ou 72 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
-| Navibus | lignes N1, N2 (Loire) et N3 (Erdre), horaires et retards Naolib | 1 h |
-| Trains et avions | trains SNCF en direct sur les voies ; avions par un relais, car les flux ADS-B refusent l'appel depuis une page web | 2 à 3 h |
+| Abris de quai de la gare | les ouvrir : un toit sur poteaux au lieu d'un hangar plein | 1 h |
+| Avions | par un relais, car les flux ADS-B refusent l'appel depuis une page web | 1 à 2 h |
 | Mémorial de l'abolition de l'esclavage | le remodeler d'après photos : ce n'est aujourd'hui qu'un muret | 1 h |
 | Constructions absentes de la carte | façades pour la centaine de volumes de plus de 6 m, aujourd'hui blancs | 1 h |
 | Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
@@ -532,7 +542,7 @@ Les relevés `.las` des carrés du centre ont été effacés pour libérer 13 Go
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
 | La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 399 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,2 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
-| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
+| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | avions, par un relais |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | les 24 communes en version légère (24 décembre 2026, voir « La métropole entière ») | textures allégées, reste de la métropole au niveau intermédiaire (voir « Étendre à la métropole : note de reprise »), serious game |
