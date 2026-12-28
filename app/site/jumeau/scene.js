@@ -15,7 +15,7 @@ import * as FIL from "./direct.js";
 import {RENDU, garde} from "./rendu.js";
 import {recherche} from "./recherche.js";
 import {datesDe, ouvreSources} from "./sources.js";
-import {interieurs, peutEntrer, visite, lieuxDans, lieuxPres, boutonLieu, enVisite} from "./interieurs.js";
+import {interieurs, peutEntrer, visite, lieuxDans, lieuxDits, lieuxPres, boutonLieu, enVisite} from "./interieurs.js";
 import {ajoute, bas} from "./autour.js";
 import {U} from "./matieres.js";
 import {mobilier} from "./mobilier.js";
@@ -163,7 +163,7 @@ function noteCoupee() { const b = $("fiche").querySelector(".lire"), p = b?.prev
 addEventListener("resize", () => requestAnimationFrame(noteCoupee));
 async function clic(px, py) {
   if (etat.monde) return etat.monde.clic?.(vise(px, py, [...etat.monde.sols, ...etat.monde.murs])); const moi = ++tFiche; regarde(px, py, cam, moi); if (epingle?.userData.quoi) pique(null); for (const a of [...etat.ajouts].sort((a, b) => (a === meubles) - (b === meubles))) if (a.clic?.(px, py)) return;      // trams et bus passent devant les bancs
-  const p = sousLeDoigt(px, py); if (p) return fiche(p.nom, (p.lignes || []).flatMap(([t, v]) => lignes(t, v)), p.info, p.action); const pose = f => { if (moi !== tFiche) return; endroit.ref = f.cible?.id || f.cible?.monument || ""; fiche(f.titre, f.lignes.flatMap(([t, v]) => lignes(t, v)), f.note, null, f.bloc); const c = f.cible; if (!c) { if (f.ou) ajoute(...lieuxPres(...f.ou).map(boutonLieu)); return; } const args = c.monument ? [c.monument] : [c.carre, c.rang], h = $("fiche").querySelector("h2");
+  const p = sousLeDoigt(px, py); if (p) { fiche(p.nom, (p.lignes || []).flatMap(([t, v]) => lignes(t, v)), p.info, p.action); return ajoute(...lieuxDits(p.nom, endroit.p).map(boutonLieu)); } const pose = f => { if (moi !== tFiche) return; endroit.ref = f.cible?.id || f.cible?.monument || ""; fiche(f.titre, f.lignes.flatMap(([t, v]) => lignes(t, v)), f.note, null, f.bloc); const c = f.cible; if (!c) { const pres = f.ou ? lieuxPres(...f.ou) : []; ajoute(...(pres.length ? pres : lieuxDits(f.titre, endroit.p)).map(boutonLieu)); return; } const args = c.monument ? [c.monument] : [c.carre, c.rang], h = $("fiche").querySelector("h2");
     const abrite = lieuxDans(c.id || c.monument); if (abrite.length) return void ajoute(...abrite.map(boutonLieu));
     peutEntrer(...args).then(p => { if (p && h.isConnected) ajoute(el("button", {class: "action", type: "button", onclick: () => visite(args[0], args[1], 0, c.titre)}, "Entrer")); }).catch(e => console.info("intérieur :", e.message)); };      // l'invitation arrive dès qu'on sait que le bâtiment se visite
   try { const f = await sait(px, py, cam, eau && [...eau, ...hauts, ...figures], pose); if (f?.loire) { if (moi === tFiche) ficheLoire(); } else if (f) pose(f); else if (moi === tFiche) $("fiche").hidden = true; } catch (e) { console.info("fiche :", e.message); if (moi === tFiche) { $("fiche").hidden = true; aide("Cette information n'a pas pu se charger. Réessayez dans un instant."); } } }

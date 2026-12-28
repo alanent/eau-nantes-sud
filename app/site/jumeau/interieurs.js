@@ -15,7 +15,9 @@ const charge = () => moteur ||= Promise.all([import("./interieurs/fabrique.js"),
 const nomDe = c => typeof c === "string" ? c : c?.nom, joli = s => s ? s[0].toLowerCase() + s.slice(1) : "";
 /** Le lieu marquant qui remplace un bâtiment ou qui porte ce nom. */
 const HOMONYMES = /persagoti|chantenay-bellevue/i;      // ils portent le nom d'un lieu modelé, mais n'en sont pas ; un nom qui commence par « = » doit être le nom entier
-const lieuDe = (c, i) => typeof c === "string" && i == null && !HOMONYMES.test(c) ? LIEUX.find(l => l.cle === c || l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => n[0] === "=" ? c.toLowerCase() === n.slice(1) : c.toLowerCase().includes(n))) : null;
+const lieuDe = (c, i) => typeof c === "string" && i == null && !HOMONYMES.test(c) ? LIEUX.find(l => l.cle === c) || LIEUX.find(l => l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => n[0] === "=" ? c.toLowerCase() === n.slice(1) : c.toLowerCase().includes(n))) : null;
+/** Le lieu que désigne le nom d'un point de la carte, s'il est bien là : une « école Chateaubriand » ne mène pas au château. */
+export const lieuxDits = (t, p) => { const l = p && !/école|collège|lycée|parking|^station/i.test(t) && lieuDe(t); return l && l.portes.some(q => Math.hypot(q[0] - p[0], q[2] - p[1]) < 150) ? [l] : []; };
 /** Les lieux modelés qu'abrite un bâtiment (son identifiant BD TOPO), et le bouton qui y mène. */
 export const lieuxDans = id => (HOTES[id] || []).map(k => LIEUX.find(l => l.cle === k)).filter(Boolean);
 export const boutonLieu = l => el("button", {class: "action", type: "button", onclick: () => visite(l.cle)}, "Entrer : " + l.titre);
