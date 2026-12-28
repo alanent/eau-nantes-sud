@@ -1,0 +1,16 @@
+{
+ "ecrit": "2026-12-28 au soir, avant d'écrire le calcul des ombres et avant tout résultat.",
+ "question": "Un volume simple (un parallélépipède posé par le visiteur) donne-t-il la bonne ombre, et les bonnes heures de soleil perdues ?",
+ "methode": "Relief du dessus (sol, toits, arbres) au pas de 1 m, carré de 1 024 m centré sur l'immeuble, résultats jusqu'à 350 m. Une position du soleil tous les quarts d'heure, au-dessus de 1,5°. Ciel clair. Les arbres sont comptés pleins, même l'hiver.",
+ "echantillon": "12 bâtiments tirés au sort (graine 44) dans le relevé LiDAR : usage résidentiel ou commercial, 200 à 2 000 m² au sol, 8 à 40 m de haut, apparus avant 2023, remplissant au moins 85 % de leur rectangle, sans voisin collé (3 m), à plus de 600 m du bord du relevé. Le tirage est gardé même si un cas est mauvais.",
+ "recreer": "Le bâtiment est retiré du relief (son emprise et 2 m autour reçoivent le sol), puis remplacé par ce que la page permet : le rectangle le plus petit qui le contient, et sa hauteur BD TOPO arrondie à un nombre d'étages de 3 m.",
+ "criteres": {
+  "moteur": "Sans rien poser, les heures de soleil du 21 décembre et du 21 juin égalent celles de la couche déjà en ligne (autre code, en Python) à 15 minutes près pour au moins 95 % des points.",
+  "ombre": "Ombre portée du bâtiment (points à l'ombre avec lui, au soleil sans lui), 21 décembre à 10 h, 12 h et 14 h, 21 mars à 9 h, 12 h et 16 h (heure légale). Part commune entre l'ombre du vrai bâtiment et celle du volume recréé : au moins 75 % en médiane sur les 12, et au moins 60 % pour 10 bâtiments sur 12.",
+  "heures": "Surface qui perd plus d'une heure de soleil le 21 décembre : écart avec le vrai bâtiment d'au plus 20 % en médiane.",
+  "page": "Sur 5 de ces endroits (les 5 premiers du tirage), le relief lu par la page dans la maquette donne, pour le même volume, une surface qui perd plus d'une heure à 20 % près de celle du relevé LiDAR, pour au moins 4 sur 5."
+ },
+ "naif": "Le même rectangle, mais toujours haut de 12 m. Le volume recréé doit faire mieux que lui sur l'ombre et sur les heures.",
+ "regle": "Les quatre critères passent : la page montre l'ombre et les heures perdues. « moteur » ou « ombre » rate : rien n'est publié. « heures » ou « page » rate : la page montre l'ombre à une heure choisie, sans aucun chiffre d'heures perdues.",
+ "jamais": "Le mot « autorisé ». La hauteur permise par le plan n'est pas dans nos données : la page le dit. Logements, durée et phases du chantier : supposés, donnés en fourchette."
+}
