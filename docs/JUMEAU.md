@@ -493,6 +493,27 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v90 : les avions et les hélicoptères de secours (28 décembre 2026)
+
+Nouveau module [`vols.js`](../app/site/jumeau/vols.js), branché sur « Circulation » avec sa case « Avions et hélicoptères ». **Tous les vols sont simulés, et chaque fiche le dit.**
+
+| Élément | Vrai ou relevé | Supposé |
+|---|---|---|
+| Piste 03/21 | seuils, longueur de 2 900 m, seuil 21 décalé de 210 m, calés sur la photo aérienne | – |
+| Voies et huit postes | repérés sur la photo aérienne | le poste occupé par chaque avion |
+| Nombre de vols | environ 140 par jour (51 300 en 2023), aucun de minuit à 6 h | l'heure de chaque vol, tirée au sort : le programme d'un même jour est toujours le même |
+| Sens de la piste | on se pose face au vent affiché dans la page | par vent faible, la 03, la plus utilisée au deuxième trimestre 2025 |
+| Trajectoires | descente à 3°, 3,1° par le nord ; l'axe passe à environ 340 m au-dessus du centre | le virage vers l'ouest après un décollage vers le nord, les vitesses |
+| Avions | proportions d'un moyen-courrier et d'un avion régional | couleurs : aucune compagnie n'est imitée |
+| Hélicoptère du Samu 44 | un H145 D3 sur le toit-terrasse face à l'Hôtel-Dieu (toit à 23,7 m au LiDAR), vols bas le long de la Loire | ses missions, ses couleurs |
+| « Dragon » | l'indicatif et les couleurs des hélicoptères de la Sécurité civile | sa venue à Nantes : aucune base « Dragon 44 » n'a été trouvée. Un clic sur l'hélicoptère du Samu le fait venir |
+
+Sources des faits : bilan du bruit du deuxième trimestre 2025 et consultation sur le bruit 2025-2029 de Nantes-Atlantique, fiche de l'aérodrome LFRS, manuel IVAO de Nantes, Ouest-France (arrivée du H145 en mai 2022).
+
+Contrôlé : vingt jours de programme (149 vols par jour en moyenne, aucun la nuit, 135 s au moins entre deux vols), les quatre sens d'arrivée et de départ, les fiches au clic, la case, de jour, de nuit et à la taille d'un téléphone (pas sur un vrai téléphone).
+
+Limites : les avions garés visibles sur la photo aérienne restent peints au sol, sous les avions en volume ; deux avions peuvent se croiser sur les voies de circulation.
+
 ## v89 : cent cinq intérieurs de plus, demandes d'amélioration (28 décembre 2026)
 
 126 lieux à visiter au total. La modélisation des intérieurs a été **arrêtée à la demande de la personne** le 28 décembre 2026 : ne pas la relancer sans nouvelle demande.
