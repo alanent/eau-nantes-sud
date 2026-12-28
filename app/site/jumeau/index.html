@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <base href="/jumeau/"><!-- la page s'ouvre aussi à l'adresse /jumeau-naoned (firebase.json) : ses fichiers restent dans /jumeau/ -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nantes, le jumeau numérique</title>
-<meta name="description" content="Le cœur de Nantes et le nord de Rezé en 3D, reconstruits à partir du LiDAR de l'IGN et de photos de rue ouvertes.">
+<title>Nantes Métropole, le jumeau numérique</title>
+<meta name="description" content="Nantes Métropole en 3D, reconstruite à partir du LiDAR de l'IGN et de photos de rue ouvertes.">
 <meta name="theme-color" content="#dfe6ea">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml"><link rel="icon" href="icones/icone-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icones/icone-180.png"><meta name="apple-mobile-web-app-title" content="Jumeau Nantes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="jumeau.webmanifest"><!-- installable sur l'écran d'accueil ; « scope » couvre /jumeau-naoned et /jumeau/, où l'adresse passe dès que la vue bouge -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=79">
 <!-- le numéro de version : à augmenter partout ici, et seulement ici, quand un fichier du jumeau change -->
-<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=78", "./couches.js": "./couches.js?v=78", "./direct.js": "./direct.js?v=78", "./fiches.js": "./fiches.js?v=78", "./interieurs.js": "./interieurs.js?v=78", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=78", "./interieurs/lieux.js": "./interieurs/lieux.js?v=78", "./interieurs/liste.js": "./interieurs/liste.js?v=78", "./interieurs/meubles.js": "./interieurs/meubles.js?v=78", "./interieurs/monde.js": "./interieurs/monde.js?v=78", "./interieurs/moteur.js": "./interieurs/moteur.js?v=78", "./interieurs/pieces.js": "./interieurs/pieces.js?v=78", "./interieurs/textures.js": "./interieurs/textures.js?v=78", "./interieurs/volumes.js": "./interieurs/volumes.js?v=78", "./matieres.js": "./matieres.js?v=78", "./meteo.js": "./meteo.js?v=78", "./outils.js": "./outils.js?v=78", "./recherche.js": "./recherche.js?v=78", "./sources.js": "./sources.js?v=78", "./rendu.js": "./rendu.js?v=78", "./circulation.js": "./circulation.js?v=78", "./mobilier.js": "./mobilier.js?v=78", "./objets.js": "./objets.js?v=78", "./formes.js": "./formes.js?v=78", "./ajouts/liste.js": "./ajouts/liste.js?v=78", "./tableau.js": "./tableau.js?v=78", "./mesure.js": "./mesure.js?v=78", "./visites.js": "./visites.js?v=78", "./nouvelles.js": "./nouvelles.js?v=78", "./metropole_communes.js": "./metropole_communes.js?v=78"}}</script>
+<script type="importmap">{"imports": {"three": "./lib/three.module.js", "three/addons/": "./lib/", "./carres.js": "./carres.js?v=79", "./couches.js": "./couches.js?v=79", "./direct.js": "./direct.js?v=79", "./fiches.js": "./fiches.js?v=79", "./interieurs.js": "./interieurs.js?v=79", "./interieurs/fabrique.js": "./interieurs/fabrique.js?v=79", "./interieurs/lieux.js": "./interieurs/lieux.js?v=79", "./interieurs/liste.js": "./interieurs/liste.js?v=79", "./interieurs/meubles.js": "./interieurs/meubles.js?v=79", "./interieurs/monde.js": "./interieurs/monde.js?v=79", "./interieurs/moteur.js": "./interieurs/moteur.js?v=79", "./interieurs/pieces.js": "./interieurs/pieces.js?v=79", "./interieurs/textures.js": "./interieurs/textures.js?v=79", "./interieurs/volumes.js": "./interieurs/volumes.js?v=79", "./matieres.js": "./matieres.js?v=79", "./meteo.js": "./meteo.js?v=79", "./outils.js": "./outils.js?v=79", "./recherche.js": "./recherche.js?v=79", "./sources.js": "./sources.js?v=79", "./rendu.js": "./rendu.js?v=79", "./circulation.js": "./circulation.js?v=79", "./mobilier.js": "./mobilier.js?v=79", "./objets.js": "./objets.js?v=79", "./formes.js": "./formes.js?v=79", "./ajouts/liste.js": "./ajouts/liste.js?v=79", "./tableau.js": "./tableau.js?v=79", "./mesure.js": "./mesure.js?v=79", "./visites.js": "./visites.js?v=79", "./nouvelles.js": "./nouvelles.js?v=79", "./metropole_communes.js": "./metropole_communes.js?v=79"}}</script>
 </head>
 <body>
 <canvas id="vue" tabindex="0" aria-label="Vue en trois dimensions de l'île de Nantes. Glisser pour se déplacer, clic droit pour tourner, molette pour s'approcher."></canvas>
-<header id="titre"><h1>Nantes</h1><p>L'île, le centre et ses quartiers, Pirmil, la butte et Rezé</p><button id="direct" type="button" title="Toutes les mesures en direct, avec leur heure et leur source"></button><button id="loireDit" type="button" hidden></button></header>
+<header id="titre"><h1>Nantes Métropole</h1><p>Nantes, Rezé et Saint-Sébastien en détail, les 24 communes autour</p><button id="direct" type="button" title="Toutes les mesures en direct, avec leur heure et leur source"></button><button id="loireDit" type="button" hidden></button></header>
 <div id="etiquettes" aria-hidden="true"></div>
 <form id="recherche" role="search" autocomplete="off"><input id="cherche" type="text" role="combobox" enterkeyhint="search" spellcheck="false" aria-label="Chercher une adresse, une rue ou un lieu" aria-autocomplete="list" aria-expanded="false" aria-controls="reponses" placeholder="Chercher une adresse"><button id="effacer" type="button" aria-label="Effacer la recherche" hidden>×</button><ul id="reponses" role="listbox" aria-label="Réponses" hidden></ul></form>
 <div id="actives" role="group" aria-label="Couches affichées" hidden></div>
@@ -44,8 +44,8 @@
 <button id="marche" type="button" aria-label="Avancer, maintenir appuyé">Avancer</button>
 <p id="aide"></p>
 <dialog id="sources"></dialog>
-<div id="chargement"><p>Nantes</p><div class="jauge"><i></i></div><small></small></div>
+<div id="chargement"><p>Nantes Métropole</p><div class="jauge"><i></i></div><small></small></div>
 <noscript>Cette page a besoin de JavaScript.</noscript>
-<script type="module" src="scene.js?v=78"></script>
+<script type="module" src="scene.js?v=79"></script>
 </body>
 </html>

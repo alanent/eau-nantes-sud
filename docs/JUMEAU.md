@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (195 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les deux premiers lots de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
+| Sol redessiné (235 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les trois premiers lots de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -58,7 +58,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 
 ## Refaire la maquette
 
-La ville est découpée en 269 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé, 43 pour Saint-Sébastien-sur-Loire et 81 pour les deux premiers lots de Nantes (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
+La ville est découpée en 309 carrés de 500 m (`CADRES` dans `cartes/jumeau/preparer.py`) : 23 pour l'île, 27 pour le centre, Pirmil et la butte Sainte-Anne (`v`, `b`, `p`), 24 pour le nord de Rezé (`r`), 34 pour l'anneau du centre (`n` : Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), 8 puis 29 pour le sud de Rezé, 43 pour Saint-Sébastien-sur-Loire et 121 pour les trois premiers lots de Nantes (`s` et `m`, au niveau intermédiaire, voir « Étendre à la métropole »). Un bâtiment à cheval reste au carré livré le premier. Chaque commande se relance telle quelle et reprend où elle en était.
 
 ```bash
 .venv/bin/python -I telechargement/download_metropole.py wfs # bâtiments, rues et eau de la BD TOPO
@@ -133,7 +133,7 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur 195 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les deux premiers lots de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol n'est redessiné que sur 235 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les trois premiers lots de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
@@ -229,8 +229,9 @@ Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où
 - **Ce qui est supposé :** toutes les façades sont dessinées d'après l'époque et l'usage du bâtiment, aucune photo de rue. Au nord de Rezé, dans le carré vérifié, les photos ne couvraient que 0,5 % des murs.
 - **Ce qui change par rapport au niveau complet** (`LEGERS`, dans `preparer.py`) : pas de photos de rue ni de relecture, façades à 9 cm par point sur une seule page, images du sol et des toits à 2048 points au plus.
 - **Premier lot de Nantes :** 41 carrés autour du centre (Zola, Procé, Longchamp, Petit-Port, Doulon), dont un petit carré de Rezé au bord de la Loire ; 18 313 bâtiments (v77).
-- **Deuxième lot de Nantes :** 40 carrés (le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud), 16 064 bâtiments (v78). Il reste 79 carrés à Nantes, soit deux lots.
-- **Manquent dans ces 161 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
+- **Deuxième lot de Nantes :** 40 carrés (le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud), 16 064 bâtiments (v78).
+- **Troisième lot de Nantes :** 40 carrés (la Beaujoire et des quartiers du nord, de l'est et de l'ouest), 10 640 bâtiments (v79). Il reste 39 carrés à Nantes, soit un lot.
+- **Manquent dans ces 201 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
 
 ### Poids et temps mesurés
 
@@ -240,7 +241,7 @@ Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où
 | Calcul | environ 1 h 35 après les toits et les façades : 68 min pour le sol, 14 de paysage lointain, 13 d'assemblage, de rues, de mobilier et de fiches | bien plus, avec la relecture des photos |
 | Fichiers de travail sur le Mac | 0,3 Go par carré, presque tout recréable (`.las`) | |
 
-Reste à faire si l'on vise les 782 carrés qui ont au moins 100 bâtiments : environ 540 carrés, soit **1,5 à 2 Go à publier** à ce poids. Le site entier pèse 1,5 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 25 à 30 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
+Reste à faire si l'on vise les carrés qui ont au moins 100 bâtiments : 416 carrés, soit **environ 1,4 Go à publier** à ce poids. Le site entier pèse 1,6 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 29 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
 
 ### Ajouter une commune
 
@@ -378,7 +379,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Ce qui dépasse des toits (étape `hauts`, `osm_haut.json`, 35 Ko) :** la Grue noire de Chantenay (portique, cabine, flèche : direction et portée relevées au LiDAR), 13 mâts et pylônes, un château d'eau. Hauteur d'OpenStreetMap ou du LiDAR, dite dans la fiche ; formes types. Non dessinés : 16 objets hors des carrés livrés, 5 sans hauteur connue, 3 sur un toit ou contre un bâtiment (les deux cheminées d'usine en font partie : le relevé y mesurerait le bâtiment). Le relevé des bateaux prenait la grue pour un bateau de 29,6 m de haut : il est retiré de `objets.json`.
 - **Bassins et escaliers (étape `parcs`, `osm_parcs.json`, 2,8 Mo) :** 53 bassins et pièces d'eau (6 400 m²), posés au plus bas du sol relevé, avec une margelle quand OpenStreetMap dit « bassin » ; 555 escaliers de plein air, 6 767 marches, 4,1 km. Le nombre de marches est écrit dans OpenStreetMap ou estimé d'après le dénivelé (16 cm par marche) ; la largeur est presque toujours supposée (2 m). Écartés : 114 escaliers couverts, en étage ou sur un ouvrage, 82 où le sol relevé ne monte pas, 44 touchant un bâtiment, 6 au château ; 20 bassins déjà en eau dans la maquette. Le niveau de l'eau n'est pas mesuré.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
-- **Constructions absentes de la carte :** 3 944 abris, auvents, hangars et tribunes, 13,9 ha en tout (21 m² pour la moitié d'entre eux). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
+- **Constructions absentes de la carte :** 3 399 abris, hangars et tribunes. L'étape `tri` en a retiré 545 sur 3 944 (v79) : auvents et rampes où le laser voit des échos à toutes les hauteurs, débords de toit qui devenaient des murs jusqu'au sol (au pied de la tour Bretagne, rue Saint-Stanislas). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
 **Limites.**
 - Bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
@@ -434,7 +435,7 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 195 carrés (49 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76) et les deux premiers lots de Nantes (81 carrés `m`, v77 et v78). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 235 carrés (59 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76) et les trois premiers lots de Nantes (121 carrés `m`, v77 à v79). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
@@ -490,17 +491,40 @@ Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (tou
 
 ## Où en est la maquette (23 décembre 2026)
 
-- **Couverture détaillée (v78, 25 décembre 2026) :** 269 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon), Saint-Sébastien-sur-Loire et une première couronne de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud) ; 107 350 bâtiments, dont 21 921 dans les carrés de Rezé, 19 737 dans ceux de Saint-Sébastien et 34 377 dans les deux premiers lots de Nantes. Autour, la ville reste en volumes simples.
+- **Couverture détaillée (v79, 28 décembre 2026) :** 309 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon), Saint-Sébastien-sur-Loire et une première couronne de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud, la Beaujoire et des quartiers du nord, de l'est et de l'ouest) ; 117 990 bâtiments, dont 21 921 dans les carrés de Rezé, 19 737 dans ceux de Saint-Sébastien et 45 017 dans les trois premiers lots de Nantes. Autour, la ville reste en volumes simples.
 - **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
 - **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
 - **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.
+
+### Ce qui reste, et en combien de temps (28 décembre 2026)
+
+Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h 45 pour 40 carrés, Mac allumé et branché. Les durées de développement sont des estimations, contrôles et mise en ligne compris.
+
+| Chantier | Contenu | Durée |
+|---|---|---|
+| Finir Nantes | dernier lot, 39 carrés | 2 h 45 de calcul |
+| Le reste de la métropole | 416 carrés d'au moins 100 bâtiments, dernier lot de Nantes compris (74 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 29 h, 45 h ou 72 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
+| Circulation | voitures sur la rocade et dans tous les carrés faits, trafic visible de loin, comptages en direct de la DIR Ouest, foule à la gare selon sa fréquentation, vélos hors des rues | 3 à 4 h |
+| Navibus | lignes N1, N2 (Loire) et N3 (Erdre), horaires et retards Naolib | 1 h |
+| Trains et avions | trains SNCF en direct sur les voies ; avions par un relais, car les flux ADS-B refusent l'appel depuis une page web | 2 à 3 h |
+| Mémorial de l'abolition de l'esclavage | le remodeler d'après photos : ce n'est aujourd'hui qu'un muret | 1 h |
+| Constructions absentes de la carte | façades pour la centaine de volumes de plus de 6 m, aujourd'hui blancs | 1 h |
+| Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
+| Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
+| Prix de l'immobilier | ventes par bâtiment et évolution. Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
+| Fiche de chaque bâtiment | énergie, année, ventes, risques ; couleurs par prix, énergie ou âge | 2 à 3 h |
+| Rues | trottoirs d'après le cadastre, rails en relief, lampadaires accordés aux 97 473 points de la métropole | 3 h, puis 6 à 9 h de calcul pour refaire les sols |
+| Risques et bruit | Géorisques, bruit de l'aéroport | 1 h |
+| Téléphone | essai sur un vrai téléphone, jamais fait, puis corrections | 1 à 2 h |
+
+Les relevés `.las` des carrés du centre ont été effacés pour libérer 13 Go. `cartes/jumeau/preparer.py <carré>` les refait à l'identique depuis les dalles gardées ; il le faut avant de relancer `facades.py`, `sol.py` ou `ajouts/grues.py` sur ces carrés.
 
 ### Travaux livrés le 23 décembre 2026, et ce qui reste
 
 | Lot | Livré | Reste |
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
-| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 944 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 399 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
 | 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,2 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | trains à la gare (flux SNCF à trouver), Navibus (hors de la circulation actuelle) ; avions écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
