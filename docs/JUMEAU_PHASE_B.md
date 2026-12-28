@@ -214,6 +214,20 @@ Le cinquième mis de côté a changé entre les deux premières lignes et les su
 
 **Pour reprendre, à partir de la mi-janvier 2027 :** relevés de pointe hors vacances (robot `memoire.yml`), puis revoir le débit de pointe et les capacités de la rocade. Trop de trafic y est mis au nord-ouest (environ 1,4 fois le comptage), trop peu sur les petites départementales. Un nouveau contrôle devra être écrit avant ce calcul. La section D178|3830 est écartée du calage (comptage incohérent avec ses voisines).
 
+### Lot 3, premier essai, le 28 décembre 2026 : grille de 30 m et altitude de la rue, abandonné
+
+Critères : `tests/simulation/fevrier2026.json`, enregistrés avant le calcul (`123d659`). Calcul : `jumeau_crues_rues.py calcul`, 19 crues.
+
+| Critère | Résultat |
+|---|---|
+| Trentemoult : 3 voies sur 4 sous 15 cm | **raté, 0 sur 4**. L'attente était mauvaise : les laisses montrent que l'eau est restée au ras du quai (4,86 à 4,88 m pour une chaussée à 4,94 à 5,18 m). L'arrêté était une précaution |
+| Quai André-Morice | non contrôlable par le nom : la voie sur berge n'est pas nommée dans la BD TOPO |
+| Laisses : 80 % de bonnes réponses | **raté, 13 sur 18**, en prenant le point le plus mouillé de chaque rue. Au point exact de la laisse : 16 sur 18, mais une réponse « jamais d'eau » ferait autant. Les deux rues vraiment noyées sont manquées |
+| Rocade sans autre coupure | **raté** : 4 petits ponts non signalés par la BD TOPO, 2 tronçons noyés à tort au nord de Bellevue |
+| Ordre des crues, rues exclues | passés (4 % d'exclues) |
+
+Le premier affichage de ce contrôle donnait 12 sur 12 : il lisait les coordonnées des laisses à l'envers. Corrigé, sans toucher aux critères.
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**

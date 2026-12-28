@@ -45,5 +45,17 @@
  ],
  "naif": "méthode sans altitude de rue : toute rue dans une case mouillée de 15 cm est coupée. Elle est publiée à côté, et doit donner plus de fausses coupures aux laisses ou sur la N844.",
  "regle": "On publie si trentemoult, laisses et les trois témoins passent (morice compte s'il est contrôlable). Sinon on n'affiche aucune rue coupée, et le résultat est consigné.",
- "soins": "Hôpitaux avec urgences : Hôtel-Dieu, Hôpital privé du Confluent, Santé Atlantique (annuaire santé, à vérifier). Le temps va de l'hôpital vers la rue. Il ne dit rien des moyens de secours ni des bateaux."
+ "soins": "Hôpitaux avec urgences : Hôtel-Dieu, Hôpital privé du Confluent, Santé Atlantique (annuaire santé, à vérifier). Le temps va de l'hôpital vers la rue. Il ne dit rien des moyens de secours ni des bateaux.",
+ "second_essai": {
+  "ecrit": "2026-12-28 au soir, après l'échec du premier essai et avant le premier calcul de la seconde méthode. Le texte ci-dessus est gardé tel quel.",
+  "methode": "Débordement de la Loire seule. Pour chaque case de 2 m du relief LiDAR, le plus bas niveau de Loire qui l'atteint en passant de proche en proche depuis le fleuve (l'eau doit franchir digues et quais). Le niveau est lu au pont Anne-de-Bretagne ; la Loire penche de la pente mesurée par le projet pour février 2026. Une rue est mouillée si l'eau l'atteint, et sa hauteur est le niveau moins la chaussée. Un creux de moins de 60 m de long et de plus de 1,5 m, entre deux points hauts de la même rue, est un pont non signalé : il est comblé.",
+  "pas_calcule": "pluie, égouts qui refoulent, Erdre, Gesvres, Chézine, Sèvre en crue, ruptures de digue, durée de la montée",
+  "criteres": {
+   "ppri": "Carte officielle (PPRI Loire aval), à la ligne d'eau de sa propre crue de référence (6,05 à 7,10 m). Points de rue tous les 10 m, dans le rectangle de la carte, hors zones du plan de la Sèvre. Au moins 80 % des points que la carte dit inondables sont mouillés ; au moins 80 % des points mouillés sont dans la carte ; la classe « plus ou moins de 1 m » est la même pour au moins 75 % des points communs. Donnée jamais comparée aux rues auparavant.",
+   "laisses": "Niveau de 4,97 m (20 février 2026). Les deux rues vraiment noyées de 15 cm ou plus (berge à l'aval du pont Audibert, chemin des Bateliers) le sont ; au plus 2 des 16 rues restées à sec reçoivent 15 cm. Données déjà vues au premier essai.",
+   "rocade": "Au même niveau, aucun tronçon de la N844 n'a 15 cm d'eau. Donnée déjà vue."
+  },
+  "a_publier_sans_juger": "le niveau qui met 15 cm sur les quais de Trentemoult ; le même score pour une méthode sans digues (toute rue plus basse que l'eau est noyée) et pour la grille de 30 m du scénario 1910",
+  "regle": "Les trois critères passent : on publie les rues coupées par la Loire. Un seul rate : on ne publie pas, on consigne, et on n'essaie pas une troisième méthode dans la foulée."
+ }
 }
