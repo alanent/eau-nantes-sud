@@ -493,6 +493,18 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v91 : la galerie des intérieurs (28 décembre 2026)
+
+Une icône photo, à côté des nouvelles et de la radio, ouvre [`galerie.js`](../app/site/jumeau/galerie.js) : les 126 lieux à visiter, chacun avec un aperçu, rangés en sept genres, et un bouton « Au hasard ». Un clic sur un aperçu fait entrer dans le lieu ; l'icône reste là pendant la visite pour passer à un autre. À la première venue, une bulle annonce les lieux à visiter, puis s'en va.
+
+- Les aperçus sont **pris dans la maquette**, jamais copiés des photos de référence. Ils pèsent 1,7 Mo en tout et ne se chargent qu'à l'ouverture, au fil du défilement.
+- [`apercus.mjs`](../cartes/jumeau/apercus.mjs) les prend : trois vues depuis l'entrée, ou, pour les grandes salles cachées derrière un hall, la vue qui porte le plus loin. La vue de chaque lieu est ensuite choisie à l'œil ; les plus sombres sont éclaircies.
+- Un nouvel intérieur demande donc son aperçu et son genre dans `galerie.js` (sans genre, il se range dans « Autres lieux »).
+
+Contrôlé : les 126 images, l'entrée dans deux lieux, « Au hasard », Échap, et neuf tailles d'écran, de 360 à 1 650 pixels (pas sur un vrai téléphone).
+
+Le plan de la phase B, la simulation de la ville, est dans [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md).
+
 ## v90 : les avions et les hélicoptères de secours (28 décembre 2026)
 
 Nouveau module [`vols.js`](../app/site/jumeau/vols.js), branché sur « Circulation » avec sa case « Avions et hélicoptères ». **Tous les vols sont simulés, et chaque fiche le dit.**

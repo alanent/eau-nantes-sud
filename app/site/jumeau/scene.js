@@ -24,7 +24,7 @@ import {tableau} from "./tableau.js";
 import {mesure} from "./mesure.js";
 import {visites} from "./visites.js";
 import {nouvelles} from "./nouvelles.js";
-import {radio} from "./radio.js";
+import {radio} from "./radio.js"; import {galerie} from "./galerie.js";
 import {ouverture, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {regarde, rueProche, sait, vu as endroit} from "./fiches.js";
 import {creux} from "./creux.js";
@@ -185,7 +185,7 @@ export function rends(r) { tFiche++; if (!r) { pique(null); return; } Object.ass
 /** Dans la rue la plus proche, à quelques pas de l'adresse et du côté le plus dégagé, le regard tourné vers elle. */
 async function descends(r) { const p = await rueProche(r.x, r.z); let [x, z] = p || rue(); if (p) { const y = appui(x, z) + 1.7, libre = [1, -1].map(s => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(s * p[2], 0, s * p[3])); ray.far = 16; const h = ray.intersectObjects(batis(), false)[0]; ray.far = Infinity; return h ? h.distance : 16; }), s = libre[0] >= libre[1] ? 1 : -1, d = clip(Math.max(...libre) - 2, 0, 13); x += s * p[2] * d; z += s * p[3] * d; } $("fiche").hidden = true; auSol(x, z, Math.atan2(r.x - x, -(r.z - z)), .06); }
 recherche({va: rends, aide}); interieurs({etat, entre, demande, aide, fiche: (t, l, n, p) => { const W = enVisite(); Object.assign(endroit, {p: p || null, t: tFiche, ref: W?.lieu?.cle || "", dedans: W?.titre || ""}); fiche(t, l, n); }, lignes, U});
-const meubles = mobilier({etat, demande, ombre, fiche, lignes}); etat.ajouts.push(meubles); etat.mobilier = meubles; const choses = objets({etat, demande, ombre, fiche, lignes, eau: () => ({loire: eau?.[0]?.position.y, sevre: retenu?.position.y})}); etat.ajouts.push(choses); nouvelles({va: rends}); radio();
+const meubles = mobilier({etat, demande, ombre, fiche, lignes}); etat.ajouts.push(meubles); etat.mobilier = meubles; const choses = objets({etat, demande, ombre, fiche, lignes, eau: () => ({loire: eau?.[0]?.position.y, sevre: retenu?.position.y})}); etat.ajouts.push(choses); nouvelles({va: rends}); radio(); galerie();
 /** Les 24 communes, en léger : metropole.js, demandé après le premier affichage. Au téléphone (rendu économe), son relief n'est chargé que si l'on approche du bord de la maquette détaillée, ou si l'on prend de la hauteur. */
 let metro = null, essaisM = 0, veille = 0; function lanceMetro() { return metro ||= import("./metropole.js" + VER + (essaisM ? "&essai=" + essaisM : "")).then(({metropole}) => { const m = metropole({etat, demande, ombre, auCiel, fiche, lignes, eaux: () => ({loire: eau?.[0], retenu, bassin})}); etat.metropole = m; etat.ajouts.push(m); demande(); return m; }).catch(e => { console.info("métropole :", e.message); metro = null; essaisM++; }); }
 const auBord = () => { const s = V.mode === "sol", x = s ? V.px : V.x, z = s ? V.pz : V.z, m = s ? 900 : 700 + V.d; return x < -3300 + m || x > 5700 - m || z < -5650 + m || z > 3350 - m; };

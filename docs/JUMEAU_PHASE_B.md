@@ -1,0 +1,283 @@
+# Phase B du jumeau : simuler la ville
+
+[← La maquette](JUMEAU.md)
+
+Établi le 28 décembre 2026. C'est un plan : rien de ce qui suit n'est encore construit, sauf la partie 2.
+
+**Comment lire les chiffres.**
+- « Vérifié » : relu dans les fichiers du projet.
+- « Essai » : calcul fait pendant la préparation, sur le réseau de rues actuel, qui a des défauts connus.
+- « Lu » : page web ou document ouvert. « Extrait » : vu seulement dans un résultat de recherche.
+- Les efforts, les poids à venir et les délais sont des **estimations**.
+
+## 1. But
+
+1. Répondre à des questions « Et si… ? » sur Nantes : pont fermé, crue, tempête, incendie, cortège, chantier.
+2. Relier les phénomènes : une tempête ferme le pont de Cheviré, le trafic se reporte, l'accès aux soins s'allonge.
+3. Dire pour chaque résultat ce qui est mesuré, calculé ou supposé, et le comparer à un fait réel quand il en existe un.
+
+## 2. Ce qui existe déjà
+
+| Brique | État | Fichiers |
+|---|---|---|
+| Crues | 19 situations, une image par heure (toutes les 3 h pour la mousson), hauteur d'eau au pied de 80 711 bâtiments. Le jumeau relit des résultats, il ne calcule pas. | `app/site/jumeau/couches/crues.json`, `crue_*.bin`, `couches.js` ; calcul dans `app/site/nantes.html` et `simulation/nantes/inondation.py` |
+| Réseau de rues | 46 045 tronçons, 36 886 carrefours, sens, vitesses, largeurs. Tous les ponts routiers de la Loire y sont. | `circulation/reseau.bin`, `app/scripts/jumeau_circulation.py` |
+| Trafic affiché | 889 axes et 42 stations de voies rapides en direct, trafic moyen publié sur 370 km. Le reste est supposé. | `circulation.js` (`pointe`, `trafficDe`) |
+| Trams, bus, trains | 96 lignes et 38 725 voyages de tram et de bus, chacun avec ses arrêts ; horaires des trains | `circulation/horaires.bin`, `trains.bin` |
+| Bâtiments | hauteur, usage, année, matériaux, habitants estimés | `couches/batiments.bin`, `foncier.bin` |
+| Relief et arbres | sol et toits au pas de 50 cm, 367 669 arbres mesurés au LiDAR | `data/jumeau/ile/`, `tuiles/*/arbres.json` |
+| Soleil et outils | ombre du soleil réel, outil Mesurer, lien partageable | `scene.js`, `mesure.js` |
+
+**Ce qui manque.**
+- **Aucun report de trafic.** À chaque carrefour, une voiture tire sa rue au hasard selon le débit (`circulation.js:259`). Fermer Cheviré ne chargerait donc aucun autre pont.
+- **Deux horloges séparées.** La crue a son temps (`CR.k`, `couches.js:85`), le reste de la page a le sien (`fil.t`, `scene.js:208`).
+- **Aucun calcul de vent ni de feu.** Le vent ne sert qu'à l'image.
+- **Aucun dossier de tests.**
+
+**Défauts à corriger avant de calculer.**
+
+| Défaut | Effet |
+|---|---|
+| 4 412 tronçons (324 km) ont une vitesse nulle. Beaucoup traversent un « bâtiment » de la maquette (`jumeau_circulation.py:329-330`). | Trajets faux. Essai : les rouvrir ramène centre vers Rezé de 17,9 à 11,9 min. |
+| Une chaussée de Cheviré (tronçon 2046) n'a pas de trafic moyen. | Trafic environ trois fois trop faible dans ce sens |
+| Environ 2 000 km de petites rues manquent hors des carrés détaillés. | Suffisant pour Cheviré, insuffisant pour dire « quartier isolé » en périphérie |
+| Les bacs de Loire sont absents du réseau. | Ils servent de solution de repli à l'ouest |
+| La page dit la crue « calée sur des niveaux mesurés » (`jumeau_couches.py:656`). La documentation dit le contraire (`NANTES.md:116`). | Texte à corriger |
+
+## 3. Le moteur commun
+
+**Idée.** Chaque phénomène écrit ses effets dans un même état de la ville. L'affichage et les autres phénomènes lisent cet état. Une rue fermée par l'eau, par un arbre ou par un cortège suit donc le même chemin.
+
+```
+  SCÉNARIO (petit fichier : quoi, où, de quand à quand, hypothèses)
+        |
+        v
+  HORLOGE UNIQUE  (mode Direct ou mode Simulation, jamais les deux)
+        |
+        v
+  CAUSES :  eau | vent | feu et fumée | chantier | cortège | panne
+        |
+        v
+  ÉTAT DE LA VILLE
+     rues        ouverte, ralentie, fermée, et pourquoi
+     bâtiments   dans l'eau, exposé, caché, ajouté
+     lignes      servie, coupée
+     lieux       joignable, minutes en plus
+        |
+        v
+  EFFETS :  détours --> reports de trafic --> accès aux soins
+        |
+        v
+  ÉCRAN :  carte Sans / Avec / Différence, quatre chiffres,
+           « D'où vient ce chiffre », « Ce que le modèle rate »
+```
+
+**Règles de construction.**
+- **Un seul code de calcul**, en JavaScript sans affichage. Il tourne sur le Mac pour préparer les résultats publiés, et dans la page pour les réglages libres. Python garde la préparation des données et le calage.
+- **Les causes se cumulent.** Une rue fermée par l'eau et par un arbre ne rouvre que lorsque les deux ont cessé. Un clic répond à « Pourquoi cette rue est-elle fermée ? ».
+- **Même scénario, même résultat.** Le hasard part toujours du même nombre. Chaque résultat porte la version du modèle ; s'il est périmé, la page le dit.
+- **Calcul hors de l'affichage**, dans une tâche de fond du navigateur (« Worker »), pour ne pas figer la page.
+- **Téléphone :** résultats préparés d'avance, tant qu'un essai sur un vrai appareil n'a pas été fait.
+- **Rien n'est chargé** tant que « Et si… ? » n'est pas ouvert.
+- **Le moteur grandit avec les besoins.** On écrit d'abord ce que Cheviré utilise. La forme commune est fixée quand la crue s'y ajoute. Pas de grand cadre vide.
+
+**Où brancher.** `trafficDe` et `permis` dans `circulation.js` (lignes 212 et 209) décident du débit et du droit de passer. Un scénario consulté en premier dans ces deux fonctions suffit à changer les voitures affichées.
+
+**Poids visé :** moins de 1 Mo par scénario ouvert, quelques dizaines de Mo au total. Le site pèse 1,8 Go sur le disque. Le quota de 10 Go, anciennes versions comprises, a déjà bloqué deux mises en ligne : les publications restent groupées.
+
+## 4. Les scénarios
+
+**Efforts.** Ce sont des heures de travail dans Claude Code, contrôles et mise en ligne compris. Repère : le 28 décembre, douze versions (v79 à v90) sont parties entre 5 h 39 et 17 h 58. Ces lots étaient surtout du dessin ; le calage d'un modèle est moins prévisible. Ne sont pas comptés : l'attente des réponses aux courriers, les longs calculs du Mac et tes relectures.
+
+| Ordre | Question | Modèle | Vérifié contre quoi | Reste supposé | Effort estimé |
+|---|---|---|---|---|---|
+| **1. Cheviré fermé, détours** | Combien de minutes en plus, sans bouchons ? | Itinéraire de durée minimale, avec et sans le pont | Dix trajets types relus un à un | Retard aux carrefours | 5 à 8 h, moteur de départ compris |
+| **2. Cheviré fermé, reports** | Quels ponts et quels axes saturent ? | Les trajets se répartissent jusqu'à ce qu'aucun conducteur ne gagne à changer de route ; le temps monte avec la charge | Fermeture du 28 juillet au 1er août 2025 ; un cinquième des comptages mis de côté | Capacités, transit, camions, trajets annulés | 6 à 10 h |
+| **3. Crue et circulation** | Quelles rues sont coupées, quand, et quels soins deviennent difficiles d'accès ? | Hauteur d'eau moins altitude de la rue au LiDAR, puis modèles 1 et 2 | Périphérique nord coupé à partir du 11 février 2026 ; 19 marques de crue de février 2026 | Seuils « ralentie » et « coupée », eaux pluviales | 6 à 10 h, essai Erdre et Gesvres compris |
+| **4. Construction et chantier** | Quelle ombre, quelle hauteur permise, quelle gêne pendant les travaux ? | Volume posé au clic, heures de soleil avec et sans, cinq phases de chantier | Immeuble existant recréé : son ombre comparée à l'originale | Habitants, voitures, durée des phases | 5 à 8 h |
+| **5. Tempête (« ouragan »)** | Quels ponts ferment, combien d'arbres peuvent tomber, quels toits sont exposés ? | Vent selon la hauteur, exposition selon 12 directions, chutes en probabilité, puis modèle 2 | Ciaran : 106 km/h, 63 arbres du domaine public, Cheviré fermé de 22 h à 9 h | Courbe de chute ; tout ce qui dépasse 133 km/h, record local | 4 à 6 h |
+| | **Arrêt et bilan avec toi** | | | | |
+| **6. Incendie et nuage** | Jusqu'où va la chaleur ? Où part la fumée ? Que ferme-t-on ? | Flamme et rayonnement, seuils de 3, 5 et 8 kW/m² ; montée puis dispersion de la fumée | Nuage d'engrais du 29 octobre 1987, pour la forme et le trajet ; études d'entrepôt publiques, pour la chaleur | Puissance du feu, durée, contenu. « Sans pompiers ». | 5 à 8 h |
+| **7. Manifestation et grand évènement** | Quand passe le cortège ? Quelles lignes s'arrêtent ? Quand la rue rouvre-t-elle ? | Parcours tracé sur les rues, vitesse selon la densité, fermetures glissantes | Contrôle faible : 11 février 2023, 4 km pour 20 000 à 70 000 personnes selon la source | Effectif (choisi), largeur utile | 3 à 5 h |
+| **8. Continuité de la ville** (troubles urbains) | Si des rues ferment et que les transports s'arrêtent, qui perd l'accès à quoi ? | Fermetures choisies, modèles 1 et 7 | Aucun contrôle : c'est un décompte de dessertes | Périmètre et durée | 2 à 3 h |
+| **9. Canicule** | Quel trajet est à l'ombre ? Où manque-t-il un lieu frais ? | Ombre heure par heure, chemin piéton qui la préfère | Ombre contrôlable ; chaleur ressentie non contrôlable avec nos données | Passage de l'ombre au ressenti | 3 à 4 h |
+| **10. Coupure d'électricité** | Que perd-on dans la zone que je dessine ? | Zone tracée à la main, pas une carte du réseau | Aucun épisode documenté trouvé | La zone entière : c'est une illustration | 1 à 2 h |
+| **11. Orage de rue, digue de la Divatte** | Ma rue sous une heure d'orage ? Et si la digue cédait ? | Calcul d'eau à 5 m par quartier ; brèche de lieu et de largeur choisis | Bilan d'eau et cas d'école. Rien de local pour la brèche. | Avaloirs, crête de la digue, brèche | 6 à 10 h |
+
+**Total estimé :** 27 à 44 h jusqu'au bilan, lot 0 compris. 20 à 32 h de plus pour la suite.
+
+**Sur le mot « ouragan ».** Nantes n'a pas de cyclones tropicaux. La page proposera Ciaran, puis une tempête de 133 km/h (record de la station de Bouguenais, 3 février 1990), puis un cas plus fort, écrit « jamais mesuré ici ».
+
+**Écartés :** nombre de blessés, toxicité des fumées, dégâts bâtiment par bâtiment, prévision d'émeutes. **Plus tard, non chiffrés :** feu de landes, neige, mode exercice et jeu sérieux.
+
+## 5. Premier scénario : le pont de Cheviré fermé
+
+**Pourquoi lui.** Tu l'as demandé. Il a un précédent réel : le pont a été fermé dans les deux sens du 28 juillet au 1er août 2025. Et sa mécanique, « des rues ferment de telle heure à telle heure », sert à presque tous les autres scénarios.
+
+### Étapes
+
+1. **Réparer le réseau, à part de l'affichage.** Rouvrir les rues fermées à tort, remettre les souterrains et les bacs, reprendre les voies et vitesses d'OpenStreetMap (déjà dans `data/osm/rues.json`), corriger la seconde chaussée du pont. Donner à chaque tronçon une clé stable, car les numéros changent à chaque refonte.
+2. **Dater le réseau.** Fin juillet 2025, le pont Anne-de-Bretagne n'était ouvert que du sud vers le nord. Aujourd'hui, son état est à vérifier.
+3. **Calculer les détours**, avec un retard aux carrefours. Relire dix trajets types.
+4. **Publier la première version :** « minimum, sans bouchons ».
+5. **Construire la demande** (qui va d'où à où) :
+   - enquête déplacements de 2015, regroupée en quelques dizaines de secteurs ;
+   - recalée sur les totaux de 2025, puis sur les comptages ;
+   - transit, camions et trafic d'été ajoutés à part, car l'enquête ne les contient pas.
+6. **Calculer les reports.** Le calcul s'arrête sur un critère de précision, pas après un nombre fixe de tours. Seule la différence avec et sans pont est appliquée aux débits affichés.
+7. **Comparer à juillet 2025, puis décider de publier ou non.**
+
+### Contrôle, écrit avant le calcul
+
+« Bellevue sature » ne prouve rien. Essai : une demande tirée au hasard, sans aucune donnée, fait déjà passer la part de Bellevue de 7 à 13 %. Le modèle devra donc faire mieux que ce modèle naïf, sur ces points :
+
+| À retrouver | Source |
+|---|---|
+| Une file entre les portes d'Anjou et d'Orvault, dans le sens extérieur, vers 17 h (5 km le 28 juillet) | Ouest-France, lu |
+| Une file sur l'A11 à La Chapelle-sur-Erdre (4 km) | Ouest-France, lu |
+| Bellevue et Beaujoire denses ; Audibert, Anne-de-Bretagne et 50-Otages chargés | Ouest-France et ICI, lus |
+| L'ordre des ponts qui reçoivent le report | À obtenir de la DIR Ouest et de la métropole |
+| Au moins un axe qui ne sature pas, choisi d'avance | À fixer avant le calcul |
+| Un écart publié sur le cinquième des comptages mis de côté | Comptages du projet |
+
+**Règle d'arrêt.** Si le modèle ne fait pas mieux que le modèle naïf, on garde les détours à vide, on ne publie pas les bouchons, et la page le dit.
+
+**Limite connue.** Ce type de calcul dit quels axes saturent. Il ne donne ni la longueur des files ni l'heure du retour à la normale. Ces deux chiffres ne seront pas affichés.
+
+### Ce qu'on verra à l'écran
+
+- Un bouton **« Et si… ? »**, puis la carte « Le pont de Cheviré est fermé ».
+- Trois réglages : jour et heure ; un sens, les deux, ou poids lourds seulement ; part de trajets annulés, de 0 à 33 %.
+- Trois vues : *Sans*, *Avec*, *Différence*. La différence s'ouvre en premier : rouge si c'est pire, bleu si c'est mieux, gris si l'écart est plus petit que l'erreur du modèle.
+- Quatre chiffres au plus, en fourchette, entre des lieux nommés. Exemple de forme : « Bouguenais vers Atlantis : environ 16 à 18 min de plus, sans bouchons ». Ces valeurs viennent de deux essais sur le réseau non réparé : elles seront refaites.
+- Un encadré **« Ce que le modèle rate »**.
+- Un lien et une image à partager, sans adresse personnelle.
+
+**Page légère.** La première visite de la maquette pèse environ 43 Mo, pour 360 Mo gratuits par jour : environ 8 visites. Le lien partagé ouvrira donc une carte simple de 1 à 2 Mo (objectif), qui se suffit à elle-même. La 3D reste un choix.
+
+## 6. Les lots, chacun publiable
+
+| Lot | Ce qui est en ligne à la fin | Condition pour publier | Effort estimé |
+|---|---|---|---|
+| **0. Préparer** | Texte de la crue corrigé, robot de mémoire régulier, deux courriers prêts | Une semaine de relevés sans trou de plus de deux heures | 1 à 2 h |
+| **1. Cheviré, détours** | « Et si… ? », bandeau, page légère, trajets avec et sans pont | Aucun trajet type anormal ; essai sur un vrai téléphone | 5 à 8 h |
+| **2. Cheviré, reports** | Axes chargés, comparaison avec juillet 2025 | Mieux que le modèle naïf | 6 à 10 h |
+| **3. Crue et circulation** | Rues coupées heure par heure, accès aux soins | L'essai Erdre et Gesvres décide de la forme (voir dessous) | 6 à 10 h |
+| **4. Construction** | Poser un immeuble, voir son ombre, suivre un chantier | Ombre recréée conforme à l'originale | 5 à 8 h |
+| **5. Tempête** | Ciaran rejouée, puis tempête, pont fermé et report | Total d'arbres donné en fourchette, jamais un arbre désigné | 4 à 6 h |
+| **Bilan** | Cheviré, crue, construction et tempête forment déjà un ensemble | Décider de la suite | |
+| **6 à 11** | Incendie, cortège, continuité, canicule, panne, orage et digue | Un contrôle, ou la mention « non vérifié » | 20 à 32 h |
+
+Le lot 4 dépend peu du trafic : il peut avancer en parallèle dès la fin du lot 1. Seule la rue neutralisée par le chantier attend le lot 2.
+
+**Le lot 0 est urgent.** Le robot ne garde que trois jours. Au 28 décembre, il n'y a que 15 relevés en trois jours, un seul avec la rocade, car GitHub saute des passages. Il faut un déclenchement régulier et gratuit, puis un résumé par heure gardé longtemps. Deux pistes, non testées : le Mac quand il est allumé, ou un passage GitHub plus long qui fait plusieurs relevés.
+
+**Lot 3, le point délicat.** En février 2026, le périphérique nord a été noyé pendant environ deux semaines. Notre calcul ne le montre pas.
+- Le calcul commence le 14 février, après le début de la coupure, et n'injecte pas le débit du Gesvres.
+- Le point bas de la route est à 5,1 m, l'Erdre normale à 4,48 m. Un refoulement de l'Erdre est plausible, mais non prouvé.
+- Donc : un essai court sur un petit secteur, avec l'Erdre et le Gesvres, avant tout recalcul général. S'il échoue, la coupure sera posée à la main et écrite « observée, non calculée ».
+- La date de réouverture ne servira pas de critère : elle dépend aussi du pompage et du nettoyage.
+- Pour le reste, le croisement se fait avec l'altitude de la rue, pas celle de la case de 30 m. Sinon l'« hiver classique » couperait 17,7 km de voies au lieu de 3,4 (essai).
+
+## 7. Règles d'honnêteté et garde-fous
+
+**Sur chaque écran de simulation**
+- Bandeau permanent : **« Simulation, pas une alerte officielle »**, avec un lien vers les consignes de la métropole et de la préfecture, et vers Vigicrues.
+- La même mention est dans l'image exportée et dans l'aperçu du lien, avec la date et les réglages.
+- Le direct (Loire, météo, trafic) est coupé pendant une simulation. Pas de scénario avec le vent du jour : ce serait une prévision.
+- Pas de logo public, pas de ton de consigne.
+
+**Sur chaque chiffre**
+- Une étiquette : mesuré, calculé, supposé ou choisi par toi. Un résultat calculé sur une donnée supposée est présenté comme supposé.
+- Une phrase claire, « comparé à… » ou « non vérifié à Nantes », plutôt qu'une note qui ressemblerait à un label.
+- Une fourchette, pas une fausse précision.
+- Hors de la zone couverte : « hors calcul », jamais « rien ».
+- « Habitants » veut dire domicile, la nuit. On n'a pas la population de jour, et c'est écrit.
+- Un contrôle raté est publié comme un contrôle réussi.
+
+**Troubles urbains**
+- La page montre des conséquences sur les transports et l'accès aux services. Elle ne prédit ni lieu ni violence.
+- Pas de foule hostile, de forces de l'ordre, de dégâts, ni de commerce nommé.
+- Aucun lieu proposé d'avance, aucun fait de 2018 ou 2023 en exemple public.
+- Aucun croisement avec les revenus, la pauvreté, le logement social ou les prix.
+- Menu séparé de la manifestation, qui est une liberté et non un trouble. L'exemple public est une fête ou une course.
+- Aucun calcul « quelles rues bloquer pour isoler un quartier ». Pas de carte des passages étroits ni du chemin des secours. Nombre de fermetures libres limité, résultats par secteur, **dans tous les menus** : garder ce mode en local ne protège de rien si le même calcul est public ailleurs.
+
+**Sites dangereux**
+- Aucun départ de feu ou de nuage sur un site classé réel, même par un clic libre. On utilise un entrepôt type, sans nom, et le fait historique de 1987.
+- Pas de quantités, pas de place des produits, pas de scénario d'accident détaillé.
+- La couche des sites Seveso, qui affiche déjà des noms d'entreprises, est cachée pendant une simulation.
+- L'incendie de Vertou de novembre 2026 est trop récent pour un rejeu public.
+- On n'utilise que les versions publiques des plans de sauvegarde, sans chercher à reconstituer ce qui en a été retiré.
+
+**Construction**
+- Écrire « compatible ou non avec la hauteur du plan », jamais « autorisé ».
+- Pas d'adresse privée en exemple. Ne jamais reprendre le nom des demandeurs de permis.
+
+## 8. Données à demander ou à télécharger
+
+**À télécharger, avec ton accord sur chaque ligne**
+
+| Donnée | Pour | Source | Taille et licence |
+|---|---|---|---|
+| Enquête déplacements 2015 (20 799 personnes) | Lot 2 | Département de Loire-Atlantique | Taille inconnue ; Licence Ouverte 2.0 |
+| Flux domicile-travail 2022, de commune à commune | Lot 2 | INSEE | 11 Mo ; licence à lire |
+| Hauteurs permises et autres règles du PLUm (62 712 surfaces) | Lot 4 | Nantes Métropole | Taille inconnue ; Licence Ouverte |
+| Lignes aériennes moyenne tension | Lot 5, facultatif | Enedis, data.gouv.fr | Taille inconnue ; Licence Ouverte 2.0 |
+| Débit du Gesvres à Treillières, février 2026 | Lot 3 | Hub'Eau, station M635702301 | Petites requêtes |
+| Rafales de vent passées | Lot 5 | Open-Meteo ou Météo-France | Petites requêtes ; usage non commercial pour Open-Meteo |
+
+**À demander par courrier** (je prépare le texte, tu l'envoies)
+
+| À qui | Quoi | Pourquoi |
+|---|---|---|
+| DIR Ouest | Débits et vitesses par heure, juillet et août 2025, février 2026, et une semaine ordinaire | Passer d'un contrôle par la presse à un contrôle chiffré |
+| Nantes Métropole, circulation | Trafic par pont et par sens, aux mêmes dates. Le trafic par rue est déjà dans `DEMANDES_NANTES_METROPOLE.md`. | Même raison |
+| Semitan, plus tard | Endroits où un tram peut faire demi-tour | Lot 7 |
+
+**À relever à la main :** centres de secours et services d'urgence. `lieux.json` ne donne que trois sites de pompiers, dans le cadre central seulement.
+
+**À vérifier :** OpenStreetMap et les axes de la métropole sont sous licence ODbL. Une base publiée qui en dérive peut devoir l'être sous la même licence.
+
+## 9. Décisions à prendre
+
+1. **Départ.** Commencer après les évolutions en cours, comme tu l'as demandé, et lancer le lot 0 tout de suite ? Je le conseille : chaque semaine sans relevés est perdue pour le calage.
+2. **Téléchargements.** Accord ligne par ligne sur le premier tableau de la partie 8. L'enquête 2015 et les flux INSEE bloquent le lot 2, pas le lot 1.
+3. **Courriers.** Veux-tu envoyer les deux demandes de comptages ?
+4. **Troubles urbains.** Acceptes-tu le cadrage « Continuité de la ville » ? Je conseille de ne le publier qu'après relecture par une personne du métier.
+5. **Arrêt après le lot 5.** Je conseille un bilan à ce moment. Quatre scénarios contrôlés valent mieux que onze à moitié vérifiés.
+6. **Essai sur ton téléphone.** Il est nécessaire avant de publier le lot 1. Quel appareil ?
+
+## 10. Sources
+
+**Circulation**
+- Fermeture de Cheviré en 2025 : [annonce, Ouest-France](https://www.ouest-france.fr/economie/transports/routes/fermeture-inedite-du-pont-de-chevire-ce-quil-faut-savoir-0752000e-67e9-11f0-9619-f84d42b465cd), [effets, Ouest-France](https://www.ouest-france.fr/economie/transports/routes/pont-de-chevire-ferme-la-circulation-tres-difficile-sur-le-peripherique-et-dans-nantes-ec289bfe-6bc5-11f0-b8dc-7402ea9fbf6c), [report vers l'est, ICI](https://www.ici.fr/infos/transports/fermeture-du-pont-de-chevire-a-nantes-le-trafic-routier-se-deporte-vers-l-est-du-peripherique-1539368) (lus)
+- [Enquête déplacements 2015](https://data.loire-atlantique.fr/api/explore/v2.1/catalog/datasets/224400028_enquete-deplacements-en-loire-atlantique) (fiche lue, données non ouvertes) et [synthèse de l'enquête 2025](https://www.auran.org/wp-content/uploads/2026/06/NM-2026-01_A4-SYNTHESE-8-PAGES-Enquete-Mobilite-Loire-Atlantique_2026-WEB-PaP.pdf) (lue)
+- [Flux domicile-travail, INSEE](https://www.insee.fr/fr/statistiques/8582949)
+- [Trafic après la chute d'un pont à Minneapolis](https://conservancy.umn.edu/server/api/core/bitstreams/445d3b73-762e-47c9-850c-b5bb0007eade/content) (lu) : environ un tiers du trafic du pont ne passait plus le fleuve. C'est l'origine du réglage de 0 à 33 %.
+
+**Eau**
+- Périphérique inondé en février 2026 : [Radio Vinci Autoroutes](https://radio.vinci-autoroutes.com/article/nantes-le-peripherique-inonde-depuis-plus-de-10-jours-est-toujours-coupe-ce-mardi-soir-17523), [réouverture partielle, Ouest-France](https://www.ouest-france.fr/meteo/inondation/peripherique-inonde-a-nantes-une-reouverture-partielle-avec-une-restriction-de-circulation-8b0d0472-1322-11f1-b716-b464f6755d91) (lus)
+- [Plan communal de sauvegarde](https://medias-metropole.nantes.fr/s3fs-public/documents/2025-04/PCS_Nantes_public.pdf) et [plan intercommunal](https://medias-metropole.nantes.fr/s3fs-public/documents/2026-03/plan-intercommunal-sauvegarde-PICS.pdf), versions publiques (lus)
+
+**Vent, feu, sites classés**
+- [Ciaran, Nantes Métropole](https://metropole.nantes.fr/actualites/direct-la-tempete-ciaran-dans-la-metropole) et [records de la station de Bouguenais, Météo-France](https://donneespubliques.meteofrance.fr/FichesClim/FICHECLIM_44020001.pdf) (lus)
+- [Nuage d'engrais de 1987, base ARIA](https://www.aria.developpement-durable.gouv.fr/wp-content/files_mf/FD_5009_nantes_1987_fr.pdf) (lu)
+- [Seuils des effets thermiques, arrêté du 29 septembre 2005](https://aida.ineris.fr/reglementation/arrete-290905-relatif-a-levaluation-a-prise-compte-probabilite-doccurrence-cinetique) : modifié en 2025, version à jour à relire
+- [Dispersion d'un panache, guide de l'EPA](https://gaftp.epa.gov/aqmg/SCRAM/models/other/isc3/isc3v2.pdf) (lu)
+- [Instruction du 12 septembre 2023 sur les informations sensibles](https://aida.ineris.fr/reglementation/instruction-gouvernement-120923-relative-a-mise-a-disposition-dinformations) : lecture automatique, texte à relire. Elle s'adresse aux services de l'État ; on s'en sert comme repère de prudence.
+
+**Ville**
+- [Règles du PLUm, Nantes Métropole](https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_plum-prescription-surf/records) (quelques lignes lues)
+- [Déclarer une manifestation, service-public](https://www.service-public.gouv.fr/particuliers/vosdroits/F21899?lang=fr)
+- [Chiffres du 11 février 2023, Ouest-France](https://www.ouest-france.fr/pays-de-la-loire/nantes-44000/les-chiffres-de-la-manifestation-du-11-fevrier-a-nantes-5fff65a4-aa39-11ed-a5a8-4766dd2753ae) (extrait)
+
+### Ce qui n'est pas vérifié
+
+- Les temps de calcul dans un navigateur et sur téléphone. Sur le Mac, hors navigateur, l'essai donnait 1,5 à 8 s pour 30 tours, avec une demande factice.
+- La cause réelle de la coupure de février 2026.
+- Le contenu de l'enquête 2015 et son découpage en secteurs.
+- Le seuil de vent qui ferme Cheviré : la presse cite environ 120 km/h, mais le pont a fermé pour Ciaran avec 106 km/h mesurés. La page proposera « fermé, oui ou non ».
+- Les formules de vent, de flamme et de trafic : à relire dans leurs sources avant de coder.
+- L'état actuel du pont Anne-de-Bretagne.
+- Les pages web ont été lues pendant la préparation. Elles n'ont pas été rouvertes pour écrire ce document.
