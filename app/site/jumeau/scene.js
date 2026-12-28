@@ -25,6 +25,7 @@ import {visites} from "./visites.js";
 import {nouvelles} from "./nouvelles.js";
 import {ouverture, branche, panneau, montre as montreCouche, instant as instantCrue, anime as animeCouches, choisit as choisitCouche, couches, sousLeDoigt, etatCouches} from "./couches.js";
 import {rueProche, sait} from "./fiches.js";
+import {creux} from "./creux.js";
 import {EMBLEMES, PONTS, VILLE, altitude as alt, batis, change, efface, niveaux, ouvre, sols, suis, tablier} from "./carres.js";
 
 export const force = (h, o) => { if (h != null) { if (fil.oui) choisit("soleil"); regleHeure(h); } if (o) { Object.assign(V, o); Object.assign(W, o); } pose(1); omb = true; image(.016, !RENDU.leger); image(.016, !RENDU.leger); return R.info.render; };      // une image tout de suite : captures et contrôles
@@ -100,7 +101,7 @@ let finBouge = false, reflet = true, nImg = 0; export const V = {mode: "ciel", x
 export const demande = () => { sale = Math.max(sale, 2); }; const ombre = () => { omb = true; };
 /** Où poser le pied : sur le tablier si on y est déjà presque, sinon au sol. `pied` est l'altitude du dernier pas. */
 let pied = 99; const NIV = () => eau?.[0]?.position.y ?? -9;
-function appui(x, z, p = pied) { const g = alt(x, z), t = tablier(x, z); return t !== null && t > g - .4 && p > t - 1.3 ? t : g; }
+function appui(x, z, p = pied) { const g = creux(x, z) ?? alt(x, z), t = tablier(x, z); return t !== null && t > g - .4 && p > t - 1.3 ? t : g; }
 function pose(dt) { const k = CALME ? 1 : 1 - Math.exp(-dt * 11); let e = 0; for (const c of ["x", "z", "d", "yaw", "pitch", "px", "pz", "ry", "rp", "loupe"]) { const v = V[c] - W[c]; e = Math.max(e, Math.abs(v) / (c === "d" ? W.d * .5 : "xzpxpz".includes(c) ? Math.max(W.mode === "sol" ? 4 : W.d, 4) : 1)); W[c] += Math.abs(v) < 1e-5 ? v : v * k; } W.mode = V.mode; cam.zoom = W.loupe; bornes();
   if (V.mode === "sol") { const mo = etat.monde; pied = mo ? mo.sol(W.px, W.pz, pied) ?? pied : Math.max(appui(W.px, W.pz), NIV()); const y = pied + 1.72; cam.position.set(W.px, cam.position.y + (y - cam.position.y) * (Math.abs(y - cam.position.y) > 8 ? 1 : Math.min(1, dt * 10)), W.pz); cam.rotation.set(W.rp, -W.ry, 0, "YXZ"); }
   else { const c = Math.cos(W.pitch), g = alt(W.x, W.z); cam.position.set(W.x - Math.sin(W.yaw) * c * W.d, g + Math.sin(W.pitch) * W.d, W.z + Math.cos(W.yaw) * c * W.d); if (cam.position.y < 60) cam.position.y = Math.max(cam.position.y, alt(cam.position.x, cam.position.z) + 1.7); cam.lookAt(W.x, g, W.z); }

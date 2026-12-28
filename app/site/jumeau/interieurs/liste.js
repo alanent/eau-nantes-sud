@@ -13,5 +13,6 @@ export const LIEUX = [
   lieu("musee", "Musée d'Arts", ["musée d'arts", "musee d'arts", "musee_arts", "beaux-arts"], [1571.37, 1449.9, 116.8, 19.42], [[0, 0]]),
   lieu("saint_nicolas", "Basilique Saint-Nicolas", ["saint-nicolas", "saint_nicolas"], [743.0, 1025.96, 88.9, 12.3], [[0, 0]]),
   lieu("sainte_croix", "Église Sainte-Croix", ["sainte-croix", "sainte_croix"], [1010.38, 1037.35, 3.8, 10.5], [[0, 0]]),
+  lieu("memorial", "Mémorial de l'abolition de l'esclavage", ["mémorial de l'abolition", "memorial de l'abolition", "memorial_abolition"], [117.8, 410, 109.97, 3.4], [[71.3, -5.2, 3.4, -Math.PI / 2], [-22.05, -4.7, 7.42, 0, -20.3, -5.2]]),
   lieu("chateau", "Château, Grand Gouvernement", ["château", "chateau"], [1350.52, 1119.18, 157.5, 15.42], [[0, 0, 12.9]]),
 ];

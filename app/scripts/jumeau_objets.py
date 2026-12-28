@@ -598,6 +598,7 @@ def clos():
     tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2, "city_wall": 3}; TYPE_ = (1.8, 1.4, 1.3, 5.); S = []; bilan = {"bâti": 0, "hors maquette": 0}
     for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
         t = e.get("tags", {}); g = GENRE.get(t.get("barrier"), 3 if t.get("historic") == "citywalls" else None)
+        if e["id"] == 157853594: continue                              # le contour du verre du mémorial de l'abolition de l'esclavage, modelé dans blender_ville.py
         if g is None or e["type"] != "way" or not e.get("geometry") or t.get("location") in ("underground", "indoor") or t.get("indoor") == "yes" or str(t.get("layer", "0")).startswith("-"): continue
         try: hh = float(str(t.get("height", "")).replace(",", ".").replace("m", "").strip())
         except ValueError: hh = None

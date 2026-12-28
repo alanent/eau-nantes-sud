@@ -134,6 +134,8 @@ def main(nom, controle=None):
             if d1 > a[4] + 3 or h1 < 1.6: garde[k] = False; continue
             BAS[k] = max(.1 * h1, BAS[k] - (z1 - a[2])); a[0], a[1], a[2], a[3] = float(q[0]), float(q[1]), z1, h1; a[4] = min(a[4], .62 * h1 + .6); rives += 1
         rejets["dans l'eau"] += int((~garde).sum()); nb0 = nb; nb = int(garde[:nb].sum()); FEU = [f for f, g_ in zip(FEU, garde[:nb0]) if g_]; A = [a for a, g_ in zip(A, garde) if g_]; BAS = [q for q, g_ in zip(BAS, garde) if g_]
+    cu = np.array([(.93983 * x + .34166 * y, .93983 * y - .34166 * x) for x, y in ((a[0] - 354617.8, a[1] - 6688760.) for a in A)]).reshape(-1, 2); garde = [not (a[5] in ("buisson", "haie") and (69 < u < 86 and -14.5 < v < 1.5 or -22 < u < -15.5 and -6 < v < 1.5)) for a, (u, v) in zip(A, cu)]      # la cour et le puits du mémorial, modelés à part
+    nb = sum(garde[:nb]); FEU = [f for f, g_ in zip(FEU, garde) if g_]; BAS = [q for q, g_ in zip(BAS, garde) if g_]; A = [a for a, g_ in zip(A, garde) if g_]
     # 4. dans le cadre seulement, en repère local
     out, bs = [], []; dans = [b[0] <= a[0] < b[2] and b[1] <= a[1] < b[3] for a in A]
     for a, bb, ok in zip(A, BAS, dans):
