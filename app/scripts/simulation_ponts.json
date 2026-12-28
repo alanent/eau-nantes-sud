@@ -1,0 +1,16 @@
+[
+ {"nom": "Cheviré", "bras": "Loire", "ligne": [[-3800, -1400], [-3450, -1400]]},
+ {"nom": "Anne-de-Bretagne", "bras": "nord", "sens": [-0.1, 1], "note": "sens unique de l'île vers le centre : réouverture annoncée pour fin novembre 2026, non confirmée", "ligne": [[-20, 290], [160, 330]]},
+ {"nom": "Haudaudine", "bras": "nord", "ligne": [[800, 260], [960, 270]]},
+ {"nom": "Général-Audibert", "bras": "nord", "ligne": [[1290, 170], [1410, 185]]},
+ {"nom": "Aristide-Briand", "bras": "nord", "ligne": [[1840, 380], [1960, 420]]},
+ {"nom": "Willy-Brandt", "bras": "nord", "ligne": [[2310, 535], [2430, 560]]},
+ {"nom": "Éric-Tabarly", "bras": "nord", "ligne": [[2820, 600], [2950, 615]]},
+ {"nom": "Trois-Continents", "bras": "sud", "ligne": [[250, -830], [420, -800]]},
+ {"nom": "Pirmil", "bras": "sud", "ligne": [[1650, -830], [1820, -790]]},
+ {"nom": "Georges-Clemenceau", "bras": "sud", "ligne": [[2250, -560], [2430, -460]]},
+ {"nom": "Léopold-Sédar-Senghor", "bras": "sud", "ligne": [[3080, -150], [3240, -130]]},
+ {"nom": "Bellevue", "bras": "Loire", "ligne": [[7156, 2518], [7300, 2658]]},
+ {"nom": "Thouaré", "bras": "Loire", "ligne": [[10790, 5147], [10890, 5273]]},
+ {"nom": "Mauves", "bras": "Loire", "ligne": [[14576, 8731], [14696, 8821]]}
+]

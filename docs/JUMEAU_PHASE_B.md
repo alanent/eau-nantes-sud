@@ -2,7 +2,9 @@
 
 [← La maquette](JUMEAU.md)
 
-Établi le 28 décembre 2026. C'est un plan : rien de ce qui suit n'est encore construit, sauf la partie 2.
+Établi le 28 décembre 2026.
+
+**Avancement, le 28 décembre au soir.** Lot 0 : robot réparé, textes corrigés, courriers prêts ; reste à constater une semaine de relevés sans trou. Lot 1 : en ligne en v93, « minimum, sans bouchons » ; reste l'essai sur un vrai téléphone, prévu avant la mise en ligne et reporté juste après. Le détail est dans [JUMEAU.md](JUMEAU.md). Le reste est un plan.
 
 **Comment lire les chiffres.**
 - « Vérifié » : relu dans les fichiers du projet.

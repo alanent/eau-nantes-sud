@@ -493,6 +493,21 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v93 : « Et si le pont de Cheviré était fermé ? » (28 décembre 2026)
+
+Premier scénario de la [phase B](JUMEAU_PHASE_B.md) : les détours, sans bouchon. Bouton « Et si… ? » dans la barre, ou la carte simple à partager : https://rezeau.web.app/jumeau/et-si/ (environ 1,3 Mo, contre 43 Mo pour la maquette).
+
+- **Réseau de calcul**, à part de l'affichage : [`jumeau_simulation.py`](../app/scripts/jumeau_simulation.py) en tire 70 161 tronçons (6 123 km) de la BD TOPO, souterrains et bacs compris, dans `simulation/rues.bin` (1,1 Mo). Les 324 km fermés à tort dans `reseau.bin` n'y sont pas fermés. Passages de la Loire posés à la main dans `simulation_ponts.json`.
+- **Calcul** : `simulation/calcul.js`, sans affichage, le même dans la page et sous node. Chemin le plus rapide depuis un lieu vers toutes les rues, avec et sans le pont ; de 5 à 10 ms par calcul sur le Mac, donc pas de tâche de fond.
+- **Deux hypothèses** : vitesse moyenne de la BD TOPO seule, puis avec 2 à 8 s d'attente par carrefour. Chaque temps est donné entre les deux. Exemple : Bouguenais vers Atlantis, 9 à 11 min pont ouvert, 24 à 29 min pont fermé.
+- **À l'écran** (`simulation/panneau.js`, partagé par les deux pages) : sens fermé, départ, arrivée, trois vues, « Ce que le modèle rate ». Dans la maquette (`etsi.js`), les rues se colorent, le viaduc se vide, et les mesures en direct s'effacent.
+- **Lien** : `#si=chevire.deux.difference.0.1.1`. Un point choisi sur la carte n'y est jamais écrit.
+- **Contrôles** : `node tests/simulation/trajets.mjs`, douze trajets types et sept règles (un pont fermé ne raccourcit rien, sens uniques respectés, même scénario même résultat…).
+
+**Pas fait :** les bouchons et les reports (lot 2), les camions seuls, l'heure. Le réglage « jour et heure » du plan n'aurait rien changé sans bouchon, il viendra avec le lot 2. **Pas vérifié :** la page sur un vrai téléphone (seulement un écran simulé) ; l'écart avec la fermeture réelle de 2025 ; l'ouverture du pont Anne-de-Bretagne, annoncée de l'île vers le centre pour fin novembre 2026 (case à décocher dans la page).
+
+**Lot 0.** Le robot de mémoire reste maintenant trois heures à chaque passage et relève toutes les 30 minutes ; un résumé par heure et par semaine est gardé pour toujours (`profils/`, branche `memoire`). Lire sa couverture : `jumeau_memoire.py profil DOSSIER`. Courriers prêts : [`DEMANDES_COMPTAGES.md`](DEMANDES_COMPTAGES.md).
+
 ## v92 : cinq extérieurs refaits (28 décembre 2026)
 
 Le Zénith, l'aérogare, Mixt, La Cigale et une halle de Basse-Goulaine étaient des boîtes sommaires dehors. Ils sont modelés dans Blender : un fichier par lieu dans `cartes/jumeau/exterieurs/`, assemblé par [`blender_exterieurs.py`](../cartes/jumeau/blender_exterieurs.py), un modèle par lieu pour que la page ne charge que les proches (1,7 Mo en tout).
