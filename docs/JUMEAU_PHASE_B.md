@@ -181,6 +181,39 @@ Le lot 4 dépend peu du trafic : il peut avancer en parallèle dès la fin du lo
 - La date de réouverture ne servira pas de critère : elle dépend aussi du pompage et du nettoyage.
 - Pour le reste, le croisement se fait avec l'altitude de la rue, pas celle de la case de 30 m. Sinon l'« hiver classique » couperait 17,7 km de voies au lieu de 3,4 (essai).
 
+### Bilan du lot 2, le 28 décembre 2026 : les bouchons ne sont pas publiés
+
+Critères : `tests/simulation/juillet2025.json`, enregistrés dans l'historique avant tout calcul de la fermeture (`9b7a499`), modèle figé ensuite (`e97e7c0`). Demande : enquête déplacements 2015. Moteur : `reports.js`, `simulation_trafic.mjs`.
+
+**Chaque passage sur les comptages mis de côté**
+
+| Passage | Sections | GEH médian | À moins de 25 % | Corrélation |
+|---|---|---|---|---|
+| 1er modèle (rocade à trois voies, bretelles fausses) | 23 | 9,9 | 39 % | 0,895 |
+| 1er modèle au hasard | 23 | 13,2 | 22 % | 0,918 |
+| Modèle corrigé, portes encore fausses | 21 | 8,3 | 38 % | 0,924 |
+| **Modèle figé** | 21 | 8,8 | 48 % | 0,944 |
+| Mélange (mêmes départs et arrivées, appariés au hasard) | 21 | 14,4 | 14 % | 0,945 |
+| Hasard | 21 | 15,0 | 19 % | 0,922 |
+| Copie de la section comptée voisine | 21 | 8,0 | 52 % | 0,943 |
+
+Le cinquième mis de côté a changé entre les deux premières lignes et les suivantes. Ces sections avaient déjà servi au premier calage : elles ne sont pas neuves.
+
+**Les faits de juillet 2025** (essai d'été, 17 h à 18 h)
+
+| | Modèle | Mélange | Hasard |
+|---|---|---|---|
+| Rocade nord-est | retrouvé (charge 0,96 à 1,17 ; 7,4 à 11,1 km au-dessus de 0,9) | manqué | manqué |
+| A11 | retrouvé (0,63 à 0,80) | retrouvé | retrouvé |
+| Bellevue | retrouvé (premier, + 3 509 véhicules par heure) | retrouvé | retrouvé |
+| Audibert et Anne-de-Bretagne | retrouvé (+ 48 % et + 36 %) | retrouvé | retrouvé |
+| Témoin N249 | passé | passé | passé |
+| Témoin rocade, pont ouvert : moins de 20 % au-dessus de 0,9 | **raté : 59 %** | raté | raté |
+
+**Décision.** La règle n'est pas remplie : corrélation plus faible d'un millième que le mélange, et témoin de la rocade raté. Trois faits sur quatre sont retrouvés aussi par le hasard : seul le nord-est prouve quelque chose. La page garde les détours sans bouchon.
+
+**Pour reprendre, à partir de la mi-janvier 2027 :** relevés de pointe hors vacances (robot `memoire.yml`), puis revoir le débit de pointe et les capacités de la rocade. Trop de trafic y est mis au nord-ouest (environ 1,4 fois le comptage), trop peu sur les petites départementales. Un nouveau contrôle devra être écrit avant ce calcul. La section D178|3830 est écartée du calage (comptage incohérent avec ses voisines).
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
