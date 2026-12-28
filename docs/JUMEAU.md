@@ -493,6 +493,18 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v86 : la fiche des bâtiments et les prix (28 décembre 2026)
+
+- **Refaire :** `.venv/bin/python -I app/scripts/jumeau_foncier.py`, puis `verifier`. À relancer après `jumeau_couches.py batiments`, dont il suit l'ordre. Aucun téléchargement : il lit `bdnb44.zip` et `dvf/*.csv`, déjà pris par `jumeau_brut.py`.
+- **Ventes.** 39 023 ventes de 2021 à 2025 (DVF géolocalisées), rattachées aux bâtiments par la parcelle. Une vente = un `id_mutation`, son prix n'est compté qu'une fois. La fiche montre le prix médian au m², celui du quartier, les trois dernières ventes, puis toutes sur demande. 24 % des bâtiments ont une vente, 21 % un prix au m².
+  - Le prix au m² ne vient que d'un logement vendu seul, sans local d'activité, entre 500 et 15 000 €/m². Un logement vendu sur plan n'a pas de surface publiée.
+  - La vente est rattachée à la parcelle, pas au bâtiment exact ; un groupe étalé sur plus de quatre parcelles ne garde que la principale.
+  - Vie privée : le mois et non le jour, ni nom, ni numéro de lot ; les noms de copropriétés, parfois des patronymes, ne sont pas repris.
+- **Aussi dans la fiche :** murs et toit, copropriété, logements sociaux, consommation et étiquette climat du diagnostic, plan de prévention des inondations, retrait des argiles, identifiant national du bâtiment (RNB, 97 %).
+- **Deux couches de plus** dans « Bâtiments » : « Prix au m² des ventes » et « Logements sociaux, copropriétés ».
+- **Limites :** l'emprise des couches (9 km de côté). Au-delà, pas de fiche foncière. L'indicateur de surchauffe des bâtiments (ISB) n'est pas dans la base ouverte du département. Pas d'évolution des prix dans le temps : cinq ans de ventes seulement.
+- **Poids :** `foncier.bin` 411 Ko, `ventes.bin` 303 Ko, `rnb/` 98 Ko par tranche de 8 192 bâtiments, chargés au premier clic sur un bâtiment.
+
 ## v85 : le Sillon de Bretagne et un menu plus direct (28 décembre 2026)
 
 - **Sillon de Bretagne (Saint-Herblain).** `sillon()` dans `cartes/jumeau/ville_releve.py` mesure les gradins sur le relief LiDAR HD de l'IGN au pas de 0,5 m (`data/jumeau/sillon/MNS.tif` et `MNT.tif`, 700 m de côté, service WMS de data.geopf.fr) ; `sillon()` dans `blender_ville.py` le dessine. Onze blocs, toit à 84 m du sol, mât à 113 m. Les sources publient 97 m et 123 m : la fiche donne les deux. Étage de 2,70 m, déduit des gradins.
@@ -545,8 +557,8 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 | Constructions absentes de la carte | façades pour la centaine de volumes de plus de 6 m, aujourd'hui blancs | 1 h |
 | Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
 | Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
-| Prix de l'immobilier | ventes par bâtiment et évolution. Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
-| Fiche de chaque bâtiment | énergie, année, ventes, risques ; couleurs par prix, énergie ou âge | 2 à 3 h |
+| Prix de l'immobilier | évolution des prix (les ventes par bâtiment sont faites en v86). Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
+| Fiche de chaque bâtiment | faite en v86 sur les 9 km du centre ; à étendre aux communes | 1 à 2 h |
 | Rues | trottoirs d'après le cadastre, rails en relief, lampadaires accordés aux 97 473 points de la métropole | 3 h, puis 6 à 9 h de calcul pour refaire les sols |
 | Risques et bruit | Géorisques, bruit de l'aéroport | 1 h |
 | Téléphone | essai sur un vrai téléphone, jamais fait, puis corrections | 1 à 2 h |
