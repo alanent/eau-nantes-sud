@@ -513,6 +513,8 @@ Le bouton « Et si… ? » ouvre un menu déroulant. Trois simulations : la Loir
 
 **Ajouter une simulation :** une ligne dans `SCENARIOS` (`etsi.js`) et un module `simulation/<nom>.js` qui rend `ouvre`, `anime`, `clic`, `ecrit`, `lit`. Critères écrits et enregistrés avant le calcul.
 
+**Mise en ligne :** refusée d'abord par Firebase (10 Go de versions gardées atteints), puis faite une fois la place libérée dans la console. 239 fichiers comparés en ligne, tous identiques ; les trois simulations ouvertes sur le site, sans erreur. Le site pèse 1,8 Go par version : garder 3 versions au plus dans la console. Reste à faire : l'essai sur un vrai téléphone.
+
 ## v93 : « Et si le pont de Cheviré était fermé ? » (28 décembre 2026)
 
 Premier scénario de la [phase B](JUMEAU_PHASE_B.md) : les détours, sans bouchon. Bouton « Et si… ? » dans la barre, ou la carte simple à partager : https://rezeau.web.app/jumeau/et-si/ (environ 1,3 Mo, contre 43 Mo pour la maquette).
