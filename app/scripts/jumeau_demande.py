@@ -135,11 +135,11 @@ def matrice():
             brut[t] += 1
             for i in range(n): X[t, int(a[i % len(a)]), int(b[i % len(b)])] += w / n
     heures = {k: (v[1] - v[0]) if v else 24 - sum(q[1] - q[0] for q in TRANCHES.values() if q) for k, v in TRANCHES.items()}; heures["pointe"] = 1
-    # les portes : les bouts de rue hors du cadre, sur les routes d'importance 1 à 3
-    pt = sorted({int(q) for x in np.flatnonzero(C["imp"] <= 3) for q in (C["a"][x], C["b"][x]) if bord[q]}); vite = {q for x in np.flatnonzero((C["genre"] & 7) == 3) for q in (int(C["a"][x]), int(C["b"][x]))}
-    TV = [pos(q) for q in TRAVERSEES.values()]; V = lambda rapide: 22. if rapide else 18.      # m/s à vol d'oiseau, détour compris : supposé
+    # les portes : les bouts de rue hors du cadre, sur les routes d'importance 1 à 4
+    pt = sorted({int(q) for x in np.flatnonzero(C["imp"] <= 4) for q in (C["a"][x], C["b"][x]) if bord[q]}); vite = {q for x in np.flatnonzero((C["genre"] & 7) == 3) for q in (int(C["a"][x]), int(C["b"][x]))}
+    TV = [pos(q) for q in TRAVERSEES.values()]; VITE, LENT, ACCES = 25., 17., 240      # m/s à vol d'oiseau, détour compris, et secondes pour rejoindre une voie rapide : supposés ; une voie rapide ne vaut donc le détour qu'au-delà d'une douzaine de kilomètres
     def loin(p, q, v): d = lambda a, b: float(np.hypot(*(np.asarray(a) - b))); return (d(p, q) if sud(p) == sud(q) else min(d(p, t) + d(t, q) for t in TV)) / v
-    arcs = [[i, q, round(loin(p, N[q], V(q in vite)))] for i, p in enumerate(XE) for q in pt]
+    arcs = [[i, q, round(loin(p, N[q], VITE) + ACCES if q in vite else loin(p, N[q], LENT))] for i, p in enumerate(XE) for q in pt]
     # la rive de chaque lieu : 0 nord, 1 île ou autre morceau, 2 sud ; dans le cadre, d'après le réseau privé de ses ponts et de ses bacs
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components

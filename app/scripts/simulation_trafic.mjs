@@ -28,10 +28,10 @@ if (!isMainThread) {
   // ---- ce que l'enquête ne voit pas (visiteurs, transit, camions) entre et sort par les grandes portes : le manque à chaque porte comptée, partagé entre la ville et les autres portes
   const PART_TRANSIT = .3;      // supposé
   const ROUTES = ["A11", "A83", "N137", "N165", "N249", "D178", "D751", "D723", "D137", "D937"];
-  // une porte = les bouts d'une même route à moins de 1,5 km l'un de l'autre, et la section comptée la plus proche, à 12 km au plus
+  // une porte = les bouts d'une même route à moins de 1,5 km l'un de l'autre, et la section comptée la plus proche : à 12 km au plus sur une autoroute, à 1 km sur une départementale (au-delà, le trafic ajouté peut la contourner)
   const portes = []; for (const r of ROUTES) { const reste = X.portes.filter(q => { for (let e = 0; e < N.n; e++) if ((N.a[e] === q || N.b[e] === q) && X.num[e] === r) return true; return false; });
     while (reste.length) { const [x, y] = coord(reste[0]), l = reste.filter(q => Math.hypot(coord(q)[0] - x, coord(q)[1] - y) < 1500); for (const q of l) reste.splice(reste.indexOf(q), 1);
-      const s = X.sections.filter(s => s.nom.split("|")[0] === r).map(s => ({s, d: Math.min(...s.rues.map(e => Math.hypot(N.X[N.deb[e]] - x, N.Y[N.deb[e]] - y)))})).sort((a, b) => a.d - b.d)[0]; if (s && s.d < 12000 && !portes.some(p => p.s === s.s)) portes.push({r: r + (y > 0 ? " nord" : " sud"), q: l, s: s.s, d: s.d}); } }
+      const s = X.sections.filter(s => s.nom.split("|")[0] === r).map(s => ({s, d: Math.min(...s.rues.map(e => Math.hypot(N.X[N.deb[e]] - x, N.Y[N.deb[e]] - y)))})).sort((a, b) => a.d - b.d)[0]; if (s && s.d < (/^[AN]/.test(r) ? 12000 : 1000) && !portes.some(p => p.s === s.s)) portes.push({r: r + (y > 0 ? " nord" : " sud"), q: l, s: s.s, d: s.d}); } }
   function coord(q) { coord.c ||= (() => { const c = new Float64Array(2 * N.m); for (let e = 0; e < N.n; e++) { const i = N.deb[e], j = N.deb[e + 1] - 1; c[2 * N.a[e]] = N.X[i]; c[2 * N.a[e] + 1] = N.Y[i]; c[2 * N.b[e]] = N.X[j]; c[2 * N.b[e] + 1] = N.Y[j]; } return c; })(); return [coord.c[2 * q], coord.c[2 * q + 1]]; }
   const deporte = new Set(portes.map(p => p.s)), cote = X.sections.filter(s => s.cote && !deporte.has(s)), vu = X.sections.filter(s => !cote.includes(s));
   const rive = x => x >= 0 ? X.rive[x] : X.rivex[-1 - x];
