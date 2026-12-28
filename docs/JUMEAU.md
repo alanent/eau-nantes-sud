@@ -493,6 +493,32 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v89, en préparation : la suite des intérieurs
+
+Demandé le 28 décembre 2026 : modéliser l'ensemble des lieux qui ont des photos **avant** de publier. Rien de ce qui suit n'est en ligne.
+
+Vingt-neuf lieux de plus sont modelés, branchés et ouverts dans la page (la [vague 1](INTERIEURS_VAGUE_1.md) est complète) :
+
+| Lieux | À savoir |
+|---|---|
+| Hôtel de ville (salle Paul-Bellamy), musée Dobrée, Maison radieuse, chapelle de l'Oratoire | place des salles dans le bâtiment supposée ; on entre à Dobrée et à l'hôtel de ville par un mur sans porte dehors |
+| Palais des sports de Beaulieu, Muséum | montrés avant leurs travaux ; la fiche le dit |
+| Stereolux, Magmaa, Mixt | lieux et mobilier d'après photos ; plan du hall de Mixt supposé, son hall manque dehors |
+| Notre-Dame-de-Toutes-Joies, chapelle de Bongarant | décor d'après photos, vitraux abstraits |
+| Stade de la Beaujoire, Zénith | gradins et charpente d'après photos ; hall et tunnels supposés |
+| Aérogare, Pôle Sud | une partie de la salle vue sur photo, le reste supposé |
+| Théâtre 100 Noms, Ferrailleur, Café-Théâtre, Bonne-Garde | place dans le bâtiment et une partie des salles supposées |
+| Radisson (ancien palais de justice), Sōzō | hall du Radisson inventé ; la chambre de Sōzō est ramenée au rez-de-chaussée |
+| Planétarium, piscine Léo-Lagrange | une seule photo chacun ; le bassin est supposé |
+| Musée de l'imprimerie, Maison des Hommes et des Techniques | machines simplifiées ; une seule photo pour la seconde |
+| Mystérieuse Librairie, Petite Gare, Imaginarium | plan recomposé ; l'Imaginarium est peut-être fermé |
+| Rame Alsthom TFS | rame arrêtée, visible seulement dans la visite, à l'arrêt Chantiers Navals |
+
+- **La fiche d'un immeuble mène au lieu qu'il abrite** (« Entrer : La Cigale »), même s'il y en a plusieurs. Avant, elle ouvrait un intérieur imaginé ; c'est encore le cas de la v88 en ligne. Le lien est écrit par `cartes/jumeau/hotes.py`, **à relancer après chaque ajout dans `liste.js`**.
+- Dans `liste.js`, un nom qui commence par « = » doit être le nom entier, pour écarter les homonymes.
+- Hors de la zone détaillée (Zénith, aérogare, Pôle Sud, Bongarant), le bâtiment reste sommaire dehors, avec de fausses fenêtres.
+- **Suite :** 94 lieux, [photos à approuver](INTERIEURS_VAGUE_2.md).
+
 ## v88 : dix lieux de plus à visiter (28 décembre 2026)
 
 Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](INTERIEURS_LOT_1.md)) restent dans `data/`, ni publiées ni copiées dans la maquette ; peintures, vitraux et affiches sont des compositions abstraites.
@@ -516,6 +542,7 @@ Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](
 - **Fiches corrigées :** l'ancien palais de justice et le château de la Persagotière ouvraient la visite d'un autre bâtiment.
 - **Radios :** quand une station ne répond pas, un message nomme la cause probable (réseau d'entreprise ou d'école) et donne le lien de son site.
 - **À corriger dehors :** l'ancien hall au toit de toile de la gare sud est habillé en immeuble à fenêtres ; la façade de La Cigale est nue ; le nouveau bâtiment du Cinématographe manque.
+- **Mise en ligne :** refusée d'abord par Firebase le 28 décembre 2026 (quota de 10 Go de versions gardées atteint, comme le 23 décembre), puis faite le même jour une fois la place libérée dans la console. 16 fichiers comparés en ligne, tous identiques. Si le refus revient : réduire le nombre de versions gardées dans la console, puis relancer.
 - **Suite :** les 148 lieux qui ont des photos, puis des photos à chercher pour 225 autres ; un intérieur type, signalé comme imaginé, pour ceux qui n'en ont pas. Prochaine liste : [vague 1](INTERIEURS_VAGUE_1.md).
 
 ## v87 : les rues, les lampadaires, le réseau de chaleur et les radios (28 décembre 2026)

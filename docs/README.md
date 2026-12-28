@@ -7,7 +7,8 @@
 | [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md) | les données en temps réel du jumeau : sources, rythmes, ce qui a été écarté |
 | [TOP_500_INTERIEURS.md](TOP_500_INTERIEURS.md) | les 500 intérieurs à modéliser, classés, avec les photos trouvées ; à valider avant de commencer |
 | [INTERIEURS_LOT_1.md](INTERIEURS_LOT_1.md) | les photos de repère des dix lieux de la v88, avec auteurs et licences |
-| [INTERIEURS_VAGUE_1.md](INTERIEURS_VAGUE_1.md) | les photos à télécharger pour la suite de la vague 1, en attente d'accord |
+| [INTERIEURS_VAGUE_1.md](INTERIEURS_VAGUE_1.md) | les photos de repère de la vague 1, téléchargées le 28 décembre 2026 |
+| [INTERIEURS_VAGUE_2.md](INTERIEURS_VAGUE_2.md) | les photos à télécharger pour les lieux suivants, en attente d'accord |
 | [DEMANDES_NANTES_METROPOLE.md](DEMANDES_NANTES_METROPOLE.md) | les informations à demander à la métropole pour rendre la maquette plus précise, par ordre de priorité |
 | [EAU.md](EAU.md) | l'étude sur l'eau, de Nantes à Brest : ce qu'elle montre, ses pages, ses affiches et ses films (l'ancien README du dépôt) |
 | [LIEUX.md](LIEUX.md) | les pages « lieu » (Redon, Quimper, Quimperlé, Rennes, Brest) : le modèle statique, lieu par lieu |

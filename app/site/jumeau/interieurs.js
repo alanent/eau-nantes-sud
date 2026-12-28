@@ -3,6 +3,7 @@
 import {VILLE} from "./carres.js";
 import {el} from "./outils.js";
 import {LIEUX} from "./interieurs/liste.js";
+import {HOTES} from "./interieurs/hotes.js";
 
 const VER = new URL(import.meta.url).search, ICI = new URL("interieurs/", import.meta.url).href, donnees = new Map(); let ctx = null, cours = null, moteur = null, bt = null, carte = null, cible = null, tour = 0;
 const MOTS = {ancien: "Immeuble ancien", maison: "Maison", moderne: "Logements", bureaux: "Bureaux", commerce: "Commerce", eglise: "Lieu de culte", hangar: "Entrepôt ou atelier", atelier: "Ancien bâtiment d'activité", sport: "Équipement sportif", ecole: "École", public: "Équipement public", garage: "Annexe, garage"}, PRECIS = {creche: "Crèche", college: "Collège", lycee: "Lycée", culture: "Lieu culturel", mairie: "Mairie", hopital: "Hôpital", sante: "Lieu de soins", agees: "Résidence pour personnes âgées", secours: "Centre de secours"};
@@ -13,8 +14,17 @@ function lit(nom) { if (!donnees.has(nom)) { const p = fetch(ICI + "carres/" + n
 const charge = () => moteur ||= Promise.all([import("./interieurs/fabrique.js"), import("./interieurs/monde.js"), import("./interieurs/lieux.js")]).then(([f, m, l]) => ({...f, ...m, ...l})).catch(e => { moteur = null; throw e; });
 const nomDe = c => typeof c === "string" ? c : c?.nom, joli = s => s ? s[0].toLowerCase() + s.slice(1) : "";
 /** Le lieu marquant qui remplace un bâtiment ou qui porte ce nom. */
-const HOMONYMES = /ancien[ _]palais|persagoti/i;      // ils portent le nom d'un lieu modelé, mais n'en sont pas
-const lieuDe = (c, i) => typeof c === "string" && i == null && !HOMONYMES.test(c) ? LIEUX.find(l => l.cle === c || l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => c.toLowerCase().includes(n))) : null;
+const HOMONYMES = /persagoti|chantenay-bellevue/i;      // ils portent le nom d'un lieu modelé, mais n'en sont pas ; un nom qui commence par « = » doit être le nom entier
+const lieuDe = (c, i) => typeof c === "string" && i == null && !HOMONYMES.test(c) ? LIEUX.find(l => l.cle === c || l.titre.toLowerCase() === c.toLowerCase() || l.noms?.some(n => n[0] === "=" ? c.toLowerCase() === n.slice(1) : c.toLowerCase().includes(n))) : null;
+/** Les lieux modelés qu'abrite un bâtiment (son identifiant BD TOPO), et le bouton qui y mène. */
+export const lieuxDans = id => (HOTES[id] || []).map(k => LIEUX.find(l => l.cle === k)).filter(Boolean);
+export const boutonLieu = l => el("button", {class: "action", type: "button", onclick: () => visite(l.cle)}, "Entrer : " + l.titre);
+/** Les lieux qui portent exactement ce nom (un arrêt de tram, par exemple). */
+export const lieuxNommes = t => LIEUX.filter(l => l.noms.includes("=" + t.toLowerCase()));
+/** Les lieux dont une porte est à moins de 15 m d'un point du sol : certains bâtiments, trop récents pour le LiDAR, manquent dehors. */
+export const lieuxPres = (x, z) => LIEUX.filter(l => l.portes.some(p => Math.hypot(p[0] - x, p[2] - z) < 15));
+/** Les lieux dont une porte donne dans le volume que reconnaît `dedans(x, z)` : pour les quartiers en version légère, sans identifiant. */
+export const lieuxSelon = dedans => LIEUX.filter(l => l.portes.some((p, k) => { const s = l.entrees[k].sortie; return [1.2, 3, 6].some(t => dedans(p[0] + (p[0] - s[0]) * t / 2.4, p[2] + (p[2] - s[2]) * t / 2.4)); }));
 function titre(d, b, f) { const r = joli(d.rues[b.r]); return (PRECIS[b.q] && f !== "eglise" ? PRECIS[b.q] : MOTS[f]) + (r ? ", " + r : ""); }
 
 /** Peut-on entrer ? Rend {titre, nature: "modelé" | "imaginé"} ou null. Attend les données du carré si besoin (promesse). */
@@ -48,7 +58,7 @@ function ferme() { document.body.classList.remove("dedans"); carte.hidden = true
 function porteProche(cam) {
   const x = cam.position.x, z = cam.position.z, s = Math.sin(-cam.rotation.y), c = -Math.cos(cam.rotation.y); let m = null; const voit = (px, pz, y, args, t) => { const dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d > 6.2 || Math.abs(y - cam.position.y + 1.7) > 3.5) return; const f = (dx * s + dz * c) / (d || 1), n = d * (1.6 - f * .6) + (f < -.2 ? 4 : 0); if (!m || n < m.n) m = {n, x: px, y: y + 1.5, z: pz, args, t}; };
   for (const l of LIEUX) l.portes.forEach((p, k) => voit(p[0], p[2], p[1], [l.cle, null, k], l.titre));
-  for (const q of VILLE.carres.values()) { if (q.etat !== 2 || Math.abs(q.x - x) > 258 || Math.abs(q.z - z) > 258) continue; const d = lit(q.nom).pret; if (!d) continue; d.portes ||= d.b.map((b, i) => { if (!b) return null; const f = b.f[0], l = Math.hypot(f[2] - f[0], f[3] - f[1]), k = Math.min(Math.max(b.e[0], .7), l - .7) / l; return [d.o[0] + f[0] + (f[2] - f[0]) * k, b.e[1], -(d.o[1] + f[1] + (f[3] - f[1]) * k), i]; }); for (const p of d.portes) if (p && Math.abs(p[0] - x) < 6.3 && Math.abs(p[2] - z) < 6.3) voit(p[0], p[2], p[1], [q.nom, p[3]], null); }
+  for (const q of VILLE.carres.values()) { if (q.etat !== 2 || Math.abs(q.x - x) > 258 || Math.abs(q.z - z) > 258) continue; const d = lit(q.nom).pret; if (!d) continue; d.portes ||= d.b.map((b, i) => { if (!b || lieuxDans(q.info?.batiments[i]?.id).length) return null; const f = b.f[0], l = Math.hypot(f[2] - f[0], f[3] - f[1]), k = Math.min(Math.max(b.e[0], .7), l - .7) / l; return [d.o[0] + f[0] + (f[2] - f[0]) * k, b.e[1], -(d.o[1] + f[1] + (f[3] - f[1]) * k), i]; }); for (const p of d.portes) if (p && Math.abs(p[0] - x) < 6.3 && Math.abs(p[2] - z) < 6.3) voit(p[0], p[2], p[1], [q.nom, p[3]], null); }
   return m;
 }
 let garde = null;
