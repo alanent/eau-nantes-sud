@@ -99,7 +99,7 @@ async function leau() {
 
 // ------------------------------------------------------------------ caméra : en l'air on tourne autour d'un point ; au sol on marche
 // LIM : jusqu'où va le point visé, x0, z0, x1, z1, toute la métropole ; dmax : le plus grand recul ; recul : d'où l'on voit les 24 communes, bien plus haut sur un écran étroit
-let finBouge = false, reflet = true, nImg = 0; export const V = {mode: "ciel", x: 940, z: -790, d: 400, yaw: 0, pitch: .6, px: 0, pz: 0, ry: 0, rp: 0, loupe: 1}; const W = {...V}, LIM = [-26000, -16200, 16200, 11800], recul = () => Math.max(34000, 22500 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 5000), dmax = () => Math.max(40000, recul() * 1.05); let sale = 2, mouv = 0, omb = true;
+let finBouge = false, reflet = true, nImg = 0; export const V = {mode: "ciel", x: 980, z: -770, d: 640, yaw: 0, pitch: .6, px: 0, pz: 0, ry: 0, rp: 0, loupe: 1}; const W = {...V}, LIM = [-26000, -16200, 16200, 11800], recul = () => Math.max(34000, 22500 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 5000), dmax = () => Math.max(40000, recul() * 1.05); let sale = 2, mouv = 0, omb = true;
 export const demande = () => { sale = Math.max(sale, 2); }; const ombre = () => { omb = true; };
 /** Où poser le pied : sur le tablier si on y est déjà presque, sinon au sol. `pied` est l'altitude du dernier pas. */
 let pied = 99; const NIV = () => eau?.[0]?.position.y ?? -9;

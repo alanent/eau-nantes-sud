@@ -521,6 +521,8 @@ Vingt-neuf lieux de plus sont modelés, branchés et ouverts dans la page (la [v
 - **« Demander une amélioration »** est au même endroit, et derrière le crayon du bandeau dans un intérieur. La demande (genre, texte, lieu, identifiant, position, vue) va dans la collection Firestore « demandes » : écriture seule, sans nom ni adresse demandés, formule gratuite. On la lit dans la console Firebase ou avec `app/scripts/demandes_lire.py`. **Les règles de `firestore.rules` sont à publier avec la v89** (`firebase deploy --only firestore:rules`), sinon tout envoi est refusé. Pas de protection contre un envoi en masse, à part une pause de 20 s dans la page.
 - **Suite :** 93 lieux en cours de modélisation, [photos approuvées](INTERIEURS_VAGUE_2.md).
 
+**Après la v89, dans cet ordre** (décidé le 28 décembre 2026) : les avions et l'hélicoptère Dragon en vols simulés, puis l'extérieur des lieux qu'on visite mais qui restent sommaires dehors (Zénith, aérogare, Pôle Sud, Mixt, La Cigale).
+
 ## v88 : dix lieux de plus à visiter (28 décembre 2026)
 
 Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](INTERIEURS_LOT_1.md)) restent dans `data/`, ni publiées ni copiées dans la maquette ; peintures, vitraux et affiches sont des compositions abstraites.
