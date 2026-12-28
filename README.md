@@ -90,7 +90,7 @@ C'est la règle du projet : **ce qui se mesure est mesuré ; ce qui est supposé
 
 - **Mesuré :** relief, volumes, toits, arbres, tabliers des ponts, place et silhouette des bateaux et des trains, le jour du vol (mars et avril 2024).
 - **Dessiné :** la plupart des façades, les formes du mobilier, les statues.
-- **Imaginé :** les intérieurs, sauf neuf lieux modelés de façon simplifiée, et les passants.
+- **Imaginé :** les intérieurs, sauf une centaine de lieux modelés de façon simplifiée d'après des photos de repère, et les passants.
 
 > **Un outil pour comprendre, pas une étude réglementaire.** Les scénarios de crue ne remplacent ni les plans de prévention (PPRI) ni Vigicrues.
 

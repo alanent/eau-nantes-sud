@@ -493,9 +493,9 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
-## v89, en préparation : la suite des intérieurs
+## v89 : cent cinq intérieurs de plus, demandes d'amélioration (28 décembre 2026)
 
-Demandé le 28 décembre 2026 : modéliser l'ensemble des lieux qui ont des photos **avant** de publier. Rien de ce qui suit n'est en ligne.
+126 lieux à visiter au total. La modélisation des intérieurs a été **arrêtée à la demande de la personne** le 28 décembre 2026 : ne pas la relancer sans nouvelle demande.
 
 Vingt-neuf lieux de plus sont modelés, branchés et ouverts dans la page (la [vague 1](INTERIEURS_VAGUE_1.md) est complète) :
 
@@ -514,12 +514,37 @@ Vingt-neuf lieux de plus sont modelés, branchés et ouverts dans la page (la [v
 | Mystérieuse Librairie, Petite Gare, Imaginarium | plan recomposé ; l'Imaginarium est peut-être fermé |
 | Rame Alsthom TFS | rame arrêtée, visible seulement dans la visite, à l'arrêt Chantiers Navals |
 
-- **La fiche d'un immeuble mène au lieu qu'il abrite** (« Entrer : La Cigale »), même s'il y en a plusieurs. Avant, elle ouvrait un intérieur imaginé ; c'est encore le cas de la v88 en ligne. Le lien est écrit par `cartes/jumeau/hotes.py`, **à relancer après chaque ajout dans `liste.js`**.
+- **La fiche d'un immeuble mène au lieu qu'il abrite** (« Entrer : La Cigale »), même s'il y en a plusieurs. Avant, elle ouvrait un intérieur imaginé. Le lien est écrit par `cartes/jumeau/hotes.py`, **à relancer après chaque ajout dans `liste.js`**.
 - Dans `liste.js`, un nom qui commence par « = » doit être le nom entier, pour écarter les homonymes.
 - Hors de la zone détaillée (Zénith, aérogare, Pôle Sud, Bongarant), le bâtiment reste sommaire dehors, avec de fausses fenêtres.
 - **Le bas de chaque fiche** (`autour.js`) mène au même endroit dans OpenStreetMap, Panoramax et Street View. Rien n'est envoyé tant qu'on n'ouvre pas le lien. Les véhicules et piétons n'en ont pas : ils bougent.
-- **« Demander une amélioration »** est au même endroit, et derrière le crayon du bandeau dans un intérieur. La demande (genre, texte, lieu, identifiant, position, vue) va dans la collection Firestore « demandes » : écriture seule, sans nom ni adresse demandés, formule gratuite. On la lit dans la console Firebase ou avec `app/scripts/demandes_lire.py`. **Les règles de `firestore.rules` sont à publier avec la v89** (`firebase deploy --only firestore:rules`), sinon tout envoi est refusé. Pas de protection contre un envoi en masse, à part une pause de 20 s dans la page.
-- **Suite :** 93 lieux en cours de modélisation, [photos approuvées](INTERIEURS_VAGUE_2.md).
+- **« Demander une amélioration »** est au même endroit, et derrière le crayon du bandeau dans un intérieur. La demande (genre, texte, lieu, identifiant, position, vue) va dans la collection Firestore « demandes » : écriture seule, sans nom ni adresse demandés, formule gratuite. On la lit dans la console Firebase ou avec `app/scripts/demandes_lire.py`. Les règles sont dans `firestore.rules` (`firebase deploy --only firestore:rules`) ; sans elles, tout envoi est refusé. Pas de protection contre un envoi en masse, à part une pause de 20 s dans la page.
+### Vague 2 : les lieux suivants
+
+[Photos approuvées](INTERIEURS_VAGUE_2.md) le 28 décembre 2026. Chaque lieu a été ouvert dans la page, sa porte regardée depuis la rue, et son bâtiment cliqué pour de vrai (sauf les deux véhicules). Le détail de ce qui est mesuré, vu ou supposé est dans la fiche de chaque visite.
+
+| Lieux | À savoir |
+|---|---|
+| Lulu Rouget, Freia, Little Atlantique, Tapage, Hôtel de France, MDM, LAPS, Bowlcenter, trampoline | Bowlcenter et LAPS : bâtiment déduit ; Tapage en partie supposé ; Freia mène du trottoir au 6e étage |
+| École d'architecture, HAB Galerie, Manufacture, Atlantide, auditorium de Rezé, Maison Maubreuil, mairie de Doulon | place de la HAB Galerie dans le hangar et entrée de l'Atlantide supposées |
+| Sainte-Thérèse, Saint-Similien, Saint-Clément, Toutes-Aides | l'église dehors mène à la visite |
+| Trocardière, patinoire, piscine des Dervallières | la piscine est en partie supposée |
+| Rame Incentro, e-Busway | sans bâtiment : on y monte par un arrêt |
+| Serres du Jardin des plantes (aride, Canaries, tropicale), serres du Grand-Blottereau | **la serre des Canaries manque dehors** (absente de la BD TOPO) ; aile de la serre tropicale supposée ; bâtiment du Blottereau déduit |
+| Marché des Arts, Agronaute, halles 1 et 2, Halle 6 Est, école des beaux-arts | bâtiment de Halle 6 Est déduit ; rue intérieure des beaux-arts supposée |
+| Châteaux de Maubreuil, du Portereau, du Pé, de la Frémoire, de la Gaudinière, abbaye de Villeneuve | plans supposés ; bâtiment du Portereau à confirmer |
+| Piscine du Petit-Port, Mangin, tennis Pascal-Laporte | on arrive au bord du bassin ; la terre battue est peut-être dans la halle voisine |
+| Fleuriaye, Odyssée, théâtre Beaulieu | place des salles supposée ; **la salle de Beaulieu est inventée**, seul le foyer est sur photo |
+| Montfort, Lourdes, Saint-Pasquier | vitraux simplifiés |
+| Balthazar, Oldegar, Voltaire Opéra, Le Reflet, Le Romarin, Chants d'Avril, Belle de Jour, Debotté, Grand Bain | souvent une seule photo : le côté rue est supposé ; pavillon de Belle de Jour probable |
+| Portevent, Cyclope, CO2 Club, BattleKart, City Kart | fermeture de Portevent annoncée pour octobre 2026, non vérifiée ; photos de BattleKart peut-être prises ailleurs ; bâtiment de City Kart probable |
+| Grand Val, Locomotive, Solilab, Séraphine, IEA, Le Palace, CAP 44 | CAP 44 : fermé au public, montré avant travaux ; Solilab : 58 m de halle sur 87 |
+| Saint-Étienne, Saint-Hermeland (Saint-Herblain et Indre), Saint-Léger, Saint-Martin de Vertou, Saint-Pierre de Carquefou | nef de Carquefou sur aucune photo, donc supposée |
+- **Dernier paquet non terminé (16 lieux) :** 14 modules sont restés sur le Mac, hors du dépôt et de `liste.js`. Terminés mais ni branchés ni contrôlés : Saint-François, Sainte-Bernadette, médiathèque centrale, Bias, Colors Club, Heb-Ken.
+- **Écartés :** l'église Saint-Symphorien (photos de stalles seulement) et Les Rigolettes (une étagère).
+- Un point de la carte mène à la visite s'il porte le nom du lieu **et** se trouve à moins de 150 m ; écoles, parkings et stations sont exclus (`lieuxDits`).
+- `regards`, dans le module d'un lieu, tourne le premier regard du visiteur quand la porte fait face à un mur.
+- **Vue de départ** plus haute (640 m), choisie par la personne.
 
 **Après la v89, dans cet ordre** (décidé le 28 décembre 2026) : les avions et l'hélicoptère Dragon en vols simulés, puis l'extérieur des lieux qu'on visite mais qui restent sommaires dehors (Zénith, aérogare, Pôle Sud, Mixt, La Cigale).
 
