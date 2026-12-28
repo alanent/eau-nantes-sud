@@ -4,7 +4,7 @@
 
 Établi le 28 décembre 2026.
 
-**Avancement, le 28 décembre au soir.** Lot 0 : robot réparé, textes corrigés, courriers prêts ; reste à constater une semaine de relevés sans trou. Lot 1 : en ligne en v93, « minimum, sans bouchons » ; reste l'essai sur un vrai téléphone, prévu avant la mise en ligne et reporté juste après. Le détail est dans [JUMEAU.md](JUMEAU.md). Le reste est un plan.
+**Avancement, le 28 décembre au soir.** Lot 0 : robot réparé, textes corrigés, courriers prêts ; reste à constater une semaine de relevés sans trou. Lot 1 : en ligne en v93, « minimum, sans bouchons » ; reste l'essai sur un vrai téléphone, prévu avant la mise en ligne et reporté juste après. Lots 2 et 3 (bouchons, rues noyées) : calculés, contrôles ratés, non publiés. Lot 4 (immeuble) : contrôles passés, en ligne en v94. Le détail est dans [JUMEAU.md](JUMEAU.md). Le reste est un plan.
 
 **Comment lire les chiffres.**
 - « Vérifié » : relu dans les fichiers du projet.
@@ -213,6 +213,28 @@ Le cinquième mis de côté a changé entre les deux premières lignes et les su
 **Décision.** La règle n'est pas remplie : corrélation plus faible d'un millième que le mélange, et témoin de la rocade raté. Trois faits sur quatre sont retrouvés aussi par le hasard : seul le nord-est prouve quelque chose. La page garde les détours sans bouchon.
 
 **Pour reprendre, à partir de la mi-janvier 2027 :** relevés de pointe hors vacances (robot `memoire.yml`), puis revoir le débit de pointe et les capacités de la rocade. Trop de trafic y est mis au nord-ouest (environ 1,4 fois le comptage), trop peu sur les petites départementales. Un nouveau contrôle devra être écrit avant ce calcul. La section D178|3830 est écartée du calage (comptage incohérent avec ses voisines).
+
+### Lot 4, le 28 décembre 2026 : l'ombre d'un immeuble posé
+
+Critères : `tests/simulation/immeuble.json`, enregistrés avant le calcul (`86fbdc1`, puis `7cbe796` pour le second essai de lecture). Douze bâtiments tirés au sort parmi 325 sont retirés du relevé, puis remplacés par un simple volume.
+
+| Critère | Exigé | Résultat |
+|---|---|---|
+| Heures de soleil égales, à 15 min près, à la couche déjà en ligne | 95 % des points | 99,5 %, passé |
+| Ombre commune avec le vrai bâtiment, médiane | 75 % | 86 %, passé |
+| Bâtiments dont l'ombre commune atteint 60 % | 10 sur 12 | 10 sur 12, passé de justesse |
+| Surface qui perd plus d'une heure, écart médian | 20 % | 8 %, passé |
+| Mieux qu'un volume toujours haut de 12 m | oui | 68 % et 24 % pour ce témoin, passé |
+| Relief lu dans les dessins de la maquette (premier essai) | 4 sur 5 | **1 sur 5, raté** : la maquette a moins d'arbres que le relevé |
+| Relief lu dans le relevé découpé (second essai) | 4 sur 5 et 10 sur 12 | 5 sur 5 et 12 sur 12, passé |
+
+Le second essai prouve que le découpage ne perd rien. Il ne prouve pas plus : il lit le même relevé que la référence.
+
+Pires écarts, dits dans la page : 53 % d'ombre commune, 35 % d'écart de surface ; neuf bâtiments sur douze sont à moins de 20 %. Les douze témoins sont isolés et presque rectangulaires (325 bâtiments sur 3 145 de même usage et de même taille) : rien n'est prouvé pour un immeuble mitoyen ou en L.
+
+Corrigé après la relecture (version 2 du calcul) : un côté impair comptait un mètre de trop. Contrôles refaits en entier : mêmes résultats.
+
+Sans contrôle, et dit dans la page : durée et phases du chantier, logements, camions. Pas fait : la rue neutralisée par le chantier, qui attend le modèle de bouchons.
 
 ### Lot 3, premier essai, le 28 décembre 2026 : grille de 30 m et altitude de la rue, abandonné
 

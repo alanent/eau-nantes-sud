@@ -493,11 +493,31 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v94 : « Et si… ? », un menu de simulations et leurs preuves (28 décembre 2026)
+
+Le bouton « Et si… ? » ouvre un menu déroulant. Trois simulations : la Loire déborde, le pont de Cheviré ferme, un immeuble se construit.
+
+**Sous chaque simulation, « Sur quoi ça repose »** (`simulation/preuves.js`) : les contrôles réussis, ratés, pas faits, ou « comparés, sans seuil fixé d'avance » ; ce qui est mesuré, calculé, supposé ou choisi ; ce que le modèle rate ; les sources. Un scénario sans ce bloc ne se publie pas. « Réussi » ne s'écrit que si le seuil était enregistré avant le calcul.
+
+**La Loire déborde** (`simulation/crue.js`). Les 19 crues de la couche « Crues et inondations », avec leur déroulé et leurs chiffres. Le calcul n'a pas changé. Le niveau de la Loire à Nantes est une donnée d'entrée : l'accord avec la crue de février 2026 ne teste que la pente du fleuve. La page le dit, comme elle dit que la rocade nord noyée en février 2026 n'est pas retrouvée (le débit du Gesvres manque). Bâtiments et habitants : dans un carré de 9 km autour du centre de Nantes. La ville détaillée le dépasse (sud de Rezé, est de Saint-Sébastien, nord de Nantes) : l'eau n'y est ni dessinée ni comptée. Les rues coupées n'y sont pas : elles ont raté leurs contrôles (voir [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), lot 3).
+
+**Un immeuble se construit** (`simulation/immeuble.js`). On touche un endroit, on règle les niveaux, la longueur, la largeur, l'orientation. Trois vues : soleil perdu dans la journée, ombre ajoutée à une heure, chantier mois par mois. La page n'écrit jamais « autorisé » : la hauteur permise par le plan d'urbanisme n'est pas dans nos données.
+
+- Le calcul (`simulation/ombre.js`) tourne hors de la page (`ombre_ouvrier.js`), au pas de 1 m, tous les quarts d'heure, sur 1 024 m de côté. Environ 1,5 seconde sur le Mac.
+- Il lit le relevé LiDAR découpé en 224 fichiers de 500 m (`couches/dessus/`, 27 Mo au total, 1 à 2 Mo par immeuble), écrits par `.venv/bin/python -I app/scripts/jumeau_ombre.py dessus`. Emprise : x de -2500 à 4500, z de -4650 à 3350. La pose est refusée à moins de 600 m du bord, comme dans les contrôles : au-delà du relevé, rien ne ferait d'ombre.
+- Contrôles : `.venv/bin/python -I app/scripts/jumeau_ombre.py`, puis `node tests/simulation/immeuble.mjs`. Critères et résultats, premier essai raté compris : `tests/simulation/immeuble.json`.
+
+**Les couches.** Celle du visiteur s'efface à l'ouverture et revient à la fermeture. S'il en choisit une pendant la simulation, elle garde la ville : la simulation donne ses chiffres sans repeindre.
+
+**Au clavier.** « Au centre de la vue » pose l'immeuble sans la souris.
+
+**Ajouter une simulation :** une ligne dans `SCENARIOS` (`etsi.js`) et un module `simulation/<nom>.js` qui rend `ouvre`, `anime`, `clic`, `ecrit`, `lit`. Critères écrits et enregistrés avant le calcul.
+
 ## v93 : « Et si le pont de Cheviré était fermé ? » (28 décembre 2026)
 
 Premier scénario de la [phase B](JUMEAU_PHASE_B.md) : les détours, sans bouchon. Bouton « Et si… ? » dans la barre, ou la carte simple à partager : https://rezeau.web.app/jumeau/et-si/ (environ 1,3 Mo, contre 43 Mo pour la maquette).
 
-- **Réseau de calcul**, à part de l'affichage : [`jumeau_simulation.py`](../app/scripts/jumeau_simulation.py) en tire 70 161 tronçons (6 123 km) de la BD TOPO, souterrains et bacs compris, dans `simulation/rues.bin` (1,1 Mo). Les 324 km fermés à tort dans `reseau.bin` n'y sont pas fermés. Passages de la Loire posés à la main dans `simulation_ponts.json`.
+- **Réseau de calcul**, à part de l'affichage : [`jumeau_simulation.py`](../app/scripts/jumeau_simulation.py) en tire 70 554 tronçons (6 235 km) de la BD TOPO, souterrains et bacs compris, dans `simulation/rues.bin` (1,1 Mo). Les 324 km fermés à tort dans `reseau.bin` n'y sont pas fermés. Passages de la Loire posés à la main dans `simulation_ponts.json`.
 - **Calcul** : `simulation/calcul.js`, sans affichage, le même dans la page et sous node. Chemin le plus rapide depuis un lieu vers toutes les rues, avec et sans le pont ; de 5 à 10 ms par calcul sur le Mac, donc pas de tâche de fond.
 - **Deux hypothèses** : vitesse moyenne de la BD TOPO seule, puis avec 2 à 8 s d'attente par carrefour. Chaque temps est donné entre les deux. Exemple : Bouguenais vers Atlantis, 9 à 11 min pont ouvert, 24 à 29 min pont fermé.
 - **À l'écran** (`simulation/panneau.js`, partagé par les deux pages) : sens fermé, départ, arrivée, trois vues, « Ce que le modèle rate ». Dans la maquette (`etsi.js`), les rues se colorent, le viaduc se vide, et les mesures en direct s'effacent.

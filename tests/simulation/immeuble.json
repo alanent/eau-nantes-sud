@@ -26,5 +26,11 @@
   "methode": "La page ne lit plus ses dessins. Elle lit le relevé LiDAR lui-même : sol tous les 4 m, hauteur au-dessus du sol tous les 1 m, en petits fichiers de 500 m.",
   "critere": "Le même que « page » : pour le même volume, surface qui perd plus d'une heure le 21 décembre à 20 % près de celle du relevé complet, pour au moins 4 des 5 premiers endroits ; et, en plus, pour au moins 10 des 12.",
   "regle": "Raté : la page montre l'ombre à une heure choisie, sans chiffre d'heures perdues. Pas de troisième essai dans la foulée."
- }
+ },
+  "resultat_2": {
+    "date": "2026-12-28, dans la soirée",
+    "page": "passe : 5 des 5 premiers endroits et 12 des 12 à 20 % près. Portée limitée : la page lit maintenant le même relevé que la référence ; cela prouve que le découpage en fichiers ne perd rien, pas que le relevé est juste.",
+    "rejouer": "node tests/simulation/immeuble.mjs",
+    "apres_correction": "Même soir, version 2 du calcul : l'emprise d'un côté impair comptait 1 m de trop. Tous les contrôles refaits, mêmes résultats (99,5 % ; 86 % ; 10 sur 12 ; 8 % ; 5 sur 5 et 12 sur 12). Surface : 9 bâtiments sur 12 à moins de 20 %, pires écarts 35, 24 et 23 %."
+  }
 }

@@ -481,4 +481,4 @@ body.dedans #invite { display: none }
 #etsi > .fermer { margin: -6px -10px 0 8px }
 body.simule :is(#titre, #recherche, #btNouvelles, #btRadio, #btGalerie, #invite, #cle, #actives, #chaleur, #radio, #galerie, #nouvelles) { visibility: hidden }
 body.dedans #etsi { display: none }
-@media (max-width: 760px) { #etsi { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52dvh; border-radius: 16px 16px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)) } body.simule :is(#barre, #aide, #marche) { visibility: hidden } }
+@media (max-width: 760px) { #etsi { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52dvh; border-radius: 16px 16px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)) } body.simule :is(#barre, #aide, #marche) { visibility: hidden } body.simule #fiche { z-index: 6; top: max(8px, env(safe-area-inset-top)) !important; bottom: auto !important; max-height: 40dvh } }      /* la fiche d'un bâtiment touché se pose au-dessus du panneau, qui tient le bas de l'écran */
