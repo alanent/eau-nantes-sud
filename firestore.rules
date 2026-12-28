@@ -13,6 +13,19 @@ service cloud.firestore {
     }
     // Noms validés (un document par cours d'eau) : lecture publique, écriture réservée à l'administration.
     match /noms/{doc} { allow read: if true; allow write: if false; }
+    // Demandes d'amélioration du jumeau : chacun peut en déposer une (texte court et endroit, sans nom ni adresse),
+    // personne ne peut les lire, les modifier ni les supprimer depuis le web (lecture : app/scripts/demandes_lire.py).
+    match /demandes/{doc} {
+      function texte(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+      allow create: if request.resource.data.keys().hasOnly(['genre', 'texte', 'lieu', 'ref', 'vue', 'x', 'z', 'version'])
+        && request.resource.data.keys().hasAll(['genre', 'texte', 'lieu', 'ref', 'vue', 'x', 'z', 'version'])
+        && request.resource.data.genre in ['batiment', 'sol', 'interieur', 'manque', 'autre']
+        && texte(request.resource.data.texte, 5, 600) && texte(request.resource.data.lieu, 0, 120) && texte(request.resource.data.ref, 0, 80)
+        && texte(request.resource.data.vue, 0, 200) && texte(request.resource.data.version, 0, 12)
+        && request.resource.data.x is int && request.resource.data.x > -40000 && request.resource.data.x < 40000
+        && request.resource.data.z is int && request.resource.data.z > -40000 && request.resource.data.z < 40000;
+      allow read, update, delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

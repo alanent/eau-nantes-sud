@@ -517,7 +517,9 @@ Vingt-neuf lieux de plus sont modelés, branchés et ouverts dans la page (la [v
 - **La fiche d'un immeuble mène au lieu qu'il abrite** (« Entrer : La Cigale »), même s'il y en a plusieurs. Avant, elle ouvrait un intérieur imaginé ; c'est encore le cas de la v88 en ligne. Le lien est écrit par `cartes/jumeau/hotes.py`, **à relancer après chaque ajout dans `liste.js`**.
 - Dans `liste.js`, un nom qui commence par « = » doit être le nom entier, pour écarter les homonymes.
 - Hors de la zone détaillée (Zénith, aérogare, Pôle Sud, Bongarant), le bâtiment reste sommaire dehors, avec de fausses fenêtres.
-- **Suite :** 94 lieux, [photos à approuver](INTERIEURS_VAGUE_2.md).
+- **Le bas de chaque fiche** (`autour.js`) mène au même endroit dans OpenStreetMap, Panoramax et Street View. Rien n'est envoyé tant qu'on n'ouvre pas le lien. Les véhicules et piétons n'en ont pas : ils bougent.
+- **« Demander une amélioration »** est au même endroit, et derrière le crayon du bandeau dans un intérieur. La demande (genre, texte, lieu, identifiant, position, vue) va dans la collection Firestore « demandes » : écriture seule, sans nom ni adresse demandés, formule gratuite. On la lit dans la console Firebase ou avec `app/scripts/demandes_lire.py`. **Les règles de `firestore.rules` sont à publier avec la v89** (`firebase deploy --only firestore:rules`), sinon tout envoi est refusé. Pas de protection contre un envoi en masse, à part une pause de 20 s dans la page.
+- **Suite :** 93 lieux en cours de modélisation, [photos approuvées](INTERIEURS_VAGUE_2.md).
 
 ## v88 : dix lieux de plus à visiter (28 décembre 2026)
 

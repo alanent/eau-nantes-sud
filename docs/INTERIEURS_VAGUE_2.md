@@ -1,6 +1,6 @@
 # Photos de repère : les 94 lieux suivants
 
-Liste du 28 décembre 2026, **rien n'est téléchargé avant accord**. 336 photos, environ 120 Mo : 92 Mo mesurés, et environ 30 Mo estimés pour les 85 photos de Wikimedia Commons. 85 sont sous licence libre, 251 ont des droits réservés.
+Liste du 28 décembre 2026, **téléchargement approuvé le même jour**. 336 photos, environ 120 Mo : 92 Mo mesurés, et environ 30 Mo estimés pour les 85 photos de Wikimedia Commons. 85 sont sous licence libre, 251 ont des droits réservés.
 
 Elles servent seulement de repère pour une modélisation grossière : ni publiées, ni copiées dans la maquette, gardées dans `data/`, hors du dépôt.
 
@@ -8,6 +8,7 @@ Elles servent seulement de repère pour une modélisation grossière : ni publi�
 
 ## Mis de côté
 
+- **Les Rigolettes nantaises** : l'unique photo reçue ne montre qu'une étagère de paquets, pas la boutique.
 - **Château de Bois-Briand** : propriété privée habitée.
 - **Macadam** : le club interdit les photos à l'intérieur.
 - **Pathé Atlantis (salle IMAX)** : seulement une image de banque d'images.

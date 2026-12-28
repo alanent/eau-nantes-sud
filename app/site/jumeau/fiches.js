@@ -137,12 +137,16 @@ const nomDe = o => { for (; o; o = o.parent) if (o.name && o.name !== "Scene") r
 function monumentDe(o) { const n = nomDe(o), m = MONUMENTS.find(q => n.startsWith(q[0]) || n.includes("|" + q[0])); if (m) return ficheMonument(m); const k = Object.keys(AUTRES).find(k => n.startsWith(k)); return k ? {titre: AUTRES[k][0], lignes: [], note: AUTRES[k][1]} : null; }
 
 const R = new THREE.Raycaster(), S = new THREE.Vector2();
+/** Le dernier endroit cliqué, pour le bas de la fiche (autour.js) : `p` = [x, z] ou null, `t` = la fiche à laquelle il appartient. */
+export const vu = {p: null, t: -1, ref: "", dedans: ""};
+/** Premier point, sur le seul relief : sait() le précise dès qu'il connaît l'objet touché. */
+export function regarde(px, py, cam, t) { S.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); R.setFromCamera(S, cam); Object.assign(vu, {p: viseSol(R.ray), t, ref: "", dedans: ""}); }
 /** Le point du relief lointain que vise un rayon, [x, z], ou null : le rayon avance d'autant plus qu'il est haut au-dessus du sol. */
 function viseSol({origin: o, direction: d}) { if (d.y > -.01) return null; for (let t = 1, k = 0; k < 400 && t < 15000; k++) { const x = o.x + d.x * t, z = o.z + d.z * t, e = o.y + d.y * t - altitude(x, z); if (!(e < 1e5)) return null; if (e < .5) return [x, z]; t += Math.max(.5, e * .6); } return null; }
 /** Tout ce qu'on sait de ce qui est sous le doigt : {titre, lignes: [[libellé, valeur]…], note, cible} ou null. `eaux` : les nappes de la scène ; `maj_` est appelé avec une version complétée. */
 export async function sait(px, py, cam, eaux, provisoire) {
   S.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); R.setFromCamera(S, cam); const far = [...VILLE.loin.values()].flat().filter(m => m.isMesh && !m.isInstancedMesh && m.visible);
-  const h = R.intersectObjects([...batis(), ...sols(), ...far, ...EMBLEMES, ...PONTS, ...(eaux || [])], false).find(q => q.object.visible && !efface(q)); const arbre = arbresPres(R.ray, h ? h.distance : 1500); if (arbre) return ficheArbre(arbre);
+  const h = R.intersectObjects([...batis(), ...sols(), ...far, ...EMBLEMES, ...PONTS, ...(eaux || [])], false).find(q => q.object.visible && !efface(q)); const arbre = arbresPres(R.ray, h ? h.distance : 1500); vu.p = arbre ? [arbre.x, arbre.z] : h ? [h.point.x, h.point.z] : vu.p; if (arbre) return ficheArbre(arbre);
   if (!h) { const p = viseSol(R.ray); return p ? ficheSol(p[0], p[1], await nomsEn(p[0], -p[1])) : null; } const {x, y, z} = h.point, o = h.object, n = h.face.normal, mur = Math.abs(n.y) < .5;
   if (o.userData.fiche) return o.userData.fiche;
   const l_ = o.userData.mats && mat(o, h.instanceId); if (l_) return {titre: "Lampadaire", lignes: [["Hauteur du mât", `${fmt(l_.h, 1)} m${l_.supposee ? ", supposée d'après les mâts voisins" : ""}`], ["Lampe", l_.led ? "à LED" : null]].filter(q => q[1]), note: `Place${l_.supposee ? "" : ", hauteur"}${l_.teinte ? ", couleur" : ""} : inventaire de l'éclairage public de Nantes Métropole.${l_.teinte ? "" : " Sa couleur n'est pas renseignée : le gris est supposé."} La forme est un modèle type ; la crosse est tournée vers la rue la plus proche.`};
