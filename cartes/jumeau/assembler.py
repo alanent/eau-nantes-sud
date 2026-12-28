@@ -121,7 +121,7 @@ if debord > C and (pag == -3).any():                                # les toits 
     image(m, "toits_bord", (2048,), 74)
 if os.path.exists(S + "sol_matiere_0_0.png"): mosaique("sol_matiere_{}_{}.png", None, 512, "L").save(W + "matiere.webp", lossless=True)
 # éclairage public : l'image de la lumière reçue au sol ; les mâts viennent de l'inventaire de Nantes Métropole, ceux des Nefs du modèle Blender
-f = D + "ile/luminaires.json"; c_ = np.array(O) - [354500, 6688350]; mats = [(q["x"] - c_[0], q["y"] - c_[1], q["h"], 1.1 + .4 * min(q["tetes"], 3)) for q in json.load(open(f))] if os.path.exists(f) else []
+f = D + "ile/luminaires.json"; c_ = np.array(O) - [354500, 6688350]; mats = [(q["x"] - c_[0], q["y"] - c_[1], q["h"], 1.1 + .4 * min(q["tetes"], 3)) for k in (f, D + "ile/luminaires_metropole.json") if os.path.exists(k) for q in json.load(open(k))]
 if nom == "essai":
     from lampes import nefs
     mats += [(x, y, h, 1.5 if h > 6 else .8) for x, y, h in nefs()]

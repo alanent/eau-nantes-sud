@@ -5,6 +5,8 @@
 | [NANTES.md](NANTES.md) | l'étude de Nantes : périmètre, démarche en cinq étages, images, limites |
 | [JUMEAU.md](JUMEAU.md) | la maquette réaliste de Nantes (`/jumeau-naoned`) : ce qui est mesuré, ce qui est dessiné, comment la refaire et la mettre à jour |
 | [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md) | les données en temps réel du jumeau : sources, rythmes, ce qui a été écarté |
+| [TOP_500_INTERIEURS.md](TOP_500_INTERIEURS.md) | les 500 intérieurs à modéliser, classés, avec les photos trouvées ; à valider avant de commencer |
+| [DEMANDES_NANTES_METROPOLE.md](DEMANDES_NANTES_METROPOLE.md) | les informations à demander à la métropole pour rendre la maquette plus précise, par ordre de priorité |
 | [EAU.md](EAU.md) | l'étude sur l'eau, de Nantes à Brest : ce qu'elle montre, ses pages, ses affiches et ses films (l'ancien README du dépôt) |
 | [LIEUX.md](LIEUX.md) | les pages « lieu » (Redon, Quimper, Quimperlé, Rennes, Brest) : le modèle statique, lieu par lieu |
 | [MODELE_INONDATION.md](MODELE_INONDATION.md) | le modèle d'inondation de Nantes Sud-Loire : chaîne de calcul, grille, modèle 2D, estuaire 1D, scénarios, limites |

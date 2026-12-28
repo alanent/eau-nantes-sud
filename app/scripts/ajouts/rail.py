@@ -24,7 +24,7 @@ Chemin de fer :
   Bornes kilométriques (railway=milestone) : aucune dans le relevé.
 Écartés : hors des carrés livrés, dans un bâtiment de la carte ou sous un toit que seul le LiDAR voit (classe 6), sur un pont (sol() y donne le sol sous le tablier), en double."""
 import sys; sys.path.insert(0, "app/scripts/ajouts"); from commun import *
-import collections, math
+import collections, importlib.util, math
 import shapely, shapely.ops
 import scipy.ndimage as ndi
 from shapely.ops import linemerge, substring
@@ -104,7 +104,11 @@ def morceaux(e):
 TW = [e for e in E if e["tags"].get("railway") == "tram" and e["type"] == "way" and len(e.get("geometry") or []) > 1]; TM = [(g, s, e["tags"]) for e in TW for g, s in morceaux(e)]; TG = [g for g, _, _ in TM]; TS = np.array([s for _, s, _ in TM]); AW = shapely.STRtree(TG)
 B["voies de tram : m étiquetés « bridge » ou « layer » et pourtant au sol, dessinés"] = int(sum(g.length for g, s, t in TM if s and not unie(t)))
 U0 = shapely.union_all([g for g, s in zip(TG, TS) if s]); U1 = shapely.union_all([g for g, s in zip(TG, TS) if not s]); UT = shapely.union_all(TG)
-L = [g for g in shapely.get_parts(linemerge(U0)) if g.length > 3]; AL = shapely.STRtree(L)                  # les voies au sol, recousues d'un aiguillage au suivant
+LIT = lambda t: {"grass": 1, "ground": 1, "gravel": 2, "unpaved": 2, "ballast": 2}.get(t.get("surface"), 0)      # le lit : 0 rail noyé dans la rue, 1 herbe, 2 ballast
+_s = importlib.util.spec_from_file_location("jci", "app/scripts/jumeau_circulation.py"); JC = importlib.util.module_from_spec(_s); sys.dont_write_bytecode = True; _s.loader.exec_module(JC)
+RT = [q for q in JC.rues(300) if q["pos"] == 0 and q["cl"] < 4]; RT = shapely.union_all([shapely.buffer(shapely.LineString(q["p"][:, :2] - O), q["w"] / 2 + .5) for q in RT]); shapely.prepare(RT)      # là où une rue la croise, la voie est noyée dans la chaussée, quel que soit son lit
+UL = [shapely.union_all([a for a, s, t in TM if s and LIT(t) == k]) for k in range(3)]; UL = [shapely.union_all([UL[0], UL[1].intersection(RT), UL[2].intersection(RT)]), UL[1].difference(RT), UL[2].difference(RT)]
+LN = [(g, k) for k in range(3) for g in shapely.get_parts(linemerge(UL[k]) if UL[k].geom_type != "LineString" else UL[k]) if g.length > 1]; L = [g for g, _ in LN]; AL = shapely.STRtree(L)                  # les voies au sol, recousues d'un aiguillage au suivant
 B["voies de tram : m sur pont, en tunnel ou sous couvert, non dessinés"] = int(U1.length)
 
 
@@ -140,8 +144,8 @@ def affine(P, z, ok, saut, fin):
 
 
 HAUT = shapely.union_all([shapely.transform(shapely.geometry.shape(f["geometry"]), lambda p: p[:, :2] - O) for f in json.load(open("data/jumeau/brut/voie_ferree.geojson"))["features"] if f["properties"]["nature"] == "Tramway" and str(f["properties"]["position_par_rapport_au_sol"]) != "0"])      # les voies de tram que la BD TOPO place en hauteur
-voies = []; vl = 0.; TROU = []
-for l in L:
+voies = []; lits = []; vl = 0.; TROU = []
+for l, lit in LN:
     P, z, ok = suit(l, PAS, .03, MUR); d = np.diff(P, axis=0); ds = np.hypot(*d.T); t = np.r_[d[:1], d] + np.r_[d, d[-1:]]; n = np.c_[-t[:, 1], t[:, 0]] / np.maximum(np.hypot(*t.T), 1e-9)[:, None]
     z = np.maximum.reduce([z, *(sol(*(P + n * k * ECART / 2).T) for k in (-1, 1))]) + .04                       # le plus haut des deux rails et de l'axe : le ruban ne s'enterre pas dans un dévers
     libre = ok[1:] & ok[:-1]
@@ -157,8 +161,8 @@ for l in L:
         j = i + 1; s = ds[i]
         while j < len(P) - 1 and ok[j + 1] and not saut[j + 1] and s + ds[j] <= LONG: s += ds[j]; j += 1
         if s < 2 and (i == 0 or not ok[i - 1] or saut[i]) and (j == len(P) - 1 or not ok[j + 1] or saut[j + 1]): i = j; continue      # un bout de rail de moins de 2 m, seul entre deux coupures
-        voies.append(code(P[i:j + 1], z[i:j + 1])); vl += s; i = j
-out["v"] = voies; TROU = shapely.union_all(TROU).buffer(1.) if TROU else shapely.Polygon()
+        voies.append(code(P[i:j + 1], z[i:j + 1])); lits.append(lit); vl += s; i = j
+out["v"] = voies; out["l"] = lits; TROU = shapely.union_all(TROU).buffer(1.) if TROU else shapely.Polygon()
 sur_pont = lambda g: TROU.distance(shapely.ops.nearest_points(U0, g)[0]) < .5      # la voie la plus proche passe ici sur un pont sans étiquette
 
 # ------------------------------------------------------------------ les poteaux

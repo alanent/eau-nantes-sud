@@ -2,7 +2,7 @@
 // pour le chemin de fer, les poteaux que le LiDAR n'avait pas vus, les signaux, les heurtoirs et les barrières des passages à niveau.
 // Places : OpenStreetMap (voies, poteaux, signaux, heurtoirs, passages à niveau) et BD TOPO de l'IGN (routes des passages à niveau). Sol, hauteurs mesurées et place des barrières : LiDAR HD de l'IGN.
 // Toutes les formes sont des modèles types ; la hauteur du fil (6 m) est supposée. Les suites de points sont en centimètres entiers : le premier en clair, les suivants en écarts.
-const OSM = "© les contributeurs d'OpenStreetMap, ODbL", GRIS = [.23, .25, .25], RAIL = [.34, .35, .36], FIL = [.05, .05, .05], ROUGE = [.55, .04, .03], BLANC = [.78, .78, .76], SOMBRE = [.05, .05, .05], JAUNE = [.7, .5, .05];
+const OSM = "© les contributeurs d'OpenStreetMap, ODbL", GRIS = [.23, .25, .25], RAIL = [.16, .13, .11], TETE = [.25, .26, .27], BLOCHET = [.2, .19, .175], FIL = [.05, .05, .05], ROUGE = [.55, .04, .03], BLANC = [.78, .78, .76], SOMBRE = [.05, .05, .05], JAUNE = [.7, .5, .05];
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /** Deux triangles a b c e (dans l'ordre du tour), tournés pour que leur face regarde du côté de o. */
 function face(P, a, b, c, e, o) {
@@ -30,14 +30,25 @@ export function dessine(T, d, F) {
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); return g; };
   const tiges = (c, ...l) => { const P = []; for (const [a, b, r] of l) tige(P, a, b, r); T.pose(geo(P), c); };
 
-  // Les rails : deux rubans de 6 cm, à 1,435 m l'un de l'autre, déjà 4 cm au-dessus du sol dans le fichier.
-  for (const c of d.v) { const {p, o, L} = suite(c), n = p.length, N = [], P = [];
+  // Un sommet de plus à 3 m de chaque bout, pour que la rampe soit franche.
+  const rampes = p => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); const T_ = s[s.length - 1], V = T_ > 6.2 ? [3, T_ - 3] : [T_ / 2], r = [p[0]]; for (let i = 1; i < p.length; i++) { for (const v of V) if (v > s[i - 1] + .05 && v < s[i] - .05) { const k = (v - s[i - 1]) / (s[i] - s[i - 1]); r.push(p[i - 1].map((w, j) => w + (p[i][j] - w) * k)); } r.push(p[i]); } return r; };
+
+  // Les rails : à 1,435 m l'un de l'autre, déjà 4 cm au-dessus du sol dans le fichier. Trois lits, d'après OpenStreetMap (d.l) : 0 rail à gorge noyé dans la rue (tête et ornière), 1 dans l'herbe (tête à 7 cm, joues visibles),
+  // 2 sur ballast (tête à 16 cm, traverses tous les 75 cm). Hauteurs et espacement : valeurs courantes, pas mesurées.
+  d.v.forEach((c, j) => { const lit = d.l?.[j] || 0, H_ = [0, .03, .12][lit], {p: p0, o, L} = suite(c), p = lit ? rampes(p0) : p0, n = p.length, N = [], P = [], S = [], W = [], s_ = [0]; for (let i = 1; i < n; i++) s_.push(s_[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
+    const monte = s => Math.max(0, Math.min(1, s / 3, (s_[n - 1] - s) / 3));      // les bouts descendent au ras du sol en 3 m : ils touchent une voie noyée dans la rue
     for (let i = 0; i < n; i++) { const a = p[Math.max(0, i - 1)], b = p[i], e = p[Math.min(n - 1, i + 1)]; let u = [-(b[2] - a[2]), b[0] - a[0]], v = [-(e[2] - b[2]), e[0] - b[0]]; const lu = Math.hypot(...u), lv = Math.hypot(...v);
       if (!lu) u = v.map(w => w / lv); else if (!lv) u = u.map(w => w / lu); else { u = u.map(w => w / lu); v = v.map(w => w / lv); const k = Math.max(.5, 1 + u[0] * v[0] + u[1] * v[1]); u = [(u[0] + v[0]) / k, (u[1] + v[1]) / k]; }
       N.push(u); }
-    const pt = (i, e) => [p[i][0] + N[i][0] * e, p[i][1], p[i][2] + N[i][1] * e];
-    for (let i = 0; i < n - 1; i++) for (const s of [-1, 1]) { const a = s * (d.e / 2 - .03), b = s * (d.e / 2 + .03); face(P, pt(i, a), pt(i, b), pt(i + 1, b), pt(i + 1, a), [0, 1, 0]); }
-    T.debut({k: "v", L, e: d.e}, o[0], o[2], -o[1], 0); T.pose(geo(P), RAIL); T.fin(); }
+    const pt = (i, e, h = H_ * monte(s_[i])) => [p[i][0] + N[i][0] * e, p[i][1] + h, p[i][2] + N[i][1] * e];
+    for (let i = 0; i < n - 1; i++) for (const s of [-1, 1]) { const a = s * (d.e / 2 + (lit ? 0 : .01)), b = s * (d.e / 2 + .07);
+      face(P, pt(i, a), pt(i, b), pt(i + 1, b), pt(i + 1, a), [0, 1, 0]);
+      if (!lit) { const g = s * (d.e / 2 - .035); face(S, pt(i, g), pt(i, a), pt(i + 1, a), pt(i + 1, g), [0, 1, 0]); }
+      else for (const [e, q] of [[a, -s], [b, s]]) face(S, pt(i, e), pt(i, e, -.06), pt(i + 1, e, -.06), pt(i + 1, e), [N[i][0] * q, 0, N[i][1] * q]); }
+    if (lit === 2) { let r = .4; for (let i = 0; i < n - 1; i++) { const a = p[i], b = p[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < .05) continue; const u = [(b[0] - a[0]) / l, (b[2] - a[2]) / l]; let q = r;
+      for (; q < l; q += .75) { if (monte(s_[i] + q) < .6) continue; const at = (t, e, h) => [a[0] + u[0] * (q + t) - u[1] * e, a[1] + (b[1] - a[1]) * q / l + h, a[2] + u[1] * (q + t) + u[0] * e]; face(W, at(-.12, -1.2, .02), at(-.12, 1.2, .02), at(.12, 1.2, .02), at(.12, -1.2, .02), [0, 1, 0]); for (const t of [-.12, .12]) face(W, at(t, -1.2, .02), at(t, 1.2, .02), at(t, 1.2, -.08), at(t, -1.2, -.08), [u[0] * t, 0, u[1] * t]); }
+      r = q - l; } }
+    T.debut({k: "v", L, e: d.e, lit}, o[0], o[2], -o[1], 0); T.pose(geo(P), TETE); if (S.length) T.pose(geo(S), lit ? RAIL : SOMBRE); if (W.length) T.pose(geo(W), BLOCHET); T.fin(); });
 
   // Le fil de contact : une tige de 3 cm, d'un poteau au suivant.
   for (const c of d.f) { const {p, o, L} = suite(c), P = []; for (let i = 0; i < p.length - 1; i++) tige(P, p[i], p[i + 1], .015); T.debut({k: "f", L, h: d.hf}, o[0], o[2], -o[1], 0); T.pose(geo(P), FIL); T.fin(); }
@@ -74,8 +85,8 @@ export function dessine(T, d, F) {
 
 export function fiche(o, F) {
   const {k, q} = o, m = v => `${F.fmt(v, 1)} m`, lidar = "LiDAR HD de l'IGN", num = v => v ? String(v).split(";").map(s => s.trim()).filter(Boolean).join(" et ") : null;
-  if (k === "v") return {titre: "Rails du tramway", lignes: [["Longueur du tronçon", `${F.fmt(o.L)} m`], ["Écartement", `${F.fmt(o.e, 3)} m, d'après OpenStreetMap`], ["Largeur du rail dessiné", "6 cm"]],
-    note: `Le tracé de la voie vient d'OpenStreetMap (${OSM}). Les rails sont posés sur le sol relevé par le ${lidar}, 4 cm au-dessus. Rien n'est dessiné sur les ponts, dans les tunnels ni sous les dépôts couverts.`};
+  if (k === "v") return {titre: "Rails du tramway", lignes: [["Longueur du tronçon", `${F.fmt(o.L)} m`], ["Écartement", `${F.fmt(o.e, 3)} m, d'après OpenStreetMap`], ["Lit de la voie", ["rail noyé dans la rue", "herbe", "ballast et traverses"][o.lit || 0]]],
+    note: `Le tracé de la voie vient d'OpenStreetMap (${OSM}). Les rails suivent le sol relevé par le ${lidar}. ${o.lit ? "Le lit de la voie vient aussi d'OpenStreetMap ; la hauteur du rail et l'espacement des traverses sont des valeurs courantes." : "La forme du rail est un modèle type."} Rien n'est dessiné sur les ponts, dans les tunnels ni sous les dépôts couverts.`};
   if (k === "f") return {titre: "Fil de contact du tramway", lignes: [["Longueur de la portée", `${F.fmt(o.L)} m`], ["Hauteur au-dessus de la voie", `${F.fmt(o.h)} m, supposée`], ["Courant", "750 volts continu, d'après OpenStreetMap"]],
     note: `Le fil suit l'axe de la voie d'OpenStreetMap (${OSM}), entre deux poteaux relevés distants de moins de 70 m. Sa hauteur est supposée : le LiDAR ne voit presque jamais un fil aussi fin. Là où la ligne est accrochée aux façades, sans poteau, le fil n'est pas dessiné.`};
   if (k === "p") return q[7] ? {titre: "Poteau de caténaire", lignes: [["Hauteur", `${m(q[3])}, ${q[8] & 1 ? "mesurée au LiDAR" : "supposée"}`], ["Numéro", num(q[9])]],

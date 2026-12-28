@@ -476,7 +476,7 @@ Ordre proposé, à revoir avec ce que l'on voit à pied :
 3. Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff ;
 4. Pirmil, la butte Sainte-Anne et le nord de Rezé, où les jardins privés demandent une vraie limite entre rue et parcelle (cadastre).
 
-Restent 74 carrés, soit environ 17 Mo d'images (deux finesses) de plus à publier, à ce poids moyen. Pas encore essayé sur un vrai téléphone.
+Les 74 derniers carrés sont faits en v87. Pas encore essayé sur un vrai téléphone.
 
 ### Les couches techniques que ce travail rend possibles
 
@@ -492,6 +492,19 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Sols à désimperméabiliser | surfaces minérales larges, sans réseau ni circulation connus | `revet.webp`, couche « Sols » | réseaux enterrés inconnus |
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
+
+## v87 : les rues, les lampadaires, le réseau de chaleur et les radios (28 décembre 2026)
+
+- **Trottoirs.** `cartes/jumeau/cadastre.py` lit les parcelles de la BDNB (déjà sur le disque) et en tire le domaine public. Le trottoir remplit l'espace entre la chaussée et les parcelles, jusqu'à 6 m, et ne monte plus sur les jardins. Là où une rue passe dans une parcelle (de 0 % des rues au centre à 67 % ailleurs), l'ancienne bande de 2 à 2,5 m reste. Marche de 14 cm, abaissée aux passages.
+- **Sols dessinés partout.** Les 74 carrés qui montraient encore la photo aérienne ont un sol redessiné (Rezé, Pirmil, butte Sainte-Anne, est de Nantes). Les pelouses privées restent vertes derrière la limite de parcelle. Le lissage du terrain se calcule par dalles de 500 m : un groupe de carrés prenait plus de 6 Go d'un bloc.
+- **Tram.** 51,5 km de voie d'après OpenStreetMap, voie par voie, en trois poses : rail à gorge dans la rue (39,4 km), rail dans l'herbe (0,4 km), rail sur traverses et ballast (11,8 km). Là où une rue croise la voie, le rail redescend au ras de la chaussée. La fiche dit laquelle.
+- **Lampadaires.** `app/scripts/jumeau_eclairage.py` pose 38 528 mâts (10 289 avant), d'après les 97 473 luminaires de la métropole : un mât par support, deux supports à moins de 40 cm n'en font qu'un. `couches/eclairage.bin` (276 Ko) les range par case de 500 m ; `carres.js` ne crée que ceux des alentours, avec les cinq modèles existants. La nuit, les 345 carrés éclairés reçoivent leur lumière.
+  - 7 767 hauteurs manquent à l'inventaire : c'est la médiane de la rue, à défaut de la commune, et la fiche dit « supposée ». Les deux tiers des mâts n'ont pas de couleur relevée : ils sont gris, et la fiche le dit. Le sens de la crosse n'est pas publié : elle est tournée vers la rue la plus proche.
+  - Pas de mât pour les 4 324 lanternes de façade, ni pour les spots, bandeaux et projecteurs sans hauteur (180 autour de la place Royale), ni pour les luminaires posés au sol.
+- **Radios.** `radio.js` : huit stations nantaises, choisies dans une petite liste. Rien n'est demandé à une radio avant le clic ; le son vient directement de son diffuseur.
+- **Réseau de chaleur.** `app/scripts/jumeau_chaleur.py` écrit `couches/chaleur.bin` (67 Ko), lu par la couche « Réseau de chaleur » : conduites du PLUm (284 km de traits, environ 216 km de rues), 1 825 bâtiments raccordés d'après la BDNB, 570 de plus d'après leur diagnostic, et cinq sites de production avec leur puissance autorisée. Le tracé ne dit ni le nom du réseau, ni le diamètre, ni ce qui est en service ; aucune conduite n'y figure près de la chaufferie de la Trocardière.
+- **À demander à la métropole :** la liste est dans [DEMANDES_NANTES_METROPOLE.md](DEMANDES_NANTES_METROPOLE.md).
+- **Refaire :** `cadastre.py`, `revetement.py <carrés>`, `jumeau_mobilier.py`, `jumeau_eclairage.py`, puis `assembler_ile.py`. Sur une machine chargée, `OUVRIERS=2` devant la commande.
 
 ## v86 : la fiche des bâtiments et les prix (28 décembre 2026)
 
@@ -559,8 +572,8 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 | Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
 | Prix de l'immobilier | évolution des prix (les ventes par bâtiment sont faites en v86). Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
 | Fiche de chaque bâtiment | faite en v86 sur les 9 km du centre ; à étendre aux communes | 1 à 2 h |
-| Rues | trottoirs d'après le cadastre, rails en relief, lampadaires accordés aux 97 473 points de la métropole | 3 h, puis 6 à 9 h de calcul pour refaire les sols |
 | Risques et bruit | Géorisques, bruit de l'aéroport | 1 h |
+| Première visite plus légère | environ 43 Mo mesurés le 28 décembre 2026, dont 26 Mo de données 3D ; le trafic gratuit de Firebase (360 Mo par jour, ou 10 Go par mois) n'en permet qu'environ 8 par jour. À faire avant d'étendre la carte ou de la partager largement | à estimer |
 | Téléphone | essai sur un vrai téléphone, jamais fait, puis corrections | 1 à 2 h |
 
 Les relevés `.las` des carrés du centre ont été effacés pour libérer 13 Go. `cartes/jumeau/preparer.py <carré>` les refait à l'identique depuis les dalles gardées ; il le faut avant de relancer `facades.py`, `sol.py` ou `ajouts/grues.py` sur ces carrés.

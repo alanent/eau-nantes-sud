@@ -2,7 +2,7 @@
 // Les noms (couches/lieux.json) et les adresses (couches/adresses.bin) viennent de app/scripts/jumeau_lieux.py ; ils ne sont chargés qu'au premier clic.
 import * as THREE from "three";
 import {clip, el, fmt, json} from "./outils.js";
-import {EMBLEMES, PONTS, VILLE, altitude, arbresPres, batis, efface, sols} from "./carres.js";
+import {EMBLEMES, PONTS, VILLE, altitude, arbresPres, batis, efface, mat, sols} from "./carres.js";
 import {quand, loire as loireA, pente as penteA} from "./direct.js";
 import {arbreVille, dit, fonciere, gz, ici, loin, services} from "./couches.js";
 
@@ -145,6 +145,7 @@ export async function sait(px, py, cam, eaux, provisoire) {
   const h = R.intersectObjects([...batis(), ...sols(), ...far, ...EMBLEMES, ...PONTS, ...(eaux || [])], false).find(q => q.object.visible && !efface(q)); const arbre = arbresPres(R.ray, h ? h.distance : 1500); if (arbre) return ficheArbre(arbre);
   if (!h) { const p = viseSol(R.ray); return p ? ficheSol(p[0], p[1], await nomsEn(p[0], -p[1])) : null; } const {x, y, z} = h.point, o = h.object, n = h.face.normal, mur = Math.abs(n.y) < .5;
   if (o.userData.fiche) return o.userData.fiche;
+  const l_ = o.userData.mats && mat(o, h.instanceId); if (l_) return {titre: "Lampadaire", lignes: [["Hauteur du mât", `${fmt(l_.h, 1)} m${l_.supposee ? ", supposée d'après les mâts voisins" : ""}`], ["Lampe", l_.led ? "à LED" : null]].filter(q => q[1]), note: `Place${l_.supposee ? "" : ", hauteur"}${l_.teinte ? ", couleur" : ""} : inventaire de l'éclairage public de Nantes Métropole.${l_.teinte ? "" : " Sa couleur n'est pas renseignée : le gris est supposé."} La forme est un modèle type ; la crosse est tournée vers la rue la plus proche.`};
   // un monument : le doigt touche souvent sa façade, au ras de l'emprise, d'où les quatre pas de côté
   if (EMBLEMES.includes(o)) { const m = monumentDe(o); if (m) { for (const [dx, dz] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) { const q = await loin(x + dx, z + dz).catch(() => null); if (!q) continue; const f = await fonciere(q.k).catch(() => null); if (f?.ventes?.length) m.bloc = blocVentes(f); break; } return m; } }
   if (eaux?.includes(o) && o.userData.retenue != null) { const q = await sevre().catch(() => null), y = o.position.y, haute = y > o.userData.retenue + .02; return {titre: "La Sèvre nantaise", lignes: [["Niveau dans la maquette", `${fmt(y, 1)} m d'altitude, ${haute ? "comme la Loire" : "retenue par le barrage"}`], ...(q ? [["Hauteur à Vertou, plus en amont", `${fmt(q.resultat_obs / 1000, 2)} m, ${quand(Date.parse(q.date_obs), true)}`]] : [])], note: `Le barrage de Pont-Rousseau retient la Sèvre à marée basse et s'ouvre autour de la pleine mer. Sa cote n'est pas publiée : les ${fmt(o.userData.retenue, 1)} m de la maquette sont une estimation, et le barrage est figuré par un simple mur. Mesure de Vertou : Hub'Eau.`}; }

@@ -3,8 +3,8 @@
     .venv/bin/python -I app/scripts/jumeau_mobilier.py [carré...]     tous les carrés dont le sol est livré, ou ceux-là
     .venv/bin/python -I app/scripts/jumeau_mobilier.py verifier
 
-Trottoirs : calculés, aucun relevé public n'en donne le contour. Une bande le long des chaussées de la BD TOPO, prolongée jusqu'aux façades proches, coupée par les murs, l'eau, les rails et l'herbe.
-La largeur est donc approchée ; la bordure fait 12 cm et s'abaisse aux passages piétons.
+Trottoirs : calculés, aucun relevé public n'en donne le contour. Une bande le long des chaussées de la BD TOPO, jusqu'aux parcelles du cadastre (6 m au plus), coupée par les murs, l'eau, les rails et l'herbe.
+Dans une parcelle qu'une rue traverse (lotissement, cité), la largeur est supposée : 2 ou 2,5 m. La bordure fait 14 cm (hauteur courante, pas mesurée) et s'abaisse aux passages piétons.
 Mobilier : positions réelles. Nantes Métropole (Licence Ouverte) : passages piétons, places de stationnement, arceaux et abris vélos, toilettes, lampadaires.
 OpenStreetMap (ODbL) : bancs, corbeilles, potelets, abris, fontaines, terrasses de café, quais de tram, manèges, kiosques… : fichiers à part, <carré>_osm.bin, pour que cette licence ne s'étende pas au reste. Voir telechargement/mobilier.py.
 Voitures garées : une place sur deux ou trois, tirée au sort : illustration.
@@ -17,16 +17,30 @@ from PIL import Image
 from pyproj import Transformer
 sys.dont_write_bytecode = True; ICI = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location("jci", os.path.join(ICI, "jumeau_circulation.py")); JC = importlib.util.module_from_spec(_s); _s.loader.exec_module(JC)
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES, autour
+import cadastre
 D, B, S = "data/jumeau/ile/", "data/jumeau/brut/mobilier/", "app/site/jumeau/mobilier/"; O = np.array((354500, 6688350)); V = Transformer.from_crs(4326, 2154, always_xy=True).transform
-TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine", "terrasse", "quai", "manege", "kiosque"]; HB = .12
+TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine", "terrasse", "quai", "manege", "kiosque"]; HB = .14
 NAT = {"amenity=bench": 0, "amenity=waste_basket": 1, "barrier=bollard": 2, "amenity=shelter": 4, "highway=bus_stop": 10, "amenity=drinking_water": 16, "amenity=fountain": 7, "leisure=picnic_table": 13, "highway=traffic_signals": 9, "amenity=post_box": 8, "amenity=recycling": 11, "amenity=bicycle_rental": 15, "advertising=column": 12}
+
+
+def voies_tram(b):
+    """Les voies de tramway au sol d'OpenStreetMap dans la boîte b : [(ligne, revêtement déclaré ou None)]."""
+    r = []; Z = shapely.box(b[0] - 700, b[1] - 700, b[2] + 700, b[3] + 700)      # comme les rues : revetement.py redessine aussi les carrés voisins
+    for e in json.load(open(B + "osm_ajouts.json"))["elements"]:
+        t = e.get("tags", {})
+        if t.get("railway") != "tram" or e["type"] != "way" or len(e.get("geometry") or []) < 2 or t.get("tunnel", "no") != "no" or t.get("bridge", "no") != "no": continue
+        l = shapely.LineString(np.array(V([p["lon"] for p in e["geometry"]], [p["lat"] for p in e["geometry"]])).T)
+        if l.intersects(Z): r.append((l, t.get("surface")))
+    return r
 
 
 def commun():                                                      # ce que tous les carrés partagent : chaussées, bâtiments, eau, rails, passages, places
     b = np.array([CADRES[n] for n in sys.argv if n in CADRES] or list(CADRES.values())); b = (*b[:, :2].min(0).tolist(), *b[:, 2:].max(0).tolist())      # la boîte des carrés demandés : la métropole entière serait trop lourde
     G = {}; r = [q for q in JC.rues(700, b) if q["pos"] == 0 and q["cl"] < 4 and q["v"] > 0]; G["ch"] = np.array([shapely.LineString(q["p"][:, :2]).buffer(q["w"] / 2, quad_segs=4) for q in r]); G["trot"] = np.array([q["cl"] != 3 and q["v"] <= 55 for q in r]); G["ligne"] = np.array([shapely.LineString(q["p"][:, :2]) for q in r])
     G["tr"] = np.array([2.5 if q["imp"] <= 3 else 2. for q in r]); G["bat"] = np.array([shapely.make_valid(shapely.Polygon(a[0], a[1:])) for _, a in autour(b, 700)])
-    G["rail"] = np.array([shapely.LineString(np.array(p)[:, :2]).buffer(1.7) for p, *_ in JC.rails()]); T = JC.Tabliers(); G["eau"] = T.eau
+    G["tram"] = voies_tram(b); tr = shapely.union_all([g for g, _ in G["tram"]])
+    G["rail"] = np.array([g for g in [shapely.LineString(np.array(p)[:, :2]).difference(tr.buffer(6)).buffer(1.7) for p, *_ in JC.rails()] if not g.is_empty] + list(shapely.get_parts(tr.buffer(2.7).buffer(-1.2))) or [shapely.Point(0, 0)])      # les voies d'OpenStreetMap, une par une ; là où il n'y en a pas, l'axe de la BD TOPO
+    T = JC.Tabliers(); G["eau"] = T.eau
     H = [(n, c) for n, c in CADRES.items() if n[0] == "m" and c[2] > b[0] - 700 and c[0] < b[2] + 700 and c[3] > b[1] - 700 and c[1] < b[3] + 700 and os.path.exists(f"{D}{n}/eau.json")]; E_ = [shapely.make_valid(shapely.Polygon(np.array(p[0]) + o, [np.array(h) + o for h in p[1:]])) for n, c in H for o in [np.array([(c[0] + c[2]) / 2, (c[1] + c[3]) / 2])] for p in json.load(open(f"{D}{n}/eau.json"))["polygones"]]      # hors du centre, l'eau est celle relevée carré par carré
     if E_: G["eau"] = shapely.union_all([G["eau"], *E_])
     shapely.prepare(G["eau"]); G["pont"] = shapely.unary_union(shapely.buffer(T.g, .4))
@@ -114,8 +128,10 @@ def carre(nom):
     i = G["_ch"].query(Z.buffer(12), predicate="intersects"); pl = pres("place"); pl = pl[shapely.distance(pl, shapely.unary_union(G["ch"][i])) < 3] if len(pl) and len(i) else pl; ch = shapely.unary_union([*G["ch"][i], *shapely.buffer(pl, .25)]).buffer(2.5).buffer(-2.5);      # les places de stationnement comptent comme de la chaussée
     bat = shapely.unary_union(pres("bat")); L = [G["ligne"][j] for j in i]; av = STRtree(L) if L else None
     t = shapely.unary_union([shapely.buffer(G["ch"][j], G["tr"][j]) for j in i if G["trot"][j]] + list(shapely.buffer(pl, 1.9))) if len(i) else shapely.Polygon()
-    if not t.is_empty: t = shapely.union(t, bat.intersection(t.buffer(6))).buffer(1.3).buffer(-1.3).intersection(t.buffer(2.6))      # la bande va jusqu'au mur quand il est tout près
-    ote = shapely.unary_union([ch, bat.buffer(.02), G["eau"].intersection(Z.buffer(12)).buffer(.4), G["pont"].intersection(Z.buffer(12)), *pres("rail"), herbe(nom, o), G["raide"]]); t = t.difference(ote).buffer(-.35, join_style="mitre").buffer(.35, join_style="mitre").difference(ote); t = shapely.simplify(t, .06)
+    if not t.is_empty:                                             # le trottoir va de la chaussée à la première parcelle ; celles qu'une rue traverse gardent la largeur supposée
+        Zc = Z.buffer(20); pub, _ = cadastre.rue(Zc); pub = pub if len(cadastre.parcelles(Zc)) else shapely.Polygon(); large = shapely.unary_union([shapely.buffer(G["ch"][j], 6) for j in i if G["trot"][j]]); fer = cadastre.fermees(Zc, G["ligne"][G["_ch"].query(cadastre.boite(Zc), predicate="intersects")]); t = shapely.union_all([t, large.intersection(pub).buffer(-.3).buffer(.3)]).difference(fer)
+    if not t.is_empty: t = cadastre.sain(shapely.union(t, bat.intersection(t.buffer(6))).buffer(.8, join_style="mitre").buffer(-.8, join_style="mitre")).intersection(t.buffer(1.7))      # la bande va jusqu'au mur quand il est tout près
+    ote = shapely.unary_union([ch, bat.buffer(.02), G["eau"].intersection(Z.buffer(12)).buffer(.4), G["pont"].intersection(Z.buffer(12)), *pres("rail"), herbe(nom, o), G["raide"]]); t = cadastre.sain(cadastre.sain(t.difference(ote).buffer(-.35, join_style="mitre")).buffer(.35, join_style="mitre")).difference(ote); t = shapely.simplify(t, .06)
     pas = pres("pas"); BT = shapely.unary_union(shapely.buffer(pas, .1)) if len(pas) else None; bord = ch.boundary; P, F, K, KF = [], [], [], []; np_ = nk = 0; km = 0.
 
     def creux(q):                                                  # la bordure s'abaisse aux passages piétons

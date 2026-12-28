@@ -132,12 +132,12 @@ def marche():                                                       # les tablie
 
 
 def lampes():                                                       # têtes des lampadaires : int16 x, y (1/4 m), z (1/20 m)
-    f, g = S + "luminaires.json", S + "ponts.json"; L = [(q["x"], q["y"], q["z"] + q["h"]) for q in json.load(open(f))] if os.path.exists(f) else []
+    f, g = S + "luminaires.json", S + "ponts.json"; L = [(q["x"], q["y"], q["z"] + q["h"]) for k in (f, S + "luminaires_metropole.json") if os.path.exists(k) for q in json.load(open(k))]      # le second : jumeau_eclairage.py, les carrés hors du centre
     with rasterio.open(D + "MNT_nantes.tif") as r: N = nefs(); L += [(x, y, float(z[0]) + h) for (x, y, h), z in zip(N, r.sample([(x + O[0], y + O[1]) for x, y, _ in N]))]
     for t in json.load(open(g))["tabliers"] if os.path.exists(g) else []:
         A_ = np.array(t["axe"]); d = np.diff(A_, axis=0); sa = t["s_axe"] + np.r_[0, np.cumsum(np.hypot(*d.T))]; K = np.array(t["coupes"]); u = d / np.hypot(*d.T)[:, None]
         for q in t["mats"]: i = int(np.clip(np.searchsorted(sa, q[0], "right") - 1, 0, len(u) - 1)); c = A_[i] + u[i] * (q[0] - sa[i]) + np.array([-u[i][1], u[i][0]]) * q[1]; L.append((c[0], c[1], float(np.interp(q[0], K[:, 0], K[:, 3])) + q[2]))
-    a = np.array(L); a = a[np.isfinite(a).all(1)]; open(W + "lampes.bin", "wb").write(gzip.compress(np.round(a * [4, 4, 20]).astype("<i2").tobytes(), 9)); I["lampes"] = len(a)
+    a = np.array(L); a = a[np.isfinite(a).all(1)]; assert np.abs(a * [2, 2, 20]).max() < 32767; open(W + "lampes.bin", "wb").write(gzip.compress(np.round(a * [2, 2, 20]).astype("<i2").tobytes(), 9)); I["lampes"] = len(a)
 
 
 for f in glob.glob(W + "bati*.bin") + glob.glob(W + "arbres*.bin"):  # la livraison précédente : ses lots n'ont plus le même contour

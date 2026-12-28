@@ -244,7 +244,7 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 
 /* Tablette (761 à 1100 px) : la recherche tient le haut à droite ; les couches allumées s'alignent dessous, la fiche se pose en bas à droite. */
 @media (min-width: 761px) and (max-width: 1100px) {
-  #recherche { width: min(320px, calc(100vw - 448px)) }
+  #recherche { width: min(320px, calc(100vw - 492px)) }
   #actives { left: 352px; right: 84px; justify-content: flex-end }
   #fiche { top: auto; right: 20px; bottom: var(--bas); max-height: calc(100vh - var(--bas) - 216px); max-height: calc(100dvh - var(--bas) - 216px) }
   #fiche:not([hidden]) ~ #aide { visibility: hidden }
@@ -426,3 +426,25 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
 #fiche .ventes .source { font-size: 13px }
 @media (max-width: 760px) { #fiche :is(.ventes, .partie) { clear: both; margin-top: 8px; padding-top: 6px } #fiche .partie h3 { font-size: 13px } #fiche .ventes li { font-size: 13px; padding: 4px 0 } #fiche .ventes :is(p, small, .source) { font-size: 12px } }
 #fiche .partie dl { margin-top: 4px }
+
+/* Les radios nantaises : un bouton à côté de « La ville aujourd'hui », une petite liste dessous. */
+#btRadio { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 340px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--papier); box-shadow: 0 6px 28px rgba(15, 30, 40, .22); cursor: pointer }
+#btRadio[aria-expanded=true], #btRadio.joue { background: var(--loire); color: #fff }
+#radio { position: fixed; z-index: 5; top: calc(max(14px, env(safe-area-inset-top)) + 44px); left: 340px; width: 272px; max-height: calc(100dvh - 90px); overflow-y: auto; background: var(--papier); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 28px rgba(15, 30, 40, .22) }
+#radio h2 { font-size: 16px; font-weight: 600; margin: 0 0 6px }
+#radio .stations { display: grid; gap: 2px }
+#radio .stations button { display: grid; gap: 1px; border: 0; border-radius: 8px; background: none; padding: 6px 8px; min-height: 40px; text-align: left; cursor: pointer; color: inherit; font: inherit }
+#radio .stations b { font-size: 14px; font-weight: 600 }
+#radio .stations span { font-size: 12.5px; color: var(--gris) }
+#radio .stations button[aria-pressed=true] { background: var(--loire); color: #fff }
+#radio .stations button[aria-pressed=true] span { color: #fff }
+#radio .volume { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-top: 8px }
+#radio .volume input { flex: 1; min-width: 0; accent-color: var(--loire) }
+#radio .note { font-size: 12.5px; color: var(--gris); margin: 6px 0 0 }
+#radio .note a { color: var(--loire) }
+@media (hover: hover) { #btRadio:not([aria-expanded=true], .joue):hover, #radio .stations button:not([aria-pressed=true]):hover { background: var(--survol) } }
+@media (min-width: 1600px) { #btRadio, #radio { left: 380px } }
+@media (min-width: 761px) and (max-height: 500px) { #btRadio { top: max(8px, env(safe-area-inset-top)) } }
+@media (max-width: 760px) { #btRadio { top: max(8px, env(safe-area-inset-top)); left: auto; right: 58px; width: 38px; height: 38px; border-radius: 12px } #recherche, #recherche:not(:focus-within):has(#cherche:not(:placeholder-shown)) { right: 104px } body.dedans #btRadio { top: calc(max(8px, env(safe-area-inset-top)) + 46px); right: 12px } body.dedans #radio { top: calc(max(8px, env(safe-area-inset-top)) + 92px) } #radio { top: calc(max(8px, env(safe-area-inset-top)) + 46px); left: auto; right: 12px; width: min(300px, calc(100vw - 24px)) } }
+@media (min-width: 761px) { body.dedans :is(#btRadio, #radio) { left: 20px } }
+#radio .volume[hidden] { display: none }

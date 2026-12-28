@@ -342,7 +342,7 @@ DEJA = []          # les pylônes déjà dessinés (couches/ponts.json, depuis l
 try: DEJA = [np.array(f["geometry"]["coordinates"][:2]) - O for f in json.load(open("data/jumeau/brut/pylones.geojson"))["features"]]
 except OSError: pass
 LUM = np.zeros((0, 2))          # les mâts d'éclairage que la page dessine déjà (inventaire de Nantes Métropole, cartes/jumeau/ponts.py)
-try: LUM = np.array([[l["x"], l["y"]] for l in json.load(open(D + "ile/luminaires.json"))])
+try: LUM = np.array([[l["x"], l["y"]] for f in ("luminaires", "luminaires_metropole") if os.path.exists(f"{D}ile/{f}.json") for l in json.load(open(f"{D}ile/{f}.json"))])
 except OSError: print("luminaires.json introuvable : les doubles avec les mâts d'éclairage ne sont pas cherchés")
 
 

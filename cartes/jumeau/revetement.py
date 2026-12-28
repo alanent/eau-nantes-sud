@@ -6,7 +6,8 @@ Pour chaque carré : sol.npz est refait à partir de sol_brut.npz (l'original, g
     terrain   bosses de moins de 3 m effacées (voitures, bacs, bruit), chaussée et trottoir lissés chacun de son côté, murs de soutènement rendus francs ; escaliers et vraies pentes gardés
     revet     2048 px pour 500 m (et revet_1024.webp, deux fois moins fine). Rouge : part de chaussée. Vert : part d'espace piéton. Bleu : 128 si c'est planté, + nature x 16, + sens de pose (0 à 5, par pas de 15°)
 Chaussées : axes et largeurs de la BD TOPO, les mêmes que pour les bordures. Places, nature du revêtement, escaliers, plantations : OpenStreetMap (ODbL). Rien ailleurs : la photo reste.
-Hors des places dessinées, la limite de l'espace piéton est supposée : tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau."""
+Hors des places dessinées, l'espace piéton s'arrête aux parcelles du cadastre (cadastre.py) : cours et jardins gardent la photo. Dans une parcelle qu'une rue traverse (lotissement, cité), la limite reste supposée :
+tout ce qui est à moins de 22 m d'une rue, sans bâtiment ni eau. Le terrain, lui, est aplani jusqu'à 22 m partout."""
 import json, math, multiprocessing as mp, os, shutil, sys, time, importlib.util as iu
 import numpy as np, shapely, rasterio.features as rf
 from rasterio.transform import from_origin
@@ -14,7 +15,7 @@ from scipy import ndimage as ndi
 from PIL import Image, ImageDraw
 sys.dont_write_bytecode = True; sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D
-import fichiers
+import fichiers, cadastre
 _s = iu.spec_from_file_location("jm", "app/scripts/jumeau_mobilier.py"); JM = iu.module_from_spec(_s); _s.loader.exec_module(JM)
 TROTTOIR, DALLES, PAVES, BETON, HERBE, TRAM, SABLE = range(7); N = 2048
 NATURE = {"paving_stones": DALLES, "tiles": DALLES, "sett": PAVES, "cobblestone": PAVES, "unhewn_cobblestone": PAVES, "concrete": BETON, "sand": SABLE, "compacted": SABLE, "fine_gravel": SABLE, "gravel": SABLE, "dirt": SABLE, "grass": HERBE}
@@ -54,12 +55,24 @@ def jardins(Z):                                                    # jardins fam
     return shapely.union_all(r)
 
 
+def parkings(Z):                                                   # les parkings en surface d'OpenStreetMap restent dessinés, même dans une parcelle
+    r = []
+    for e in json.load(open(JM.B + "osm_parcs.json"))["elements"]:
+        t = e.get("tags", {})
+        if t.get("amenity") != "parking" or t.get("parking", "surface") != "surface" or e["type"] != "way" or len(e.get("geometry") or []) < 4: continue
+        q = np.array(JM.V([p["lon"] for p in e["geometry"]], [p["lat"] for p in e["geometry"]])).T
+        if (g := shapely.make_valid(shapely.Polygon(q))).intersects(Z): r.append(g)
+    return shapely.union_all(r)
+
+
 def surfaces(Z):                                                   # chaussée et espace piéton de toute la zone, en polygones
     G = JM.G; Zm = Z.buffer(30); pres = lambda k: G[k][G["_" + k].query(Zm, predicate="intersects")]; places, axes, marches, vert = releve(Zm); i = G["_ch"].query(Zm, predicate="intersects"); pl = pres("place"); u = shapely.unary_union(G["ch"][i]); pl = pl[shapely.distance(pl, u) < 3]
     ch = shapely.unary_union([u, *shapely.buffer(pl, .25)]).buffer(2.5).buffer(-2.5); bat = shapely.unary_union(pres("bat")); eau = G["eau"].intersection(Zm).buffer(.3); pont = G["pont"].intersection(Zm)
     rues = [shapely.LineString(q["p"][:, :2]) for q in JM.JC.rues(60, Zm.bounds) if q["pos"] == 0]; rues = [l for l in rues if l.intersects(Zm)] + [shapely.LineString(q) for q, _ in axes]; axe = shapely.multilinestrings(rues); large = lambda m: shapely.union_all(shapely.buffer(np.array(rues), m, quad_segs=4))
     P = shapely.union_all([p for p, _ in places]) if places else shapely.Polygon(); pie = shapely.unary_union([large(22), P, ch.buffer(4)]).difference(shapely.unary_union([bat, eau])).difference(ch.difference(P.buffer(-1.5)))
-    ch = ch.difference(bat.buffer(-.3)); fil = large(1.5); shapely.prepare(fil); pie = np.array([p for p in poly(shapely.simplify(pie, .05)) if p.area > 2]); pie = shapely.union_all(pie[shapely.intersects(fil, pie)]); rail = shapely.unary_union(pres("rail")); J = jardins(Zm); pie = pie if J.is_empty else pie.difference(J.buffer(-.5).difference(shapely.union_all([large(1.6), P, ch.buffer(2.5)]))); return dict(ch=ch, pie=pie, places=places, axes=axes, marches=marches, vert=shapely.union_all(vert).difference(bat) if vert else shapely.Polygon(), bat=bat, rail=rail, pont=pont, axe=axe)
+    ch = ch.difference(bat.buffer(-.3)); fil = large(1.5); shapely.prepare(fil); pie = np.array([p for p in poly(shapely.simplify(pie, .05)) if p.area > 2]); pie = shapely.union_all(pie[shapely.intersects(fil, pie)]); rail = shapely.unary_union(pres("rail")); J = jardins(Zm); pie = pie if J.is_empty else pie.difference(J.buffer(-.5).difference(shapely.union_all([large(1.6), P, ch.buffer(2.5)]))); fer = cadastre.fermees(Zm, G["ligne"][G["_ch"].query(cadastre.boite(Zm), predicate="intersects")]).difference(shapely.union_all([P, large(1.6), parkings(Zm), rail]))
+    vu = pie.difference(fer); vu = shapely.union_all([vu, bat.intersection(vu.buffer(2))]).buffer(.8, join_style="mitre").buffer(-.8, join_style="mitre").intersection(vu.buffer(1.7)).difference(shapely.union_all([bat, ch, eau])).buffer(-.25, join_style="mitre").buffer(.25, join_style="mitre")      # le cadastre s'écarte un peu des façades : la bande va jusqu'au mur
+    return dict(ch=ch, pie=pie, vu=vu, places=places, axes=axes, marches=marches, vert=shapely.union_all(vert).difference(bat) if vert else shapely.Polygon(), bat=bat, rail=rail, pont=pont, axe=axe)
 
 
 def grille(g, b, pas):                                             # masque d'une géométrie, ligne 0 au nord
@@ -80,14 +93,19 @@ def classe(z, m):                                                  # une nature 
     f = np.where((np.abs(d) <= .10) | (a < 160), med, f); return bilateral(bilateral(f, m, 2, 3, .12), m, 1, 2, .10)
 
 
+def _dalle(q): return classe(*q).astype("f4")
+
+
 def aplanit(z0, b, G):                                             # le terrain au pas de 50 cm, redressé dans l'espace public
     ch, pie = grille(G["ch"], b, .5), grille(G["pie"], b, .5); pie &= ~ch; esc = grille(shapely.unary_union(G["marches"]).buffer(3), b, .5) if G["marches"] else np.zeros_like(ch); libre = ~grille(G["bat"], b, .5); z = z0.astype("f4").copy()
     for _ in range(3):                                             # un mur de soutènement est une marche, pas un talus : chaque point va du côté le plus proche
         hi, lo = ndi.maximum_filter(z, 5), ndi.minimum_filter(z, 5); g = np.hypot(*np.gradient(z, .5)); m = (hi - lo > .6) & (ndi.maximum_filter(g, 3) > .9) & ~esc & libre; z = np.where(m, np.where(hi - z < z - lo, hi, lo), z)
     M = [ch & ~esc, pie & ~esc]
-    with mp.get_context("fork").Pool(2) as p: F = p.starmap(classe, [(z, m) for m in M])
-    for m, f in zip(M, F): z = np.where(m, f, z)
-    return z.astype("f4"), ch | pie
+    H, L = z.shape; r = z.copy(); W = [(max(0, j - 64), min(H, j + 1064), max(0, i - 64), min(L, i + 1064), j, i) for j in range(0, H, 1000) for i in range(0, L, 1000)]; T = [(q, k) for q in W for k in (0, 1) if M[k][q[0]:q[1], q[2]:q[3]].any()]      # par dalles de 500 m, 32 m de recouvrement : la zone entière d'un bloc prenait 6 Go
+    with mp.get_context("fork").Pool(int(os.environ.get("OUVRIERS", 3))) as p:
+        for (q, k), f in zip(T, p.imap(_dalle, ((z[q[0]:q[1], q[2]:q[3]], M[k][q[0]:q[1], q[2]:q[3]]) for q, k in T))):
+            y0, _, x0, _, j, i = q; f = f[j - y0:j - y0 + 1000, i - x0:i - x0 + 1000]; m = M[k][j:j + f.shape[0], i:i + f.shape[1]]; r[j:j + f.shape[0], i:i + f.shape[1]][m] = f[m]
+    return r.astype("f4"), ch | pie
 
 
 def lire(a, x, y, b, ordre=1): return ndi.map_coordinates(a, [(b[3] - y) / .5 - .5, (x - b[0]) / .5 - .5], order=ordre, mode="nearest")
@@ -106,7 +124,7 @@ def carte(nom, G):                                                 # la carte de
             d.polygon([((x - c[0]) * k, (c[3] - y) * k) for x, y in p.exterior.coords], fill=255); trou = [r for r in p.interiors]
             for r in trou: d.polygon([((x - c[0]) * k, (c[3] - y) * k) for x, y in r.coords], fill=0)
         return np.asarray(im.reduce(4))
-    R, V = couvre(G["ch"].difference(G["pont"])), couvre(G["pie"].difference(G["pont"])); m = N; T = from_origin(c[0], c[3], 500 / N, 500 / N); seg = []      # le sens de pose et la nature viennent de l'axe piéton le plus proche, à défaut de la rue
+    R, V = couvre(G["ch"].difference(G["pont"])), couvre(G["vu"].difference(G["pont"])); m = N; T = from_origin(c[0], c[3], 500 / N, 500 / N); seg = []      # le sens de pose et la nature viennent de l'axe piéton le plus proche, à défaut de la rue
     for q, n in G["axes"]:
         if n is not None and n >= 0: seg += [(a, e, n) for a, e in zip(q, q[1:])]
     def proche(S):                                                 # l'axe le plus proche de chaque point, et sa distance en mètres
@@ -119,7 +137,14 @@ def carte(nom, G):                                                 # la carte de
     masque = lambda g: grille(shapely.intersection(g, Z), c, 500 / N)
     for p, t in G["places"]:
         if p.intersects(Z): q = masque(p); r = np.asarray(shapely.minimum_rotated_rectangle(p).exterior.coords); n[q] = t; a[q] = ang(r[0], r[1])
-    n[masque(G["rail"])] = TRAM; n[n == HERBE] = SABLE; vert = ndi.gaussian_filter((masque(G["vert"]) | masque(JM.herbe(nom, o))).astype("f4"), 11) > .5      # la nature du sol est connue au mètre : bord arrondi, sans festons
+    n[masque(G["rail"])] = TRAM; lit = shapely.Polygon()
+    for q, t in JM.G["tram"]:                                      # le lit de la voie prend le revêtement qu'OpenStreetMap déclare
+        if t and q.distance(Z) < 5:
+            if t in ("grass", "ground"): lit = shapely.union(lit, q.buffer(1.7, cap_style="flat"))
+            elif t in NATURE: n[masque(q.buffer(1.7, cap_style="flat"))] = NATURE[t]
+            elif t in ("asphalt", "unpaved"): n[masque(q.buffer(1.7, cap_style="flat"))] = TROTTOIR if t == "asphalt" else SABLE
+    n[n == HERBE] = SABLE; champ = ndi.gaussian_filter((masque(shapely.union(G["vert"], lit)) | masque(JM.herbe(nom, o))).astype("f4"), 11); vert = champ > .5; V = np.maximum(V, (couvre(G["pie"].difference(G["pont"])) * np.clip((champ - .5) * 8, 0, 1)).astype("u1"))      # derrière la limite des parcelles, seule l'herbe reste dessinée
+        # la nature du sol est connue au mètre : bord arrondi, sans festons
     ecrit(nom, np.stack([R, V, vert * np.uint8(128) + n * 16 + a], -1))
     return os.path.getsize(f"app/site/jumeau/tuiles/{nom}/revet.webp") // 1024, round(float((R > 127).mean()) * 100), round(float((V > 127).mean()) * 100)
 
@@ -145,6 +170,6 @@ if __name__ == "__main__":
     if seules: z = d = w = pub = None
     else: fait = ~np.isnan(z); z = np.where(fait, z, z[tuple(ndi.distance_transform_edt(~fait, return_distances=False, return_indices=True))]); s, pub = aplanit(z, b, G); bord = np.pad(fait, 1)[1:-1, 1:-1]; dist = ndi.distance_transform_edt(np.pad(fait, 1))[1:-1, 1:-1] * .5; w = np.clip((dist - 1) / 6, 0, 1); d = (s - z) * w; print("terrain", round(time.time() - t0), "s ; écarts dans l'espace public, centiles 5 50 95 : %.2f %.2f %.2f m" % tuple(np.percentile(d[pub], [5, 50, 95])))
     X = dict(z=z, d=d, w=w, pub=pub, b=b, G=G, V=JM.V, t0=t0)
-    with mp.get_context("fork").Pool(min(4, len(L)), recoit, (X,)) as p:
+    with mp.get_context("fork").Pool(min(int(os.environ.get("OUVRIERS", 4)), len(L)), recoit, (X,)) as p:
         for r in p.imap_unordered(livre, L): print(r, flush=True)
     f = "app/site/jumeau/tuiles/ile/ile.json"; j = json.load(open(f)); [j["carres"][n].update(revet=True) for n in L if n in j["carres"]]; open(f + ".tmp", "w").write(json.dumps(j, ensure_ascii=False, separators=(",", ":"))); os.replace(f + ".tmp", f)      # la page ne demande que les images déclarées
