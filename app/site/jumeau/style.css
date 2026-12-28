@@ -390,3 +390,7 @@ dialog > .fermer { top: -14px; margin: -14px -16px 0 8px }
   #barre.ouvert #revenir { display: none }
   body:has(#barre.ouvert) :is(#fiche, #couches, #nouvelles) { visibility: hidden }
 }
+/* La circulation : ce qu'on montre, et l'échelle de la carte de chaleur */
+#couches .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 8px 0 4px } #couches .modes label { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; cursor: pointer } #couches .modes label:last-child { grid-column: 1 / -1 } #couches .modes input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--loire) }
+#chaleur { position: fixed; z-index: 1; right: 20px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--barre, 60px) + 14px); width: 236px; padding: 10px 14px 8px; background: var(--papier); border-radius: 12px; box-shadow: 0 6px 28px rgba(15, 30, 40, .22); font-size: 13px; pointer-events: none } #chaleur[hidden] { display: none } #chaleur b { font-weight: 500 } #chaleur i { display: block; height: 8px; border-radius: 4px; margin: 6px 0 3px; background: linear-gradient(90deg, #f3cd45, #f3c93a 33%, #fca52b 66%, #ee3f1c 84%, #b30d22) } #chaleur p { display: flex; justify-content: space-between; color: var(--gris) }
+@media (max-width: 760px) { #chaleur { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--barre, 48px) + 8px); width: 190px; padding: 7px 10px 5px; font-size: 11px } #fiche:not([hidden]) ~ #chaleur, #couches:not([hidden]) ~ #chaleur { display: none } }
