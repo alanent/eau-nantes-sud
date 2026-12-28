@@ -12,5 +12,19 @@
  },
  "naif": "Le même rectangle, mais toujours haut de 12 m. Le volume recréé doit faire mieux que lui sur l'ombre et sur les heures.",
  "regle": "Les quatre critères passent : la page montre l'ombre et les heures perdues. « moteur » ou « ombre » rate : rien n'est publié. « heures » ou « page » rate : la page montre l'ombre à une heure choisie, sans aucun chiffre d'heures perdues.",
- "jamais": "Le mot « autorisé ». La hauteur permise par le plan n'est pas dans nos données : la page le dit. Logements, durée et phases du chantier : supposés, donnés en fourchette."
+ "jamais": "Le mot « autorisé ». La hauteur permise par le plan n'est pas dans nos données : la page le dit. Logements, durée et phases du chantier : supposés, donnés en fourchette.",
+ "resultat_1": {
+  "date": "2026-12-28, 22 h",
+  "moteur": "passe : 99,5 %",
+  "ombre": "passe : 86 % en médiane, 10 bâtiments sur 12 à 60 % ou plus",
+  "heures": "passe : 8 % d'écart médian",
+  "naif": "battu : 68 % et 24 %",
+  "page": "RATE : 1 endroit sur 5. Surfaces lues dans la maquette 1661, 301, 534, 2969, 826 m² contre 1139, 1514, 405, 275, 753 m² au relevé. Causes vues : la maquette dessine moins d'arbres que le relevé (un point sur dix, donné pour du sol nu, porte en fait 3 à 5 m de haut ou plus), un monument de l'île lu trop haut, un endroit au bord de la zone détaillée."
+ },
+ "second_essai": {
+  "ecrit": "2026-12-28, avant d'écrire les fichiers et avant tout résultat.",
+  "methode": "La page ne lit plus ses dessins. Elle lit le relevé LiDAR lui-même : sol tous les 4 m, hauteur au-dessus du sol tous les 1 m, en petits fichiers de 500 m.",
+  "critere": "Le même que « page » : pour le même volume, surface qui perd plus d'une heure le 21 décembre à 20 % près de celle du relevé complet, pour au moins 4 des 5 premiers endroits ; et, en plus, pour au moins 10 des 12.",
+  "regle": "Raté : la page montre l'ombre à une heure choisie, sans chiffre d'heures perdues. Pas de troisième essai dans la foulée."
+ }
 }
