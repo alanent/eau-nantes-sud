@@ -89,6 +89,16 @@ def seul(f):                                                       # un seul té
     v = open(f, "w"); fcntl.flock(v, fcntl.LOCK_EX); return v
 
 
+def taille(u, essais=8):                                            # taille d'une dalle ; quand le serveur répond « trop de demandes » (429), attendre le temps qu'il demande, une minute au moins
+    for k in range(essais):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={**UA, "Range": "bytes=0-9"}), timeout=60) as r: return int(r.headers["Content-Range"].split("/")[1])
+        except urllib.error.HTTPError as e:
+            if e.code != 429: raise
+            a = e.headers.get("Retry-After", ""); a = max(60 * (k + 1), int(a) if a.isdigit() else 0); print("   le serveur demande d'attendre :", a, "s", flush=True); time.sleep(a)
+    raise SystemExit("abandon : " + u[:120])
+
+
 def lidar():
     os.makedirs(D + "lidar", exist_ok=True); verrou = seul(D + "lidar/.verrou")
     q = dict(SERVICE="WFS", VERSION="2.0.0", REQUEST="GetFeature", TYPENAMES="IGNF_LIDAR-HD_METADONNEE:metadata", OUTPUTFORMAT="application/json", SRSNAME="EPSG:2154", COUNT="2000", CQL_FILTER="BBOX(geom,%d,%d,%d,%d,'EPSG:2154')" % tuple(f(b[k] for b in CADRES.values()) + d for k, f, d in ((0, min, -100), (1, min, -100), (2, max, 100), (3, max, 100))))
@@ -96,11 +106,11 @@ def lidar():
     for d in voulu:
         u = next(x for x in U if d in x); f = f"{D}lidar/{d}.copc.laz"
         if os.path.exists(f): continue
-        r = urllib.request.urlopen(urllib.request.Request(u, headers={**UA, "Range": "bytes=0-9"}), timeout=60); t = int(r.headers["Content-Range"].split("/")[1]); r.close(); time.sleep(1.2); p = f + ".part"
+        t = taille(u); time.sleep(3); p = f + ".part"
         for k in range(12):
             if os.path.exists(p) and os.path.getsize(p) >= t: break
-            subprocess.run(["curl", "-s", "-L", "-C", "-", "--retry", "3", "--speed-limit", "20000", "--speed-time", "40", "-o", p, u]); time.sleep(2)
-        if os.path.getsize(p) != t: print("INCOMPLET", d, os.path.getsize(p), t, flush=True); continue
+            subprocess.run(["curl", "-s", "-f", "-L", "-C", "-", "--retry", "3", "--speed-limit", "20000", "--speed-time", "40", "-o", p, u]); time.sleep(3 + 10 * k)
+        if not os.path.exists(p) or os.path.getsize(p) != t: raise SystemExit(f"INCOMPLET : {d}")
         os.rename(p, f); print(d, round(t / 1e6), "Mo", flush=True)
 
 

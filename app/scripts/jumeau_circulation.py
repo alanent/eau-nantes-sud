@@ -4,13 +4,14 @@
     .venv/bin/python -I app/scripts/jumeau_circulation.py reseau marche       seulement celles-ci
     .venv/bin/python -I app/scripts/jumeau_circulation.py verifier            relit les fichiers et mesure les écarts
 
+  trafics    les numéros de route (BD TOPO), les trafics moyens journaliers (État, Loire-Atlantique), les bornes et les stations de la DIR Ouest, les aménagements cyclables → data/jumeau/brut/trafic/
   velo       les comptages vélo des douze derniers mois, par boucle et par heure (portail Nantes Métropole) → data/jumeau/brut/velo_heures.json
-  reseau     reseau.bin : les rues (axe, largeur, sens, vitesse, importance), le tablier des ponts, l'axe de trafic en direct qui les décrit, les vélos comptés
+  reseau     reseau.bin : toutes les rues des carrés détaillés, les grands axes des 24 communes, les pistes cyclables (axe, largeur, sens, vitesse, importance), le tablier des ponts, l'axe de trafic en direct qui les décrit, les vélos comptés
   marche     marche.bin : trottoirs, rues piétonnes, sentiers et places, coupés partout où il y a un mur, une chaussée ou de l'eau
   horaires   horaires.bin : chaque passage du GTFS Naolib dans l'emprise, et le tracé suivi d'un arrêt au suivant (rues, du côté droit ; trams : la voie de leur sens dans
              OpenStreetMap, celle que dessine ajouts/rail.py ; hors de ce relevé, l'axe des rails de la BD TOPO, du côté droit)
 
-Emprise et repère : ceux de la maquette. Origine Lambert 93 (354500, 6688350), x vers l'est, y vers le nord, longueurs en décimètres.
+Emprise : les trams, les bus et les grands axes couvrent la métropole ; les piétons, les carrés détaillés. Repère : celui de la maquette. Origine Lambert 93 (354500, 6688350), x vers l'est, y vers le nord, longueurs en décimètres.
 Un fichier = du gzip : longueur de l'en-tête (4 octets), en-tête JSON, puis les colonnes citées dans « cols », alignées sur 4 octets. La page le relit dans circulation.js.
 Les noms d'arrêts et de lignes sont publics ; il n'y a aucune donnée personnelle.
 """
@@ -27,6 +28,7 @@ from shapely.strtree import STRtree
 sys.dont_write_bytecode = True; ICI = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location("jumeau", os.path.join(ICI, "jumeau.py")); J = importlib.util.module_from_spec(_s); _s.loader.exec_module(J)      # se place aussi à la racine du projet
 T, ILE, TUILES = "app/site/jumeau/circulation/", "data/jumeau/ile/", "app/site/jumeau/tuiles/ile/"
 E = (351200, 6685000, 360200, 6694000); O = np.array((354500, 6688350)); BOITE = shapely.box(*E); PIED = (352100, 6685100, 359900, 6693000)      # on ne marche que là où la ville est détaillée, et 400 m autour
+METRO = (334000, 6676000, 371500, 6705500); TRAFIC = "data/jumeau/brut/trafic/"      # les 24 communes, et ce qui dit combien de véhicules passent
 PORTAIL = "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/"
 
 
@@ -51,7 +53,7 @@ def ecarts(P):
 
 
 def ordre(P):                                                      # courbe en Z : les tracés voisins se suivent, les écarts restent petits
-    q = np.clip((np.array([np.asarray(p)[0][:2] for p in P]) - (E[0] - 3000, E[1] - 3000)) / 20, 0, 1023).astype(int); z = np.zeros(len(P), int)
+    q = np.clip((np.array([np.asarray(p)[0][:2] for p in P]) - METRO[:2]) / 40, 0, 1023).astype(int); z = np.zeros(len(P), int)
     for b in range(10): z |= (q[:, 0] >> b & 1) << 2 * b | (q[:, 1] >> b & 1) << 2 * b + 1
     return np.argsort(z, kind="stable")
 
@@ -69,19 +71,20 @@ def rues(marge=0, boite=None):
         p = np.array(f["geometry"]["coordinates"], float)
         if p[:, 0].max() < z[0] or p[:, 0].min() > z[2] or p[:, 1].max() < z[1] or p[:, 1].min() > z[3]: continue
         s = q["sens_de_circulation"]; w = float(q["largeur_de_chaussee"] or 0) or (4 if cl < 4 else 2.5)
-        out.append({"p": p[::-1] if s == "Sens inverse" else p, "w": w, "v": int(q["vitesse_moyenne_vl"] or 0) if cl < 4 else 0, "imp": int(q["importance"] or 6), "sens": s in ("Sens direct", "Sens inverse"), "cl": cl, "pos": int(q["position_par_rapport_au_sol"] or 0) if str(q["position_par_rapport_au_sol"]).lstrip("-").isdigit() else 0, "nom": q["nom_voie_ban_gauche"] or ""})
+        out.append({"p": p[::-1] if s == "Sens inverse" else p, "w": w, "v": int(q["vitesse_moyenne_vl"] or 0) if cl < 4 else 0, "imp": int(q["importance"] or 6), "sens": s in ("Sens direct", "Sens inverse"), "cl": cl, "br": q["nature"] == "Bretelle", "pos": int(q["position_par_rapport_au_sol"] or 0) if str(q["position_par_rapport_au_sol"]).lstrip("-").isdigit() else 0, "nom": q["nom_voie_ban_gauche"] or ""})
     return out
 
 
 class Tabliers:
     """Altitude des ponts de la maquette (ile.json) au point le plus proche, et le choix : sur le pont, dessous, ou au sol."""
     def __init__(self):
-        l = json.load(open(TUILES + "ile.json"))["tabliers"]; tri = []
+        l = json.load(open(TUILES + "ile.json"))["tabliers"] + json.load(open("app/site/jumeau/tuiles/metropole/ponts.json"))["tabliers"]; tri = []      # ceux des carrés, puis les grands ponts de la métropole
         for t in l:
             for p, q in zip(t, t[1:]): A, B, C, D = (p[0], p[1], p[4]), (p[2], p[3], p[4]), (q[2], q[3], q[4]), (q[0], q[1], q[4]); tri += [(A, B, C), (A, C, D)]
         tri = [t for t in tri if shapely.Polygon([p[:2] for p in t]).area > .05]; self.tri = np.array(tri); self.g = np.array([shapely.Polygon(t[:, :2] + O) for t in self.tri]); self.a = STRtree(self.g)
         self.mnt = rasterio.open(ILE + "MNT_nantes.tif"); self.m = self.mnt.read(1); e = json.load(open(TUILES + "eau.json"))
-        self.eau = shapely.make_valid(shapely.MultiPolygon([shapely.Polygon(np.array(p[0]) + O, [np.array(h) + O for h in p[1:]]) for g in [e, *e["hauts"]] for p in g["polygones"]])); shapely.prepare(self.eau)
+        self.vrt = rasterio.open(ILE + "MNT_metropole.vrt"); self.eau = shapely.make_valid(shapely.MultiPolygon([shapely.Polygon(np.array(p[0]) + O, [np.array(h) + O for h in p[1:]]) for g in [e, *e["hauts"]] for p in g["polygones"]])); Z = shapely.union_all([shapely.box(*c) for c in carres().values()])
+        loin = [shapely.make_valid(J.shape(f["geometry"])) for f in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]]; loin = [shapely.force_2d(g) for g in loin if g.area > 1500]; self.eau = shapely.union_all([self.eau, shapely.union_all(loin).difference(Z)]); shapely.prepare(self.eau)      # hors des carrés : les surfaces en eau de la BD TOPO
     def z(self, xy, loin=8):
         """Altitude du tablier et distance à lui (nan, inf au-delà de « loin »)."""
         xy = np.atleast_2d(xy)[:, :2]; P = shapely.points(xy); z, d = np.full(len(P), np.nan), np.full(len(P), np.inf); (i, k), e = self.a.query_nearest(P, max_distance=loin, return_distance=True)
@@ -90,7 +93,9 @@ class Tabliers:
             if c < d[a] - 1e-6 or (c < d[a] + 1e-6 and not h < z[a]): z[a], d[a] = h, c
         return z, d
     def sol(self, xy):
-        i, j = rasterio.transform.rowcol(self.mnt.transform, xy[:, 0], xy[:, 1]); i, j = np.array(i, int), np.array(j, int); ok = (i >= 0) & (j >= 0) & (i < self.m.shape[0]) & (j < self.m.shape[1]); r = np.full(len(xy), np.nan); r[ok] = self.m[i[ok], j[ok]]; r[r < -50] = np.nan; return r
+        i, j = rasterio.transform.rowcol(self.mnt.transform, xy[:, 0], xy[:, 1]); i, j = np.array(i, int), np.array(j, int); ok = (i >= 0) & (j >= 0) & (i < self.m.shape[0]) & (j < self.m.shape[1]); r = np.full(len(xy), np.nan); r[ok] = self.m[i[ok], j[ok]]
+        if not ok.all(): v = np.array([v[0] for v in self.vrt.sample(xy[~ok])], float); v[v == 0] = np.nan; r[~ok] = v      # hors du centre : les dalles de 1 km des carrés livrés ; le fichier rend 0 là où il n'a pas de dalle
+        r[(r < -50) | (r > 500)] = np.nan; return r
     def dedans(self, p, z, marge=1.7):
         """L'axe de la rue n'est pas toujours au milieu du pont : un bus qui dépasserait du tablier est ramené de côté, au plus de 3 m."""
         if not (z > 0).any(): return p
@@ -109,6 +114,13 @@ class Tabliers:
                 j = i + c; l = math.dist(p[i], p[j]); h = z[i] / 10
                 if h > 0 and z[j] == 0 and d[j] < 1.5 and h - zs[j] > .4 + .15 * l and abs(zt[j] - h) < .4 + .15 * l: z[j] = round(zt[j] * 10); self.suivis = getattr(self, "suivis", 0) + 1
         return z
+    def enjambe(self, p, z):
+        """Un pont que la maquette n'a pas : la rue va tout droit d'un appui à l'autre (tablier connu ou bout du tronçon) au lieu de plonger dans la tranchée qu'elle franchit."""
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))]); zs = self.sol(p); h = np.where(z > 0, z / 10, zs); a = z > 0; a[[0, -1]] = True; a &= np.isfinite(h) & (h > -5)
+        if a.sum() < 2 or s[-1] > 900: return p, z
+        q = np.arange(0, s[-1], 12.); q = q[np.abs(q[:, None] - s).min(1) > 3]; t = np.sort(np.concatenate([s, q])); P = np.stack([np.interp(t, s, p[:, k]) for k in range(p.shape[1])], 1); Z = z[np.clip(np.searchsorted(s, t - 1e-6), 0, len(s) - 1)] * np.isin(t, s); d = np.interp(t, s[a], h[a]); g = self.sol(P); creux = (Z == 0) & (d - g > 1)
+        if not creux.any(): return p, z
+        self.enjambes = getattr(self, "enjambes", 0) + 1; Z = np.where(creux, np.maximum(np.round(d * 10), 1), Z).astype(np.asarray(z).dtype); g = np.isin(t, s) | creux; return P[g], Z[g]
     def aplanit(self, p, z):
         """Pour les bus, là où il reste une marche de plus de 0,6 m : choisit d'un point à l'autre, entre le tablier et le sol, la suite la plus régulière, en s'écartant le moins possible du premier choix (z en décimètres, 0 : au sol)."""
         if len(p) < 2 or not (z > 0).any(): return z
@@ -143,8 +155,16 @@ class Tabliers:
         mer = shapely.contains_xy(self.eau, p[:, :2]) & ~haut; return p[:, :2], np.where(haut, np.maximum(np.round(np.nan_to_num(zt) * 10), 1), 0).astype(int), mer.mean() < .12 if len(p) < 9 else mer.sum() < 3
 
 
-def batiments():
+def carres():
+    """Les carrés détaillés de la maquette, y compris ceux qu'on calcule : {nom: emprise}."""
+    if "preparer" not in sys.modules: sys.path.insert(0, "cartes/jumeau")
+    from preparer import CADRES
+    return CADRES
+
+
+def batiments(boite=None):
     """Emprises des bâtiments affichés : BD TOPO complète sur la zone détaillée, version légère de la page /nantes autour."""
+    BOITE = shapely.box(*(boite or E))
     N = json.load(open(ILE + "batiments_nantes.json")); G = shapely.make_valid(np.array([shapely.Polygon(g[0], g[1:]) for _, g in N])); Z = shapely.box(*shapely.total_bounds(G)); P, _ = J.lit_bati(); P = np.array([shapely.Polygon(p) for p in P]); P = shapely.make_valid(P[shapely.intersects(P, BOITE.buffer(200))]); return np.concatenate([G, P[~shapely.intersects(P, Z)]])
 
 
@@ -153,6 +173,83 @@ def decale(p, d):
     p = np.asarray(p, float); s = np.diff(p, axis=0); l = np.hypot(*s.T); g = l > 1e-6; s = s[g] / l[g, None]; p = np.concatenate([p[:1], p[1:][g]]); d = np.broadcast_to(np.asarray(d, float), len(g) + 1); d = np.concatenate([d[:1], d[1:][g]])
     if len(p) < 2: return p
     n = np.stack([s[:, 1], -s[:, 0]], 1); a, b = np.concatenate([n[:1], n]), np.concatenate([n, n[-1:]]); m = a + b; k = np.maximum((m * m).sum(1) / 2, .35); return p + m / k[:, None] * d[:, None]
+
+
+# ------------------------------------------------------------------ combien de véhicules : routes numérotées, trafics moyens, stations de comptage
+def trafics():
+    """Télécharge ce que « reseau » relit. Licence Ouverte pour l'État et le Département, ODbL pour Nantes Métropole."""
+    os.makedirs(TRAFIC, exist_ok=True); lit = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "python"}), timeout=120).read(); garde = lambda n, b: (open(TRAFIC + n, "wb").write(b), print("  %s %.0f Ko" % (n, len(b) / 1024), flush=True)); L = []
+    def wfs(couche, champs, filtre):
+        F = []
+        while True:
+            q = dict(SERVICE="WFS", VERSION="2.0.0", REQUEST="GetFeature", TYPENAMES="BDTOPO_V3:" + couche, OUTPUTFORMAT="application/json", SRSNAME="EPSG:2154", COUNT="5000", STARTINDEX=str(len(F)), SORTBY="cleabs", PROPERTYNAME=champs, CQL_FILTER=filtre + "BBOX(geometrie,%d,%d,%d,%d,'EPSG:2154')" % METRO); f = json.loads(lit("https://data.geopf.fr/wfs/ows?" + urllib.parse.urlencode(q)))["features"]; F += f
+            if len(f) < 5000: return F
+    garde("numeros.json", json.dumps(wfs("troncon_de_route", "cleabs,nature,importance,cpx_numero,sens_de_circulation,geometrie", "importance IN ('1','2','3') AND ")).encode()); garde("pr.json", json.dumps({"features": wfs("point_de_repere", "cleabs,route,numero,cote,type_de_pr,geometrie", "")}).encode())
+    garde("tmja.csv", lit("https://static.data.gouv.fr/resources/trafic-moyen-journalier-annuel-sur-le-reseau-routier-national/20250818-100154/tmja-rrnc-2024.csv")); garde("tmja2019.csv", lit("https://static.data.gouv.fr/resources/trafic-moyen-journalier-annuel-sur-le-reseau-routier-national/20211222-165040/tmja-2019.csv")); garde("dep44.json", lit("https://data.loire-atlantique.fr/api/explore/v2.1/catalog/datasets/224400028_trafic-routes-departementales-de-loire-atlantique/exports/json?select=annee,section,route,x_p,y_p,tmja_tv,tmjo_tv"))
+    garde("cyclable.json", lit(PORTAIL + "244400404_amenagements-cyclables-nantes-metropole/exports/json?select=ame_d,geo_shape,voie")); garde("refDir.csv", lit("https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/QTV-DIR/refDir.csv"))
+    S = "https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/"; ou = {i: g["position_geographique"] for g in json.loads(lit(S + "gares-de-voyageurs/exports/json?" + urllib.parse.urlencode({"where": 'codeinsee like "44*"'}))) for i in (g["codes_uic"] or "").split(";")}      # SNCF, ODbL
+    garde("gares.json", json.dumps([{"nom": g["nom_gare"], "voyageurs": int(g["total_voyageurs_2025"]), **ou[g["code_uic_complet"]]} for g in json.loads(lit(S + "frequentation-gares/exports/json?" + urllib.parse.urlencode({"where": 'code_postal like "44*"', "select": "nom_gare,code_uic_complet,total_voyageurs_2025"}))) if g["total_voyageurs_2025"] and g["code_uic_complet"] in ou], ensure_ascii=False).encode())
+
+
+def comptes(R):
+    """Pour chaque rue : le trafic moyen d'un jour (deux sens, 0 si personne ne le publie) et la station de la DIR qui la décrit (0 : aucune).
+    Le trafic d'une section vaut pour les rues de même numéro entre ses deux bouts ; celui d'un point du Département, à 2,5 km au plus. Une station vaut pour la chaussée de son sens, à 4 km au plus le long de la même route."""
+    mi = np.array([shapely.get_coordinates(shapely.line_interpolate_point(shapely.LineString(r["p"]), .5, normalized=True))[0] for r in R]); num = [""] * len(R); N = [f for f in json.load(open(TRAFIC + "numeros.json")) if f["properties"]["cpx_numero"]]; G = [J.shape(f["geometry"]) for f in N]; A = STRtree(G)
+    for i, r in enumerate(R):
+        if r["imp"] > 3 and r["cl"] != 3: continue
+        k = A.query_nearest(shapely.Point(mi[i]), max_distance=1.5, all_matches=False)
+        if len(k): num[i] = N[k[0]]["properties"]["cpx_numero"].split("/")[0]
+    par = collections.defaultdict(list)
+    for i, n in enumerate(num):
+        if n and not R[i]["br"]: par[n].append(i)
+    court = lambda t: t[0] + str(int("".join(c for c in t[1:5] if c.isdigit()) or 0)) if t else ""; tmj = np.zeros(len(R)); f = lambda s: float(str(s).replace(",", ".") or 0); vu = collections.Counter()
+    T = pd.concat([pd.read_csv(TRAFIC + n, sep=";", dtype=str, encoding="latin1", keep_default_na=False)[["route", "xD", "yD", "xF", "yF", "TMJA"]] for n in ("tmja.csv", "tmja2019.csv")]).reset_index(drop=True); T = T[[METRO[0] - 5000 < f(x) < METRO[2] + 5000 and METRO[1] - 5000 < f(y) < METRO[3] + 5000 for x, y in zip(T.xD, T.yD)]]; S = collections.defaultdict(list)
+    C24 = len(pd.read_csv(TRAFIC + "tmja.csv", sep=";", dtype=str, encoding="latin1")); S24 = {court(r.route) for r in T.itertuples() if r.Index < C24}      # 2024 pour les autoroutes concédées ; le reste de l'État n'est publié que jusqu'en 2019
+    for r in T.itertuples():
+        if f(r.TMJA) > 0: (r.Index < C24 or court(r.route) not in S24) and S[court(r.route)].append((np.array([f(r.xD), f(r.yD)]), np.array([f(r.xF), f(r.yF)]), f(r.TMJA)))
+    for n, l in S.items():
+        for i in par.get(n, []): e, q = min(((np.hypot(*(mi[i] - a)) + np.hypot(*(mi[i] - b)) - np.hypot(*(a - b)), t) for a, b, t in l), key=lambda z: z[0]); (e < 1500) and (tmj.__setitem__(i, q), vu.update(["État"]))
+    D = {}
+    for r in json.load(open(TRAFIC + "dep44.json")):
+        if r["x_p"] and r["tmja_tv"] and int(r["annee"]) >= 2018 and (r["section"] not in D or r["annee"] > D[r["section"]]["annee"]): D[r["section"]] = r
+    P = collections.defaultdict(list)
+    for r in D.values(): P[court(r["route"].split()[-1])].append((r["x_p"], r["y_p"], r["tmja_tv"]))
+    for n, l in P.items():
+        l = np.array(l, float)
+        for i in par.get(n, []): d = np.hypot(*(l[:, :2] - mi[i]).T); k = d.argmin(); (tmj[i] == 0 and d[k] < 2500) and (tmj.__setitem__(i, l[k, 2]), vu.update(["Département"]))
+    # les stations : borne et distance → point sur la route, puis la chaussée du bon sens
+    B = collections.defaultdict(dict)
+    for q in json.load(open(TRAFIC + "pr.json"))["features"]:
+        p = q["properties"]
+        if str(p["numero"]).isdigit(): B[p["route"]].setdefault(int(p["numero"]), []).append(q["geometry"]["coordinates"][:2])
+    B = {n: {k: np.mean(v, 0) for k, v in b.items()} for n, b in B.items()}; ST, sans = [], []
+    for l in open(TRAFIC + "refDir.csv", encoding="latin1"):
+        c = l.strip().split(";")
+        if len(c) < 9 or c[1] != "DIRO" or "44." not in c[0] or not c[3]: continue
+        n, k, ab, sens = court(c[3]), int(c[4] or -1), float(c[5] or 0), c[8]; b = B.get(n, {})
+        if k not in b or not (k + 1 in b or k - 1 in b) or sens not in "12" or not par.get(n): sans.append((c[0], n, k)); continue
+        u = b[k + 1] - b[k] if k + 1 in b else b[k] - b[k - 1]; u = u / max(np.hypot(*u), 1); p = b[k] + u * ab; ST.append({"id": c[0], "route": n, "sens": int(sens), "p": p, "u": u, "lieu": f"{n}, borne {k}"})
+    dirs = np.array([(q := r["p"][:, :2])[-1] - q[0] for r in R]); st = np.zeros(len(R), int); dst = np.full(len(R), 4000.); bon = []
+    for s in ST:
+        l = [i for i in par[s["route"]] if R[i]["sens"]]; k = [i for i in l if np.hypot(*(mi[i] - s["p"])) < 900 and (dirs[i] @ s["u"] > 0) == (s["sens"] == 1)]
+        if not k: sans.append((s["id"], s["route"], "pas de chaussée")); continue
+        s["e"] = min(k, key=lambda i: shapely.LineString(R[i]["p"][:, :2]).distance(shapely.Point(s["p"]))); bon.append(s)
+    sortie = collections.defaultdict(list); entree = collections.defaultdict(list)
+    for n in par:
+        for i in par[n]:
+            if R[i]["sens"]: sortie[n, R[i]["a"]].append(i); entree[n, R[i]["b"]].append(i)
+    lg = np.array([shapely.LineString(r["p"]).length for r in R])
+    for j, s in enumerate(bon):                                      # de proche en proche, sans changer de route ni de sens
+        for suite, bout in ((sortie, "b"), (entree, "a")):
+            pile = [(s["e"], 0.)]; vus = set()
+            while pile:
+                i, d = pile.pop()
+                if i in vus or d > 4000: continue
+                vus.add(i)
+                if d < dst[i] or i == s["e"]: dst[i], st[i] = (0 if i == s["e"] else d), j + 1
+                pile += [(k, d + lg[i]) for k in suite.get((s["route"], R[i][bout]), [])]
+    km = lambda m: lg[m].sum() / 1000; print("  trafic moyen connu : %.0f km de rues" % km(tmj > 0), dict(vu), "· stations posées :", len(bon), "sur", len(bon) + len(sans), "· sans place :", sans, "· %.0f km de chaussée décrits par une station" % km(st > 0)); print("  exemples :", [(s["id"], s["lieu"], s["sens"], round(tmj[s["e"]])) for s in bon[:8]])
+    return tmj, st, [{"id": s["id"], "lieu": s["lieu"], "e": s["e"]} for s in bon], num
 
 
 # ------------------------------------------------------------------ comptages vélo
@@ -171,7 +268,7 @@ def file_edges(R):
     """Réunit les tronçons qui se suivent sans carrefour et se ressemblent ; rend les tronçons réunis avec leurs deux nœuds."""
     cle = lambda q: (round(q[0], 1), round(q[1], 1)); deg = collections.defaultdict(list)
     for i, r in enumerate(R): r["a"], r["b"] = cle(r["p"][0]), cle(r["p"][-1]); deg[r["a"]].append(i); deg[r["b"]].append(i)
-    pareil = lambda r, s: all(r[k] == s[k] for k in ("w", "v", "imp", "sens", "cl", "pos")); mort = [False] * len(R)
+    pareil = lambda r, s: all(r[k] == s[k] for k in ("w", "v", "imp", "sens", "cl", "br", "pos")); mort = [False] * len(R)
     for n, l in list(deg.items()):
         if len(l) != 2 or l[0] == l[1]: continue
         r, s = R[l[0]], R[l[1]]
@@ -188,22 +285,54 @@ def file_edges(R):
     return [r for r, x in zip(R, mort) if not x]
 
 
+def pistes(R, TB, AM, MU):
+    """Les pistes cyclables et voies vertes hors chaussée (Nantes Métropole), raccordées aux carrefours des rues à moins de 10 m. Celle qui longe une rue à moins de 14 m la note : ses vélos roulent alors sur la piste."""
+    nd = {}
+    for r in R: nd.setdefault(r["a"], r["p"][0][:2]); nd.setdefault(r["b"], r["p"][-1][:2])
+    cles = list(nd); K = cKDTree(np.array([nd[k] for k in cles])); PRES = shapely.buffer(shapely.union_all([BOITE, *(shapely.box(*c) for c in carres().values())]), 300, join_style="mitre"); shapely.prepare(PRES); G = [shapely.LineString(r["p"]) for r in R]; A = STRtree(G); out = []; refus = collections.Counter(); bouts = []
+    for q in json.load(open(TRAFIC + "cyclable.json")):
+        if q["ame_d"] not in ("PISTE CYCLABLE", "VOIE VERTE", "AMENAGEMENT MIXTE PIETON VELO HORS VOIE VERTE", "DOUBLE SENS CYCLABLE PISTE") or not q["geo_shape"]: continue
+        g = q["geo_shape"]["geometry"]
+        for l in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
+            p = np.array(J.L93.transform(*np.array(l, float).T[:2])).T; L = shapely.simplify(shapely.LineString(p), .2)
+            if L.length < 12 or not PRES.contains(L.interpolate(.5, normalized=True)): refus["courte ou hors des carrés"] += 1; continue
+            if shapely.length(shapely.intersection(MU[AM.query(L, predicate="intersects")], L)).sum() > 1.5: refus["traverse un bâtiment"] += 1; continue
+            p, z, ok = TB.pose(shapely.get_coordinates(L), 0)
+            if not ok: refus["sur l'eau"] += 1; continue
+            bouts += [(len(out), 0), (len(out), -1)]; out.append({"p": p, "z": z, "w": 2.6, "v": 0, "imp": 6, "sens": False, "cl": 4, "br": False, "pos": 0, "nom": "", "mur": False, "piste": True})
+    E_ = np.array([out[i]["p"][k] for i, k in bouts]); d, j = K.query(E_); grp = list(range(len(E_))); tete = lambda i: i if grp[i] == i else tete(grp[i])
+    for a, b in cKDTree(E_).query_pairs(3.): grp[tete(a)] = tete(b)
+    for n, (i, k) in enumerate(bouts):
+        r = out[i]; t = tete(n)
+        if d[n] < 10: c = cles[j[n]]; r["p"][k] = nd[c]
+        else: c = ("piste", t); r["p"][k] = E_[t]
+        r["a" if k == 0 else "b"] = c
+    for r in out:                                                  # la rue longée : à moins de 14 m sur la moitié de la piste au moins, dans la même direction
+        L = shapely.LineString(r["p"]); v = collections.Counter(); n = max(int(L.length / 15), 3); u = r["p"][-1] - r["p"][0]
+        for s in np.linspace(.1, .9, n):
+            for k in A.query(L.interpolate(s, normalized=True), predicate="dwithin", distance=14): v[int(k)] += 1
+        l = [(c, k) for k, c in v.items() if c >= .4 * n and R[k]["cl"] != 3 and abs((w := R[k]["p"][-1][:2] - R[k]["p"][0][:2]) @ u) > .7 * np.hypot(*w) * np.hypot(*u)]; r["longe"] = [k for _, k in l]
+    print("  pistes et voies vertes : %d, %.0f km · qui longent une rue : %d · laissées : %s" % (len(out), sum(shapely.LineString(r["p"]).length for r in out) / 1000, sum(len(r["longe"]) > 0 for r in out), dict(refus))); return [r for r in out if shapely.LineString(r["p"]).length > 3]
+
+
 def reseau():
-    TB = Tabliers(); R = [r for r in rues() if r["cl"] < 4 and r["pos"] >= 0]; n0 = len(R); R = file_edges(R); print("  tronçons :", n0, "→", len(R)); garde, sans = [], []
+    TB = Tabliers(); PRES = shapely.buffer(shapely.union_all([BOITE, *(shapely.box(*c) for c in carres().values())]), 300, join_style="mitre"); shapely.prepare(PRES); R = [r for r in rues(boite=METRO) if r["cl"] < 4]; print("  souterrains laissés de côté : %.1f km" % (sum(shapely.LineString(r["p"]).length for r in R if r["pos"] < 0) / 1000), sorted({r["nom"] for r in R if r["pos"] < 0 and r["cl"] > 1}))
+    R = [r for r in R if r["pos"] >= 0 and (r["imp"] <= 4 or r["cl"] in (2, 3) or PRES.contains(shapely.Point(r["p"][len(r["p"]) // 2][:2])))]; n0 = len(R); R = file_edges(R); print("  tronçons :", n0, "→", len(R)); garde, sans = [], []
     for r in R:
         c = shapely.simplify(shapely.LineString(r["p"]), .15); r["p"], r["z"], ok = TB.pose(shapely.get_coordinates(c, include_z=True), r["pos"])
+        if r["pos"] > 0: r["p"], r["z"] = TB.enjambe(r["p"], r["z"])
+        ok = ok or r["pos"] > 0 and r["imp"] <= 3 and shapely.length(shapely.intersection(shapely.LineString(r["p"]), TB.eau)) < 60      # un ruisseau passé sur un petit pont que la maquette ne dessine pas : une grande route ne s'arrête pas là
         if len(r["p"]) > 1 and shapely.LineString(r["p"]).length > .5: (garde if ok else sans).append(r)
-    print("  sur l'eau sans pont dans la maquette, écartés :", len(sans), sorted({r["nom"] for r in sans})[:12], "· sur un tablier :", sum((r["z"] > 0).any() for r in garde)); R = garde
-    MU = shapely.buffer(batiments(), -.4); AM = STRtree(MU); ferme = 0      # une rue qui traverse un bâtiment (porche, parking couvert) : la maquette n'a pas le passage, personne n'y roule
+    print("  sur l'eau sans pont dans la maquette, écartés :", len(sans), [(r["nom"], r["imp"], *np.round(r["p"][0][:2] - O).astype(int)) for r in sorted(sans, key=lambda r: r["imp"])][:25], "· sur un tablier :", sum((r["z"] > 0).any() for r in garde)); R = garde
+    MU = shapely.buffer(batiments(METRO), -.4); AM = STRtree(MU); ferme = 0      # une rue qui traverse un bâtiment (porche, parking couvert) : la maquette n'a pas le passage, personne n'y roule
     for r in R:
         L = shapely.LineString(r["p"]); k = AM.query(L, predicate="intersects"); r["mur"] = len(k) > 0 and not (r["z"] > 0).any() and shapely.length(shapely.intersection(shapely.unary_union(MU[k]), L)) > 1.5
         if r["mur"]: r["v"] = 0; ferme += 1
-    print("  rues fermées, elles traversent un bâtiment :", ferme)
+    print("  ponts absents de la maquette, franchis tout droit :", getattr(TB, "enjambes", 0)); print("  rues fermées, elles traversent un bâtiment :", ferme); tmj, station, STA, num = comptes(R); PI = pistes(R, TB, AM, MU); n_rues = len(R); R = R + PI; tmj, station = np.concatenate([tmj, np.zeros(len(PI))]), np.concatenate([station, np.zeros(len(PI), int)])
     # l'axe de trafic en direct : les rues à moins de 14 m de son tracé et dans la même direction
     F = json.load(urllib.request.urlopen(PORTAIL + "244400404_fluidite-axes-routiers-nantes-metropole/exports/json", timeout=60)); auto = [i for i, r in enumerate(R) if r["v"] > 0]; A = STRtree([shapely.LineString(R[i]["p"]) for i in auto]); votes = collections.defaultdict(collections.Counter); ids, sens_ok = [], collections.Counter()
     for k, f in enumerate(sorted(F, key=lambda f: f["cha_id"])):
         ids.append(f["cha_id"]); g = f["geo_shape"]["geometry"]["coordinates"]; L = shapely.LineString(np.array(J.L93.transform(*np.array(g).T[:2])).T)
-        if not L.intersects(BOITE): continue
         for s in np.arange(5, L.length, 10):
             q, q2 = L.interpolate(s), L.interpolate(min(s + 4, L.length)); u = np.array([q2.x - q.x, q2.y - q.y]); u /= max(np.hypot(*u), 1e-6); mieux = None
             for i in A.query(q, predicate="dwithin", distance=14):
@@ -219,23 +348,49 @@ def reseau():
     print("  axes en direct :", len(ids), "· présents dans l'emprise :", len(set(axe.ravel()) - {0}), "· %.1f km de rue suivis sur %.1f km ouverts aux voitures · tracé de l'axe dans le sens de la rue à sens unique : %.0f %%" % (longs[(axe > 0).any(1)].sum() / 1000, longs[[r["v"] > 0 for r in R]].sum() / 1000, 100 * sens_ok[True] / max(sum(sens_ok.values()), 1)))
     # vélos : comptés sur les rues qui portent une boucle, estimés ailleurs d'après les boucles voisines et l'importance de la rue
     V = json.load(open(J.B + "velo_heures.json"))["boucles"].values(); pk = lambda b: max(np.mean(b["semaine"][7:9]), np.mean(b["semaine"][16:19])); BX = np.array([(b["x"], b["y"]) for b in V if "semaine" in b]); BV = np.array([pk(b) for b in V if "semaine" in b]); prof = {k: np.sum([b[k] for b in V if k in b], 0) for k in ("semaine", "weekend")}
-    mi = np.array([shapely.get_coordinates(shapely.line_interpolate_point(shapely.LineString(r["p"]), .5, normalized=True))[0] for r in R]); t = cKDTree(BX); d, i = t.query(mi, k=4); loc = (BV[i] / (d + 60)).sum(1) / (1 / (d + 60)).sum(1); base = np.array([{1: 0, 2: .5, 3: .55, 4: .45, 5: .16, 6: .05}[r["imp"]] * (0 if r["cl"] == 3 else 1) for r in R]); ve = loc * base; pres = 0
+    mi = np.array([shapely.get_coordinates(shapely.line_interpolate_point(shapely.LineString(r["p"]), .5, normalized=True))[0] for r in R]); t = cKDTree(BX); d, i = t.query(mi, k=4); loc = (BV[i] / (d + 60)).sum(1) / (1 / (d + 60)).sum(1); base = np.array([{1: 0, 2: .5, 3: .55, 4: .45, 5: .16, 6: .05}[r["imp"]] * (0 if r["cl"] == 3 else 1) for r in R]); ve = loc * base * [.55 / .05 if r.get("piste") else 1 for r in R] / (1 + (d[:, 0] / 2500) ** 2); pres = 0      # loin des compteurs, les vélos se font rares : supposé, faute de mesure
     G = [shapely.LineString(r["p"]) for r in R]; S = STRtree(G)
     for (x, y), v in zip(BX, BV):
         for k in S.query(shapely.Point(x, y), predicate="dwithin", distance=14): ve[k] = max(ve[k], v); pres += 1
     for i, r in enumerate(R):                                      # un vélo roule au bord de la rue : ce bord aussi doit être libre
         c = r["p"]; d = r["w"] / 4 if r["v"] == 0 else r["w"] / 2 - .4; l = [shapely.LineString(decale(c, d))] + ([] if r["sens"] else [shapely.LineString(decale(c, -d))])
         if r["mur"] or not (r["z"] > 0).any() and any(shapely.length(shapely.intersection(MU[AM.query(g, predicate="intersects")], g)).sum() > .3 for g in l): ve[i] = 0
-    ve = np.minimum(np.round(ve), 255); print("  boucles vélo :", len(BX), "· rues qui portent une boucle :", pres)
-    o = ordre([r["p"] for r in R]); R = [R[i] for i in o]; axe, ve = axe[o], ve[o]; noeuds = {}; N = lambda k: noeuds.setdefault(k, len(noeuds)); a = [(N(r["a"]), N(r["b"])) for r in R]; xy = ecarts([r["p"] for r in R]); noms = sorted({r["nom"] for r in R}); rang = {s: i for i, s in enumerate(noms)}; a = np.array(a)
-    ecrit("reseau.bin", {"licence": "Rues : BD TOPO (IGN), Licence Ouverte 2.0. Profils vélo et axes de fluidité : Nantes Métropole, ODbL 1.0.", "n": len(R), "noeuds": len(noeuds), "axes": ids, "noms": noms, "velo": {k: [round(float(x), 3) for x in v / prof["semaine"].max()] for k, v in prof.items()}}, [
-        *xy, ("z", np.concatenate([r["z"] for r in R]), "<i2"), ("a", a[:, 0], "<u2"), ("b", a[:, 1], "<u2"), ("nom", [rang[r["nom"]] for r in R], "<u2"), ("axe", axe[:, 0], "<u2"), ("axe2", axe[:, 1], "<u2"),
-        ("w", [round(r["w"] * 10) for r in R], "u1"), ("v", [r["v"] for r in R], "u1"), ("imp", [r["imp"] for r in R], "u1"), ("genre", [r["cl"] | (8 if r["sens"] else 0) for r in R], "u1"), ("velo", ve, "u1")])
+    for i in range(n_rues, len(R)):                                # la piste prend les quatre cinquièmes des vélos de la rue qu'elle longe
+        l = [k for k in R[i]["longe"] if ve[k] > 0]
+        if l and ve[i] > 0: ve[i] = max(ve[i], .8 * max(ve[k] for k in l)); R[i]["prend"] = l
+    prises = collections.defaultdict(list)
+    for r in R[n_rues:]:
+        for k in r.get("prend", ()): prises[k].append(shapely.LineString(r["p"]).buffer(16))
+    for k, l in prises.items(): g = shapely.LineString(R[k]["p"]); ve[k] *= 1 - .8 * min(1, g.intersection(shapely.union_all(l)).length / g.length)      # au prorata de la part vraiment longée
+    ve = np.round(ve); print("  boucles vélo :", len(BX), "· rues et pistes qui portent une boucle :", pres, "· le plus fort : %d vélos par heure à la pointe" % ve.max())
+    o = ordre([r["p"] for r in R]); R = [R[i] for i in o]; axe, ve, tmj, station = axe[o], ve[o], tmj[o], station[o]; noeuds = {}; N = lambda k: noeuds.setdefault(k, len(noeuds)); a = [(N(r["a"]), N(r["b"])) for r in R]; xy = ecarts([r["p"] for r in R]); noms = sorted({r["nom"] for r in R}); rang = {s: i for i, s in enumerate(noms)}; a = np.array(a)
+    ecrit("reseau.bin", {"licence": "Rues : BD TOPO (IGN), trafics moyens et stations de comptage : État (DIR Ouest) et Loire-Atlantique, Licence Ouverte 2.0. Profils vélo, pistes cyclables et axes de fluidité : Nantes Métropole, ODbL 1.0.", "stations": [[s["id"], s["lieu"], int(np.flatnonzero(o == s["e"])[0])] for s in STA], "n": len(R), "noeuds": len(noeuds), "axes": ids, "noms": noms, "velo": {k: [round(float(x), 3) for x in v / prof["semaine"].max()] for k, v in prof.items()}}, [
+        *xy, ("z", np.concatenate([r["z"] for r in R]), "<i2"), ("a", a[:, 0], "<i4"), ("b", a[:, 1], "<i4"), ("nom", [rang[r["nom"]] for r in R], "<u2"), ("axe", axe[:, 0], "<u2"), ("axe2", axe[:, 1], "<u2"),
+        ("w", [round(r["w"] * 10) for r in R], "u1"), ("v", [r["v"] for r in R], "u1"), ("imp", [r["imp"] for r in R], "u1"), ("genre", [r["cl"] | (8 if r["sens"] else 0) | (16 if r["br"] else 0) for r in R], "u1"), ("velo", ve, "<u2"), ("tmj", np.round(tmj / 10), "<u2"), ("dir", station, "u1")])
 
 
 # ------------------------------------------------------------------ à pied
+def gare(L):
+    """L'affluence des gares, d'après leur fréquentation de 2025 (SNCF). Supposés : 9 % des voyageurs d'un jour à l'heure de pointe, quatre minutes à pied autour de la gare, la moitié qui montent, dix minutes d'attente sur le quai. Rend les points d'attente des quais de Nantes, dans un ordre quelconque : la page en prend une part selon l'heure."""
+    m = np.array([l[0].interpolate(.5, normalized=True).coords[0][:2] for l in L]); W = np.array([l[0].length * {1: .085, 3: .05}.get(l[3], .055) for l in L]); att = []
+    for g in json.load(open(TRAFIC + "gares.json")):
+        c = np.array(J.L93.transform(g["lon"], g["lat"])); d = np.hypot(*(m - c).T); f = np.exp(-(d / 170) ** 2) * (d < 450); h = g["voyageurs"] / 365 * .09
+        if (f * W).sum() < 5: continue
+        a, avant = np.array([l[2] for l in L]), 0; bas, haut = 0., 60.
+        for _ in range(40):                                        # l'amplitude qui met le bon nombre de passants, sachant qu'une rue ne passe pas au-delà du plein
+            k = (bas + haut) / 2; n = ((np.minimum(1, a + k * f) - a) * W).sum(); bas, haut = (k, haut) if n < h * 4 / 60 else (bas, k)
+        for i in np.flatnonzero(f): L[i][2] = min(1, a[i] + bas * f[i])
+        if h > 100 or n > 3: print("  gare %s : %d voyageurs à l'heure de pointe, %d passants de plus autour" % (g["nom"], h, n))
+        if g["nom"] == "Nantes": att = h
+    Q = json.load(open("data/jumeau/ile/ile/quais_releve.json"))["quais"]; rng = np.random.default_rng(7); P = [shapely.Polygon(q["p"], q["trous"]).buffer(0).buffer(-1.3) for q in Q]; A = np.array([p.area for p in P]); out = []; abri = [shapely.MultiPoint(q["dedans"]).buffer(22) for q in Q]; n = int(att * .5 / 6)
+    while len(out) < n:
+        i = rng.choice(len(P), p=A / A.sum()); x0, y0, x1, y1 = P[i].bounds; x, y = rng.uniform((x0, y0), (x1, y1)); p = shapely.Point(x, y)
+        if P[i].contains(p) and (abri[i].contains(p) or rng.random() < .3) and all((x - a) ** 2 + (y - b) ** 2 > .7 for a, b, _ in out): out.append((x, y, Q[i]["z"]))
+    print("  sur les quais de Nantes, à la pointe : %d personnes" % len(out)); return [[round(10 * v) for v in (x, -y, z)] for x, y, z in out]
+
+
 def marche():
-    TB = Tabliers(); G = batiments(); Z = shapely.box(*PIED); B = shapely.buffer(G[shapely.intersects(G, Z.buffer(400))], .35); AB = STRtree(B); R = [r for r in rues() if r["pos"] >= 0 and shapely.LineString(r["p"]).intersects(Z)]; mur = lambda g: shapely.unary_union(B[AB.query(g, predicate="intersects")])
+    TB = Tabliers(); G = batiments(METRO); Z = shapely.union_all([shapely.box(*PIED), *(shapely.box(*c) for c in carres().values())]); shapely.prepare(Z); B = shapely.buffer(G[shapely.intersects(G, Z.buffer(400))], .35); AB = STRtree(B); R = [r for r in rues(boite=METRO) if r["pos"] >= 0 and shapely.intersects(Z, shapely.LineString(r["p"]))]; mur = lambda g: shapely.unary_union(B[AB.query(g, predicate="intersects")])
     ch = [r for r in R if r["v"] > 0]; CH = np.array([shapely.LineString(r["p"][:, :2]).buffer(r["w"] / 2 + .15, cap_style="flat") for r in ch]); AC = STRtree(CH); rng = np.random.default_rng(44); print("  bâtiments :", len(B), "· rues et chemins :", len(R), "· ouverts aux voitures :", len(ch), flush=True)
     centre = O + (690, 830); T_ = json.load(open("app/site/jumeau/couches/transport.json")); tram = np.array([a[:2] for a in T_["arrets"] if any(T_["lignes"][i][3] == 0 for i in a[3])]) + O; KT = cKDTree(tram)
     def monde(p, pieton):                                          # affluence, supposée : le centre, les abords des stations de tram, les rues piétonnes
@@ -276,7 +431,7 @@ def marche():
                 if k >= n: break
                 a, b = rng.uniform((x0, y0), (x1, y1), (2, 2)); l = shapely.LineString([a, b])
                 if 12 < l.length < 70 and H.contains(l): ajoute(l, 0, True, 3); k += 1
-    print("  traversées de places :", len(L) - nb); L = [L[i] for i in ordre([shapely.get_coordinates(l[0]) for l in L])]
+    print("  traversées de places :", len(L) - nb, flush=True); quais = gare(L); L = [L[i] for i in ordre([shapely.get_coordinates(l[0]) for l in L])]
     # d'un bout à l'autre : le trottoir d'en face, le coin de la rue. Jamais à travers un mur ou l'eau.
     P = [shapely.get_coordinates(l[0]) for l in L]; bouts = np.array([p[k] for p in P for k in (0, -1)]); zb = np.array([l[1][k] for l in L for k in (0, -1)]); pr = cKDTree(bouts).query_pairs(15, output_type="ndarray"); d = np.hypot(*(bouts[pr[:, 0]] - bouts[pr[:, 1]]).T); g = (pr[:, 0] // 2 != pr[:, 1] // 2) & ((zb[pr[:, 0]] > 0) == (zb[pr[:, 1]] > 0)); pr, d = pr[g], d[g]; o = np.argsort(d); pr, d = pr[o], d[o]
     seg = shapely.linestrings(np.stack([bouts[pr[:, 0]], bouts[pr[:, 1]] + (.01, 0)], 1)); bon = np.ones(len(pr), bool); bon[AB.query(seg, predicate="intersects")[0]] = False; bon &= ~(shapely.intersects(TB.eau, seg) & (zb[pr[:, 0]] == 0)); trav = np.zeros(len(pr), bool); trav[STRtree(shapely.buffer(CH, -.4)).query(seg, predicate="intersects")[0]] = True; V = collections.defaultdict(list); nt = collections.Counter()
@@ -285,7 +440,7 @@ def marche():
         if nt[a, t] < 2 and nt[b, t] < 2: nt[a, t] += 1; nt[b, t] += 1; V[a].append(2 * b + t); V[b].append(2 * a + t)
     lien = [sorted(V[i]) for i in range(len(bouts))]; print("  bouts reliés : %.0f %%" % (100 * np.mean([len(v) > 0 for v in lien])), "· traversées de chaussée :", int(sum(x & 1 for v in lien for x in v) / 2))
     src = np.repeat(np.arange(len(lien)), [len(v) for v in lien])
-    ecrit("marche.bin", {"n": len(L)}, [*ecarts(P), ("z", np.concatenate([l[1] for l in L]), "<i2"), ("lien", np.concatenate([np.array(v, int) for v in lien]) - 2 * src, "<i4"), ("nl", [len(v) for v in lien], "u1"), ("monde", [round(255 * l[2]) for l in L], "u1"), ("genre", [l[3] for l in L], "u1")])
+    ecrit("marche.bin", {"n": len(L), "quais": quais, "licence": "Rues : BD TOPO (IGN), Licence Ouverte 2.0. Fréquentation des gares : SNCF, ODbL."}, [*ecarts(P), ("z", np.concatenate([l[1] for l in L]), "<i2"), ("lien", np.concatenate([np.array(v, int) for v in lien]) - 2 * src, "<i4"), ("nl", [len(v) for v in lien], "u1"), ("monde", [round(255 * l[2]) for l in L], "u1"), ("genre", [l[3] for l in L], "u1")])
 
 
 # ------------------------------------------------------------------ trams et bus
@@ -299,7 +454,7 @@ def graphe(lignes):
     """(points (n, 3), sens unique ?, poids, attribut) → sommets, matrice des coûts, attribut de chaque pas. Un carrefour coupe toujours les rues : au milieu d'un pont ou d'un souterrain, un sommet commun avec la rue du dessous n'en est pas un (tri fait dans l'emprise seulement : au-delà, les trajets ne se voient pas)."""
     ids, pts, I, K, V, A = {}, [], [], [], [], {}
     def nd(p, niveau):
-        k = (round(p[0], 1), round(p[1], 1), niveau if E[0] < p[0] < E[2] and E[1] < p[1] < E[3] else 0)
+        k = (round(p[0], 1), round(p[1], 1), niveau if METRO[0] < p[0] < METRO[2] and METRO[1] < p[1] < METRO[3] else 0)
         if k not in ids: ids[k] = len(pts); pts.append(p)
         return ids[k]
     for p, sens, w, at in lignes:
@@ -394,7 +549,7 @@ def horaires():
             d += datetime.timedelta(1)
     for r in exc.itertuples(): (actifs[r.service_id].add if r.exception_type == "1" else actifs[r.service_id].discard)(jour(r.date))
     D0 = min(min(s) for s in actifs.values() if s); D1 = max(max(s) for s in actifs.values() if s); nj = (D1 - D0).days + 1; dates = {s: frozenset((d - D0).days for d in a) for s, a in actifs.items()}
-    X, Y = J.L93.transform(st.stop_lon.astype(float).values, st.stop_lat.astype(float).values); XY = dict(zip(st.stop_id, zip(X, Y))); nom = dict(zip(st.stop_id, st.stop_name)); dans = {s for s, (x, y) in XY.items() if E[0] <= x <= E[2] and E[1] <= y <= E[3]}
+    X, Y = J.L93.transform(st.stop_lon.astype(float).values, st.stop_lat.astype(float).values); XY = dict(zip(st.stop_id, zip(X, Y))); nom = dict(zip(st.stop_id, st.stop_name)); dans = {s for s, (x, y) in XY.items() if METRO[0] <= x <= METRO[2] and METRO[1] <= y <= METRO[3]}
     TRI = tr.set_index("trip_id"); ligne, serv, dest = TRI.route_id.to_dict(), TRI.service_id.to_dict(), TRI.trip_headsign.to_dict(); rt = dict(zip(ro.route_id, ro.route_type)); mn = lambda c: c.str[:-6].astype(int) * 60 + c.str[-5:-3].astype(int); q = []; sec = 0
     for c in lit("stop_times", usecols=["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"], chunksize=1000000): c = c[c.trip_id.isin(ligne)]; sec += int((c.departure_time.str[-2:] != "00").sum()); q.append(pd.DataFrame({"t": c.trip_id, "s": c.stop_id, "o": c.stop_sequence.astype(int), "a": mn(c.arrival_time), "d": mn(c.departure_time)}))
     t = pd.concat(q).sort_values(["t", "o"], kind="stable"); print("  passages lus :", len(t), "· horaires qui ne tombent pas sur la minute :", sec, "· période :", D0, "→", D1, flush=True)
@@ -449,9 +604,10 @@ def horaires():
     for w in range(7): js = [j for j in range(nj) if (D0 + datetime.timedelta(j)).weekday() == w]; mode = collections.Counter(int(tot[j]) // 40 for j in js).most_common(1)[0][0]; types.append(next(j for j in js[::-1] if tot[j] // 40 == mode))
     print("  voyages par jour : de %d à %d" % (tot.min(), tot.max()), "· jour type de chaque jour de la semaine :", [str(D0 + datetime.timedelta(j)) for j in types]); xa = np.round((np.array([XY[s] for s in AR]) - O) * 10).astype(int); PA = [ip["t" if rt[LI[k[0]]] == "0" else "b", a, b] for k in pat for a, b in zip(k[2], k[2][1:])]
     pla = places(AR, XY, pat, Q, LI, rt, TB, TR); num = [int(s.split(":")[-1]) for s in AR]; assert len(set(num)) == len(num)
+    print("  lignes : %d · arrêts : %d · destinations : %d · profils : %d · groupes de jours : %d · paires : %d" % (len(LI), len(AR), len(DE), len(prof), len(GRP), len(cp))); assert max(len(prof), len(GRP), len(cp), len(AR)) < 65536
     ecrit("horaires.bin", {"licence": "Horaires Naolib (Semitan, Nantes Métropole), GTFS, ODbL 1.0. Voies et quais de tram : © les contributeurs d'OpenStreetMap, ODbL 1.0 ; voies au-delà et rues : BD TOPO (IGN), Licence Ouverte 2.0.", "debut": str(D0), "jours": nj, "version": "%04d-%02d-%02d" % version, "types": types, "lignes": [[rl_.route_short_name[r], rl_.route_long_name[r], "#" + (rl_.route_color[r] or "888888"), int(rt[r]), r.split(":")[-1]] for r in LI], "dest": DE, "noms": NM, "paires": len(cp), "parcours": len(pat), "groupes": len(GRP)}, [
         *ecarts([Q[k][0] for k in cp]), ("z", np.concatenate([Q[k][1] for k in cp]), "<i2"), ("ax", xa[:, 0], "<i4"), ("ay", xa[:, 1], "<i4"), ("an", num, "<u2"), ("anom", [inm[nom[s]] for s in AR], "<u2"),
-        ("pl", [k[0] for k in pat], "u1"), ("pd", [k[1] for k in pat], "u1"), ("pn", [len(k[2]) for k in pat], "u1"), ("pb", [k[3] | 2 * k[4] for k in pat], "u1"), ("pa", [ar[s] for k in pat for s in k[2]], "<u2"), ("pp", PA, "<u2"),
+        ("pl", [k[0] for k in pat], "<u2"), ("pd", [k[1] for k in pat], "<u2"), ("pn", [len(k[2]) for k in pat], "u1"), ("pb", [k[3] | 2 * k[4] for k in pat], "u1"), ("pa", [ar[s] for k in pat for s in k[2]], "<u2"), ("pp", PA, "<u2"),
         ("fp", [k[0] for k in prof], "<u2"), ("fa", np.concatenate([np.diff((0,) + k[1]) for k in prof]), "u1"), ("fd", np.concatenate([k[2] for k in prof]), "u1"),
         ("vf", np.diff(voy[:, 0], prepend=0), "<u2"), ("vt", voy[:, 1], "<u2"), ("vg", voy[:, 2], "<u2"), ("g", np.packbits(bits, axis=1, bitorder="little").ravel(), "u1"), ("sx", pla[:, 0], "<i4"), ("sy", pla[:, 1], "<i4"), ("sa", pla[:, 2], "<u2")])
 
@@ -523,7 +679,7 @@ def verifier():
     def ecart(ids, ref):
         A = STRtree(ref); q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(P[i]), 5)) for i in ids]); q = q[(q[:, 0] > E[0]) & (q[:, 0] < E[2]) & (q[:, 1] > E[1]) & (q[:, 1] < E[3])]; d = A.query_nearest(shapely.points(q), return_distance=True, all_matches=False)[1]; return "médiane %.2f m, 95 %% %.2f m, 99 %% %.2f m, pire %.1f m (%d points)" % (*np.quantile(d, [.5, .95, .99]), d.max(), len(d))
     q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(P[i]), 5)) for i in tram]); q = shapely.points(q[(q[:, 0] > E[0]) & (q[:, 0] < E[2]) & (q[:, 1] > E[1]) & (q[:, 1] < E[3])]); d, e = (STRtree(l).query_nearest(q, return_distance=True, all_matches=False)[1] for l in ([shapely.LineString(p) for p, _ in voies_osm()], [shapely.LineString(p[:, :2]) for p, *_ in rails()])); m = d < .25
-    print("  trams : %.1f %% des points sur une voie d'OpenStreetMap (à moins de 25 cm) ; les autres, au-delà de ce relevé, à l'axe des rails de la BD TOPO (1,55 m attendu sur une voie double) : médiane %.2f m, pire %.1f m" % (100 * m.mean(), np.median(e[~m]), e[~m].max())); R = rues(14000); print("  bus, distance à l'axe de la rue :", ecart(bus, [shapely.LineString(r["p"][:, :2]) for r in R if r["cl"] < 5])); AB = STRtree(batiments())
+    print("  trams : %.1f %% des points sur une voie d'OpenStreetMap (à moins de 25 cm) ; les autres, au-delà de ce relevé, à l'axe des rails de la BD TOPO (1,55 m attendu sur une voie double) : médiane %.2f m, pire %.1f m" % (100 * m.mean(), np.median(e[~m]), e[~m].max())); R = rues(14000); print("  bus, distance à l'axe de la rue :", ecart(bus, [shapely.LineString(r["p"][:, :2]) for r in R if r["cl"] < 5])); AB = STRtree(batiments(METRO))
     q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(P[i]), 3)) for i in tram | bus]); q = q[(q[:, 0] > E[0]) & (q[:, 0] < E[2]) & (q[:, 1] > E[1]) & (q[:, 1] < E[3])]; print("  points du tracé des trams et bus dans un bâtiment : %.2f %%" % (100 * len(np.unique(AB.query(shapely.points(q), predicate="within")[0])) / len(q)))
     h, C = relit("marche.bin"); P = tracs(C); q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(p), .5)) for p in P]); print("  chemins à pied : %.0f km, points dans un bâtiment : %d sur %d" % (sum(shapely.LineString(p).length for p in P) / 1000, len(np.unique(AB.query(shapely.points(q), predicate="within")[0])), len(q)))
     bouts = np.array([p[k] for p in P for k in (0, -1)]); src = np.repeat(np.arange(len(bouts)), C["nl"]); v = C["lien"] + 2 * src; s = shapely.linestrings(np.stack([bouts[src], bouts[v >> 1]], 1)); print("  liaisons entre chemins :", len(s), "· la plus longue : %.1f m" % shapely.length(s).max(), "· à travers un bâtiment :", len(np.unique(AB.query(s, predicate="crosses")[0])))
@@ -531,7 +687,7 @@ def verifier():
     print("  poids total : %.0f Ko" % (sum(os.path.getsize(T + f) for f in os.listdir(T)) / 1024))
 
 
-ETAPES = [("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("verifier", verifier)]
+ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("verifier", verifier)]
 if __name__ == "__main__":
     for n, f in ETAPES:
         if n in sys.argv[1:] or len(sys.argv) == 1: print(n, flush=True); f()

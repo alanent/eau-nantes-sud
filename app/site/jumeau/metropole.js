@@ -129,7 +129,7 @@ export function metropole({etat, demande, ombre, auCiel, fiche, lignes, eaux = (
       if (p.dedans) { if (veut(p.solEtat, p_.sol)) l.push([d, () => essaie(p, p, "solEtat", () => solFin(p, d))]); else if (p.solEtat === 2 && d > p_.sol * 1.4) vide(p, "sol"); else if (p.solEtat === 2 && nomPhoto(p, d) !== p.cote && pres) l.push([d + 900, () => essaie(p, p, "solEtat", () => solFin(p, d))]);
         p.bati?.forEach((n, k) => { if (!n) return; const r = k ? p_.tous : p_.grands, e = p.batEtat[k]; if (veut(e, r)) l.push([d + 200 + 400 * k, () => essaie(p, p.batEtat, k, () => batiments(p, k))]); else if (e === 2 && d > r * 1.4) vide(p, k); const m = p.bat[k]; if (m) { m.visible = vu && d < r * 1.15; const s = !RENDU.econome && d < 1500; if (m.castShadow !== s) { m.castShadow = s; ombres = true; } } });
         if (p.arbres) { if (veut(p.boisEtat, p_.arbres) && p.solEtat === 2) l.push([d + 700, () => essaie(p, p, "boisEtat", () => bois(p))]); else if (p.boisEtat === 2 && d > p_.arbres * 1.5) vide(p, "bois"); if (p.bois) for (const im of p.bois) { const e = ecart(im.userData.b, p.haut), g = boule()[e < 420 && !RENDU.leger ? 1 : 0]; im.geometry = g; im.count = Math.ceil(im.userData.total * clip(1.25 - e / p_.arbres, .22, 1)); im.visible = vu && arbresMontres() && e < p_.arbres; } } }
-      const f = !!p.fin && vu && d < p_.sol * 1.2; if (p.fin) p.fin.visible = f; p.loin.visible = vu && !f; if (f !== !!p.finVu) { p.finVu = f; bords = true; } } if (bords) releve();
+      const f = !!p.fin && vu && d < p_.sol * 1.2; if (p.fin) p.fin.visible = f; p.loin.visible = vu && !f; if (f !== !!p.finVu) { p.finVu = f; bords = true; moi.vague++; } } if (bords) releve();
     for (const g of EAU) for (const m of g.children) m.visible = voir && ecart(m.userData.b, 0) < fini;
     { const c = monde.getObjectByName("couture"); if (c) c.visible = voir; }
     l.sort((a, b) => a[0] - b[0]); for (const [, f] of l) { if (enVol >= 3) break; f(); } if (ombres) ombre(); }
@@ -141,7 +141,8 @@ export function metropole({etat, demande, ombre, auCiel, fiche, lignes, eaux = (
   const colline = d => { const {origin: o, direction: v} = rayon.ray; for (let k = 1; k < 60; k++) { const t = d * k / 61, a = altitude(o.x + v.x * t, o.z + v.z * t); if (a > o.y + v.y * t + .5) return true; } return false; };
   const murs = () => [...PAV.values()].flatMap(p => p.bat).filter(m => m?.visible);
   const moi = {
-    nom: "métropole", get pret() { return !!I && VILLE.metropole === moi; }, get visible() { return voir; }, montre(v) { voir = v; borde(); moi.ponts?.montre(v); suis(true); ombre(); demande(); },
+    /** Change quand un pavé passe du relief de loin au relief fin, ou l'inverse : les altitudes déjà lues sont à relire. */
+    vague: 0, nom: "métropole", get pret() { return !!I && VILLE.metropole === moi; }, get visible() { return voir; }, montre(v) { voir = v; borde(); moi.ponts?.montre(v); suis(true); ombre(); demande(); },
     /** Le trait et le nom des communes ; le choix fait avant leur arrivée est gardé. */
     limites: {get visible() { return trait; }, montre(v) { trait = v; moi.communes?.montre(v); demande(); }},
     /** Charge la métropole ; après un échec, l'appel suivant recommence. */
