@@ -35,5 +35,27 @@
   {"cle": "ciaran", "date": "2023-11-02", "nom": "2 novembre 2023 : au réveil, après Ciaran", "debut": 6, "vedette": "velo"},
   {"cle": "orage", "date": "2024-06-19", "nom": "19 juin 2024 : l'orage du soir", "debut": 18, "vedette": "velo", "pluie_nantes_ville": true},
   {"cle": "caetano", "date": "2024-11-21", "nom": "21 novembre 2024 : la tempête Caetano", "debut": 13, "vedette": "velo"}
- ]
+ ],
+ "resultat_1": {
+  "date": "29 décembre 2026, après l'enregistrement des critères (commit 295e8fa)",
+  "A_temoins": {
+   "velo": "3 à part sur 20, réussi",
+   "parking": "2 sur 20, réussi",
+   "elec": "2 sur 19, réussi",
+   "relais": "6 sur 16, RATÉ : le critère écrit (« au plus 6 jours sur 20 ») ne prévoyait pas de jours manquants ; nous avons retenu la lecture la plus sévère, à proportion"
+  },
+  "B_aveugle": {
+   "Fête de la musique 2023, 23 h": 74.0,
+   "14 juillet 2023, 23 h": 163.7,
+   "1er janvier 2024": -64.1,
+   "25 décembre 2022, parkings": -26.7,
+   "verdict": "4 sur 4 réussis"
+  },
+  "C_double_calcul": "8 sur 8 à moins de 10 points ; la neuvième comparaison, Ciaran, n'est pas calculable (un jour comparable sans aucun compteur), et la journée est retirée",
+  "corrections_apres_relecture": [
+   "Une heure sans mesure était comptée comme un zéro (électricité du 7 mai 2022 à 11 h, affichée « 0 MW ») : elle est retirée des deux côtés de la comparaison.",
+   "Un compteur de parking qui affiche le même nombre toute la journée est écarté. Règle ajoutée après avoir vu les résultats : les parkings du 19 juin 2024 passent de + 14 % à + 12 %.",
+   "Les quatre verdicts des témoins, les quatre dates à l'aveugle et le double calcul sont restés les mêmes."
+  ]
+ }
 }

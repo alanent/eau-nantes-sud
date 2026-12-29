@@ -327,6 +327,25 @@ Demandé d'abord sur la mairie. L'utilisateur a choisi de rejouer le feu acciden
 - **Relecture.** Trois relecteurs, trois contre-vérifications : une trentaine de constats, corrigés. Les plus graves : « il n'y a plus de flammes » affiché au début du feu, un contrôle du bois qui comparait deux choses différentes, des ratés du réglage affiché non dits.
 - **Garde-fous tenus.** Ni cause détaillée, ni personne mise en cause, ni toxicité, ni dégâts prévus chez les voisins. Aucun autre bâtiment ne peut être choisi. Pas de mélange avec le cortège.
 
+### Lot 8, le 29 décembre 2026 : rejouer une journée
+
+Demandé par l'utilisateur : que montrent les données ouvertes le jour du premier confinement, et le jumeau peut-il rejouer des incidents passés ? Des mesures, pas un modèle. Critères enregistrés avant le calcul des écarts : `tests/simulation/journees.json` (commit 295e8fa).
+
+| Contrôle | Exigé | Obtenu | Suite |
+|---|---|---|---|
+| 20 jours banals tirés au sort, traités comme des journées marquantes | au plus 6 sur 20 « à part » | vélos 3 sur 20, parkings 2 sur 20, électricité 2 sur 19 | Passé |
+| La même chose pour les parcs-relais | au plus 6 sur 20 | 6 sur 16 mesurables | **Raté**, à proportion : un écart des parcs-relais seuls ne prouve rien, et la page le dit |
+| Fête de la musique 2023, 23 h, vélos (annoncé avant de regarder) | + 30 % | + 74 % | Passé |
+| 14 juillet 2023, 23 h, vélos | + 30 % | + 164 % | Passé |
+| 1er janvier 2024, vélos | − 50 % | − 64 % | Passé |
+| 25 décembre 2022, parkings | − 20 % | − 27 % | Passé |
+| Même écart qu'un calcul séparé, à 10 points | 9 comparaisons | 8 sur 8 | Passé ; la neuvième, Ciaran, n'a pas pu être faite |
+
+- **L'effet des journées choisies n'était pas une prévision :** leurs chiffres avaient été vus avant d'écrire les critères. La page le dit.
+- **Ciaran (2 novembre 2023) est écartée :** un de ses cinq jours comparables n'a aucun compteur en marche, et la règle en demande cinq. La règle n'a pas été assouplie.
+- **Relecture.** Trois relecteurs, trois contre-vérifications. Les plus graves, corrigés avant la mise en ligne : la plus forte rafale de Caetano (121 km/h à 14 h 44, pas 109 à 13 h) et deux températures fausses ; une heure d'électricité sans mesure affichée « 0 MW » ; des colonnes qui ne suivaient pas certains sauts d'heure ; la circulation dessinée qui suivait l'heure du visiteur ; la pluie comptée deux fois pour les vélos ; un lien mort. Un compteur de parking bloqué toute la journée est maintenant écarté : règle ajoutée après avoir vu les résultats.
+- **Écartées aussi :** la fermeture du pont de Cheviré en 2025 (rien de visible dans ces mesures) et une journée de grève (chiffres ambigus).
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
