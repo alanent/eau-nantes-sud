@@ -1,0 +1,30 @@
+{
+ "question": "Quand un mouvement de panique part au milieu d'une manifestation de 50 000 personnes, où la foule se resserre-t-elle dangereusement, et combien compte la minute où l'on prévient tout le monde ?",
+ "ecrit_le": "2026-12-29, avant d'écrire et de lancer le calcul de la panique. Seul le cortège calme (foule.json) a déjà tourné, et un essai de durée à 50 000 personnes sans panique : 18 ms par pas.",
+ "modele": {
+  "depart": "à l'endroit et au moment choisis, tout le monde à moins de 30 m fuit. La cause n'est ni dite ni montrée.",
+  "contagion": "une personne se met à fuir quand au moins un quart des gens autour d'elle (carré de 6 m) fuient, avec une chance sur deux à chaque demi-seconde ; jamais au-delà de la portée choisie (100, 200 ou 400 m)",
+  "fuite": "vers les rues qui éloignent, au plus vite selon la foule, jusqu'à 50 m au-delà de la portée ; 2,5 m/s quand la voie est libre, réduits par la densité comme dans la loi de Weidmann",
+  "les_autres": "ne savent rien et continuent le parcours, en évitant l'endroit à 60 m",
+  "dispersion": "au bout du délai choisi (2, 5 ou 10 minutes), tout le monde est prévenu et part par la rue la plus proche, à 1 m/s"
+ },
+ "suppose": "2,5 m/s, 30 m, un quart, la portée, le délai : supposés. Recherche faite le 29 décembre 2026 : aucune vitesse de fuite ni de propagation mesurée et publiée n'a été trouvée.",
+ "criteres": {
+  "M1_personne_ne_disparait": "50 000 personnes, panique et dispersion comprises : à toute minute, présents + partis = effectif, personne dans un mur",
+  "M2_vitesse": "rue droite, tous en fuite : 2,5 m/s à 15 % près à 0,1 personne par m2, et la loi réduite à 15 % près à 1 et 2",
+  "M3_goulot": "en fuite, passage de 4 et 8 m : 1,5 à 3,0 personnes par mètre et par seconde",
+  "M4_vide": "sur une place remplie à 2 personnes par m2, un vide de 10 m de rayon au moins s'ouvre en moins de 20 secondes (la vidéo de Turin, 2017, montre un vide en quelques secondes : arXiv 1805.06573)",
+  "M5_sans_panique": "sans panique ni dispersion, le nouveau calcul donne au centimètre près les mêmes positions que celui du cortège déjà publié (commit 7aee59f)",
+  "M6_hasard": "cinq tirages du scénario d'exemple : le plus grand nombre de personnes à 5 par m2 et plus à 20 % près, le temps pour que 90 % des fuyards soient hors de portée à 10 % près, et la même rue la plus dense dans quatre tirages sur cinq",
+  "M7_pas_de_temps": "pas deux fois plus court : mêmes grandeurs, à 20 % et 10 % près",
+  "M8_cas_reel": "aucun mouvement de panique nantais mesuré, et aucune densité publiée pour Turin 2017 : pas de contrôle possible, à écrire dans la page"
+ },
+ "exemple": "50 000 personnes, pas de tête séparée, panique cours des 50-Otages quand la tête y est depuis 5 minutes, portée 200 m, dispersion après 5 minutes, aucune rue fermée, tirages 1 à 5",
+ "publication": "M1 à M5 doivent passer, sinon rien n'est publié. Une grandeur qui rate M6 ou M7 n'est pas affichée comme un résultat, ni montrée dans le film : seule l'image de la foule l'est.",
+ "garde_fous": [
+  "ni heurts, ni armes, ni dégâts, ni blessés, ni cause ; aucun groupe désigné",
+  "aucun conseil sur l'endroit où fermer une rue",
+  "les personnes en danger sont comptées par densité, jamais converties en victimes",
+  "aucun évènement nantais réel en exemple"
+ ]
+}
