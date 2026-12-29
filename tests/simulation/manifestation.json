@@ -26,5 +26,22 @@
   "aucun conseil sur l'endroit où fermer une rue",
   "les personnes en danger sont comptées par densité, jamais converties en victimes",
   "aucun évènement nantais réel en exemple"
- ]
+ ],
+ "resultat_1": {
+  "M2": "réussi : 2,50, 1,98 et 1,13 m/s à 0,1, 1 et 2 personnes par m2, pour 2,50, 1,97 et 1,13",
+  "M3": "réussi : 2,64 et 2,63 personnes par mètre et par seconde à 4 et 8 m",
+  "M4": "réussi : vide de 10 m en 6 s",
+  "M5": "réussi : écart nul en 40 min",
+  "M1": "réussi : 50 000 partis en 40 min, personne dans un mur",
+  "M6_danger": "RATÉ : 23, 43, 84, 66 et 42 personnes au plus à 5 par m2 et plus, soit jusqu'à 63 % d'écart à la moyenne",
+  "M6_t90": "réussi : 99, 95, 97, 90 et 95 s, 5,5 % d'écart au plus",
+  "M6_rue": "RATÉ : rue Tournefort trois fois sur cinq, allée des Tanneurs deux fois",
+  "reglages": [
+   "avant de passer, M2 a échoué (1,65 m/s pour 1,97) : les chemins étaient recalculés toutes les 5 s et les gens zigzaguaient ; recalcul toutes les 15 s, comme pour la marche calme",
+   "avant de passer, M3 a échoué de peu à 4 m (3,02) : en fuite, la densité sur place compte pour 30 % au lieu de 10 %",
+   "à 50 000, le rassemblement débordait et 15 000 personnes coupaient droit vers l'arrivée : elles passent maintenant par le départ, dans l'ordre, 12 par seconde (supposé), à 2,5 personnes par m2 au rassemblement"
+  ],
+  "consequence": "le nombre de personnes en danger et la rue la plus dense ne sont pas affichés"
+ },
+ "amendement": "Écrit après M6 et avant la mesure qui suit. Nouveau critère M6b : le plus grand nombre de personnes à 3,5 par m2 et plus après le début de la panique, à 20 % près sur les mêmes cinq tirages. S'il échoue, il n'est pas affiché non plus."
 }
