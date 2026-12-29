@@ -30,5 +30,382 @@
   "Ne pas écrire qu'il remonte de plus en plus : le GIP ne voit pas de tendance de 2007 à 2013.",
   "Mesuré, calculé et supposé séparés ; un critère raté est montré.",
   "L'eau brute de la rivière n'est pas l'eau du robinet : le dire en premier."
- ]
+ ],
+ "resultats": {
+  "calcule_le": "2026-12-29",
+  "script": "app/scripts/jumeau_bouchon.py",
+  "lecture": "Années 2016 à 2025 déjà vues : ces réussites ne sont pas des preuves à l'aveugle. Le jugement de 2026 (B8) reste à faire.",
+  "calcul_retenu": {
+   "variables": "débit moyen de 15 jours et force de marée",
+   "reglages": {
+    "constante": 15.9428,
+    "ln_debit_15_jours": -3.5264,
+    "force_maree": 2.5812,
+    "force_moyenne_m": 2.0559
+   },
+   "pourquoi": "Le débit moyen de 15 jours seul, plus simple, réussit déjà B1, B2, B3 et B5 ; la marée est gardée car B6 est réussi et son gain tient quand on tire les années au hasard ; le débit du jour en plus n'apporte rien. Choix fait après avoir vu les notes."
+  },
+  "analyses_ecartees_date_heure_turbidite_matieres": {
+   "mauves": [
+    [
+     "2019-09-03",
+     "14:34",
+     40.0,
+     3000.0
+    ],
+    [
+     "2020-02-26",
+     "11:30",
+     12.0,
+     130.0
+    ],
+    [
+     "2022-10-18",
+     "10:30",
+     1.8,
+     52.0
+    ]
+   ],
+   "roche": [
+    [
+     "2018-10-09",
+     "12:07",
+     720.0,
+     95.0
+    ],
+    [
+     "2019-05-21",
+     "07:40",
+     9.0,
+     67.0
+    ],
+    [
+     "2023-08-08",
+     "12:43",
+     22.0,
+     240.0
+    ]
+   ],
+   "erdre": []
+  },
+  "B0_coefficient": {
+   "nom": "Coefficient de marée",
+   "verdict": "non fait",
+   "resultat": "Aucune liste officielle de coefficients sur le disque. Le mot n'apparaît pas dans la page. Le calcul prend une force de marée relative, dite calculée : 1 = marée moyenne."
+  },
+  "B1_probabilite": {
+   "nom": "Probabilité à la Roche, chaque année prédite sans elle",
+   "verdict": "réussi",
+   "resultat": "Erreur de 0,098, contre 0,160 pour la fréquence par mois (39 % de moins, 20 % demandés) et 0,119 pour le débit du jour seul (0 serait parfait). 166 analyses, 47 troubles. Sans le tri : 0,102, 0,160 et 0,120. Prises une à une, 6 années sur 10 passent les 20 % : une seule année, comme 2026, peut donc rater. Années déjà vues : ce n'est pas un test à l'aveugle.",
+   "brier": 0.0984,
+   "brier_mois": 0.1603,
+   "brier_debit_du_jour": 0.1192,
+   "gain_sur_le_mois_marge_90": [
+    0.1848,
+    0.5665
+   ],
+   "gain_sur_le_debit_marge_90": [
+    0.0086,
+    0.0347
+   ],
+   "sans_tri": {
+    "n": 169,
+    "troubles": 48,
+    "brier": 0.1023,
+    "brier_mois": 0.1604,
+    "brier_debit_du_jour": 0.1205
+   },
+   "autres_choix_de_variables": {
+    "q": 0.1192,
+    "q15": 0.1108,
+    "q+f": 0.1081,
+    "q15+f": 0.0984,
+    "q+q15+f": 0.1005
+   },
+   "choix_refait_sans_l_annee": {
+    "brier": 0.1008,
+    "choix": {
+     "2016": "q15+f",
+     "2017": "q15+f",
+     "2018": "q15+f",
+     "2019": "q15+f",
+     "2020": "q+q15+f",
+     "2021": "q15+f",
+     "2022": "q15+f",
+     "2023": "q15+f",
+     "2024": "q15+f",
+     "2025": "q15+f"
+    }
+   },
+   "par_annee": {
+    "2016": [
+     13,
+     0,
+     0.069,
+     0.253
+    ],
+    "2017": [
+     24,
+     8,
+     0.121,
+     0.156
+    ],
+    "2018": [
+     12,
+     6,
+     0.101,
+     0.18
+    ],
+    "2019": [
+     18,
+     5,
+     0.139,
+     0.135
+    ],
+    "2020": [
+     17,
+     7,
+     0.137,
+     0.111
+    ],
+    "2021": [
+     17,
+     2,
+     0.071,
+     0.225
+    ],
+    "2022": [
+     23,
+     9,
+     0.069,
+     0.136
+    ],
+    "2023": [
+     17,
+     4,
+     0.082,
+     0.079
+    ],
+    "2024": [
+     10,
+     0,
+     0.007,
+     0.257
+    ],
+    "2025": [
+     15,
+     6,
+     0.147,
+     0.149
+    ]
+   }
+  },
+  "B2_alertes": {
+   "nom": "Jours annoncés troubles, au seuil de 50 %",
+   "verdict": "réussi",
+   "resultat": "35 jours troubles annoncés sur 47, soit 74 % (marge à 90 % : 63 % à 83 %). 10 annonces à tort sur 119 jours clairs, soit 8 % (5 % à 14 %). Sans le tri : 36 sur 48 et 10 sur 121.",
+   "marge_annees_tirees": {
+    "annonces": [
+     0.625,
+     0.8537
+    ],
+    "fausses_alertes": [
+     0.049,
+     0.121
+    ]
+   }
+  },
+  "B3_probabilite_juste": {
+   "nom": "Le calcul dit-il des chances justes ?",
+   "verdict": "réussi",
+   "resultat": "Trouble observé : « faible » 5 fois sur 97 (5 %) ; « moyen » 12 fois sur 34 (35 %) ; « fort » 30 fois sur 35 (86 %).",
+   "classes": [
+    {
+     "classe": "faible",
+     "de": 0,
+     "a": 0.2,
+     "analyses": 97,
+     "troubles": 5,
+     "frequence": 0.052,
+     "marge_90": [
+      0.025,
+      0.102
+     ],
+     "dedans": true
+    },
+    {
+     "classe": "moyen",
+     "de": 0.2,
+     "a": 0.6,
+     "analyses": 34,
+     "troubles": 12,
+     "frequence": 0.353,
+     "marge_90": [
+      0.234,
+      0.494
+     ],
+     "dedans": true
+    },
+    {
+     "classe": "fort",
+     "de": 0.6,
+     "a": 1,
+     "analyses": 35,
+     "troubles": 30,
+     "frequence": 0.857,
+     "marge_90": [
+      0.734,
+      0.929
+     ],
+     "dedans": true
+    }
+   ]
+  },
+  "B4_mauves": {
+   "nom": "Mauves : réglé sur 2016 à 2021, jugé sur 2022 à 2025",
+   "verdict": "raté",
+   "resultat": "Erreur de 0,0178 pour le calcul, 0,0185 pour la fréquence par tranche de débit : 4 % de mieux, 10 % demandés. Trop peu de cas : 7 analyses troubles sur 209 pour régler, 2 sur 131 pour juger. La page montre seulement les fréquences observées.",
+   "autres": {
+    "100 mg/L": {
+     "calcul": 0.0178,
+     "tranches": 0.0185,
+     "troubles_pour_juger": 2
+    },
+    "sans tri": {
+     "calcul": 0.0191,
+     "tranches": 0.0202,
+     "troubles_pour_juger": 2
+    },
+    "50 NFU": {
+     "calcul": 0.024,
+     "tranches": 0.0257,
+     "troubles_pour_juger": 3
+    }
+   }
+  },
+  "B5_temoin_clair": {
+   "nom": "Entre 500 et 850 m3/s, aucun « fort » à la Roche, de 2016 à 2026",
+   "verdict": "réussi",
+   "resultat": "Aucun « fort » sur 662 jours de 2016 à 2026, ni sur les 39 jours d'analyse. Le plus haut : 54 % le 30/10/2023. Ce n'est pas une règle absolue : appliqué à tous les débits depuis 1900, le calcul dirait « fort » 1 jour sur 9169.",
+   "forts_depuis_1900": [
+    "1980-09-28"
+   ]
+  },
+  "B6_temoins_faux": {
+   "nom": "Mêmes calculs avec de fausses données",
+   "verdict": "réussi",
+   "resultat": "Erreur vraie : 0,098. Débits d'une autre année : 0,154 à 0,206. Marée décalée de 7 jours : 0,137 et 0,138. Si on règle de nouveau le calcul sur la marée décalée : 0,106 et 0,101. C'est encore moins bien, mais de peu, et l'écart avec 7 jours de plus n'est pas sûr. Essai plus sévère, ajouté après coup : la marée de chaque année décalée au hasard de 0 à 14 jours, puis nouveau réglage ; 5 essais sur 1000 font aussi bien que la vraie marée. Sans aucune marée, le calcul réussit aussi B1 à B3 : erreur de 0,111, 36 jours troubles annoncés sur 47, 11 annonces à tort sur 119. La marée aide donc un peu ; 2026 le dira mieux.",
+   "calcul_sans_maree": {
+    "brier": 0.1108,
+    "annonces": [
+     36,
+     47
+    ],
+    "fausses_alertes": [
+     11,
+     119
+    ],
+    "troubles_sur_analyses_faible_moyen_fort": [
+     [
+      7,
+      97
+     ],
+     [
+      13,
+      37
+     ],
+     [
+      27,
+      32
+     ]
+    ]
+   },
+   "debits_autre_annee_regles_de_nouveau": [
+    0.1628,
+    0.1958
+   ],
+   "maree_7_jours": {
+    "sans_nouveau_reglage": {
+     "-7": 0.1375,
+     "7": 0.1382
+    },
+    "avec_nouveau_reglage": {
+     "-7": 0.1055,
+     "7": 0.101
+    },
+    "ecart_avec_nouveau_reglage_marge_90": {
+     "-7": [
+      0.0038,
+      0.0099
+     ],
+     "7": [
+      -0.0006,
+      0.0058
+     ]
+    }
+   },
+   "gain_de_la_maree": {
+    "brier_sans_maree": 0.1108,
+    "brier_maree_seule": 0.2068,
+    "marge_90": [
+     0.0038,
+     0.0226
+    ],
+    "decalages_au_hasard_aussi_bons": "5 sur 1000"
+   },
+   "gain_du_debit_du_jour_en_plus_marge_90": [
+    -0.007,
+    0.0016
+   ]
+  },
+  "B7_debits": {
+   "nom": "Années à plus de 100 jours sous 150 m3/s, de 1900 à 2022",
+   "verdict": "réussi",
+   "resultat": "Les six années citées par le GIP Loire Estuaire, exactement : 1904 (134 jours), 1906 (113 jours), 1947 (109 jours), 1949 (132 jours), 1950 (103 jours), 2019 (105 jours). Déjà vu pendant la recherche."
+  },
+  "B8_annee_2026": {
+   "nom": "Année 2026, jamais vue",
+   "verdict": "en attente",
+   "resultat": "Les analyses de 2026 ne sont pas publiées. Réglages et prévisions sont écrits dans tests/simulation/bouchon_previsions_2026.json. Jugement une seule fois, avec les seuils de B1 et B2."
+  },
+  "hors_criteres": {
+   "sainte_luce": {
+    "depuis": 1971,
+    "classes": [
+     {
+      "classe": "faible",
+      "analyses": 211,
+      "troubles": 7
+     },
+     {
+      "classe": "moyen",
+      "analyses": 65,
+      "troubles": 11
+     },
+     {
+      "classe": "fort",
+      "analyses": 54,
+      "troubles": 23
+     }
+    ]
+   },
+   "ancenis": {
+    "analyses_sous_400": 92,
+    "maximum": 66.0,
+    "le": "2002-06-27"
+   },
+   "force_contre_hauteurs": {
+    "jours": 1050,
+    "correlation": {
+     "-7": -0.742,
+     "-2": 0.543,
+     "-1": 0.799,
+     "0": 0.922,
+     "1": 0.884,
+     "2": 0.695,
+     "7": -0.773
+    }
+   }
+  }
+ }
 }
