@@ -50,6 +50,8 @@ Pas de mesure en direct trouvée : l'Erdre dans Nantes, les piétons, la positio
 
 ## Avions : ce que permettent les services (29 décembre 2026)
 
+**Décision du 29 décembre 2026 : on garde les vols simulés.** Le tableau reste pour mémoire.
+
 Aucun service n'est à la fois sans clé et lisible depuis notre page. Il faut un petit relais, qui interroge le service une fois pour tous les visiteurs et retire les vols à ne pas montrer.
 
 | Service | Droit d'afficher | Limite gratuite | Avis |

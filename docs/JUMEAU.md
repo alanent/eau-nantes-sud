@@ -751,7 +751,6 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 | Chantier | Contenu | Durée |
 |---|---|---|
 | Le reste de la métropole | 377 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 26 h, 42 h ou 69 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
-| Vols réels | par un relais gratuit et une clé à créer par l'utilisateur, voir JUMEAU_DIRECT.md | 1 à 2 h |
 | Hélicoptère de secours « Dragon » | demandé le 28 décembre 2026, à faire avec les avions : vols simulés, signalés comme tels, qui entrent et sortent de la carte et se posent à l'hôpital. Vérifier d'abord le nom, les couleurs et l'hélistation (Dragon est l'indicatif de la Sécurité civile, le Samu a son propre appareil) | 1 h |
 | Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
 | Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
