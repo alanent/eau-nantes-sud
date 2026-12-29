@@ -1,0 +1,34 @@
+{
+ "question": "Quand l'eau de la Loire est-elle trouble devant les prises d'eau de Nantes, et peut-on l'annoncer d'après le débit et la marée ?",
+ "ecrit": "2026-12-29, avant le calcul définitif",
+ "deja_vu": "Les analyses de 2016 à 2025 ont été regardées pendant la recherche, et un essai a été fait à la Roche (erreur de 0,103 contre 0,160 pour une fréquence par mois). Aucun test à l'aveugle n'est donc possible sur ces années. Le seul vrai test sera l'année 2026, pas encore publiée au 29 décembre 2026.",
+ "mesures": {
+  "mauves": "BS000087, prise principale",
+  "roche": "BS000089, prise d'appoint",
+  "erdre": "BS000090, prise de secours",
+  "debit": "Montjean-sur-Loire, M530001010, un débit par jour depuis 1900"
+ },
+ "definitions": {
+  "eau_trouble": "matières en suspension de 100 mg/L ou plus",
+  "domaine": "débit du jour sous 850 m3/s : au-dessus, l'eau trouble vient surtout des crues",
+  "tri": "analyse écartée si l'une des deux valeurs atteint 50 et si le rapport matières en suspension sur turbidité sort de 0,2 à 5 ; liste publiée, notes données avec et sans"
+ },
+ "criteres": {
+  "B0_coefficient": "Le coefficient de marée calculé doit être à 4 points au plus des coefficients officiels dans 9 cas sur 10, sur au moins 20 dates non utilisées pour le régler, dont 5 au-dessus de 110. Sans référence officielle sur le disque : critère « non fait », et le mot « coefficient » n'apparaît pas dans la page ; le calcul peut alors utiliser une force de marée relative, dite calculée.",
+  "B1_probabilite": "À la Roche, chaque année prédite sans elle : erreur (score de Brier) au moins 20 % plus basse que la fréquence par mois, et plus basse que le débit du jour seul.",
+  "B2_alertes": "Au seuil de 50 % : au moins 60 % des jours troubles annoncés et moins de 20 % de fausses alertes parmi les jours clairs, marges d'incertitude données.",
+  "B3_probabilite_juste": "Quand le calcul dit faible, moyen ou fort (bornes 20 % et 60 %), la fréquence observée doit tomber dans la classe, ou sa marge à 90 % la toucher.",
+  "B4_mauves": "Régler sur 2016-2021, juger sur 2022-2025 : battre d'au moins 10 % (Brier) une fréquence par tranche de débit. Sinon la page montre seulement les fréquences observées.",
+  "B5_temoin_clair": "Entre 500 et 850 m3/s, aucune annonce « fort » à la Roche.",
+  "B6_temoins_faux": "Le même calcul avec les débits d'une autre année au même jour, et avec les dates de marée décalées de 7 jours, doit faire moins bien. Si la marée décalée fait aussi bien, la page dit que la marée n'apporte rien de prouvé.",
+  "B7_debits": "Années à plus de 100 jours sous 150 m3/s de 1900 à 2022 : retrouver exactement les six années citées par le GIP Loire Estuaire (1904, 1906, 1947, 1949, 1950, 2019).",
+  "B8_annee_2026": "Réglages figés maintenant. Quand les analyses de 2026 seront publiées : mêmes seuils que B1 et B2, une seule fois. Les prévisions de 2026 sont écrites dès maintenant dans un fichier du dépôt."
+ },
+ "regles": [
+  "Jamais « pompage arrêté ce jour-là » : aucun registre public.",
+  "Jamais une position du bouchon : au plus « peut remonter jusqu'à », avec la source.",
+  "Ne pas écrire qu'il remonte de plus en plus : le GIP ne voit pas de tendance de 2007 à 2013.",
+  "Mesuré, calculé et supposé séparés ; un critère raté est montré.",
+  "L'eau brute de la rivière n'est pas l'eau du robinet : le dire en premier."
+ ]
+}
