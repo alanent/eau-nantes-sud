@@ -25,5 +25,17 @@
  "amendement": {
   "quand": "29 décembre 2026, après l'échec de « station », avant de lire les lieux des chutes réelles",
   "quoi": "Les rues ne tiennent plus compte de l'abri : arbres publics de 10 m et plus (hauteur LiDAR) dont la hauteur atteint la chaussée dans le sens du vent, à 30 degrés près. Seuils du critère « rues » inchangés."
+ },
+ "resultat_2": {
+  "rues": "passé : 28 lieux relevés, 19 exploitables (9 hors du cadre, ou voie absente du réseau), 17 retrouvés, soit 89 % (65 % exigés). 32 % des rues nommées sont signalées en général : 58 points d'écart (20 exigés). Retrouvés parmi ceux où la chute sur la voie est confirmée : 10 sur 12.",
+  "reserve": "Une longue avenue a plus de chances d'être signalée qu'une impasse : parmi des rues de même longueur, 59 % le sont. L'écart reste de 30 points. Le contrôle ne prouve pas que la direction du vent compte. La presse retient surtout les arbres qui ont gêné quelqu'un.",
+  "correction_de_lecture": "« place Mangin » lue « place Victor Mangin », son nom complet. Les limites des communes étaient d'abord lues dans le mauvais repère : aucun lieu ne correspondait."
+ },
+ "resultat_3": {
+  "quand": "29 décembre 2026, après relecture : calcul corrigé APRÈS avoir vu resultat_2. Les seuils n'ont pas bougé.",
+  "changements": "1. Le bord d'un toit passait parfois pour un arbre : la hauteur n'est plus lue à moins d'un mètre d'un bâtiment. 2. Les arbres notés 0 à 5 m sur place sont écartés : la hauteur lue était celle d'un voisin. 3. Deux noms de voie lus sous leur nom du réseau : « périphérique N844 » (N844, retrouvée) et « route de la Chapelle » (Route de la Chapelle-sur-Erdre, très probable, non retrouvée). 4. tempete.bin contient aussi les rues suivies sans arbre, pour ne plus répondre « aucun arbre » là où rien n'est calculé.",
+  "hauteurs": "passé : 80,4 % des 52 968 arbres comparés, corrélation de rang 0,73.",
+  "rues": "passé : 21 lieux exploitables sur 28, 18 retrouvés (86 %). 31 % des rues nommées signalées en général : 55 points d'écart. À longueur égale : 56 %, soit 30 points. Chute sur la voie confirmée : 11 sur 14.",
+  "reserve": "On vérifie la rue, pas l'endroit : dans 9 des 18 rues retrouvées, moins de la moitié de la longueur est signalée. La plupart des lieux viennent d'extraits de presse, pas des articles entiers."
  }
 }

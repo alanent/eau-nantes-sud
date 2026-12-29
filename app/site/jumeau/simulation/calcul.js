@@ -32,10 +32,10 @@ function sorties(N) {
 /** Attente supposée au bout d'une rue, en secondes : rien sur une voie rapide, sur une bretelle qui la rejoint ni dans un giratoire, plus longue quand on débouche sur une rue plus importante. */
 function attente(genre, imp, fort, vite) { const cl = genre & 7; return cl === 1 || cl === 3 && (vite || !(genre & 16)) ? 0 : fort < imp ? 8 : imp <= 4 ? 4 : 2; }
 
-/** Le point d'une rue le plus proche d'un lieu : {e, f (part du trajet depuis le bout a), d (distance)}. Les voies rapides et les bacs ne sont pas des adresses. */
-export function accroche(N, x, y) {
+/** Le point d'une rue le plus proche d'un lieu : {e, f (part du trajet depuis le bout a), d (distance)}. Les voies rapides et les bacs ne sont pas des adresses ; tout : les voies rapides aussi. */
+export function accroche(N, x, y, tout_ = false) {
   let m = 1e18, r = null;
-  for (let e = 0; e < N.n; e++) { if ((N.genre[e] & 7) === 3 || N.genre[e] & 32) continue; for (let i = N.deb[e]; i < N.deb[e + 1] - 1; i++) {
+  for (let e = 0; e < N.n; e++) { if (!tout_ && (N.genre[e] & 7) === 3 || N.genre[e] & 32) continue; for (let i = N.deb[e]; i < N.deb[e + 1] - 1; i++) {
     const ax = N.X[i], ay = N.Y[i], ux = N.X[i + 1] - ax, uy = N.Y[i + 1] - ay, l = ux * ux + uy * uy, t = l ? Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / l)) : 0, dx = ax + t * ux - x, dy = ay + t * uy - y, q = dx * dx + dy * dy; if (q < m) { m = q; r = {e, i, t}; } } }
   let av = 0, tout = 0; for (let i = N.deb[r.e]; i < N.deb[r.e + 1] - 1; i++) { const l = Math.hypot(N.X[i + 1] - N.X[i], N.Y[i + 1] - N.Y[i]); if (i < r.i) av += l; else if (i === r.i) av += l * r.t; tout += l; }
   return {e: r.e, f: tout ? av / tout : 0, d: Math.sqrt(m), nom: N.noms[N.nom[r.e]]};

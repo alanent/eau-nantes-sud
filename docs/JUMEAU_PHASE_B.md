@@ -4,7 +4,7 @@
 
 Établi le 28 décembre 2026.
 
-**Avancement, le 28 décembre au soir.** Lot 0 : robot réparé, textes corrigés, courriers prêts ; reste à constater une semaine de relevés sans trou. Lot 1 : en ligne en v93, « minimum, sans bouchons » ; reste l'essai sur un vrai téléphone, prévu avant la mise en ligne et reporté juste après. Lots 2 et 3 (bouchons, rues noyées) : calculés, contrôles ratés, non publiés. Lot 4 (immeuble) : contrôles passés, en ligne en v94. Le détail est dans [JUMEAU.md](JUMEAU.md). Le reste est un plan.
+**Avancement, le 28 décembre au soir.** Lot 0 : robot réparé, textes corrigés, courriers prêts ; reste à constater une semaine de relevés sans trou. Lot 1 : en ligne en v93, « minimum, sans bouchons » ; reste l'essai sur un vrai téléphone, prévu avant la mise en ligne et reporté juste après. Lots 2 et 3 (bouchons, rues noyées) : calculés, contrôles ratés, non publiés. Lot 4 (immeuble) : contrôles passés, en ligne en v94. Lot 5 (tempête), le 29 décembre : fait avec les heures mesurées et les rues bordées de grands arbres ; la carte des toits exposés a raté son contrôle, elle n'est pas montrée. Mise en ligne à partir du 2 janvier 2027 (quota Firebase). Le détail est dans [JUMEAU.md](JUMEAU.md). Le reste est un plan.
 
 **Comment lire les chiffres.**
 - « Vérifié » : relu dans les fichiers du projet.
@@ -97,7 +97,7 @@
 | **2. Cheviré fermé, reports** | Quels ponts et quels axes saturent ? | Les trajets se répartissent jusqu'à ce qu'aucun conducteur ne gagne à changer de route ; le temps monte avec la charge | Fermeture du 28 juillet au 1er août 2025 ; un cinquième des comptages mis de côté | Capacités, transit, camions, trajets annulés | 6 à 10 h |
 | **3. Crue et circulation** | Quelles rues sont coupées, quand, et quels soins deviennent difficiles d'accès ? | Hauteur d'eau moins altitude de la rue au LiDAR, puis modèles 1 et 2 | Périphérique nord coupé à partir du 11 février 2026 ; 19 marques de crue de février 2026 | Seuils « ralentie » et « coupée », eaux pluviales | 6 à 10 h, essai Erdre et Gesvres compris |
 | **4. Construction et chantier** | Quelle ombre, quelle hauteur permise, quelle gêne pendant les travaux ? | Volume posé au clic, heures de soleil avec et sans, cinq phases de chantier | Immeuble existant recréé : son ombre comparée à l'originale | Habitants, voitures, durée des phases | 5 à 8 h |
-| **5. Tempête (« ouragan »)** | Quels ponts ferment, combien d'arbres peuvent tomber, quels toits sont exposés ? | Vent selon la hauteur, exposition selon 12 directions, chutes en probabilité, puis modèle 2 | Ciaran : 106 km/h, 63 arbres du domaine public, Cheviré fermé de 22 h à 9 h | Courbe de chute ; tout ce qui dépasse 133 km/h, record local | 4 à 6 h |
+| **5. Tempête (« ouragan »)** | Quels ponts ferment, combien d'arbres peuvent tomber, quels toits sont exposés ? | Vent selon la hauteur, exposition selon 12 directions, chutes en probabilité, puis modèle 2 | Ciaran : 106 km/h, 63 arbres du domaine public, Cheviré fermé de 22 h à 9 h | Courbe de chute ; tout ce qui dépasse 133 km/h, la plus forte rafale depuis 1981 | 4 à 6 h |
 | | **Arrêt et bilan avec toi** | | | | |
 | **6. Incendie et nuage** | Jusqu'où va la chaleur ? Où part la fumée ? Que ferme-t-on ? | Flamme et rayonnement, seuils de 3, 5 et 8 kW/m² ; montée puis dispersion de la fumée | Nuage d'engrais du 29 octobre 1987, pour la forme et le trajet ; études d'entrepôt publiques, pour la chaleur | Puissance du feu, durée, contenu. « Sans pompiers ». | 5 à 8 h |
 | **7. Manifestation et grand évènement** | Quand passe le cortège ? Quelles lignes s'arrêtent ? Quand la rue rouvre-t-elle ? | Parcours tracé sur les rues, vitesse selon la densité, fermetures glissantes | Contrôle faible : 11 février 2023, 4 km pour 20 000 à 70 000 personnes selon la source | Effectif (choisi), largeur utile | 3 à 5 h |
@@ -108,7 +108,7 @@
 
 **Total estimé :** 27 à 44 h jusqu'au bilan, lot 0 compris. 20 à 32 h de plus pour la suite.
 
-**Sur le mot « ouragan ».** Nantes n'a pas de cyclones tropicaux. La page proposera Ciaran, puis une tempête de 133 km/h (record de la station de Bouguenais, 3 février 1990), puis un cas plus fort, écrit « jamais mesuré ici ».
+**Sur le mot « ouragan ».** Nantes n'a pas de cyclones tropicaux. La page proposera Ciaran, puis une tempête de 133 km/h (la plus forte rafale de la station de Bouguenais depuis 1981, le 3 février 1990), puis 156 km/h, mesurés à Brest pendant Ciaran. Corrigé le 29 décembre : 133 km/h n'est pas un record absolu. Les relevés donnent 180 km/h en 1950 et 173 km/h en 1960, donc jamais « jamais mesuré ici ».
 
 **Écartés :** nombre de blessés, toxicité des fumées, dégâts bâtiment par bâtiment, prévision d'émeutes. **Plus tard, non chiffrés :** feu de landes, neige, mode exercice et jeu sérieux.
 
@@ -269,6 +269,22 @@ Pour comparer, sur la carte officielle : la méthode sans digues retrouve 90,6 %
 
 **Décision.** Règle appliquée : aucune rue coupée affichée, pas de troisième méthode dans la foulée. Suite possible : ne plus calculer l'étendue de l'eau, et croiser les rues avec les **cartes officielles** (PPRI déjà là ; cartes du TRI de Nantes : crue fréquente, moyenne et extrême, archive Géorisques de 86,5 Mo à télécharger avec accord). On saurait quelles rues, mais pas à quelle heure. La coupure du périphérique par le Gesvres resterait posée à la main, « observée, non calculée ».
 
+### Lot 5, le 29 décembre 2026 : la tempête
+
+Critères enregistrés avant le calcul : `tests/simulation/tempete.json` (commit 7e2a973). Script : `app/scripts/jumeau_tempete.py`.
+
+| Contrôle | Exigé | Obtenu | Suite |
+|---|---|---|---|
+| Géométrie de l'abri, relief inventé | 0,3° d'écart | 0,306°, puis 0,155° avec un pas plus fin | Passé au second essai |
+| Abri comparé au vent mesuré à la station | accord d'au moins +0,5 | −0,57 | **Raté** : la carte des toits et arbres exposés n'est pas montrée |
+| Hauteur des arbres, relevé contre inventaire | 60 % à 3 m près | 80 % de 52 968 arbres | Passé |
+| Rues où une source situe une chute d'arbre | 65 % signalées, 20 points au-dessus des autres rues | 18 sur 21 (86 %), contre 31 % en général ; 11 sur 14 quand la chute sur la voie est confirmée | Passé : les rues sont colorées |
+
+- **Réserve sur les rues.** Parmi des rues de même longueur, 56 % sont signalées. L'avance est donc de 30 points, pas de 55. On vérifie la rue, pas l'endroit : dans 9 rues sur 18, moins de la moitié de la longueur est colorée. Rien ne prouve que la direction du vent compte. La presse retient les arbres qui ont gêné quelqu'un.
+- **Définition changée en route.** Après l'échec de la station, les rues n'utilisent plus l'abri du vent, seulement la hauteur et la distance des arbres publics. Changement écrit avant de lire les lieux de chute. Après relecture, la lecture des hauteurs a été corrigée (bords de toit, petits arbres) : les résultats d'avant et d'après sont dans le fichier des critères.
+- **Pas fait, par choix.** Aucun nombre d'arbres tombés, de toits abîmés ou de vent dans les rues : aucune formule publiée ne vaut pour des arbres de ville européens.
+- **À reprendre.** Les lieux de chute viennent surtout d'extraits de presse. Le registre de Nantes Métropole (chutes datées et situées) permettrait un vrai contrôle.
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
@@ -367,7 +383,7 @@ Pour comparer, sur la carte officielle : la méthode sans digues retrouve 90,6 %
 - Les temps de calcul dans un navigateur et sur téléphone. Sur le Mac, hors navigateur, l'essai donnait 1,5 à 8 s pour 30 tours, avec une demande factice.
 - La cause réelle de la coupure de février 2026.
 - Le contenu de l'enquête 2015 et son découpage en secteurs.
-- Le seuil de vent qui ferme Cheviré : la presse cite environ 120 km/h, mais le pont a fermé pour Ciaran avec 106 km/h mesurés. La page proposera « fermé, oui ou non ».
+- Le seuil de vent qui ferme Cheviré. Règle écrite retrouvée (préfecture, 2017 au plus tard) : poids lourds et deux-roues interdits au-delà de 110 km/h prévus, tout le monde au-delà de 130. En pratique, le pont a fermé avec moins.
 - Les formules de vent, de flamme et de trafic : à relire dans leurs sources avant de coder.
 - L'état actuel du pont Anne-de-Bretagne.
 - Les pages web ont été lues pendant la préparation. Elles n'ont pas été rouvertes pour écrire ce document.

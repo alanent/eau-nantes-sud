@@ -493,6 +493,17 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## v95 : « Et si une tempête passait ? » (29 décembre 2026, pas encore en ligne)
+
+Quatrième simulation du menu (`simulation/tempete.js`). Mise en ligne à partir du 2 janvier 2027 : quota de transfert Firebase dépassé, le site répond 509 d'ici là.
+
+- **Le vent est mesuré.** Ciaran (1er et 2 novembre 2023) et Caetano (21 novembre 2024), heure par heure, à l'aéroport et dans quatre autres stations. Le 3 février 1990 et 156 km/h (Brest) n'ont qu'une rafale. Les arbres penchent et la pluie tombe d'après ces mesures (`instantSi(jour, dec, h, m)` dans `scene.js`).
+- **Les rues.** Nombre d'arbres publics de 10 m ou plus qui atteindraient la chaussée en tombant dans le sens du vent, pour 100 m. Carré de 9 km. Toucher une rue donne son compte.
+- **Le pont de Cheviré** est fermé aux heures où il l'a été ; les voitures en disparaissent.
+- **Contrôles**, avec un raté montré dans la page : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 5 ».
+- **Refaire les données** (`app/scripts/jumeau_tempete.py`) : `relief`, `reel`, `controles`, `rues`, `lieux`, `ecrire`, `heures`. Relevés Météo-France dans `data/jumeau/brut/vent/`, non suivis.
+- **Pour une nouvelle simulation**, `etsi.js` passe maintenant `dessin` (traits de rue dans un groupe à soi), `sc` et `versScenario`, et lit `clos()` pour retirer les voitures d'une route fermée.
+
 ## v94 : « Et si… ? », un menu de simulations et leurs preuves (28 décembre 2026)
 
 Le bouton « Et si… ? » ouvre un menu déroulant. Trois simulations : la Loire déborde, le pont de Cheviré ferme, un immeuble se construit.
