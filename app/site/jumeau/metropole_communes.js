@@ -51,7 +51,7 @@ export function communes({etat, demande, auCiel, fiche = simple, lignes = (t, v)
 
   /** Les noms : la commune regardée d'abord, puis les plus peuplées ; un nom qui en toucherait un autre, ou un panneau, attend. */
   function noms() {
-    const tel = innerWidth <= 760 || innerHeight <= 500, pris = [$("titre"), $("recherche"), $("btNouvelles"), $("btRadio"), $("radio"), $("nouvelles"), $("couches"), $("barre"), $("zoom"), $("fiche"), $("marche"), $("delinq"), ...$("actives").children, ...$("etiquettes").children].flatMap(q => { const r = q?.getBoundingClientRect(); return r?.width ? [[r.left, r.top, r.right, r.bottom]] : []; }); let n = 0;
+    const tel = innerWidth <= 760 || innerHeight <= 500, pris = [$("titre"), $("recherche"), $("btNouvelles"), $("btRadio"), $("radio"), $("nouvelles"), $("couches"), $("barre"), $("zoom"), $("fiche"), $("marche"), $("delinq"), $("air"), ...$("actives").children, ...$("etiquettes").children, ...document.querySelectorAll("#airBornes b")].flatMap(q => { const r = q?.getBoundingClientRect(); return r?.width ? [[r.left, r.top, r.right, r.bottom]] : []; }); let n = 0;
     for (const q of [...L].sort((a, b) => (b.i === ici) - (a.i === ici))) { q.b = null; if (f > .02 && n < (tel ? 12 : 24)) { pe.set(q.c.x, q.c.z + ruban.material.uniforms.uHaut.value, -q.c.y).project(cam); if (Math.abs(pe.z) < 1) { const x = (pe.x + 1) / 2 * innerWidth, y = (1 - pe.y) / 2 * innerHeight, b = [x - q.l / 2, y - q.h, x + q.l / 2, y]; if (b[0] > 4 && b[1] > 4 && b[2] < innerWidth - 4 && b[3] < innerHeight - 4 && !pris.some(p => b[0] - 5 < p[2] && b[2] + 5 > p[0] && b[1] - 2 < p[3] && b[3] + 2 > p[1])) { q.b = b; pris.push(b); n++; } } }
       q.e.style.visibility = q.b ? "visible" : "hidden"; if (q.b) q.e.style.transform = `translate(${q.b[0].toFixed(1)}px,${q.b[1].toFixed(1)}px)`; } boite.style.opacity = f.toFixed(2); }
   const nomEn = (px, py, m) => f > .5 ? L.find(q => q.b && px > q.b[0] - m && px < q.b[2] + m && py > q.b[1] - m && py < q.b[3] + m) : null;
@@ -61,7 +61,7 @@ export function communes({etat, demande, auCiel, fiche = simple, lignes = (t, v)
   return {
     get visible() { return voulu; }, montre(v) { voulu = v; refaire = true; demande(); }, communeEn: (x, z) => D ? D.communes[communeEn(x, z)] || null : null,
     /** Pour une couche par commune : le trait et les noms restent là à toute distance. */
-    tient(v) { tenu = v; refaire = true; demande(); }, nomSous: (px, py, m = matchMedia("(hover: none)").matches ? 9 : 3) => nomEn(px, py, m)?.c || null, nomme: code => f > .5 && !!L.find(q => q.c.code === code)?.b,
+    tient(v) { tenu = v; refaire = true; demande(); }, revoit() { refaire = true; }, nomSous: (px, py, m = matchMedia("(hover: none)").matches ? 9 : 3) => nomEn(px, py, m)?.c || null, nomme: code => f > .5 && !!L.find(q => q.c.code === code)?.b,
     clic(px, py) { const q = nomEn(px, py, matchMedia("(hover: none)").matches ? 9 : 3); if (!q) return false; montreFiche(q.c); return true; },
     anime(dt) {
       if (!D) return false; const bouge = refaire || derP.distanceTo(cam.position) > .05 || derQ.angleTo(cam.quaternion) > 2e-4; if (!bouge && this.but === f) return false; derP.copy(cam.position); derQ.copy(cam.quaternion); refaire = false;

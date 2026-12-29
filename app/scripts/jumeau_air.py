@@ -11,7 +11,8 @@ Trois choses à ne pas mélanger
 Boulevard Victor-Hugo (jusqu'au début de 2022) et boulevard des Frères-Goncourt (depuis décembre 2021) sont deux endroits différents : jamais une seule courbe.
 
 Piège de la source, vérifié sur 555 jours de 2020 : l'heure publiée est celle de la FIN de la mesure, en temps universel ; le jour publié est la moyenne des heures 1 à 24.
-Autre limite : la carte du NO2 monte en halo autour de la station Goncourt. Il est probable, non vérifié, que le producteur s'en sert pour la caler ; l'accord à cet endroit ne dit donc rien des autres rues.
+Autre limite : la carte du NO2 monte en halo autour de la station Goncourt. Il est probable, non vérifié, que le producteur s'en sert pour la caler ; l'accord à cet endroit ne dit donc rien des autres rues. La page le dit (phrase_tache).
+La carte 2024 n'est ni montrée ni comparée : d'après la recherche du 29 décembre 2026, non recalculé ici, elle raterait le contrôle au bord du trafic (20 contre 24, -17 %).
 
 Règles de contrôle fixées avant de lire les réponses (en plus des critères déjà écrits dans la recherche du 29 décembre 2026) :
   semaine            du lundi au vendredi, gardée si au moins 4 jours valides à chaque station
@@ -180,7 +181,7 @@ def controles():
         f = [(s, *v) for (q, s), v in c.items() if q == p and s not in (GO, PR)]; x = max(abs(q[2] - q[1]) for q in f); dit(f"Carte {p} 2025 contre les stations de fond", "écart de 2 µg/m3 au plus", x <= 2, " ; ".join(f"{JOLI[s]} : carte {b}, mesuré {fr(a)}" for s, a, b, _ in f), "oui ; ces stations ont pu servir à caler la carte")
         if (p, PR) in c: a, b, _ = c[p, PR]; dit(f"Carte {p} 2025 contre Prairie au Duc", "écart de 2 µg/m3 au plus sur 12 mois complets", abs(a - b) <= 2, f"carte {b}, mesuré {fr(a)} de mars 2025 à février 2026 ({K[p]} jours) : la période déborde de deux mois sur 2026", "mars à décembre 2025, NO2" if p == "NO2" else "")
         else: dit(f"Carte {p} 2025 contre Prairie au Duc", "écart de 2 µg/m3 au plus sur 12 mois complets", "non fait", f"seulement {K[p]} jours mesurés sur 365 : il en faut 85 %")
-        a, b, h = c[p, GO]; e = pc(b, a); dit(f"Carte {p} 2025 au bord du trafic, boulevard des Frères-Goncourt", "écart de 15 % au plus", abs(e) <= 15, f"carte {b}, mesuré {fr(a)} ({fr(e, 0)} %) ; la valeur la plus haute de la carte à moins de 30 m est {h}", "oui ; d'après la recherche du 29 décembre 2026, non recalculé ici, la carte 2024 rate ce contrôle (20 contre 24, -17 %)" if p == "NO2" else "")
+        a, b, h = c[p, GO]; e = pc(b, a); dit(f"Carte {p} 2025 au bord du trafic, boulevard des Frères-Goncourt", "écart de 15 % au plus", abs(e) <= 15, f"carte {b}, mesuré {fr(a)} ({fr(e, 0)} %) ; la valeur la plus haute de la carte à moins de 30 m est {h}", "oui" if p == "NO2" else "")
     for s in (BO, GO):
         v = entre(quotidien("NO2", s), "2025-01-01", "2025-12-31"); m = float(np.percentile(v, 95)); b, _ = ici("2025_NO2_PercJ95.tif", s); dit(f"Jours de pointe 2025 (95e centile journalier du NO2), {JOLI[s]}", "écart de 20 % au plus", abs(pc(b, m)) <= 20, f"carte {b}, mesuré {fr(m)} µg/m3 sur {len(v)} jours ({fr(pc(b, m), 0)} %)")
     # 4. jours OMS recomptés
@@ -191,7 +192,7 @@ def controles():
         if p != "O3" and q is not None and len(v) >= .85 * 365: N.append((p, s, y, q, sum(np.floor(x + .5) > OMS_JOUR[p] for x in v), sum(x > OMS_JOUR[p] for x in v)))
     print("    jours OMS (publié, recompté arrondi, recompté sans arrondi) :", *(f"{p} {s} {y} {a}/{b}/{d}" for p, s, y, a, b, d in N), sep="\n      ")
     dit("Jours au-dessus du niveau journalier de l'OMS, recomptés", "pas de seuil annoncé avant : constat", "constat", f"{sum(a == b for *_, a, b, _ in N)} années sur {len(N)} identiques au compte du producteur, qui arrondit chaque jour à l'entier ; sans arrondi, jusqu'à {max(abs(d - a) for *_, a, _, d in N)} jours d'écart. Laissées de côté : les années lues à moins de 85 % des jours, et l'ozone")
-    dit("Recoupement avec les fichiers européens", "99 % des heures à moins de 1 µg/m3", "non fait", "autre site que celui permis pour ce travail")
+    dit("Recoupement avec les fichiers européens", "99 % des heures à moins de 1 µg/m3", "non fait", "ces fichiers sont sur un autre site, que nous n'avons pas lu : le contrôle reste à faire")
     for q in V: print(f"  [{q['verdict'].upper()}] {q['nom']} | {q['regle']} | {q['resultat']}")
     return V, c
 
@@ -230,9 +231,9 @@ def ecrire():
     for y in (2017, 2018, 2019, 2020, 2021): n = (date(y, 6, 30) - date(y, 2, 1)).days + 1; Q_[y] = {s: code36([Dq[s].get(date(y, 2, 1) + timedelta(i)) for i in range(n)], 10) for s in QUATRE}
     m = lambda s, y: round(moy(entre(Dq[s], f"{y}-03-17", f"{y}-05-10")), 1); manque = lambda s, y: 55 - len(entre(Dq[s], f"{y}-03-17", f"{y}-05-10")); bilan = {s: {y: None if manque(s, y) > 8 else m(s, y) for y in (2017, 2018, 2019, 2020, 2021)} for s in QUATRE}; print("  17 mars au 10 mai :", bilan); print("  jours manquants :", {s: {y: manque(s, y) for y in (2017, 2018, 2019, 2020, 2021)} for s in QUATRE})
     assert c["NO2", GO][:2] == (23, 20), "PHRASE à récrire"
-    d = {"source": "Air Pays de la Loire, data.airpl.org ; mesures : ODbL 1.0 ; cartes : CC BY-SA d'après leur fiche, à confirmer", "lu_le": "2026-12-29", "unite": "µg/m3", "seuils": {"oms_an": OMS_AN, "oms_jour": OMS_JOUR, "europe_2030_an": UE_2030}, "notes": {"valide": "Année non valide : marquée ainsi par le producteur (en principe, moins de 85 % de mesures ; deux années dites valides en ont moins : PM2,5 Bouteillerie 2010, PM10 Chauvinière 2022). À montrer en pâle, jamais dans une tendance.", "rues": "Boulevard Victor-Hugo et boulevard des Frères-Goncourt sont deux endroits différents : ne pas les relier.", "jours_oms": "Compté par le producteur, jour arrondi à l'entier. Ozone : en principe, plus haute moyenne sur 8 h du jour au-dessus de 100 ; règle de l'OMS, non recomptée ici. L'OMS admet 3 à 4 jours par an. Années valides seulement.", "dates": "« debut » : date de la fiche de la station, parfois antérieure aux mesures publiées."},
+    d = {"source": "Air Pays de la Loire, data.airpl.org ; mesures : ODbL 1.0 ; cartes : CC BY-SA d'après leur fiche, à confirmer", "lu_le": "2026-12-29", "unite": "µg/m3", "seuils": {"oms_an": OMS_AN, "oms_jour": OMS_JOUR, "europe_2030_an": UE_2030}, "notes": {"valide": "Année non valide : marquée ainsi par le producteur (en principe, moins de 85 % de mesures ; deux années dites valides en ont moins : PM2,5 Bouteillerie 2010, PM10 Chauvinière 2022). Elle reste en pâle, hors des traits.", "rues": "Boulevard Victor-Hugo et boulevard des Frères-Goncourt sont deux endroits différents : leurs traits ne se relient pas.", "jours_oms": "Jours au-dessus du repère : comptés par le producteur, chaque jour arrondi à l'entier. Ozone : en principe, plus haute moyenne sur 8 h du jour au-dessus de 100 ; règle de l'OMS, non recomptée ici. L'OMS admet 3 à 4 jours par an. Nous ne montrons que les années dont la moyenne est valide : la source publie aussi des comptes pour d'autres années.", "dates": "Le début et l'arrêt viennent en général de la fiche de la station. Le début est parfois plus ancien que les premières mesures publiées. Quelques arrêts ne s'accordent pas avec les moyennes publiées ensuite : nous montrons les deux, sans savoir laquelle des deux informations est fausse."},
          "stations": F, "annuel": A_, "jours_oms": J_, "confinement": {"polluant": "NO2", "lecture": "deux signes par valeur, base 36 ; « .. » = pas de mesure valide. heures : µg/m3, heure de Nantes, depuis le 1er février 2020 à 0 h ; la case 7 va de 7 h à 8 h. jours : dixièmes de µg/m3, depuis le 1er février de l'année, jours TU.", "du": "2020-03-17", "au": "2020-05-10", "heures": {s: code36(v) for s, v in H.items()}, "jours": Q_, "moyenne_17mars_10mai": bilan, "notes": "Victor-Hugo : rien du 4 au 12 juin 2020. Printemps 2021 : troisième confinement en avril, ce n'est pas une année ordinaire. La météo joue aussi sur ces valeurs."},
-         "cartes": {p: {"image": f, "pas_m": PAS, "cadre_l93": E, "classes": [[t, h, [int(h[1:3], 16)]] for t, h in zip(noms(p), TEINTES)], "part_du_carre_pct": parts(f), "pile_sur_seuil_pct": pile(p), "stations": {s: {"mesure": round(v[0], 1), "carte": v[1]} for (q, s), v in c.items() if q == p}} for p, (_, f) in CARTES.items()}, "phrase_carte": PHRASE, "phrase_teintes": TEINTE, "controles": V}
+         "cartes": {p: {"image": f, "pas_m": PAS, "cadre_l93": E, "classes": [[t, h, [int(h[1:3], 16)]] for t, h in zip(noms(p), TEINTES)], "part_du_carre_pct": parts(f), "pile_sur_seuil_pct": pile(p), "stations": {s: {"mesure": round(v[0], 1), "carte": v[1]} for (q, s), v in c.items() if q == p}} for p, (_, f) in CARTES.items()}, "phrase_carte": PHRASE, "phrase_teintes": TEINTE, "phrase_tache": tache(F), "controles": V}
     f = S / "simulation/air.json"; f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), allow_nan=False)); print(f"  air.json {f.stat().st_size / 1024:.1f} Ko"); assert f.stat().st_size < 60 * 1024
 
 
@@ -241,6 +242,15 @@ PHRASE = "Calcul d'Air Pays de la Loire pour 2025, pas une mesure. Au bord des r
 
 
 TEINTE = "La carte est arrondie au microgramme : le bord entre deux teintes n'est pas une frontière."
+
+
+def tache(F):
+    """La tache autour de la station Goncourt : ce que la carte y vaut vraiment, et la seule chose sûre sur sa cause."""
+    assert [s["code"] for s in F if s["type"] == "trafic" and s["mesures"].get("NO2", {}).get("en_service")] == [GO], "PHRASE à récrire"
+    with rasterio.open(A / CARTES["NO2"][0]) as d: a = d.read(1, window=d.window(*E))
+    x, y = L93.transform(*stations()[GO]["geometry"]["coordinates"]); i, j = np.mgrid[0:900, 0:900]; r = np.hypot(E[0] + PAS * (j + .5) - x, E[3] - PAS * (i + .5) - y); o, u = OMS_AN["NO2"], UE_2030["NO2"]; h = (a > o) & (a <= u); p = 100 * float(np.isin(a[h], (o + 1, o + 2)).mean())
+    print("  tache du NO2 : part des cases au-dessus de 10, par distance à la station :", *(f"{b} à {c} m {100 * (a[(r >= b) & (r < c)] > o).mean():.0f} %" for b, c in ((0, 500), (500, 1000), (1000, 1500), (4000, 6000))), f"; valeurs 11 ou 12 : {p:.1f} %"); assert p > 80 and (a[r < 500] > o).all()
+    return f"Une grande tache entoure la station du boulevard des Frères-Goncourt, la seule encore en service au bord d'un grand axe. Le calcul s'appuie peut-être sur elle : nous ne l'avons pas vérifié. Sur la carte, {p:.0f} % des cases de cette teinte valent 11 ou 12, juste au-dessus de 10. La tache ne prouve pas que l'air y est moins bon qu'au centre."
 
 
 def parts(png): n = np.bincount(np.asarray(Image.open(S / "couches" / png)).ravel(), minlength=4); return [round(100 * v / n.sum(), 2) for v in n[1:]]
@@ -252,7 +262,7 @@ def pile(p):
     return {str(s): round(100 * float(np.mean(a == s)), 2) for s in (OMS_AN[p], UE_2030[p])}
 
 
-def noms(p): o, u = OMS_AN[p], UE_2030[p]; return [f"{o} ou moins : niveau de l'OMS respecté", f"Plus de {o}, jusqu'à {u} (limite européenne de 2030)", f"Plus de {u}"]
+def noms(p): o, u = OMS_AN[p], UE_2030[p]; return [f"{o} ou moins (valeur arrondie)", f"{o + 1} à {u}", f"Plus de {u}"]      # valeurs entières : « {o} » peut cacher un peu plus que le niveau de l'OMS
 
 
 def cartes():

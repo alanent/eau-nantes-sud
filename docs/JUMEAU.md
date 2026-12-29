@@ -516,6 +516,29 @@ Dans Couches, thème « Quartiers, communes ». Les 24 communes prennent une tei
 - **Au clic.** De haut, la fiche de la commune touchée. Un nom posé sur une voisine ne l'emporte que si cette voisine montre aussi le sien. La carte se resserre à gauche de la fiche, si on n'a pas bougé. « Mesurer » passe avant ; de très haut, il ne trouve pas le sol, même sans la couche. À moins de 2 500 m, un clic redonne la fiche du bâtiment ou de la rue ; le nom de la commune, ou la liste du panneau, ouvre toujours la sienne.
 - **Limites.** Rien n'existe par quartier, par rue ou par adresse. Le taux par habitant est plus haut, mécaniquement, là où beaucoup de gens viennent sans y habiter. Cela ne vaut pas pour les escroqueries, comptées au domicile de la victime : la phrase y est masquée. Les stupéfiants comptent des personnes mises en cause, donc aussi l'activité de la police, à l'année de l'élucidation. La part des amendes forfaitaires est parfois non publiée, et la fiche le dit. Une hausse des violences peut venir de plaintes plus nombreuses. Certains indicateurs sont très troués : en 2025, les vols avec armes ne sont publiés que pour 7 communes.
 
+## La couche « Qualité de l'air » (29 décembre 2026)
+
+Dans Couches, thème « Soleil, air, nature ». Un panneau à gauche, avec un choix du polluant : NO₂, PM2,5, PM10, ozone. Le code est dans `air.js` et `air.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=air-<no2|pm25|pm10|o3>-<code de la station>`.
+
+- **Source.** Air Pays de la Loire. Mesures sous ODbL 1.0. Cartes « CC BY-SA d'après leur fiche » : le lien de la fiche mène à CC BY 3.0, à confirmer. `app/scripts/jumeau_air.py` écrit `simulation/air.json` et les deux images `couches/air_no2.png` et `air_pm25.png`.
+- **Règles à garder.**
+  - Mesuré et calculé ne se mélangent pas. Une courbe, ce sont les mesures d'une station nommée. Une carte est un calcul d'Air Pays de la Loire, pour 2025 seulement. Chaque partie du panneau porte son étiquette.
+  - Aucune carte d'une autre année, aucune comparaison de cartes, jamais « l'air de votre rue ».
+  - Le boulevard Victor-Hugo (arrêté en janvier 2022) et le boulevard des Frères-Goncourt (depuis décembre 2021) sont deux endroits. Leurs traits ne se relient pas.
+  - Une année non valide est un point pâle, hors du trait.
+  - NO₂ : 28,8 % des cases valent exactement 10, le niveau de l'OMS. La légende écrit « 10 ou moins (valeur arrondie) ». Le panneau n'annonce pas de part de la ville sous ce niveau.
+  - La grande tache du NO₂ entoure la seule station encore en service au bord d'un grand axe. Il est probable, non vérifié, que le producteur s'en sert pour caler son calcul. La page, le menu et les sources le disent (`phrase_tache`, chiffre recalculé par `jumeau_air.py ecrire`). Part des cases au-dessus de 10 : 100 % à moins de 500 m de la station, 13 % de 4 à 6 km.
+  - Les chiffres « 20 sur la carte, 23 mesurés » sont ceux du NO₂. Partout ailleurs, la phrase commence par « Pour le NO₂ ».
+  - La carte de 2024 raterait le contrôle au bord du trafic (20 contre 24, d'après la recherche du 29 décembre, non recalculé). C'est noté ici et dans le script, pas sur la page, qui ne rapproche jamais deux cartes.
+  - Quand la source se contredit (Usine des eaux, Couëron, Jardin botanique, labo d'hygiène : des moyennes après la date d'arrêt), la page montre les deux et le dit.
+  - Un tiret dans les jours comptés : compte non publié, ou retiré par nous car l'année n'a pas de moyenne valide.
+  - Aucun conseil médical, aucune cause affirmée. Le contrôle raté reste visible (25 moyennes annuelles recalculées sur 28 tombent à 0,5 µg/m³ près, il en fallait 95 %).
+- **Teintes.** Bleu, pêche, brun : pas de feu tricolore. Le brun de l'image est assombri dans `air.js`, car de jour l'étalonnage de la scène ne sait pas rendre l'orange vif. Les stations se distinguent aussi par la forme : rond loin des grands axes, carré au bord d'un grand axe, rond blanc pour un site d'observation, gris si l'appareil est arrêté ; le panneau l'explique.
+- **Dessin de la carte.** Un point, une classe : aucun mélange au bord, il donnerait un rose absent de la légende. On voit donc les cases de 10 m de près. De très loin (plus de 10 km), `uPlat` (matieres.js) rend la teinte unie : sinon, au téléphone, le carré où les bâtiments sont chargés paraît plus foncé.
+- **Noms sur la courbe.** `trace()` les place loin des traits des autres stations. Victor-Hugo et Frères-Goncourt ne doivent jamais se confondre : à revérifier après tout changement.
+- **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. « Délinquance enregistrée » et « Qualité de l'air » passent par là.
+- **Pas de carte** pour les PM10 et l'ozone : la ville garde ses couleurs.
+
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
 Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, les 42 °C du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
@@ -528,7 +551,8 @@ Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à
 - Critères enregistrés avant le calcul : `tests/simulation/journees.json` (commit 295e8fa). Résultats : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), lot 8.
 - Le module : `simulation/journees.js`. `rythme` et `moment` donnent à `circulation.js` la part des vélos à dessiner et l'heure rejouée. En mars 2020, les voitures et les passants suivent aussi la baisse des vélos : supposé, et la page le dit.
 - **Pour ajouter une journée :** une ligne dans `journees` (critères), ses faits sourcés dans `FAITS` (script), puis les trois commandes.
-- **Pas trouvé en données ouvertes :** le trafic routier passé heure par heure. L'API Avatar du Cerema en a pour Nantes en mars 2020, mais sa licence n'est pas précisée : à demander avant usage. La fréquentation des trams et des bus par jour n'est pas publiée. L'air (Air Pays de la Loire, ODbL) est disponible heure par heure et pourrait être ajouté.
+- **Pas trouvé en données ouvertes :** le trafic routier passé heure par heure. L'API Avatar du Cerema en a pour Nantes en mars 2020, mais sa licence n'est pas précisée : à demander avant usage. La fréquentation des trams et des bus par jour n'est pas publiée.
+- **L'air du premier confinement**, ajouté le 29 décembre 2026 (`simulation/journees_air.js`, chargé pour cette seule journée) : le NO₂ heure par heure au boulevard Victor-Hugo et à la Bouteillerie, du 1er février au 10 mai 2020, face aux mêmes dates de 2017 à 2019. Le curseur de l'heure suit celui de la journée ; la frise permet de regarder un autre jour. Trois choses sont écrites à l'écran : le 17 mars, l'air du boulevard reste dans l'ordinaire (19,4 µg/m³) ; le début de 2020 était déjà plus bas que les autres années, donc toute la baisse ne vient pas forcément du confinement ; 2021 n'est pas une année ordinaire. Les données viennent de `simulation/air.json` : relancer `jumeau_journees.py ecrire` après `jumeau_air.py ecrire`.
 
 **Mise en ligne :** déposée sur Firebase le 29 décembre 2026 ; contenu en ligne non vérifié, le site répond encore « quota dépassé » (509).
 

@@ -35,7 +35,7 @@ export function chaleur({etat, N, REG, sc, U, sol, debit}) {
     cache() { k = 0; if (voile) { voile.visible = false; cles.hidden = true; } },
     /** À chaque image. `quand` change dès que les débits ne sont plus les mêmes. */
     anime(m, quand) {
-      k = REG.chaleur && REG.voitures && N.pret && !etat.simu && etat.couches.actif?.genre !== "commune" ? doux(680, 980, cam.position.y * cam.zoom ** -1) : 0; if (k < .01) { if (voile?.visible) this.cache(); return; } if (!G) rues();
+      k = REG.chaleur && REG.voitures && N.pret && !etat.simu && !etat.couches.actif?.module ? doux(680, 980, cam.position.y * cam.zoom ** -1) : 0; if (k < .01) { if (voile?.visible) this.cache(); return; } if (!G) rues();
       if (cle !== quand) { cle = quand; const q = rue.q.array; let der = -1, v = 0; for (let i = 0; i < q.length; i++) { const e = rue.e[i]; if (e !== der) { der = e; v = part(debit(e)); } q[i] = v; } rue.q.needsUpdate = true; }
       R.getDrawingBufferSize(T); const f = TEL ? .5 : .6, w = Math.max(8, Math.round(T.x * f)), h = Math.max(8, Math.round(T.y * f)); if (cible.width !== w || cible.height !== h) cible.setSize(w, h); rue.m.uniforms.uT.value.set(w, h); rue.m.uniforms.uL.value = h / innerHeight * (TEL ? .8 : 1) * (.8 + .5 * doux(1500, 5000, 6500 - cam.position.y));
       const av = R.getRenderTarget(), fond = R.getClearColor(new THREE.Color()), al = R.getClearAlpha(), auto = R.autoClear; R.autoClear = true; R.setRenderTarget(cible); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.setRenderTarget(av); R.setClearColor(fond, al); R.autoClear = auto;
