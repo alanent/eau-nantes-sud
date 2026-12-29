@@ -28,5 +28,18 @@
   "R2_longueur": "réussi : 12,4 personnes par mètre avec 20 000, 16,6 avec 30 000",
   "reglage": "entre deux lancements, la densité est lue 1,6 et 4 m devant la personne au lieu de 1,6 m et sur place : le passage de 2 m était trop lent (0,59 puis 0,72). R1 et R2 n'ont pas bougé."
  },
- "amendement": "Écrit après G1 et avant la mesure qui suit. La référence de G1 est une encyclopédie, sans méthode ni endroit de mesure. Nouveau critère G1b : aux deux bouts des mêmes 14 coupes, la façade vue par le LiDAR de l'IGN (plus de 6 m de haut sur 4 m de profondeur) doit être à 1,5 m près en médiane, et 80 % des bouts à moins de 3 m. S'il échoue, rien n'est publié. G1 reste affiché comme raté dans ce fichier."
+ "amendement": "Écrit après G1 et avant la mesure qui suit. La référence de G1 est une encyclopédie, sans méthode ni endroit de mesure. Nouveau critère G1b : aux deux bouts des mêmes 14 coupes, la façade vue par le LiDAR de l'IGN (plus de 6 m de haut sur 4 m de profondeur) doit être à 1,5 m près en médiane, et 80 % des bouts à moins de 3 m. S'il échoue, rien n'est publié. G1 reste affiché comme raté dans ce fichier.",
+ "resultat_2": {
+  "G1b": "réussi : 27 bouts vus sur 28, écart médian 1,0 m, 96 % à moins de 3 m (points LiDAR classés « bâtiment »)",
+  "note": "Un premier essai avec la hauteur brute a donné 8 m d'écart : les couronnes des arbres du cours dépassent 6 m. Refait avec la classe « bâtiment », sans changer les seuils."
+ },
+ "resultat_3": {
+  "moteur": "version finale, après relecture : glissement le long des murs en proportion du pas, barrage vu à 25 m sans mur entre deux",
+  "V1_a_V4": "réussis (V3 : 0,95, 1,67, 1,63 et 1,54 personne par mètre et par seconde à 2, 4, 6 et 8 m)",
+  "V5_hasard": "réussi : écart de 2,3 %, 1,8 % et 1,4 % ; même issue dans les trois scénarios",
+  "G1": "RATÉ : 51,8 m ; G1b réussi",
+  "R1_duree": "RATÉ : 41 min pour 55, avec 19 000 et 25 000 personnes",
+  "R2_longueur": "RATÉ de peu : 11,95 personnes par mètre avec 20 000 (12 exigées), 16,49 avec 30 000. Une version précédente passait (12,4).",
+  "E_alerte": "réussi : personne sans sortie dans une rue fermée d'un côté, 900 sur 900 dans une rue fermée des deux côtés"
+ }
 }

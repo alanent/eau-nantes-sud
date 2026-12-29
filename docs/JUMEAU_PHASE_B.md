@@ -285,6 +285,26 @@ Critères enregistrés avant le calcul : `tests/simulation/tempete.json` (commit
 - **Pas fait, par choix.** Aucun nombre d'arbres tombés, de toits abîmés ou de vent dans les rues : aucune formule publiée ne vaut pour des arbres de ville européens.
 - **À reprendre.** Les lieux de chute viennent surtout d'extraits de presse. Le registre de Nantes Métropole (chutes datées et situées) permettrait un vrai contrôle.
 
+### Lot 7, le 29 décembre 2026 : le cortège et les barrages
+
+Demandé par l'utilisateur le 29 décembre : une foule selon la théorie des foules, et des CRS que l'on ajoute et déplace pour que la tête n'entre pas dans le centre. Critères enregistrés avant le calcul : `tests/simulation/foule.json` (commit 8f822c9). Contrôles : `node tests/simulation/foule.mjs V3` (ou V1, V2, V4, G1, R1, R2, E, A, B, C).
+
+| Contrôle | Exigé | Obtenu | Suite |
+|---|---|---|---|
+| Personne ne disparaît, personne dans un mur | toujours | toujours, sur une heure | Passé |
+| Vitesse selon la densité (Weidmann) | 15 % | 1 % | Passé |
+| Passage étroit de 2 à 8 m | 0,9 à 2,0 personnes par mètre et par seconde | 0,95 à 1,67 | Passé, après un réglage : le passage de 2 m était trop lent |
+| Même rue tournée de 30 et 45 degrés | 10 % | 4 % | Passé |
+| Cinq tirages au hasard, trois scénarios | 5 %, même issue | 2,3 % au plus, même issue | Passé |
+| Largeur du cours des 50-Otages | 55 à 75 m (encyclopédie) | 52 m | **Raté.** Second critère, écrit avant la mesure : nos façades sont à 1 m de celles du LiDAR. Passé |
+| Durée, 5 décembre 2019 | 55 min, à 25 % près | 41 min | **Raté**, montré dans la page : l'allure vient d'un autre défilé, plus rapide |
+| Longueur du cortège, 2023 | 12 à 22 personnes par mètre | 11,95 avec 20 000 personnes ; 16,5 avec 30 000 | **Raté de peu**, montré dans la page |
+| Réaction d'un cortège devant un barrage | aucune mesure publiée | – | Non vérifié, écrit dans la page |
+
+- **Ce que le calcul fait.** Chaque personne suit le chemin le plus rapide qu'elle connaît (Hughes 2002), à la vitesse que la densité permet. Un barrage est connu de tous quand cinq personnes l'ont vu à moins de 25 m pendant 20 secondes.
+- **Relecture.** Trois relecteurs, trois contre-vérifications : 30 constats environ, corrigés. Les plus graves : départ perdu si l'on lançait trop tôt, « le cortège est arrivé » affiché alors que des gens étaient bloqués, alerte qui clignotait.
+- **Garde-fous tenus.** Ni violence, ni conseil de placement, ni note. Vingt barrages au plus, pour 49 accès au centre. Alerte dès qu'un groupe n'a plus de sortie, avec le rappel du droit.
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
@@ -303,10 +323,10 @@ Critères enregistrés avant le calcul : `tests/simulation/tempete.json` (commit
 
 **Troubles urbains**
 - La page montre des conséquences sur les transports et l'accès aux services. Elle ne prédit ni lieu ni violence.
-- Pas de foule hostile, de forces de l'ordre, de dégâts, ni de commerce nommé.
+- Pas de foule hostile, de dégâts, ni de commerce nommé. Les forces de l'ordre ont été ajoutées à la demande de l'utilisateur (29 décembre 2026) : elles ferment une rue, rien d'autre.
 - Aucun lieu proposé d'avance, aucun fait de 2018 ou 2023 en exemple public.
 - Aucun croisement avec les revenus, la pauvreté, le logement social ou les prix.
-- Menu séparé de la manifestation, qui est une liberté et non un trouble. L'exemple public est une fête ou une course.
+- Une manifestation est une liberté, non un trouble : la page le dit d'entrée. Son parcours habituel est montré, sans date ni organisateur.
 - Aucun calcul « quelles rues bloquer pour isoler un quartier ». Pas de carte des passages étroits ni du chemin des secours. Nombre de fermetures libres limité, résultats par secteur, **dans tous les menus** : garder ce mode en local ne protège de rien si le même calcul est public ailleurs.
 
 **Sites dangereux**

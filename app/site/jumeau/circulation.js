@@ -371,7 +371,7 @@ class Lot {
     if (this.i) { const k = 3 * this.n; if (this.t) { this.t[k] = c.r; this.t[k + 1] = c.g; this.t[k + 2] = c.b; this.i[k] = 0; } else this.i[k] = c; this.i[k + 1] = a; this.i[k + 2] = b; } this.n++; return true; }
   fin() { this.o.count = this.n; this.o.visible = this.n > 0; if (this.n) for (const b of this.b) { b.clearUpdateRanges(); b.addUpdateRange(0, this.n * b.itemSize); b.needsUpdate = true; } this.n = 0; }
 }
-function visible(x, y, z, r) { const p = plans.planes; for (let i = 0; i < 4; i++) { const n = p[i].normal; if (n.x * x + n.y * y + n.z * z + p[i].constant < -r) return false; } return true; }
+function visible(x, y, z, r) { if (etat.simu?.vide?.(x, z)) return false; const p = plans.planes; for (let i = 0; i < 4; i++) { const n = p[i].normal; if (n.x * x + n.y * y + n.z * z + p[i].constant < -r) return false; } return true; }
 const ombreDe = (x, y, z, dx, dy, dz, l, h, w) => { if (!RENDU.leger) OMB.met(x, y, z, dx, dy, dz, l, h, w); };
 const phare = (x, y, z, dx, dz, d) => { if (d < 700 && !RENDU.leger) PHA.met(x + dx * 5.2, y + .06, z + dz * 5.2, dx, 0, dz, 10.5, 1, 6); };
 function lueur(x, y, z, r, v, b, t) { if (LUE.n >= LUE.cap) return; const k = LUE.n++; LUE.p[3 * k] = x; LUE.p[3 * k + 1] = y; LUE.p[3 * k + 2] = z; LUE.c[4 * k] = r; LUE.c[4 * k + 1] = v; LUE.c[4 * k + 2] = b; LUE.c[4 * k + 3] = t; }

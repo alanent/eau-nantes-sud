@@ -502,6 +502,10 @@ Quatrième simulation du menu (`simulation/tempete.js`). Mise en ligne à partir
 - **Le pont de Cheviré** est fermé aux heures où il l'a été ; les voitures en disparaissent.
 - **Contrôles**, avec un raté montré dans la page : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 5 ».
 - **Refaire les données** (`app/scripts/jumeau_tempete.py`) : `relief`, `reel`, `controles`, `rues`, `lieux`, `ecrire`, `heures`. Relevés Météo-France dans `data/jumeau/brut/vent/`, non suivis.
+- **« Un cortège veut entrer dans le centre »** (cinquième simulation, `simulation/cortege.js`). Le visiteur choisit la taille du cortège et de sa tête, l'endroit où elle quitte le parcours, sa réaction, et jusqu'à 20 barrages de CRS qu'il ajoute, déplace et retire, avant ou pendant la marche.
+  - `foule_calcul.js` : le moteur, sans page, aussi lu par les contrôles. `foule_ouvrier.js` : le calcul en arrière-plan, cinq images par seconde. `foule.bin` : rues à 1 m, refait par `.venv/bin/python -I app/scripts/jumeau_foule.py terrain`.
+  - `etat.simu.vide(x, z)` retire voitures, trams et passants d'une zone pendant une simulation (`circulation.js`).
+  - Contrôles et ratés : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 7 ».
 - **Boussole** sous le zoom (`aiguille()` dans `scene.js`) : l'aiguille rouge montre le nord ; un clic tourne la vue vers le nord, le suivant vers le sud. Cachée dans les intérieurs.
 - **Feux de la piste** ([`piste.js`](../app/site/jumeau/piste.js)) : allumés du crépuscule à l'aube, toujours affichés, une fiche au clic. La couleur d'un feu dépend du côté d'où on le regarde.
   - Lu dans l'AIP France (AD 2 LFRS, 24 décembre 2026) : types de feux, couleurs, espacements, rampes de 900 m et 420 m, seuil 21 décalé, pentes du PAPI (3,0° et 3,1°).
