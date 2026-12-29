@@ -51,7 +51,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Bateaux, pontons, trains, poteaux et portiques des voies | relevés dans le nuage de points du LiDAR (`jumeau_objets.py`) : place, taille et silhouette réelles, le jour du vol ; teintes de la photo aérienne ; détail dessiné |
 | Statues, œuvres d'art, monuments | position et nom : OpenStreetMap ; hauteur au LiDAR quand il les voit ; forme type, sauf douze œuvres et lieux connus au dessin simplifié (fontaine de la place Royale, colonne Louis XVI, monument des Cinquante Otages, miroir d'eau…) |
 | Monuments des cimetières | contours de la BD TOPO ; chapelles, stèles et tombes hautes relevées au LiDAR, en boîtes simples |
-| Abris, auvents, hangars absents de la carte | contour et hauteur relevés au LiDAR ; volume à toit plat, murs supposés pleins |
+| Abris, auvents, hangars absents de la carte | plus dessinés depuis la v95 : vus au LiDAR seulement, non validés |
 | Feuillage selon la saison, arbres penchés par le vent | illustration : calendrier moyen des feuillus à Nantes, pas une observation ; la force et la direction du vent, elles, sont celles de la météo |
 | Fenêtres éclairées, promeneurs | illustration |
 | Météo « en direct » | Open-Meteo ; les autres temps sont choisis à la main |
@@ -401,7 +401,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Ce qui dépasse des toits (étape `hauts`, `osm_haut.json`, 35 Ko) :** la Grue noire de Chantenay (portique, cabine, flèche : direction et portée relevées au LiDAR), 13 mâts et pylônes, un château d'eau. Hauteur d'OpenStreetMap ou du LiDAR, dite dans la fiche ; formes types. Non dessinés : 16 objets hors des carrés livrés, 5 sans hauteur connue, 3 sur un toit ou contre un bâtiment (les deux cheminées d'usine en font partie : le relevé y mesurerait le bâtiment). Le relevé des bateaux prenait la grue pour un bateau de 29,6 m de haut : il est retiré de `objets.json`.
 - **Bassins et escaliers (étape `parcs`, `osm_parcs.json`, 2,8 Mo) :** 53 bassins et pièces d'eau (6 400 m²), posés au plus bas du sol relevé, avec une margelle quand OpenStreetMap dit « bassin » ; 555 escaliers de plein air, 6 767 marches, 4,1 km. Le nombre de marches est écrit dans OpenStreetMap ou estimé d'après le dénivelé (16 cm par marche) ; la largeur est presque toujours supposée (2 m). Écartés : 114 escaliers couverts, en étage ou sur un ouvrage, 82 où le sol relevé ne monte pas, 44 touchant un bâtiment, 6 au château ; 20 bassins déjà en eau dans la maquette. Le niveau de l'eau n'est pas mesuré.
 - **Cimetières :** 6 935 volumes dans 7 cimetières, dont Miséricorde (3 179), Saint-Paul (1 548) et la Bouteillerie (1 359).
-- **Constructions absentes de la carte :** 3 399 abris, hangars et tribunes. L'étape `tri` en a retiré 545 sur 3 944 (v79) : auvents et rampes où le laser voit des échos à toutes les hauteurs, débords de toit qui devenaient des murs jusqu'au sol (au pied de la tour Bretagne, rue Saint-Stanislas). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
+- **Constructions absentes de la carte (plus dessinées depuis la v95, à la demande de l'utilisateur ; les données restent dans `objets.json`) :** 3 399 abris, hangars et tribunes. L'étape `tri` en a retiré 545 sur 3 944 (v79) : auvents et rampes où le laser voit des échos à toutes les hauteurs, débords de toit qui devenaient des murs jusqu'au sol (au pied de la tour Bretagne, rue Saint-Stanislas). Le LiDAR y voit un toit qu'aucune emprise de la BD TOPO ne couvre, à 1 m près. Chacun devient un volume à toit plat, à la hauteur relevée et à la teinte de la photo aérienne.
 
 **Limites.**
 - Sans la couche « Circulation », bateaux et trains sont ceux du jour du vol (mars et avril 2024), pas ceux d'aujourd'hui. Sous les marquises de la gare, le LiDAR ne voit pas les trains.
@@ -502,6 +502,8 @@ Quatrième simulation du menu (`simulation/tempete.js`). Mise en ligne à partir
 - **Le pont de Cheviré** est fermé aux heures où il l'a été ; les voitures en disparaissent.
 - **Contrôles**, avec un raté montré dans la page : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 5 ».
 - **Refaire les données** (`app/scripts/jumeau_tempete.py`) : `relief`, `reel`, `controles`, `rues`, `lieux`, `ecrire`, `heures`. Relevés Météo-France dans `data/jumeau/brut/vent/`, non suivis.
+- **Boussole** sous le zoom (`aiguille()` dans `scene.js`) : l'aiguille rouge montre le nord ; un clic tourne la vue vers le nord, le suivant vers le sud. Cachée dans les intérieurs.
+- **Constructions absentes de la carte :** plus dessinées. Le relevé en voyait 3 399, dont quelques vraies (cuves et hangar dans l'ouest de Nantes).
 - **Pour une nouvelle simulation**, `etsi.js` passe maintenant `dessin` (traits de rue dans un groupe à soi), `sc` et `versScenario`, et lit `clos()` pour retirer les voitures d'une route fermée.
 
 ## v94 : « Et si… ? », un menu de simulations et leurs preuves (28 décembre 2026)
