@@ -1,7 +1,7 @@
 // La couche « Délinquance enregistrée » : les 24 communes teintées selon le taux d'un seul indicateur, de 2016 à 2025. Chargée au premier appui par couches.js.
 // Les données (couches/delinquance.json) viennent de app/scripts/jumeau_delinquance.py. Règles : jamais de total ni de classement, « non publié » veut dire qu'on ne sait pas, rien sous la commune, et la phrase d'avertissement reste toujours visible.
 import * as THREE from "three";
-import {$, VER, clip, dansPoly, el, fmt, json} from "./outils.js";
+import {$, VER, clip, dansPoly, el, fmt, json, listeOuverte} from "./outils.js";
 import {U} from "./matieres.js";
 import {bascule, choisit, etatCouches, panneau} from "./couches.js";
 import {donnees} from "./metropole_communes.js";
@@ -115,7 +115,7 @@ export function delinquance({etat, demande, V, LIM, dmax, auCiel, auSol, fiche, 
     for (const [id, clic] of caches) if (!etatCouches.parClic.has(id)) { bascule(id, true, false); if (clic) etatCouches.parClic.add(id); } caches = []; U.uFixe.value.set(0, 0); rt.dispose(); G.dispose(); mat.dispose(); rt = null; fondu = 1;
     if (v && !reste && !etat.simu && !si) { if (v.mode === "sol") auSol(v.px, v.pz, v.ry, v.rp); else { const {x, z, d, yaw, pitch} = v; auCiel({x, z, d, yaw, pitch}); } } else if (V.d > dmax()) V.d = dmax(); retour = vue = null; demande(); }      // la vue d'avant revient, sauf si le visiteur a bougé entre-temps
   const ferme_ = () => { if (ouvert) choisit(couche.id); };
-  A.addEventListener("keydown", e => { if (e.key === "Escape" && !e.target.closest("select")) { e.stopPropagation(); ferme_(); } });
+  A.addEventListener("keydown", e => { if (e.key === "Escape" && !listeOuverte(e.target)) { e.stopPropagation(); ferme_(); } });
   return {pret, ouvre, ferme,
     /** La page s'ouvre sur un lien vers cette couche : les lignes et les points de l'ouverture attendent sa fermeture. */
     garde(id) { if (!ouvert || id === "trafic") return false; caches.push([id, false]); return true; },

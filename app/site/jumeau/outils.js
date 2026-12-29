@@ -12,6 +12,8 @@ export function el(nom, at = {}, ...enf) {
   for (const [k, v] of Object.entries(at)) if (v == null || v === false) continue; else if (k.startsWith("on")) e[k] = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v === true ? "" : v);
   e.append(...enf.flat().filter(x => x != null && x !== false)); return e;
 }
+/** Vrai si une liste déroulante est dépliée sous le focus : Échap doit alors la replier, et rien d'autre. Un navigateur qui ne sait pas répondre laisse Échap à la liste. */
+export const listeOuverte = e => { const l = e.closest("select"); if (!l) return false; try { return l.matches(":open"); } catch { return true; } };
 /** Rend la main au navigateur sans être ralenti quand l'onglet est caché. */
 export const pause = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 export const json = (u, o) => fetch(u, o).then(r => { if (!r.ok) throw new Error(r.status + " " + u); return r.json(); });

@@ -536,8 +536,41 @@ Dans Couches, thème « Soleil, air, nature ». Un panneau à gauche, avec un ch
 - **Teintes.** Bleu, pêche, brun : pas de feu tricolore. Le brun de l'image est assombri dans `air.js`, car de jour l'étalonnage de la scène ne sait pas rendre l'orange vif. Les stations se distinguent aussi par la forme : rond loin des grands axes, carré au bord d'un grand axe, rond blanc pour un site d'observation, gris si l'appareil est arrêté ; le panneau l'explique.
 - **Dessin de la carte.** Un point, une classe : aucun mélange au bord, il donnerait un rose absent de la légende. On voit donc les cases de 10 m de près. De très loin (plus de 10 km), `uPlat` (matieres.js) rend la teinte unie : sinon, au téléphone, le carré où les bâtiments sont chargés paraît plus foncé.
 - **Noms sur la courbe.** `trace()` les place loin des traits des autres stations. Victor-Hugo et Frères-Goncourt ne doivent jamais se confondre : à revérifier après tout changement.
-- **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. « Délinquance enregistrée » et « Qualité de l'air » passent par là.
+- **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. « Délinquance enregistrée », « Qualité de l'air » et « Îlots de chaleur » passent par là.
 - **Pas de carte** pour les PM10 et l'ozone : la ville garde ses couleurs.
+
+## La couche « Îlots de chaleur » (29 décembre 2026)
+
+Dans Couches, en tête du thème « Soleil, air, nature ». C'est la chaleur calculée par le projet. Juste en dessous, « Îlot de chaleur, modèle du CSTB » est une autre donnée, faite par un autre producteur : une valeur par grand quartier. Son nom et sa place ont changé pour qu'on ne les confonde pas.
+
+Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les données viennent de `app/scripts/chaleur_page.py` : `simulation/chaleur.json` et 13 images `couches/ilots_*.png`. La page ne refait aucun calcul du modèle.
+
+| Vue | Ce qu'elle montre | Finesse | Preuve | Lien |
+|---|---|---|---|---|
+| L'après-midi | température des surfaces vers 13 h, six dates | 100 m | cinq dates mises de côté, réussi | `c=ilots-apres-<date>-<calcul ou mesure>` |
+| La fin de nuit | écart de la surface avec la campagne, moyenne de 52 nuits | environ 1 km | 52 nuits mises de côté, réussi | `c=ilots-nuit-<calcul ou mesure>` |
+| L'ombre à pied | heures à l'ombre de midi à 18 h, un 5 juillet sans nuages | points de 5 m, à ne pas lire un par un | aucune | `c=ilots-ombre` |
+
+- **« Notre calcul / Le satellite »** change la carte sur place, avec les mêmes bornes. Le grand chiffre reste toujours la mesure.
+- **Règles à garder.**
+  - Ce sont des surfaces, jamais l'air. Rien par rue ni par logement. Aucun classement, aucun quartier montré du doigt.
+  - Chaque carte et chaque chiffre porte « Mesuré » ou « Calculé ».
+  - Un écart de moins de 0,5 °C n'est jamais commenté.
+  - Les ratés restent dans le panneau sans rien déplier : le matin, le soir, l'air des quartiers la nuit. Les ombres sont « calculées, pas encore vérifiées ».
+  - Le panneau dit que le calcul est trop froid de 0,4 à 2,3 °C selon la date, qu'une méthode plus simple fait à peu près aussi bien, et que l'image d'un autre jour, recopiée, classe mieux les carreaux (cinq dates sur cinq).
+  - La nuit, le panneau dit que le calcul est une formule apprise sur 15 autres nuits du même satellite. Recopier la moyenne de ces nuits place mieux la chaleur (ressemblance de 0,81 contre 0,68). Un écart fixe entre ville et campagne donne 0,60 °C d'erreur s'il est appris avant, 0,44 s'il est choisi après coup, contre 0,43 pour le calcul. Comparaisons ajoutées après le jugement, dans `nuit.a_cote`.
+  - Le grand chiffre de l'après-midi compare des carreaux couverts à plus de 70 % par un même sol. Les carreaux d'arbres sont des bois, à 86 % à plus de 5 km du centre : ne jamais l'écrire comme l'effet d'un arbre dans une rue.
+  - Les 0,4 h d'ombre sont celles des sols revêtus à découvert, pas celles des rues. Refait sur les axes de rue, hors points pris pour un bâtiment : 0,74 h sur le cadre de 9 km, 1,63 h au centre (non publié).
+  - Le 5 juillet 2026 a servi au réglage : la page dit que son bon accord ne prouve rien.
+- **Un carreau.** Au survol ou au toucher, son contour et une bulle : valeur calculée, valeur mesurée, écart. Un appui garde la bulle. À la souris, à moins de 1 500 m, l'appui ouvre la fiche du bâtiment ou de la rue. Au clavier : le bouton caché « Lire le carreau du centre », puis les flèches ; elles s'arrêtent au bord de la grille, et la carte suit le carreau. Pour l'ombre, la bulle donne la moyenne du carreau de 100 m, faite par la page.
+- **Sans couleur.** L'eau et ses abords dans notre calcul de l'après-midi, les nuages dans la mesure. L'eau elle-même n'est jamais teintée. La nuit, les carreaux près de l'eau sont hachurés sur les deux cartes : le calcul n'y a pas été noté (0,9 °C trop froid en moyenne), et l'eau et la ville s'y mêlent.
+- **De trop près, la carte se cache.** Au sol, ou à moins de 220 m (après-midi), 1 500 m (nuit) et 100 m (ombre), un ou deux carreaux rempliraient l'écran : on lirait une chaleur à l'adresse. La ville reprend ses couleurs, le panneau le dit et propose de reprendre de la hauteur. Réglage : `PRES` dans `ilots.js`.
+- **Changer d'onglet** recadre, sauf si la vue du visiteur convient aussi à la nouvelle carte (`convient`).
+- **L'ombre vue de loin.** `reduit` fait la moyenne des heures à chaque taille d'image, puis choisit la teinte. Mélanger les teintes montrait trop peu d'ombre (1,4 h lues pour 2,3 h ; 2,2 h depuis la correction). La nuit, les bâtiments passent au gris, sinon leurs toits se lisent comme de l'ombre.
+- **Teintes.** Du bleu clair au brun foncé, sept repères, dégradé continu. Vues de haut, elles sont proches de celles de la légende (contrôle du 29 décembre 2026, écart médian : 17 à 18 niveaux sur 255 à 13 h, 3 à 23 h ; pas d'autre heure contrôlée à l'écran). De près, la lumière du soleil redonne du relief et les éclaircit. Les plus foncées proposées au départ tournaient au violet de jour : elles ont été éclaircies dans `chaleur_page.py`.
+- **À la fermeture**, les lignes, les points, les arbres et la vue d'avant reviennent.
+- **Échap** sur une liste : `listeOuverte` (`outils.js`) distingue une liste dépliée, qu'il replie, d'une liste fermée, où il ferme la couche. « Délinquance enregistrée » s'en sert aussi ; « Qualité de l'air » pas encore.
+- **À confirmer avant la mise en ligne :** les licences de Landsat et de MODIS.
 
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
