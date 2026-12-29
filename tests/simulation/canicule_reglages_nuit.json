@@ -1,0 +1,332 @@
+{
+ "but": "Écart de température la nuit entre ville et campagne : réglages de app/scripts/chaleur_nuit.py",
+ "ecrit": "2026-12-29",
+ "surface": {
+  "formule": "écart (K) = écart jour-nuit de la campagne / 16 x exp(heure x (heure de passage - {'terra': 20.5, 'aqua': 3.4})) x (somme des coefficients x descripteurs - zéro campagne)",
+  "rayon_m": 800,
+  "mailles_permises": 1141,
+  "mailles_tres_minerales_permises": 18,
+  "choix": "Descripteurs, rayon et ampleur choisis sur ces mêmes nuits vues, d'après la période laissée de côté : ces notes sont donc un peu flatteuses. Rayon de 500 m essayé : corrélation plus basse d'environ 0,01. Creux du relief (1, 2 et 3 km), herbe, cultures, distances séparées à la Loire et à l'Erdre : pas de gain net.",
+  "regle_du_masque": "aucune maille MODIS qui touche, même d'un coin, un bloc de 1 km mis de côté",
+  "lecture_des_coefficients": "À ne pas lire un par un. « mineral » (800 m) et « ville » (2,5 km) sont corrélés à 0,9 : le premier sort négatif, leur somme est positive. « eau » et « bord » se compensent aussi (corrélation 0,7). Les arbres sortent positifs parce que MODIS voit les cimes, plus chaudes la nuit que l'herbe : cela ne dit rien de l'air sous les arbres. Ces coefficients ne permettent pas de calculer « et si on plantait ici ? ».",
+  "terra": {
+   "coefficients": {
+    "mineral": -0.688,
+    "volume": 2.765,
+    "ville": 4.807,
+    "arbres": 2.771,
+    "eau": -3.38,
+    "altitude": 0.097,
+    "bord": 1.156
+   },
+   "heure_par_h": 0.0,
+   "bornes": {
+    "mineral": 0.691,
+    "volume": 2.103,
+    "ville": 0.584,
+    "arbres": 0.863,
+    "eau": 0.21,
+    "altitude": 8.613,
+    "bord": 0.678
+   },
+   "zero_campagne": 1.885,
+   "heure_solaire_moyenne": {
+    "2022.54": 21.85,
+    "2026.54": 20.17
+   },
+   "nuits": [
+    "2022-07-11",
+    "2022-07-13",
+    "2022-07-18",
+    "2022-07-20",
+    "2026-06-20",
+    "2026-06-21",
+    "2026-06-22",
+    "2026-06-26",
+    "2026-06-27",
+    "2026-07-04",
+    "2026-07-05",
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-11",
+    "2026-07-12",
+    "2026-07-13"
+   ],
+   "periode_laissee_de_cote": {
+    "nuits": 19,
+    "correlation_mediane": 0.769,
+    "correlation_part_minerale": 0.579,
+    "erreur_moyenne_ecart_K": 0.47,
+    "biais_ecart_K": -0.03,
+    "erreur_si_ecart_fixe_K": 0.64
+   },
+   "detail_periodes": {
+    "2022-07": {
+     "nuits": 4,
+     "correlation_mediane": 0.752,
+     "correlation_part_minerale": 0.524,
+     "erreur_moyenne_ecart_K": 0.47,
+     "biais_ecart_K": -0.08,
+     "erreur_si_ecart_fixe_K": 0.85
+    },
+    "2026-06": {
+     "nuits": 5,
+     "correlation_mediane": 0.816,
+     "correlation_part_minerale": 0.62,
+     "erreur_moyenne_ecart_K": 0.7,
+     "biais_ecart_K": 0.03,
+     "erreur_si_ecart_fixe_K": 0.68
+    },
+    "2026-07": {
+     "nuits": 10,
+     "correlation_mediane": 0.754,
+     "correlation_part_minerale": 0.564,
+     "erreur_moyenne_ecart_K": 0.35,
+     "biais_ecart_K": -0.05,
+     "erreur_si_ecart_fixe_K": 0.5
+    }
+   },
+   "carres_5km_laisses_de_cote": {
+    "nuits": 19,
+    "correlation_mediane": 0.753,
+    "correlation_part_minerale": 0.579,
+    "erreur_moyenne_ecart_K": 0.49,
+    "biais_ecart_K": -0.14,
+    "erreur_si_ecart_fixe_K": 0.64
+   }
+  },
+  "aqua": {
+   "coefficients": {
+    "mineral": -0.891,
+    "volume": 2.498,
+    "ville": 2.669,
+    "arbres": 2.042,
+    "eau": 0.409,
+    "altitude": 0.117,
+    "bord": 1.499
+   },
+   "heure_par_h": -0.15,
+   "bornes": {
+    "mineral": 0.691,
+    "volume": 2.103,
+    "ville": 0.584,
+    "arbres": 0.863,
+    "eau": 0.21,
+    "altitude": 8.613,
+    "bord": 0.678
+   },
+   "zero_campagne": 1.651,
+   "heure_solaire_moyenne": {
+    "2022.54": 2.06,
+    "2026.54": 4.02
+   },
+   "nuits": [
+    "2022-07-11",
+    "2022-07-12",
+    "2022-07-14",
+    "2022-07-16",
+    "2022-07-19",
+    "2026-06-20",
+    "2026-07-04",
+    "2026-07-05",
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-11",
+    "2026-07-12"
+   ],
+   "periode_laissee_de_cote": {
+    "nuits": 15,
+    "correlation_mediane": 0.671,
+    "correlation_part_minerale": 0.401,
+    "erreur_moyenne_ecart_K": 0.61,
+    "biais_ecart_K": 0.04,
+    "erreur_si_ecart_fixe_K": 0.54
+   },
+   "detail_periodes": {
+    "2022-07": {
+     "nuits": 5,
+     "correlation_mediane": 0.68,
+     "correlation_part_minerale": 0.44,
+     "erreur_moyenne_ecart_K": 0.73,
+     "biais_ecart_K": -0.73,
+     "erreur_si_ecart_fixe_K": 0.39
+    },
+    "2026-06": {
+     "nuits": 1,
+     "correlation_mediane": 0.608,
+     "correlation_part_minerale": 0.42,
+     "erreur_moyenne_ecart_K": 0.25,
+     "biais_ecart_K": -0.25,
+     "erreur_si_ecart_fixe_K": 0.0
+    },
+    "2026-07": {
+     "nuits": 9,
+     "correlation_mediane": 0.559,
+     "correlation_part_minerale": 0.359,
+     "erreur_moyenne_ecart_K": 0.58,
+     "biais_ecart_K": 0.5,
+     "erreur_si_ecart_fixe_K": 0.5
+    }
+   },
+   "carres_5km_laisses_de_cote": {
+    "nuits": 15,
+    "correlation_mediane": 0.655,
+    "correlation_part_minerale": 0.401,
+    "erreur_moyenne_ecart_K": 0.48,
+    "biais_ecart_K": -0.07,
+    "erreur_si_ecart_fixe_K": 0.54
+   }
+  }
+ },
+ "air": {
+  "formule": "écart d'air le plus fort de la nuit (K) = beta x motif de surface (moyenne Terra et Aqua) x F ; moyenne de 22 h à 4 h UTC = ce maximum x profil",
+  "F": "(soleil/1200 x écart jour-nuit³ / vent)^(1/4), moyennes sur 24 h, Theeuwes et coll. 2017 (doi 10.1002/joc.4717)",
+  "beta": 0.2231,
+  "beta_origine": "SUPPOSÉ par l'équation publiée, sur 3266 mailles de 100 m où elle est valable",
+  "profil": 0.487,
+  "profil_origine": "mesuré à Bouguenais, 216 nuits fortes",
+  "profil_autre": 0.707,
+  "profil_autre_origine": "pente de la moyenne sur le maximum, mêmes nuits : moins gonflée par le bruit d'une heure. Envisagée après avoir vu que la première règle donnait un écart moyen plus petit que celui, déjà connu, de Nantes-Ville : donnée à côté, elle ne compte pas pour C6.",
+  "erreur_publiee_K": 0.91,
+  "essai_avec_les_seuls_postes": {
+   "facteur_surface": -0.06,
+   "facteur_altitude_par_10m": 0.091,
+   "facteur_surface_sans_un_poste": {
+    "44020001": -0.052,
+    "44120002": -0.059,
+    "44117002": 0.043,
+    "44110002": -0.054,
+    "44181001": -0.064,
+    "44188001": -0.097
+   },
+   "verdict": "RATÉ : le facteur change de signe selon le poste retiré. Les six postes sont à la campagne ou à l'aéroport, ils ne disent rien d'un quartier dense."
+  },
+  "F_moyen_ete": 3.02,
+  "poste_ville_utilise": false,
+  "position_principale_du_poste": "fiche",
+  "poste_ville": {
+   "fiche": {
+    "x": 358629,
+    "y": 6690579,
+    "motif_surface": 2.955,
+    "forme_equation": 0.666,
+    "vegetation": 0.48,
+    "ciel": 0.85
+   },
+   "fichier": {
+    "x": 359258,
+    "y": 6690543,
+    "motif_surface": 2.531,
+    "forme_equation": 0.466,
+    "vegetation": 0.58,
+    "ciel": 0.95
+   }
+  }
+ },
+ "C6": {
+  "juge_le": "2026-12-29",
+  "seuil_K": 0.7,
+  "heures": 4508,
+  "verdict": "RATÉ",
+  "regle_qui_compte": "fiche, premiere_regle",
+  "resultats": {
+   "fiche, premiere_regle": {
+    "ecart_moyen_absolu_K": 0.721,
+    "biais_K": -0.37,
+    "nuits_fortes_K": 0.985,
+    "correlation": 0.479
+   },
+   "fiche, autre_profil": {
+    "ecart_moyen_absolu_K": 0.686,
+    "biais_K": 0.06,
+    "nuits_fortes_K": 0.928,
+    "correlation": 0.479
+   },
+   "fiche, equation_seule": {
+    "ecart_moyen_absolu_K": 0.718,
+    "biais_K": -0.36,
+    "nuits_fortes_K": 0.981,
+    "correlation": 0.479
+   },
+   "fichier, premiere_regle": {
+    "ecart_moyen_absolu_K": 0.766,
+    "biais_K": -0.51,
+    "nuits_fortes_K": 1.045,
+    "correlation": 0.479
+   },
+   "fichier, autre_profil": {
+    "ecart_moyen_absolu_K": 0.682,
+    "biais_K": -0.14,
+    "nuits_fortes_K": 0.93,
+    "correlation": 0.479
+   },
+   "fichier, equation_seule": {
+    "ecart_moyen_absolu_K": 0.832,
+    "biais_K": -0.66,
+    "nuits_fortes_K": 1.135,
+    "correlation": 0.479
+   }
+  },
+  "ville_egale_campagne_K": 1.365,
+  "ecart_fixe_K": 0.789,
+  "ecart_fixe_valeur": 1.1,
+  "ecart_fixe_note": "l'écart fixe est tiré des mesures de Nantes-Ville elles-mêmes : un rival qui connaît la réponse",
+  "nuits_fortes": {
+   "ville_egale_campagne_K": 1.867,
+   "ecart_fixe_K": 1.062,
+   "ecart_mesure_moyen_K": 1.83
+  },
+  "meilleur_possible_avec_F": {
+   "facteur": 0.447,
+   "ecart_moyen_absolu_K": 0.681,
+   "note": "réglé sur Nantes-Ville : pas une prévision, seulement la limite de cette forme de calcul"
+  },
+  "deuxieme_passage": "Jugé une première fois à 0,706 K (RATÉ). Refait après une relecture : murs mitoyens retirés du calcul du ciel visible, et 2 mailles qui touchaient un bloc mis de côté sorties du réglage. Ces corrections ont été choisies pour leur justesse, pas pour la note ; seuil et règle inchangés.",
+  "pas_aveugle": "L'écart moyen de Nantes-Ville (environ +1,5 °C en début de nuit) était déjà connu par la recherche des données."
+ },
+ "C7": {
+  "nuit": "2026-07-05",
+  "F": 5.38,
+  "ecart_max_nantes_K": 7.5,
+  "lieu_l93": [
+   354250,
+   6689550
+  ],
+  "ecart_max_99e_centile_K": 7.24,
+  "ecart_max_mediane_nantes_K": 4.57,
+  "fourchette_80_K": 1.39,
+  "bornes_du_critere_K": [
+   2.5,
+   6
+  ],
+  "verdict": "RATÉ",
+  "poste_nantes_ville": {
+   "mesure_heure_par_heure_20h_a_6h_UTC": [
+    0.7,
+    1.8,
+    2.4,
+    0.6,
+    0.7,
+    0.9,
+    0.7,
+    1.7,
+    2.4,
+    0.5,
+    0.5
+   ],
+   "calcul_max": 3.55,
+   "calcul_moyen": 1.73,
+   "mesure_moyen": 1.34
+  },
+  "ecart_moyen_fourchette_80_K": [
+   -0.65,
+   1.77
+  ]
+ }
+}
