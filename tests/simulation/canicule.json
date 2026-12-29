@@ -146,5 +146,64 @@
   "Mesuré, calculé et supposé restent séparés.",
   "Aucune adresse, aucun logement, aucune personne : la rue ou le carreau de 200 m au plus fin.",
   "Pas de conseil médical : seulement les gestes publiés par les autorités, avec leur lien."
- ]
+ ],
+ "resultat_1": {
+  "critere": "C1",
+  "date": "2026-12-29",
+  "verdict": "RATÉ",
+  "ecart_jour_K": 5.83,
+  "ecart_nuit_K": 2.59,
+  "recopier_l_air": {
+   "jour": 8.33,
+   "nuit": 1.87
+  },
+  "journees": [
+   "2023-06-26",
+   "2023-08-09",
+   "2023-08-12",
+   "2024-08-15",
+   "2025-08-03",
+   "2025-08-07",
+   "2025-08-11",
+   "2026-06-29",
+   "2026-08-07",
+   "2026-08-14"
+  ],
+  "lecture": "Trop chaud le matin (jusqu'à 7 K vers 8 h UTC) et la nuit. Réglage fait sur 2020-2022.",
+  "suite": "Ces dix journées ont été vues : elles ne servent plus de preuve. Le prochain essai sera jugé sur dix autres journées claires de 2023-2026, graine 3, avec les mêmes seuils.",
+  "cause": "Météo-France décrit ce champ comme « température de surface mesurée sur herbe ou sur bitume », sans dire lequel à Bouguenais. La nuit, la surface y est environ 3 °C plus froide que l'air et ne garde pas la chaleur du jour : c'est l'allure de l'herbe, pas du bitume. Constaté sur les 81 journées de réglage 2020-2022."
+ },
+ "avant_essai_2": {
+  "ecrit": "2026-12-29, avant l'essai",
+  "changement": "Le sol calculé devient de l'herbe : évaporation réduite quand il a peu plu sur 30 jours, échanges avec l'air affaiblis quand la surface est plus froide que lui.",
+  "jugement": "Mêmes seuils que C1, sur dix autres journées claires de 2023-2026, graine 3, sans les dix premières.",
+  "portee": "Même réussi, cet essai ne vérifie que l'herbe et la météo en entrée. Aucune mesure au sol ne vérifie le bitume à Nantes : seuls les satellites le feront (C2 à C4)."
+ },
+ "resultat_2": {
+  "critere": "C1",
+  "date": "2026-12-29",
+  "verdict": "RATÉ",
+  "ecart_jour_K": 4.6,
+  "ecart_nuit_K": 2.53,
+  "recopier_l_air": {
+   "jour": 8.65,
+   "nuit": 2.87
+  },
+  "heures_absentes": "11 sur 240",
+  "journees": [
+   "2023-06-27",
+   "2024-06-06",
+   "2024-08-21",
+   "2025-07-04",
+   "2026-06-14",
+   "2026-07-06",
+   "2026-07-12",
+   "2026-07-13",
+   "2026-07-19",
+   "2026-07-22"
+  ],
+  "lecture": "Mieux que recopier l'air, jour et nuit, mais au-dessus des seuils. L'erreur est concentrée quand le soleil est bas : jusqu'à 8 K trop chaud vers 8 h UTC, moins de 2 K entre 13 h et 16 h. Cause non établie.",
+  "reglage_au_bord": "L'albédo (0,28) et la pluie sur 30 jours (90 mm) finissent au bord de la plage permise : le réglage compense sans doute autre chose.",
+  "suite": "Pas de troisième essai sur ce point sans explication nouvelle. Le calcul n'est pas présenté comme fiable heure par heure. La carte de l'après-midi se jugera sur les satellites (C2 à C4)."
+ }
 }

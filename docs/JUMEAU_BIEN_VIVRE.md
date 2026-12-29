@@ -14,6 +14,7 @@ Plan établi le 29 décembre 2026, après une recherche des données ouvertes. R
 
 Critères, dates et blocs de ville mis de côté : `tests/simulation/canicule.json`, enregistrés avant tout calcul.
 
+- **Où on en est (29 décembre 2026) :** premier contrôle raté deux fois. À Bouguenais, le calcul se trompe de 4,6 °C en moyenne le jour (3 permis) et de 2,5 la nuit (2 permis), surtout tôt le matin. Entre 13 h et 16 h UTC, l'écart moyen reste sous 2 °C. Détail dans `canicule.json`, calcul dans `app/scripts/chaleur_sol.py`. Aucune carte n'est faite.
 - **Deux cartes.** L'après-midi, le soleil et les sols : surfaces, puis chaleur ressentie. La nuit, l'air qui reste chaud en ville : par quartier, pas par rue.
 - **Déjà sur le disque :** relief et hauteurs sur 99,8 % de la commune, occupation du sol à 4 m, météo horaire 2020-2026.
 - **Ordre :** ciel visible et ombres heure par heure ; bilan de chaleur par matière, d'abord éprouvé sur un point (Bouguenais) ; surfaces contre Landsat ; nuit contre MODIS et aux postes ; population et lieux frais ; « et si on plantait ici ? ».
