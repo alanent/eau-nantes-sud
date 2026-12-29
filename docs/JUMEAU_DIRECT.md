@@ -47,3 +47,19 @@ Pas de mesure en direct trouvée : l'Erdre dans Nantes, les piétons, la positio
 - Vitesse et couleur de dix axes comparées à la source ; dix passages de tram comparés aux horaires.
 - Réseau coupé : la page reste utilisable et le dit.
 - Images par seconde avec tout allumé, sur ordinateur et téléphone.
+
+## Avions : ce que permettent les services (29 décembre 2026)
+
+Aucun service n'est à la fois sans clé et lisible depuis notre page. Il faut un petit relais, qui interroge le service une fois pour tous les visiteurs et retire les vols à ne pas montrer.
+
+| Service | Droit d'afficher | Limite gratuite | Avis |
+|---|---|---|---|
+| [FlyItalyADSB](https://flyitalyadsb.com/terms/) | oui, CC BY-SA 4.0, mention « Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0 » | 300 000 requêtes par mois avec une clé gratuite, soit une toutes les 10 s | premier choix ; annonce [416 départs et 418 arrivées vus à Nantes](https://flyitalyadsb.com/airports/nantes-atlantique/) du 21 au 27 décembre, chiffre du fournisseur |
+| [adsb.lol](https://www.adsb.lol/docs/open-data/api) | oui, ODbL | 500 par jour sans clé, 1 000 avec une clé gratuite | second choix : une position toutes les 90 s |
+| [adsb.fi](https://github.com/adsbfi/opendata) | usage personnel seulement | 1 requête par seconde | seulement après un accord écrit |
+| [OpenSky](https://openskynetwork.github.io/opensky-api/) | recherche et usage non commercial ; licence écrite demandée pour un service en direct, d'après des tiers | 400 par jour | écarté |
+| airplanes.live, ADSB One | clé payante selon un tiers ; service arrêté | – | écartés |
+
+- **À faire par l'utilisateur :** créer la clé et le compte du relais (Cloudflare Workers, gratuit jusqu'à 100 000 appels par jour), et accepter leurs conditions.
+- **À montrer :** seulement les vols de compagnies aériennes, sans immatriculation ni propriétaire. À retirer dans le relais : avions privés, militaires, police, secours.
+- **À vérifier avant de promettre :** que les avions sont bien suivis jusqu'à la piste à Nantes. Les vols simulés restent en secours, avec une étiquette claire.

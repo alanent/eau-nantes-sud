@@ -503,6 +503,11 @@ Quatrième simulation du menu (`simulation/tempete.js`). Mise en ligne à partir
 - **Contrôles**, avec un raté montré dans la page : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 5 ».
 - **Refaire les données** (`app/scripts/jumeau_tempete.py`) : `relief`, `reel`, `controles`, `rues`, `lieux`, `ecrire`, `heures`. Relevés Météo-France dans `data/jumeau/brut/vent/`, non suivis.
 - **Boussole** sous le zoom (`aiguille()` dans `scene.js`) : l'aiguille rouge montre le nord ; un clic tourne la vue vers le nord, le suivant vers le sud. Cachée dans les intérieurs.
+- **Feux de la piste** ([`piste.js`](../app/site/jumeau/piste.js)) : allumés du crépuscule à l'aube, toujours affichés, une fiche au clic. La couleur d'un feu dépend du côté d'où on le regarde.
+  - Lu dans l'AIP France (AD 2 LFRS, 24 décembre 2026) : types de feux, couleurs, espacements, rampes de 900 m et 420 m, seuil 21 décalé, pentes du PAPI (3,0° et 3,1°).
+  - Dessins types français : rangées de la rampe 03, zone de toucher des roues. Place des PAPI : lue sur la carte de l'aérodrome, à une dizaine de mètres près.
+  - Supposé : place des feux des voies (elle suit les trajets de `vols.js`), heures d'allumage. Non dessinés : éclats du seuil 21, feux clignotants des points d'attente.
+- **Vols réels : possibles et gratuits, mais avec un relais et une clé** (recherche du 29 décembre 2026) : voir [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md), « Avions ». Les vols restent simulés.
 - **Constructions absentes de la carte :** plus dessinées. Le relevé en voyait 3 399, dont quelques vraies (cuves et hangar dans l'ouest de Nantes).
 - **Pour une nouvelle simulation**, `etsi.js` passe maintenant `dessin` (traits de rue dans un groupe à soi), `sc` et `versScenario`, et lit `clos()` pour retirer les voitures d'une route fermée.
 
@@ -577,7 +582,7 @@ Nouveau module [`vols.js`](../app/site/jumeau/vols.js), branché sur « Circulat
 
 | Élément | Vrai ou relevé | Supposé |
 |---|---|---|
-| Piste 03/21 | seuils, longueur de 2 900 m, seuil 21 décalé de 210 m, calés sur la photo aérienne | – |
+| Piste 03/21 | longueur de 2 853 m (2 850 m dans la maquette), seuil 21 décalé de 262 m : AIP France, AD 2 LFRS, 24 décembre 2026 (corrigé en v95) | – |
 | Voies et huit postes | repérés sur la photo aérienne | le poste occupé par chaque avion |
 | Nombre de vols | environ 140 par jour (51 300 en 2023), aucun de minuit à 6 h | l'heure de chaque vol, tirée au sort : le programme d'un même jour est toujours le même |
 | Sens de la piste | on se pose face au vent affiché dans la page | par vent faible, la 03, la plus utilisée au deuxième trimestre 2025 |
@@ -746,9 +751,8 @@ Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h
 | Chantier | Contenu | Durée |
 |---|---|---|
 | Le reste de la métropole | 377 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 26 h, 42 h ou 69 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
-| Avions | par un relais, car les flux ADS-B refusent l'appel depuis une page web | 1 à 2 h |
+| Vols réels | par un relais gratuit et une clé à créer par l'utilisateur, voir JUMEAU_DIRECT.md | 1 à 2 h |
 | Hélicoptère de secours « Dragon » | demandé le 28 décembre 2026, à faire avec les avions : vols simulés, signalés comme tels, qui entrent et sortent de la carte et se posent à l'hôpital. Vérifier d'abord le nom, les couleurs et l'hélistation (Dragon est l'indicatif de la Sécurité civile, le Samu a son propre appareil) | 1 h |
-| Constructions absentes de la carte | façades pour la centaine de volumes de plus de 6 m, aujourd'hui blancs | 1 h |
 | Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
 | Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
 | Prix de l'immobilier | évolution des prix (les ventes par bâtiment sont faites en v86). Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |

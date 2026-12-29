@@ -3,7 +3,7 @@
 // Supposé : l'heure de chaque vol, le poste occupé, le virage après un décollage vers le nord, les missions des hélicoptères, les couleurs.
 import {clip, fmt} from "./outils.js";
 
-const JOUR = 86400, PI = Math.PI, A0 = [-4399.8, 6853.4], AX = [.5105, -.8599], LONG = 2902, DECALE = 212;
+const JOUR = 86400, PI = Math.PI, A0 = [-4399.8, 6853.4], AX = [.5105, -.8599], LONG = 2850, DECALE = 262;
 /** Un point de l'aéroport : s, mètres depuis le seuil 03 le long de la piste ; l, mètres à l'est de l'axe. */
 const R = (s, l = 0) => [A0[0] + AX[0] * s - AX[1] * l, A0[1] + AX[1] * s + AX[0] * l];
 const J = R(1911, 163), K = R(2049, 197), Q2 = [-3115, 5220], Q3 = [-3040, 5316], Q4 = [-2970, 5368];
