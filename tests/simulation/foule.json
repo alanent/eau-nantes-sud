@@ -1,0 +1,24 @@
+{
+ "question": "Si la tête d'un cortège voulait entrer dans le centre, où la foule se resserrerait-elle selon les barrages posés, et resterait-il une sortie ?",
+ "ecrit_le": "2026-12-29, avant tout calcul : le moteur était écrit (foule_calcul.js), jamais lancé",
+ "modele": "Chaque personne descend un champ de temps restant (Hughes 2002) à la vitesse de Weidmann (1,34 m/s ; 1,913 ; 5,4 pers/m2), plafonnée à l'allure du cortège",
+ "calage": "L'allure, 0,62 m/s, vient d'un seul cas : 2 octobre 2025, boucle d'environ 2,8 km en 75 min pour la tête (heures lues en extraits de presse). Ce cas ne sert plus à contrôler.",
+ "criteres": {
+  "V1_personne_ne_disparait": "à tout instant, présents + arrivés = effectif, et personne dans un mur",
+  "V2_vitesse": "dans une rue droite, sans plafond d'allure, vitesse à 15 % près de Weidmann à 0,5, 1, 2 et 3 pers/m2",
+  "V3_goulot": "passage de 2, 4, 6 et 8 m : débit de 0,9 à 2,0 personnes par mètre et par seconde (Weidmann 1,22 ; goulots mesurés 1,6 à 2,0), et proportionnel à la largeur à 15 % près entre 4 et 8 m",
+  "V4_orientation": "même rue tournée de 30 et 45 degrés : durée de traversée à 10 % près",
+  "V5_hasard": "cinq tirages : heure d'arrivée de la tête à 5 % près, et même issue (centre atteint ou non) dans chaque scénario d'exemple",
+  "G1_largeur": "cours des 50-Otages, d'une façade à l'autre : 55 à 75 m, pour 60 à 70 m publiés",
+  "R1_duree": "5 décembre 2019, 19 000 à 25 000 personnes : la tête met 55 min du Miroir d'eau au pied de la tour Bretagne ; calcul à 25 % près",
+  "R2_longueur": "31 janvier et 11 février 2023 : 12 à 22 personnes par mètre de cortège ; calcul dans cette fourchette, entre la place Foch et la tête, quand celle-ci atteint le bas du cours des 50-Otages, avec 20 000 personnes ou plus",
+  "R3_barrage": "comportement d'un cortège réel devant un barrage : aucune mesure publiée trouvée. Pas de contrôle possible, à écrire dans la page."
+ },
+ "publication": "V1 à V5 et G1 doivent passer, sinon rien n'est publié. R1 ou R2 raté : publié comme raté. R3 : écrit comme non vérifié, quoi qu'il arrive.",
+ "garde_fous": [
+  "aucune violence, aucune arme, aucun blessé simulé ; un barrage ferme une rue, rien d'autre",
+  "la page ne propose jamais où placer un barrage et ne note pas un « meilleur » dispositif",
+  "aucun groupe, quartier ni évènement réel en exemple ; le périmètre du centre est le nôtre, pas celui d'un arrêté",
+  "alerte dès qu'il ne reste aucune sortie, avec le rappel du droit : un point de sortie contrôlé"
+ ]
+}
