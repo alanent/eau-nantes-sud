@@ -25,7 +25,7 @@
 | ![La gare de Nantes, ses quais et ses voies](docs/img/jumeau_gare.jpg) | ![La ville à la tombée de la nuit](docs/img/jumeau_nuit.jpg) |
 | **Voir la ville bouger.** Trams et bus d'après les horaires et les passages annoncés en direct ; voitures et vélos simulés, en partie d'après le trafic mesuré et les compteurs ; piétons imaginés. | **Choisir le moment.** La météo, la Loire et la lumière du moment, les 48 dernières heures, les prévisions, ou l'heure et le temps de son choix. |
 | ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
-| **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** en 31 couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
+| **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** en 38 couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
 
 ## « Et si… ? » : poser une question à la ville
 
@@ -67,11 +67,17 @@ Les liens « Partager une donnée » et « Proposer une question » demandent au
 
 **[→ Tous les chantiers, avec le fichier où commencer](CONTRIBUTING.md#les-chantiers-ouverts)**
 
-### La suite : bien vivre à Nantes
+### Bien vivre à Nantes
 
-Cinq sujets arrivent, chacun avec ce qui est mesuré, ce qui sera calculé et ce qui manque : **les îlots de chaleur**, calculés ici, **la qualité de l'air** dans le temps, **le premier confinement** plus en détail, **le moustique tigre**, commune par commune, et **le bouchon vaseux** de la Loire, qui trouble l'eau des prises d'eau potable. Rien n'est encore dans la page.
+Cinq couches, en tête du menu « Couches ». Chacune sépare ce qui est mesuré de ce qui est calculé, et montre ses contrôles ratés.
 
-→ [Le plan, sujet par sujet](docs/JUMEAU_BIEN_VIVRE.md), et [les critères des îlots de chaleur](tests/simulation/canicule.json), écrits avant le calcul
+- **La chaleur** : la température des surfaces l'après-midi et en fin de nuit, calculée ici et comparée au satellite ; ce n'est pas celle de l'air.
+- **L'air** : les mesures des stations depuis 2000, et la carte calculée de 2025 de leur producteur.
+- **La délinquance enregistrée** : les faits enregistrés par la police et la gendarmerie, par commune et par an, pas tous les faits commis.
+- **Le moustique tigre** : l'année où l'ARS a classé chaque commune, et sept gestes dans un jardin dessiné.
+- **L'eau de la Loire avant le robinet** : les analyses de l'eau brute aux trois prises, et une probabilité d'eau trouble à la Roche, à vérifier sur 2026.
+
+→ [Où en est chaque sujet](docs/JUMEAU_BIEN_VIVRE.md), avec les critères [de la chaleur](tests/simulation/canicule.json) et [de l'eau](tests/simulation/bouchon.json)
 
 ### Les données qui changeraient tout
 
@@ -86,7 +92,7 @@ Certaines n'existent que dans les services. Chacune débloque quelque chose de p
 | Position des trams et des bus, voyageurs par jour | Des trams à leur vraie place, des journées rejouées avec les transports |
 | Dates et lieux des chutes d'arbres | Mieux vérifier les rues signalées en cas de tempête |
 | Températures relevées dans les rues de Nantes | Vérifier les îlots de chaleur là où l'on vit |
-| Turbidité de la Loire, dates d'arrêt du pompage | Montrer quand le bouchon vaseux empêche de puiser |
+| Mesures continues de l'eau de la Loire (réseau SYVEL), dates de réduction du pompage | Suivre l'eau trouble heure par heure, et savoir quels jours elle a gêné les prises |
 
 → [La liste détaillée des données utiles, avec un message prêt à envoyer](docs/DEMANDES_NANTES_METROPOLE.md), et [la demande de comptages par pont](docs/DEMANDES_COMPTAGES.md)
 
@@ -195,4 +201,4 @@ La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumea
 
 ## Données et licence
 
-Données ouvertes, notamment de l'IGN, de Nantes Métropole, de Naolib, de Hub'Eau, d'Open-Meteo, de Panoramax, de Wikidata et d'OpenStreetMap (© les contributeurs d'OpenStreetMap, ODbL). Le détail : le bouton « Sources » de la page et [le registre des 81 sources du jumeau](app/scripts/jumeau_sources.json) ; pour l'étude sur l'eau, [docs/SOURCES.md](docs/SOURCES.md). Le code est sous licence [MIT](LICENSE) ; textes, images et films sous CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0) ; les données d'origine restent sous la licence de leur producteur. Les rendus doivent citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap. L'histoire du travail : [docs/JOURNAL.md](docs/JOURNAL.md).
+Données ouvertes, notamment de l'IGN, de Nantes Métropole, de Naolib, de Hub'Eau, d'Open-Meteo, de Panoramax, de Wikidata et d'OpenStreetMap (© les contributeurs d'OpenStreetMap, ODbL). Le détail : le bouton « Sources » de la page et [le registre des 92 sources du jumeau](app/scripts/jumeau_sources.json) ; pour l'étude sur l'eau, [docs/SOURCES.md](docs/SOURCES.md). Le code est sous licence [MIT](LICENSE) ; textes, images et films sous CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0) ; les données d'origine restent sous la licence de leur producteur. Les rendus doivent citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap. L'histoire du travail : [docs/JOURNAL.md](docs/JOURNAL.md).

@@ -451,7 +451,7 @@ Deux familles de couches calculées, dans Couches, « Soleil et sols ».
 
 ## Mesurer, comparer à la Loire, partager une vue
 
-- **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments.
+- **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments. Là où la ville n'est dessinée qu'en léger, la mesure se fait sur le sol, et la fiche le dit.
 - **Par rapport à la Loire.** La fiche de chaque bâtiment donne l'altitude du sol à cet endroit et son écart au niveau de la Loire du moment (mesuré ou prévu, avec sa pente). C'est une comparaison de niveaux, pas un risque : ni les quais ni les digues ne sont comptés. Pour le risque, voir les couches de crue.
 - **Lien partageable.** L'adresse de la page garde la vue, la couche affichée, et l'heure et le temps choisis quand on a quitté le direct : `#v=x,z,distance,cap,inclinaison;c=couche;h=heure;m=temps` (ou `v=x,z,sol,cap,regard` au sol). Copier l'adresse suffit pour envoyer exactement ce qu'on regarde. Les couches « Ajouter par-dessus » et « La ville en mouvement » ne sont pas dans le lien.
 - **Visites guidées** (menu « Aller à… », `visites.js`). Une suite de vues, chacune avec sa couche et quelques phrases : « La crue de 1910 en six vues » et « Six lieux de Nantes ». Les chiffres affichés sont lus dans les fichiers de la maquette (`crues.json`, les fiches des monuments), pas écrits dans le texte. Ajouter une visite : une entrée de plus dans `VISITES`.
@@ -502,7 +502,7 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 
 ## La couche « Délinquance enregistrée » (29 décembre 2026)
 
-Dans Couches, thème « Quartiers, communes ». Les 24 communes prennent une teinte selon le taux d'un seul indicateur, au choix parmi quatorze, de 2016 à 2025. Le code est dans `delinquance.js` et `delinquance.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=delinquance-<indicateur>-<année>`.
+Dans Couches, thème « Bien vivre à Nantes ». Les 24 communes prennent une teinte selon le taux d'un seul indicateur, au choix parmi quatorze, de 2016 à 2025. Le code est dans `delinquance.js` et `delinquance.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=delinquance-<indicateur>-<année>`.
 
 - **Source.** Ministère de l'Intérieur (SSMSI), base communale de la délinquance enregistrée par la police et la gendarmerie, produite le 25 juin 2026, publiée le 9 juillet 2026, Licence Ouverte 2.0. `app/scripts/jumeau_delinquance.py` écrit `couches/delinquance.json` (43 Ko) et contrôle chaque valeur.
 - **Règles à garder.**
@@ -511,14 +511,14 @@ Dans Couches, thème « Quartiers, communes ». Les 24 communes prennent une tei
   - « Non publié » est en gris, jamais dessiné à zéro. Il veut dire « on ne sait pas » : 32 des 901 valeurs non publiées étaient de vrais zéros, 81 dépassaient quatre faits. La courbe des dix ans se coupe à cet endroit. Le ministère publie un chiffre si la commune a eu plus de 5 faits trois années de suite, ou aucun fait trois années de suite.
   - Le taux est toujours donné avec son unité et le nombre de faits : pour 1 000 logements pour les cambriolages, pour 1 000 habitants ailleurs. Sous 20 faits, la fiche dit que le chiffre varie beaucoup d'une année à l'autre, et le panneau compte les communes dans ce cas. Un taux que l'arrondi ferait changer de classe s'écrit avec un chiffre de plus (3,98 et non 4,0).
   - Une seule teinte, violette, du clair au foncé. Les bornes sont les mêmes pour toutes les années d'un indicateur.
-- **Teintes justes à toute heure.** La couche dessine les communes dans une image que la ville lit déjà pour les autres couches (`uMode` 4). `uFixe`, dans `matieres.js`, rend la teinte presque indépendante du soleil, et `delinquance.js` remonte l'étalonnage de l'image : la carte garde les couleurs de la légende de jour comme de nuit.
+- **Teintes justes à toute heure.** La couche dessine les communes dans une image que la ville lit déjà pour les autres couches (`uMode` 4). `uFixe`, dans `matieres.js`, rend la teinte presque indépendante du soleil, et `communes_teintes.js` (partagé avec « Moustique tigre ») remonte l'étalonnage de l'image : la carte garde les couleurs de la légende de jour comme de nuit.
 - **Pendant la couche**, la carte de chaleur du trafic, les lignes de tram et de bus et les points des services s'effacent. Tout revient à la fermeture, la vue aussi si on n'a pas bougé.
-- **Au clic.** De haut, la fiche de la commune touchée. Un nom posé sur une voisine ne l'emporte que si cette voisine montre aussi le sien. La carte se resserre à gauche de la fiche, si on n'a pas bougé. « Mesurer » passe avant ; de très haut, il ne trouve pas le sol, même sans la couche. À moins de 2 500 m, un clic redonne la fiche du bâtiment ou de la rue ; le nom de la commune, ou la liste du panneau, ouvre toujours la sienne.
+- **Au clic.** De haut, la fiche de la commune touchée. Un nom posé sur une voisine ne l'emporte que si cette voisine montre aussi le sien. La carte se resserre à gauche de la fiche, si on n'a pas bougé. « Mesurer » passe avant. À moins de 2 500 m, un clic redonne la fiche du bâtiment ou de la rue ; le nom de la commune, ou la liste du panneau, ouvre toujours la sienne.
 - **Limites.** Rien n'existe par quartier, par rue ou par adresse. Le taux par habitant est plus haut, mécaniquement, là où beaucoup de gens viennent sans y habiter. Cela ne vaut pas pour les escroqueries, comptées au domicile de la victime : la phrase y est masquée. Les stupéfiants comptent des personnes mises en cause, donc aussi l'activité de la police, à l'année de l'élucidation. La part des amendes forfaitaires est parfois non publiée, et la fiche le dit. Une hausse des violences peut venir de plaintes plus nombreuses. Certains indicateurs sont très troués : en 2025, les vols avec armes ne sont publiés que pour 7 communes.
 
 ## La couche « Qualité de l'air » (29 décembre 2026)
 
-Dans Couches, thème « Soleil, air, nature ». Un panneau à gauche, avec un choix du polluant : NO₂, PM2,5, PM10, ozone. Le code est dans `air.js` et `air.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=air-<no2|pm25|pm10|o3>-<code de la station>`.
+Dans Couches, thème « Bien vivre à Nantes ». Un panneau à gauche, avec un choix du polluant : NO₂, PM2,5, PM10, ozone. Le code est dans `air.js` et `air.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=air-<no2|pm25|pm10|o3>-<code de la station>`.
 
 - **Source.** Air Pays de la Loire. Mesures sous ODbL 1.0. Cartes « CC BY-SA d'après leur fiche » : le lien de la fiche mène à CC BY 3.0, à confirmer. `app/scripts/jumeau_air.py` écrit `simulation/air.json` et les deux images `couches/air_no2.png` et `air_pm25.png`.
 - **Règles à garder.**
@@ -536,12 +536,12 @@ Dans Couches, thème « Soleil, air, nature ». Un panneau à gauche, avec un ch
 - **Teintes.** Bleu, pêche, brun : pas de feu tricolore. Le brun de l'image est assombri dans `air.js`, car de jour l'étalonnage de la scène ne sait pas rendre l'orange vif. Les stations se distinguent aussi par la forme : rond loin des grands axes, carré au bord d'un grand axe, rond blanc pour un site d'observation, gris si l'appareil est arrêté ; le panneau l'explique.
 - **Dessin de la carte.** Un point, une classe : aucun mélange au bord, il donnerait un rose absent de la légende. On voit donc les cases de 10 m de près. De très loin (plus de 10 km), `uPlat` (matieres.js) rend la teinte unie : sinon, au téléphone, le carré où les bâtiments sont chargés paraît plus foncé.
 - **Noms sur la courbe.** `trace()` les place loin des traits des autres stations. Victor-Hugo et Frères-Goncourt ne doivent jamais se confondre : à revérifier après tout changement.
-- **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. « Délinquance enregistrée », « Qualité de l'air » et « Îlots de chaleur » passent par là.
+- **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. Les cinq couches du thème « Bien vivre à Nantes » passent par là.
 - **Pas de carte** pour les PM10 et l'ozone : la ville garde ses couleurs.
 
 ## La couche « Îlots de chaleur » (29 décembre 2026)
 
-Dans Couches, en tête du thème « Soleil, air, nature ». C'est la chaleur calculée par le projet. Juste en dessous, « Îlot de chaleur, modèle du CSTB » est une autre donnée, faite par un autre producteur : une valeur par grand quartier. Son nom et sa place ont changé pour qu'on ne les confonde pas.
+Dans Couches, en tête du thème « Bien vivre à Nantes ». C'est la chaleur calculée par le projet. Dans « Soleil et nature », « Îlot de chaleur, modèle du CSTB » est une autre donnée, faite par un autre producteur : une valeur par grand quartier. Son nom et sa place ont changé pour qu'on ne les confonde pas.
 
 Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les données viennent de `app/scripts/chaleur_page.py` : `simulation/chaleur.json` et 13 images `couches/ilots_*.png`. La page ne refait aucun calcul du modèle.
 
@@ -571,6 +571,38 @@ Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les donnée
 - **À la fermeture**, les lignes, les points, les arbres et la vue d'avant reviennent.
 - **Échap** sur une liste : `listeOuverte` (`outils.js`) distingue une liste dépliée, qu'il replie, d'une liste fermée, où il ferme la couche. « Délinquance enregistrée » s'en sert aussi ; « Qualité de l'air » pas encore.
 - **À confirmer avant la mise en ligne :** les licences de Landsat et de MODIS.
+
+## La couche « Moustique tigre » (29 décembre 2026)
+
+Dans Couches, thème « Bien vivre à Nantes ». Deux onglets : « La carte », les 24 communes selon l'année où l'ARS les a classées, de 2018 à 2026 ; « Le jardin », un dessin où l'on touche sept petites eaux, avec un geste pour chacune. Le code est dans `moustiques.js` et `moustiques.css`. Les données viennent de `app/scripts/jumeau_moustiques.py` : `simulation/moustiques.json` et `simulation/jardin.svg`. Liens : `c=moustiques-carte-<année>` et `c=moustiques-jardin`.
+
+- **Règles à garder.**
+  - Une année de classement, jamais une arrivée. « Pas encore classée » est suivi de « cela ne veut pas dire sans moustique ».
+  - Les cas de maladie sont ceux du département. Ils sont dans un volet à part, toujours avec leur note, jamais dans la fiche d'une commune.
+  - Ni rouge, ni mot alarmant, ni carte de lieux de ponte. Le jardin est imaginaire, et la page le dit sous le dessin.
+  - Chaque geste nomme sa source, avec son lien.
+- **Teintes.** Vert : classée avant. Jaune : classée cette année-là. Beige : pas encore. Le vert vif du départ devenait gris à 13 h, car l'étalonnage de la scène ne sait pas le rendre : celui-ci sort juste de jour comme de nuit.
+- **Coloriage partagé.** `communes_teintes.js` contient ce que cette couche et « Délinquance enregistrée » ont en commun : contours, teintes justes, fondu, vue d'ensemble, clic, fermeture. L'affichage de la délinquance n'a pas changé (captures avant et après comparées).
+- **Le jardin**, dans une fenêtre basse (700 px ou moins), monte sous la recherche : le dessin entier à gauche, le geste à droite.
+- **Le jardin** marche à la souris, au toucher, au clavier, et par une rangée de boutons. Les gestes faits restent tant que la page est ouverte. Au septième : des fleurs, un papillon, un cœur au chat. Rien ne bouge si le visiteur a demandé moins d'animations.
+- **À confirmer avant la mise en ligne :** aucune licence n'est affichée sur le site de l'ARS.
+
+## La couche « Eau avant le robinet » (29 décembre 2026)
+
+Dans Couches, thème « Bien vivre à Nantes ». L'eau brute de la rivière aux trois prises de Nantes, de 2016 à 2026. Le code est dans `bouchon.js` et `bouchon.css`. Les données viennent de `app/scripts/jumeau_bouchon.py` (`simulation/bouchon.json`) ; critères et résultats dans `tests/simulation/bouchon.json`. Lien : `c=bouchon-<aaaammjj>-<mauves, roche ou erdre>`.
+
+- **Ce qu'on voit.** Une phrase d'abord : l'eau de la rivière n'est pas l'eau du robinet. Puis un jour, trois verres dessinés d'après les analyses, une frise (analyses en points, débit en trait, probabilité à la Roche en bande), quatre dates à rejouer, les jours de Loire basse depuis 1900, et ce qui est prouvé ou non. Sur un écran large, la frise est en bas ; ailleurs, elle est dans le panneau.
+- **Les verres.** Ils montrent l'analyse du jour, sinon la plus proche, avec sa vraie date et un cadre en pointillé. À plus d'un mois, le verre reste vide. La couleur suit les milligrammes mesurés : c'est notre dessin. Une analyse douteuse a un verre pâle, n'est jamais dite « eau trouble », et ne se montre que son propre jour. Sans mesure des matières, la page l'écrit.
+- **Règles à garder.**
+  - Mesuré et calculé portent leur étiquette. Une probabilité seulement à la Roche, et jamais à 850 m³/s ou plus. À Mauves, ce qui a été compté. Sur l'Erdre, les analyses seules.
+  - Jamais la position du bouchon vaseux, jamais un pompage arrêté, jamais le mot « coefficient » pour notre force de marée.
+  - Le contrôle raté (Mauves), celui qui n'est pas fait (marée officielle) et celui qui attend (2026) se lisent sans rien déplier. Les années 2016 à 2025 étaient déjà connues : la page le dit.
+  - Le 23 juillet 2019, le calcul s'est trompé à la Roche : la page le dit aussi.
+  - Quand la Loire, en moyenne sur 15 jours, est plus basse que dans toutes les analyses du réglage, la probabilité est prolongée : la page le dit, 49 jours en 2019, 2022 et 2026 (`prolonges` dans `bouchon.js`). Avant 2026, la comparaison laisse de côté les analyses de l'année même, comme le calcul.
+  - La couche s'ouvre sur l'eau la plus trouble mesurée à la Roche : c'est écrit sous la date, avec la part des analyses ordinaires.
+- **Les trois repères sont des lieux approchés**, écrits comme tels. Hub'Eau place Mauves à la mairie, et donne un seul point pour la Roche et l'Erdre. Ils sont donc posés d'après la carte du projet : au milieu de la Loire près du pont de Mauves, devant l'usine de la Roche, dans le canal Saint-Félix. Leur tête prend la teinte de l'analyse du jour même ; blanche, il n'y en a pas.
+- **L'eau de la maquette garde sa couleur.** Une analyse vaut pour un point et une heure. Teinter la rivière dessinerait une étendue, donc une position que personne n'a mesurée.
+- **Quand les analyses de 2026 paraîtront :** les télécharger, puis `jumeau_bouchon.py juger`, une seule fois, et corriger les phrases qui disent « pas encore publiées ».
 
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
@@ -824,7 +856,7 @@ Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](
 - **Grues.** 13 grues du chantier de 2024 sont retirées. Deux sont placées 100 m plus à l'ouest, sur la parcelle libre, d'après le signalement d'un utilisateur : aucune mesure ne le confirme et leur fiche le dit. Mode `corrige` de `app/scripts/ajouts/grues.py`.
 - **Raffinerie Béghin-Say.** Le modèle de la v60 était posé sur le mauvais bâtiment. Il est refait sur la vraie raffinerie, juste à l'ouest : halles, entrepôt, sheds, silo et cheminée mesurés au LiDAR ; étendue du bleu et vitrages supposés.
 - **À l'ouverture**, « Circulation », « Tram et bus » et « Services et équipements » s'allument dans tous les rendus, téléphone compris, sauf si la personne les a retirés (`jumeau2-…` dans son navigateur). Le menu s'ouvre de lui-même sur ordinateur et tablette ; au téléphone, un bouton « Couches » ouvre la rangée du haut. « La ville aujourd'hui » attend derrière son bouton, avec le nombre d'alertes.
-- **Le menu** est rangé par thèmes, un seul ouvert à la fois (`THEMES` dans `couches.js`). Une couche ajoutée sans y être citée tombe dans « Vie en ville » : l'inscrire dans son thème.
+- **Le menu** est rangé par thèmes, un seul ouvert à la fois (`THEMES` dans `couches.js`). « Bien vivre à Nantes » est en tête, sur toute la largeur, et ouvert au départ : chaleur, air, eau, moustique, délinquance. Une couche ajoutée sans être citée tombe dans « Vie en ville » (`RESTE`) : l'inscrire dans un seul thème, celui où tournent les flèches.
 
 ## « La ville aujourd'hui »
 

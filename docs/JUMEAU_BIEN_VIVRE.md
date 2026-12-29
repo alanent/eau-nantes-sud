@@ -1,14 +1,14 @@
 # Bien vivre à Nantes : chaleur, air, moustiques, eau
 
-Plan établi le 29 décembre 2026, après une recherche des données ouvertes. Les trois premiers sujets sont dans la page depuis le 29 décembre 2026, les deux derniers pas encore. Règle inchangée : critères écrits avant le calcul, ratés montrés.
+Plan établi le 29 décembre 2026, après une recherche des données ouvertes. Les cinq sujets sont dans la page depuis le 29 décembre 2026. Quatre sont dans Couches, thème « Bien vivre à Nantes », avec la délinquance enregistrée ; le confinement est dans « Rejouer une journée ». Règle inchangée : critères écrits avant le calcul, ratés montrés.
 
 | Sujet | Où on en est | Ce qui est mesuré | Ce qui manque |
 |---|---|---|---|
 | **1. Îlots de chaleur**, calculés ici | Dans la page : après-midi et fin de nuit vérifiés, ombre non vérifiée | Météo horaire à Bouguenais et au Grand Blottereau, température de surface à Bouguenais, images satellite Landsat (100 m, vers 13 h) et MODIS (1 km, la nuit) | L'air du centre : mesuré de 2008 à 2015 par l'observatoire ONEVU, relevés à demander. La chaleur ressentie n'est mesurée nulle part. |
 | **2. Qualité de l'air dans le temps** | Dans la page | Trois stations aujourd'hui, moyennes annuelles depuis 2000, heures depuis 2010 (Air Pays de la Loire) | Rien n'est mesuré rue par rue : la carte à 10 m est un calcul du producteur |
 | **3. Premier confinement, plus parlant** | Dans la page : l'air heure par heure | Air boulevard Victor-Hugo et à la Bouteillerie, heure par heure ; Bicloo jour par jour ; passagers de l'aéroport par mois. Les comptages de voitures de 2020 existent (Avatar, Cerema) | Le droit de publier ces comptages : à demander |
-| **4. Moustique tigre** | À faire, possible en partie | Année de classement de chaque commune (ARS) : 2 en 2019, Nantes en 2022, 18 sur 24 au 19 novembre 2026 | Les relevés de pièges. Une carte des lieux de ponte ne pourrait pas être contrôlée : elle ne sera pas publiée |
-| **5. Bouchon vaseux** | À faire, possible | Analyses d'eau brute à Mauves, à la Roche et sur l'Erdre depuis 2016 (Hub'Eau), débit de la Loire depuis 1900 | Les mesures continues du réseau SYVEL et les dates d'arrêt du pompage : à demander |
+| **4. Moustique tigre** | Dans la page : la carte par année et le jardin | Année de classement de chaque commune (ARS) : 2 en 2019, Nantes en 2022, 18 sur 24 au 19 novembre 2026 | Les relevés de pièges. Une carte des lieux de ponte ne pourrait pas être contrôlée : elle ne sera pas publiée |
+| **5. Bouchon vaseux** | Dans la page : analyses, frise, probabilité à la Roche ; l'année 2026 reste à juger | Analyses d'eau brute à Mauves, à la Roche et sur l'Erdre depuis 2016 (Hub'Eau), débit de la Loire depuis 1900 | Les mesures continues du réseau SYVEL et les dates de réduction du pompage : à demander |
 
 ## 1. Îlots de chaleur
 
@@ -46,15 +46,28 @@ Critères, dates et blocs de ville mis de côté : `tests/simulation/canicule.js
 
 ## 4. Moustique tigre
 
+- **Où on en est (29 décembre 2026) :** la couche « Moustique tigre » est dans la page, avec une carte de 2018 à 2026 et un jardin dessiné. Les listes de l'ARS et leur carte concordent pour 24 communes sur 24. Un écart reste sans explication : 54 cas de mai à novembre 2025 dans les données ouvertes, 64 dans le bilan régional. Détail dans [JUMEAU.md](JUMEAU.md).
+- **À confirmer :** la licence des pages de l'ARS, qui n'en affichent aucune.
 - Une carte par année et par commune, sans rouge ni alarme : « Année où l'ARS a classé la commune. Le moustique a pu arriver avant, et il n'est pas forcément partout. » Aucun cas de maladie posé sur une commune.
 - Les gestes publiés par l'ARS et Nantes Métropole, sur un jardin dessiné, jamais une adresse.
 - Plus tard, avec les îlots de chaleur : l'effet de la température sur la durée de l'œuf à l'adulte, dit « calcul, pas une observation ».
 
 ## 5. Bouchon vaseux
 
-- Les vraies analyses aux trois prises d'eau, une frise 2016-2026, puis une **probabilité** d'eau trouble à la Roche d'après le débit et la marée. Premier essai : erreur de 0,103, contre 0,160 pour une simple moyenne par mois.
+- **Où on en est (29 décembre 2026) :** la couche « Eau avant le robinet » est dans la page. Détail dans [JUMEAU.md](JUMEAU.md), critères et chiffres dans `tests/simulation/bouchon.json`.
+
+| Contrôle | Résultat | Verdict |
+|---|---|---|
+| Probabilité à la Roche, chaque année calculée sans elle | erreur de 0,098, contre 0,160 pour la fréquence par mois | réussi, années déjà connues |
+| Jours annoncés troubles à la Roche | 35 sur 47, et 10 annonces à tort sur 119 jours clairs | réussi, années déjà connues |
+| Probabilité à Mauves | 4 % de mieux qu'un comptage, 10 % demandés | raté : la page montre le comptage |
+| Force de marée face à la référence officielle | nous n'avons pas la liste officielle | pas fait |
+| Année 2026, jamais vue | prévisions figées dans `bouchon_previsions_2026.json` | en attente des analyses |
+
+- Sans la marée, le calcul réussit aussi ses trois premiers contrôles : elle aide un peu, 2026 le dira mieux.
 - « Peut remonter jusqu'à », jamais une position. Jamais « pompage arrêté ce jour-là » : aucun registre public.
-- À refaire d'abord : le coefficient de marée, faux aux grandes marées.
+- Le coefficient de marée du premier essai était faux aux grandes marées. Il est remplacé par une force de marée relative, calculée ici : 1 veut dire marée moyenne.
+- La couleur de la Loire ne change pas dans la maquette : cela dessinerait une étendue que personne n'a mesurée.
 
 ## À demander
 
