@@ -370,13 +370,14 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Design d'ensemble (v67) :** audit à trois regards (téléphone, ordinateur, cohérence), puis une proposition relue et appliquée. Sur ordinateur, trois colonnes calées sur la hauteur mesurée du titre et de la barre (`--titre`, `--barre`) : le panneau « Couches » s'ouvre sous le titre, la fiche en haut à droite. Dans « Couches », la liste vient d'abord et chaque légende se replie sous sa couche. Au téléphone : trois rangs serrés en haut, un seul panneau en bas à la fois, fiche en lignes suivies avec « Lire la suite ». Les étiquettes de la carte évitent le titre et les commandes. Contrôlé dans l'aperçu à 375 × 667, 375 × 812, 768 × 1024, 1280 × 800 et 1440 × 900, sans chevauchement ; pas essayé sur un vrai téléphone, ni dans Safari ou Firefox.
 - **Lampadaires (v68) :** l'inventaire complet est enfin dessiné : 10 289 mâts au lieu de 5 428, dont ceux de Rezé et des quartiers nord. Comme la page n'affiche plus que les plus proches, une vue large demande environ 1,4 million de triangles de moins qu'en les dessinant tous (mesuré en rendu économe).
 - **Film et images (v68) :** `filmer.mjs` photographie et filme la page image par image dans Chrome, `monter_film.sh` monte les plans de `film_presentation.json` ; mode d'emploi en tête des deux fichiers. Images du README : `film_images.json`.
-- **Bande-annonce « Et si… ? » (29 décembre 2026) :** 78 s, `docs/video/jumeau_teaser.mp4`. Tout ce que l'on voit vient de la page, sauf les titres, le point de lumière et l'étalonnage des couleurs.
+- **Bande-annonce « Et si… ? » (29 décembre 2026, deuxième version) :** 88 s, `docs/video/jumeau_teaser.mp4`. Tout ce que l'on voit vient de la page, sauf les titres, le point de lumière et l'étalonnage des couleurs.
   1. Les points : `teaser_nuage.py nuage.bin` (2,6 millions de vrais points sur plus de 800 millions).
   2. Les plans : `node cartes/jumeau/filmer.mjs film cartes/jumeau/teaser.json <dossier> http://localhost:8765/jumeau/ --large=1920 --haut=804 --mp4=1 --nuage=nuage.bin`. Lancer les simulations en plusieurs fois : après le cortège, la carte graphique refuse parfois la page suivante. Le plan `10_bouton` se prend en photo (`photos`), pas en film.
   3. Le son : `teaser_son.py cartes/jumeau/teaser_voix son.wav`. Musique originale calculée en Python ; la voix est décrite dans `teaser_voix/LISEZMOI.md`.
   4. Le montage : `monter_teaser.py <dossier> son.wav docs/video/jumeau_teaser.mp4`.
   - Le tram du film avance quatre fois plus vite que le vrai. L'immeuble de 17 niveaux est imaginaire, et la hauteur permise n'a pas été vérifiée, sur un terrain nu de l'île. La tempête est montrée de nuit, à l'heure où elle a soufflé.
-  - À ne diffuser qu'après la réouverture du site (vers le 2 janvier 2027) et l'essai des six simulations et de la fiche « En direct » sur l'adresse publique.
+  - À ne diffuser qu'après la réouverture du site (vers le 2 janvier 2027) et l'essai des simulations, des journées à rejouer et de la fiche « En direct » sur l'adresse publique.
+  - Deuxième version : le passage sur les contrôles et les ratés est retiré à la demande de l'utilisateur (ils restent dans la page) ; à sa place, le 17 mars 2020 d'après les compteurs de vélos. L'heure et les chiffres du titre viennent de `simulation/journees.json`.
   - Relecture du 29 décembre : chiffres recomptés un par un. Corrigés avant livraison : des sous-titres qui promettaient trop (vent, réseau de chaleur, nombre de sources), la voix couverte par la musique, l'indépendance du projet dite dès le début.
 - **Circulation (v68) :** les caisses de queue des trams et des bus articulés sont en place dès le départ ; les bus ne font plus de bond au bord des ponts (59 marches avant, 0 après ; sous deux ponts, vers (1590, 1012) et (2433, -716), le niveau de la rue est supposé, et le bus y traverse une fausse butte du relief) ; 18 des 24 arrêts sans place d'attente en ont une. Restent quatre marches de tram de 0,8 à 1 m près de ponts et six arrêts sans place.
 - **Circulation sur toute la métropole (v80, 28 décembre 2026) :** les voitures roulent sur 3 141 km de rues, dans les 24 communes et à leurs abords, rocade et voies rapides comprises, et 2 486 arrêts de tram et de bus sont desservis.
@@ -500,6 +501,24 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Sols à désimperméabiliser | surfaces minérales larges, sans réseau ni circulation connus | `revet.webp`, couche « Sols » | réseaux enterrés inconnus |
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
+
+## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
+
+Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, le record de chaleur du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
+
+**Rien n'est simulé.** Des comptages publiés, posés à leur place : vélos (Nantes Métropole), voitures présentes dans les parkings et les parcs-relais (Nantes Métropole), électricité (RTE et ODRÉ), température, pluie et ciel (Météo-France). Colonne pleine : ce jour-là. Colonne de verre : un jour ordinaire, la médiane de cinq à huit jours comparables.
+
+**Ce que montre le 17 mars 2020.** De 11 h à midi, plus de vélos qu'un mardi ordinaire (1 211 contre 960) ; puis la chute : 623 contre 1 766 de 13 h à 14 h, 1 004 contre 4 430 de 18 h à 19 h. Sur la journée : vélos − 63 %, parcs-relais − 84 %, parkings − 43 %, électricité − 16 % (non corrigée de la température). Les compteurs ne disent pas pourquoi.
+
+- Données : `.venv/bin/python -I app/scripts/jumeau_journees.py lire`, puis `controles`, puis `ecrire`. Réponses gardées dans `data/jumeau/simulation/journees/`.
+- Critères enregistrés avant le calcul : `tests/simulation/journees.json` (commit 295e8fa). Résultats : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), lot 8.
+- Le module : `simulation/journees.js`. `rythme` et `moment` donnent à `circulation.js` la part des vélos à dessiner et l'heure rejouée. En mars 2020, les voitures et les passants suivent aussi la baisse des vélos : supposé, et la page le dit.
+- **Pour ajouter une journée :** une ligne dans `journees` (critères), ses faits sourcés dans `FAITS` (script), puis les trois commandes.
+- **Pas trouvé en données ouvertes :** le trafic routier passé heure par heure. L'API Avatar du Cerema en a pour Nantes en mars 2020, mais sa licence n'est pas précisée : à demander avant usage. La fréquentation des trams et des bus par jour n'est pas publiée. L'air (Air Pays de la Loire, ODbL) est disponible heure par heure et pourrait être ajouté.
+
+**Mise en ligne :** déposée sur Firebase le 29 décembre 2026 ; contenu en ligne non vérifié, le site répond encore « quota dépassé » (509).
+
+**Ce que le jumeau sait rejouer, au 29 décembre 2026 :** la Loire (débits depuis 1975, 19 crues), le vent heure par heure (tempêtes de 2020 à 2024, plus les journées de 1950, 1960 et 1990), le feu de Saint-Donatien (2015), et ces huit journées.
 
 ## v95 : « Et si une tempête passait ? » (29 décembre 2026)
 

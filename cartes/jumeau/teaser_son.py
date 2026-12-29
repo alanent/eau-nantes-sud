@@ -2,20 +2,20 @@
 
   .venv/bin/python -I cartes/jumeau/teaser_son.py cartes/jumeau/teaser_voix <sortie.wav>      (écrit aussi les sous-titres, <sortie.srt>)
 
-Le dossier contient une prise par phrase (01.wav à 19.wav). 120 à la minute : une image de film toutes les 0,04 s, un temps toutes les 0,5 s, une mesure toutes les 2 s.
-Ré mineur. Un motif de deux notes en suspens (sensible, puis tierce) revient à chaque « Et si » et ne trouve sa note d'arrivée qu'à 73 s, en ré majeur.
+Le dossier contient une prise par phrase (01.wav à 20.wav). 120 à la minute : une image de film toutes les 0,04 s, un temps toutes les 0,5 s, une mesure toutes les 2 s.
+Ré mineur. Un motif de deux notes en suspens (sensible, puis tierce) revient à chaque « Et si » et ne trouve sa note d'arrivée qu'à 83 s, en ré majeur.
 """
 import sys, os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, resample_poly
 
-SR, D = 48000, 78.0
+SR, D = 48000, 88.0
 N = int(SR * D)
 rng = np.random.default_rng(15)
 # Début de chaque phrase, en secondes dans le film.
-VOIX = {"01": 1.7, "02": 5.0, "03": 11.1, "04": 14.7, "05": 18.6, "06": 22.8, "07": 28.6, "08": 32.6, "09": 36.5, "10": 40.35, "11": 44.7, "12": 48.35, "13": 51.35, "14": 54.35, "15": 57.7, "16": 61.35, "17": 65.2, "18": 67.75, "19": 70.5}
-TEXTES = {"01": "Un point. Un seul.", "02": "Il en a fallu plus de huit cents millions.", "03": "Et Nantes est apparue.", "04": "Ses arbres, placés un par un.", "05": "Les trams passent à leur heure.", "06": "Cette ville, vous la tenez debout.", "07": "Sous les façades, l'âge des murs.", "08": "Sous les rues, la chaleur.", "09": "Et la Loire, en direct.", "10": "À cette ville, on peut poser des questions.", "11": "Et si la Loire débordait ?", "12": "Et si le pont de Cheviré fermait ?", "13": "Et si la tempête revenait ?", "14": "Et si un cortège arrivait ?", "15": "Le feu de Saint-Donatien, rejoué.", "16": "Et si on construisait ici ?", "17": "Les critères sont écrits avant le calcul.", "18": "Les ratés, on vous les montre.", "19": "La prochaine question est la vôtre."}
+VOIX = {"01": 1.7, "02": 5.0, "03": 11.1, "04": 14.7, "05": 18.6, "06": 22.45, "07": 28.6, "08": 32.6, "09": 36.5, "10": 40.35, "11": 44.7, "12": 48.35, "13": 51.35, "14": 54.35, "15": 57.4, "16": 61.5, "17": 64.15, "18": 67.0, "19": 75.7, "20": 80.6}
+TEXTES = {"01": "Un point. Un seul.", "02": "Il en a fallu plus de huit cents millions.", "03": "Et Nantes est apparue.", "04": "Ses arbres, placés un par un.", "05": "Les trams passent à leur heure.", "06": "Cette ville, vous la tenez debout.", "07": "Sous les façades, l'âge des murs.", "08": "Sous les rues, la chaleur.", "09": "Et la Loire, en direct.", "10": "À cette ville, on peut poser des questions.", "11": "Et si la Loire débordait ?", "12": "Et si le pont de Cheviré fermait ?", "13": "Et si la tempête revenait ?", "14": "Et si un cortège arrivait ?", "15": "Et si on construisait ici ?", "16": "Ici, même le passé se rejoue.", "17": "L'incendie de Saint-Donatien.", "18": "Et le jour où Nantes s'est arrêtée.", "19": "La ville s'est tue. Les données, non.", "20": "La prochaine question est la vôtre."}
 
 
 def hz(n):
@@ -188,26 +188,34 @@ def musique():
     for i in range(24): sec.pose(54 + i * .125, stereo(basse("D2", .1, 620)), .55 if i % 4 == 0 else .3)
     for i in range(12): sec.pose(54 + i * .25, stereo(filtre(rng.normal(0, 1, int(.09 * SR)), [250, 1100], "band") * np.exp(-np.arange(int(.09 * SR)) / SR / .02), .4 * (-1) ** i), .22)
     for t, x, d in ((54, "A3", 1.05), (55, "Bb3", 1.05), (56, "F3", 1.2)): eau.pose(t, cordes([x, x[:-1] + "2"], d, .12, .25, 1700, 5, .3), .95)
-    # 57-61 : le feu, retenu
-    eau.pose(57, cordes(["D2", "A2", "D3", "E3"], 4.3, 1.1, 1., 750), 1.); grave.pose(57, stereo(np.sin(2 * np.pi * hz("D1") * np.arange(int(4 * SR)) / SR) * env(int(4 * SR), 1.2, .6)), .30)
-    for t, x in ((57.2, "A4"), (59.2, "F4"), (60.2, "E4")): eau.pose(t, stereo(piano(x)), .8)
-    eau.pose(59.4, montee(1.6, 300, 8000, "A3"), .65)
-    for i in range(6): sec.pose(60.25 + i * .125, tambour(80 + 6 * i, .4, .5), .2 + .1 * i)
-    # 61-65 : le sommet
-    for t, a, (x, y) in ((61, "Dm", ("A4", "Bb4")), (63, "Bb", ("Bb4", "C5"))):
+    eau.pose(55.6, montee(1.4, 300, 8000, "A3"), .6)
+    for i in range(6): sec.pose(56.25 + i * .125, tambour(80 + 6 * i, .4, .5), .2 + .1 * i)
+    # 57-61 : le sommet
+    for t, a, (x, y) in ((57, "Dm", ("A4", "Bb4")), (59, "Bb", ("Bb4", "C5"))):
         b, h = ACC[a]; grave.pose(t, impact(3.6), 1.05); eau.pose(t, braam("D1" if a == "Dm" else "Bb0", 2.4), 1.); eau.pose(t, cordes(b + h, 2.3, .05, .3, 4600), 1.15); eau.pose(t, choeur(h + [h[0][:-1] + "5"], 2.3, .15, .3), 1.); eau.pose(t + .02, cuivres([x, x[:-1] + "3", h[0]], .95, 1.3, .03, .12), 1.05); eau.pose(t + 1, cuivres([y, y[:-1] + "3" if y[-1] == "4" else "C4", h[1]], 1.1, 1.3, .03, .2), 1.05)
         for i in range(16): eau.pose(t + i * .125, coup_archet([h[0], h[2], h[1], h[2]][i % 4], .1), .75); sec.pose(t + i * .125, stereo(tambour([56, 88, 76, 88][i % 4], .8, .8), .5 * (-1) ** i), [.95, .25, .5, .3][i % 4])
         for i in range(4): sec.pose(t + i * .5, stereo(grosse_caisse()), .65)
-    # 65-70 : ce qui reste, et le doute assumé
-    grave.pose(65, impact(5.5, 84, 27), 1.1); eau.pose(65, cuivres(["D2", "A2", "D3"], 2.4, .5, .02, 1.6), .7)
-    for i in range(10): sec.pose(65 + i * .5, stereo(basse("D2", .16, 380)), .34)
-    for t, x in ((65.5, "D4"), (66.5, "F4"), (67.5, "A4"), (68.5, "G4"), (69.5, "E4")): eau.pose(t, stereo(piano(x, 4., .8)), .75)
-    eau.pose(66, cordes(["D3", "A3"], 4.3, 1.8, .8, 1200), .5)
-    # 70-78 : la réponse, en majeur
-    eau.pose(70, cordes(["G2", "D3", "G3", "B3", "E4"], 3.2, .8, .5, 1900), .8); eau.pose(73, cordes(["D2", "A2", "D3", "F#3", "A3", "D4"], 5., .12, 3.6, 2300), .85); eau.pose(73, choeur(["D4", "F#4", "A4"], 4.6, .3, 3.), .6); eau.pose(71, stereo(piano("E4", 4)), .6); eau.pose(72, stereo(piano("F#4", 4)), .7); eau.pose(73, stereo(piano("D4", 5)), .8); eau.pose(74.5, stereo(piano("A4", 4)), .35); eau.pose(75.5, stereo(piano("D5", 3)), .28)
-    eau.pose(73, verre("A6")); eau.pose(73.02, verre("D7"), .5); grave.pose(73, impact(3.2, 55, 36), .5)
+    # 61-66 : le feu, retenu
+    grave.pose(61, impact(4.5, 80, 27), .8); eau.pose(61, cordes(["D2", "A2", "D3", "E3"], 5.3, 1.1, 1., 750), 1.); grave.pose(61, stereo(np.sin(2 * np.pi * hz("D1") * np.arange(int(5 * SR)) / SR) * env(int(5 * SR), 1.2, .6)), .30)
+    for t, x in ((61.2, "A4"), (63.5, "F4"), (65.2, "E4")): eau.pose(t, stereo(piano(x)), .8)
+    # 66-73 : la ville tourne encore, l'horloge avance, et tout se resserre jusqu'à midi
+    tic = lambda f: stereo(filtre(rng.normal(0, 1, 2400), [f, f * 2.2], "band") * np.exp(-np.arange(2400) / 210), .25)
+    for i in range(14): sec.pose(66 + i * .5, tic(2600 if i % 2 else 1900), .34 + .02 * i)
+    for i in range(56): u = i / 56; eau.pose(66 + i * .125, coup_archet((["D4", "F4", "A4", "F4"] if i < 32 else ["C#4", "E4", "A4", "E4"])[i % 4], .11, .6 + .5 * u), .30 + .65 * u)
+    for i in range(14): sec.pose(66 + i * .5, stereo(basse("D2" if i < 8 else "A1", .3, 420 + 45 * i)), .40 + .03 * i)
+    for i in range(6): sec.pose(70 + i * .5, stereo(grosse_caisse()), .35 + .05 * i)
+    eau.pose(66, cordes(["D3", "A3", "E4"], 4.2, 1.6, .4, 1100), .65); eau.pose(70, cordes(["A2", "E3", "C#4", "G4"], 3., .6, .01, 3200), .95); eau.pose(70.2, montee(2.8, 260, 9000, "A4"), .85)
+    for i in range(12): sec.pose(71.5 + i * .125, tambour(76 + 4 * i, .4, .5), .12 + .05 * i)
+    # 73-80 : midi. Un coup, puis presque rien : un souffle grave et trois notes
+    grave.pose(73, impact(6.5, 92, 26), 1.25); eau.pose(73, braam("D1", 2.2), .9)
+    grave.pose(74.5, stereo(np.sin(2 * np.pi * hz("D1") * np.arange(int(5.4 * SR)) / SR) * env(int(5.4 * SR), 1.5, 1.6)), .16)
+    for t, x in ((74.6, "D5"), (77.4, "A4"), (79.0, "E4")): eau.pose(t, stereo(piano(x, 4., .8)), .5)
+    eau.pose(75.0, verre("A6"), .35)
+    # 80-88 : la réponse, en majeur
+    eau.pose(80, cordes(["G2", "D3", "G3", "B3", "E4"], 3.2, .8, .5, 1900), .8); eau.pose(83, cordes(["D2", "A2", "D3", "F#3", "A3", "D4"], 5., .12, 3.6, 2300), .85); eau.pose(83, choeur(["D4", "F#4", "A4"], 4.6, .3, 3.), .6); eau.pose(81, stereo(piano("E4", 4)), .6); eau.pose(82, stereo(piano("F#4", 4)), .7); eau.pose(83, stereo(piano("D4", 5)), .8); eau.pose(84.5, stereo(piano("A4", 4)), .35); eau.pose(85.5, stereo(piano("D5", 3)), .28)
+    eau.pose(83, verre("A6")); eau.pose(83.02, verre("D7"), .5); grave.pose(83, impact(3.2, 55, 36), .5)
     s = eau.x[:, :]; r = salle(); mouille = np.stack([fftconvolve(s[:, c], r[:, c])[:len(s)] for c in (0, 1)], 1); m = sec.x + .85 * grave.x + .62 * s + .46 * mouille + .10 * np.stack([fftconvolve(sec.x[:, c], r[:, c])[:len(s)] for c in (0, 1)], 1); m = m[:N]
-    t = np.arange(N) / SR; coupe = np.ones(N); a, b = int(40 * SR), int(43.78 * SR); coupe[a - int(.02 * SR):a] = np.linspace(1, 0, int(.02 * SR)); coupe[a:b] = 0; coupe[int(76.4 * SR):] *= np.linspace(1, 0, N - int(76.4 * SR)) ** 1.3
+    t = np.arange(N) / SR; coupe = np.ones(N); a, b = int(40 * SR), int(43.78 * SR); coupe[a - int(.02 * SR):a] = np.linspace(1, 0, int(.02 * SR)); coupe[a:b] = 0; coupe[int(86.4 * SR):] *= np.linspace(1, 0, N - int(86.4 * SR)) ** 1.3
     return filtre(m, 26, "high") * coupe[:, None]
 
 

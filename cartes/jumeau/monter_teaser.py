@@ -4,27 +4,26 @@
 
 Avec des temps à la fin, le script n'écrit que ces images (sortie_12.5.jpg) : pratique pour régler un titre.
 """
-import sys, os, subprocess
+import json, sys, os, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-L, H, HV, IPS, D = 1920, 1080, 804, 25, 78.0      # HV : la hauteur de l'image, entre deux bandes noires
+L, H, HV, IPS, D = 1920, 1080, 804, 25, 88.0      # HV : la hauteur de l'image, entre deux bandes noires
 BANDE = (H - HV) // 2
 ICI = os.path.dirname(os.path.abspath(__file__)); APERCUS = os.path.join(ICI, "..", "..", "app", "site", "jumeau", "interieurs", "apercus")
 # (début, fin, plan) ; un plan absent laisse du noir.
 PLANS = [(0, 10, "01_point"), (10, 14, "02_ville"), (14, 18, "03_arbres"), (18, 22, "04_tram"), (22, 24, "05_nuit"), (24, 28, "MUR"), (28, 30.2, "06_epoque"), (30.2, 32, "07_energie"), (32, 36, "08_chaleur"), (36, 38, "09a_direct"), (38, 40, "09_metropole"),
-         (40, 44, None), (44, 48, "11_crue"), (48, 51, "12_chevire"), (51, 54, "13_tempete"), (54, 57, "14_cortege"), (57, 61, "15_feu"), (61, 65, "16_immeuble"), (65, 70, "17_controles"), (70, 78, "18_fin")]
+         (40, 44, None), (44, 48, "11_crue"), (48, 51, "12_chevire"), (51, 54, "13_tempete"), (54, 57, "14_cortege"), (57, 61, "16_immeuble"), (61, 66, "15_feu"), (66, 73, "19_matin"), (73, 80, "20_silence"), (80, 88, "18_fin")]
 # (début, fin, en grand, en petit)
 TITRES = [(5.0, 9.7, "Plus de 800 millions", "de points laser de l'IGN"), (10.7, 13.9, "124 759 bâtiments", "dans la partie détaillée"), (14.6, 17.9, "1,3 million", "d'arbres, de buissons et de haies"), (18.5, 21.9, "Trams et bus", "aux horaires publiés par Naolib"),
           (22.2, 23.96, "Plus de 38 000", "lampadaires"), (26.45, 27.95, "126 lieux", "à visiter de l'intérieur"), (28.3, 30.1, "Époque", "de construction, quand elle est connue"), (30.3, 31.9, "Énergie", "l'étiquette, si connue"), (32.5, 35.9, "Réseau de chaleur", "conduites publiées, bâtiments raccordés ou proches"), (36.3, 37.95, "En direct", "mesures et prévisions du moment"), (38.15, 39.9, "24 communes", "plus de 60 sources citées et datées"),
-          (44.6, 47.9, "19 crues calculées", "en couleur, les bâtiments touchés, scénario inspiré de 1910"), (48.4, 50.9, "Des détours calculés", "sans compter les bouchons"), (51.4, 53.9, "Tempête Ciaran, 2023", "en couleur, les rues à portée de grands arbres"), (54.4, 56.9, "Une foule calculée", "comment elle se déplace, se resserre"), (57.6, 60.9, "15 juin 2015", "un feu accidentel, rejoué par le calcul"),
-          (61.5, 64.9, "Un immeuble", "et son ombre calculée")]
+          (44.6, 47.9, "19 crues calculées", "en couleur, les bâtiments touchés, scénario inspiré de 1910"), (48.4, 50.9, "Des détours calculés", "sans compter les bouchons"), (51.4, 53.9, "Tempête Ciaran, 2023", "en couleur, les rues à portée de grands arbres"), (54.4, 56.9, "Une foule calculée", "comment elle se déplace, se resserre"), (57.5, 60.9, "Un immeuble", "et son ombre calculée"), (61.6, 65.8, "15 juin 2015", "un feu accidentel, rejoué par le calcul")]
 # La rafale : huit lieux d'un quart de seconde, puis douze ensemble, puis le mur des intérieurs.
 LIEUX = [("La_elephant", "Le Grand Éléphant"), ("Lb_chateau", "Le château"), ("Lc_cathedrale", "La cathédrale"), ("Ld_tour_bretagne", "La tour Bretagne"), ("Le_pommeraye", "Le passage Pommeraye"), ("Lf_lieu_unique", "Le Lieu Unique"), ("Lg_grue_titan", "La grue Titan jaune"), ("Lh_graslin", "Le théâtre Graslin"),
          ("Li_beaujoire", "La Beaujoire"), ("Lj_cigale", "La Cigale"), ("Lk_maille_breze", "Le Maillé-Brézé"), ("Ll_palais", "Le palais de justice")]
 # Dans la bande noire du bas : (début, fin, texte, côté).
-BANDES = [(5.2, 13.8, "Projet personnel, fait avec des données publiques", "g"), (44.4, 64.9, "Simulation, pas une alerte officielle", "d"), (65.3, 69.8, "Feu, tempête, cortège, immeuble : critères enregistrés avant le calcul", "g")]
-CHOCS = {10: 1., 22: .3, 24: .7, 24.25: .3, 24.5: .3, 24.75: .3, 25: .45, 25.25: .3, 25.5: .3, 25.75: .3, 26: .8, 28: .45, 30.2: .35, 32: .45, 36: .45, 38: .35, 44: 1., 48: .7, 51: .7, 54: .3, 61: .9, 63: .35, 65: .5}
+BANDES = [(5.2, 13.8, "Projet personnel, fait avec des données publiques", "g"), (44.4, 65.9, "Simulation, pas une alerte officielle", "d"), (66.3, 79.8, "Mesures de l'époque : compteurs de Nantes Métropole", "d")]
+CHOCS = {10: 1., 22: .3, 24: .7, 24.25: .3, 24.5: .3, 24.75: .3, 25: .45, 25.25: .3, 25.5: .3, 25.75: .3, 26: .8, 28: .45, 30.2: .35, 32: .45, 36: .45, 38: .35, 44: 1., 48: .7, 51: .7, 54: .3, 57: .9, 59: .35, 61: .4, 73: 1.}
 CREDITS = ["Nantes, jumeau numérique 3D", "rezeau.web.app/jumeau", "Gratuit, dans le navigateur. Projet personnel, sans lien avec Nantes Métropole."]
 SOURCES = ["Données publiques : IGN, Nantes Métropole, Naolib, CSTB (BDNB), Hub'Eau, Vigicrues, Open-Meteo, Météo-France, © les contributeurs d'OpenStreetMap", "Liste complète des sources dans la page · Voix de synthèse · Musique originale"]
 
@@ -97,7 +96,7 @@ TABLE = np.stack([np.clip(S * 1.02 + .012 * C, 0, 1), S, np.clip(S * .965 + .022
 
 
 def etalonne(im, nom):
-    if nom in ("17_controles", "09a_direct"): return im.astype(np.float32)
+    if nom == "09a_direct": return im.astype(np.float32)
     x = np.stack([TABLE[im[..., k], k] for k in range(3)], -1); g = x.mean(-1, keepdims=True); s = {"05_nuit": 1.22, "13_tempete": 1.12, "15_feu": .96}.get(nom, 1.10); return (g + (x - g) * s) * VIGNETTE * {"05_nuit": 1.35, "13_tempete": 1.7, "18_fin": 1.08}.get(nom, 1.)
 
 
@@ -162,11 +161,23 @@ class Clic:
         if t >= 43.8: v = (t - 43.8) / .2; b, a = np.ogrid[0:H, 0:L]; d = np.hypot(a - 1081, b - 563); x += (np.exp(-((d - 30 - 420 * v) / 9) ** 2) * (1 - v) * 190)[..., None]
 
 
+class Horloge:
+    """66 à 80 s : le 17 mars 2020. L'heure du film est celle de la scène (teaser.json), les vélos viennent des données de la page."""
+    def __init__(self):
+        J = json.load(open(os.path.join(APERCUS, "..", "..", "simulation", "journees.json"))); V = next(j for j in J["journees"] if j["cle"] == "confinement")["lieux"]["velo"]; self.v = [[int(sum(l[k][h] for l in V) + .5) for h in range(24)] for k in (1, 2)]; self.vues = {}
+    def heure(self, t): return 7.5 + 4.4 * (t - 66) / 7 if t < 73 else 12 + 6.4 * max(0, ((t - 73) / 7 - .12) / .88)
+    def dessine(self, x, t):
+        m = int(self.heure(t) * 12) * 5; h = m // 60; n = lambda v: f"{v:,}".replace(",", " ")
+        if m not in self.vues: self.vues = {m: couche(titre("Midi" if m < 725 and h == 12 else f"17 mars 2020, {h} h {m % 60:02d}", f"{n(self.v[0][h])} vélos dans l'heure. Un mardi ordinaire, en transparence : {n(self.v[1][h])}", 0))}
+        o = lisse(66.3, 66.7, t) * (1 - lisse(79.6, 79.95, t)); b = (H + HV) // 2; x[b - 260:b] *= 1 - .5 * o * np.linspace(0, 1, 260, dtype=np.float32)[:, None, None]      # le bas s'assombrit sous les chiffres
+        pose(x, self.vues[m], o)
+
+
 def main():
     dossier, son, sortie = sys.argv[1:4]; seules = [float(a) for a in sys.argv[4:]]; noms = [(24 + .25 * i, 24.24 + .25 * i, [couche(titre(n, "", 0))]) for i, (_, n) in enumerate(LIEUX[:8])]; T = [(a, b, [couche(titre(g, p, s)) for s in np.linspace(0, 1, 12)]) for a, b, g, p in TITRES] + noms if not seules else [(a, b, [couche(titre(g, p, 0))]) for a, b, g, p in TITRES if any(a <= t <= b for t in seules)] + noms
     bandes = []
     for a, b, t, c in BANDES: j = Image.new("RGBA", (L, H), (0, 0, 0, 0)); texte(j, (L - 96 if c == "d" else 96, H - 52), t, 34, 1, (222, 230, 238), c); bandes.append((a, b, couche(j)))
-    fin, clic, rng = Fin(), Clic(dossier), np.random.default_rng(4); grain = [rng.normal(0, 2.2, (HV, L, 1)).astype(np.float32) for _ in range(6)]
+    fin, clic, horloge, rng = Fin(), Clic(dossier), Horloge(), np.random.default_rng(4); grain = [rng.normal(0, 2.2, (HV, L, 1)).astype(np.float32) for _ in range(6)]
     enc = None if seules else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-i", son, "-i", son.replace(".wav", ".srt"), "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:s", "mov_text", "-metadata:s:s:0", "language=fra", "-metadata:s:a:0", "language=fra", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "5500k", "-bufsize", "11M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-t", str(D), sortie], stdin=subprocess.PIPE)
     lu, nom0, mur = None, "?", None; images = [round(t * IPS) for t in seules] or range(int(D * IPS))
     for i in images:
@@ -176,12 +187,13 @@ def main():
             f = os.path.join(dossier, (nom or "") + ".mp4"); g = f[:-4] + ".jpg"; mur = mur or Mur(dossier) if nom == "MUR" else None; lu = Plan(f, max(0, t - a)) if nom and os.path.exists(f) else Plan(g) if nom and os.path.exists(g) else None; nom0 = nom
         x = np.zeros((H, L, 3), np.float32); im = mur.image(t) if mur else lu.suivante() if lu else None
         if im is not None:
-            v = etalonne(im, nom); v = v * BAS if nom not in ("01_point", "17_controles", "18_fin") else v; v = secoue(v, t) + grain[i % 6]
-            if nom == "18_fin": v = v * lisse(69.9, 70.8, t) * (1 - .5 * lisse(70.6, 73.2, t) * OMBRE)
+            v = etalonne(im, nom); v = v * BAS if nom not in ("01_point", "18_fin") else v; v = secoue(v, t) + grain[i % 6]
+            if nom == "18_fin": v = v * lisse(79.9, 80.8, t) * (1 - .5 * lisse(80.6, 83.2, t) * OMBRE)
             if nom == "MUR": v = v * (1 - .42 * lisse(26.4, 26.7, t))
             x[BANDE:H - BANDE] = v
         if nom is None: clic.dessine(x, t)
-        if t >= 70: fin.dessine(x, t)
+        if t >= 80: fin.dessine(x, t - 10)      # écrit pour une fin qui commence à 70 s
+        if nom in ("19_matin", "20_silence"): horloge.dessine(x, t)
         for a, b, c in T:
             if a <= t <= b: pose(x, c[min(len(c) - 1, int((t - a) / (b - a) * len(c)))], min(lisse(a, a + .22, t), 1 - lisse(b - .14, b, t)) if b - a > .5 else 1)
         for a, b, c in bandes:

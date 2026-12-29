@@ -413,7 +413,7 @@
  },
  {
   "nom": "15_feu",
-  "s": 4,
+  "s": 5,
   "si": "incendie.660.4000.610.mesure",
   "chaque": "window.curseur(\"#etsi input[aria-label^='Heure du 15']\", 39600 + Math.floor(u * 9) * 60)",
   "de": {
@@ -466,25 +466,53 @@
   "souffle": 230
  },
  {
-  "nom": "17_controles",
-  "s": 5,
-  "si": "incendie.747.4000.610.mesure",
-  "avant": "const D = [...document.querySelectorAll('#etsi .preuves details')]; D[0].open = true; document.querySelector('#etsi .preuves details summary').scrollIntoView({block: 'start'}); window.__y0 = document.getElementById('etsi').scrollTop;",
-  "css": "#vue{transform:scale(1.04);filter:brightness(.22) blur(6px)} body.nu #etsi{display:block!important;left:50%!important;top:112px!important;width:600px!important;max-height:none!important;height:216px!important;transform:translateX(-50%) scale(2.7);transform-origin:50% 0;overflow:hidden!important;box-shadow:0 10px 60px #000a} #etsi .controles p,#etsi .controles li:nth-child(n+6),#etsi .fermer,#etsi [aria-label=Fermer]{display:none!important} #etsi .controles li{padding:4px 8px;border-radius:8px;transition:none}",
-  "chaque": "const e = document.getElementById('etsi'); e.scrollTop = window.__y0; [...e.querySelectorAll('.controles li')].slice(0, 5).forEach((q, i) => { q.style.opacity = Math.min(1, Math.max(0, (u - .04 - i * .07) * 14)); q.style.background = q.className === 'rate' && u > .55 + (i - 2) * .07 ? 'rgba(200,50,58,.2)' : ''; })",
+  "nom": "19_matin",
+  "s": 7,
+  "si": "journees.confinement.30",
+  "avant": "const q = document.querySelector('#jo-heure'); q.step = .02; [...document.querySelectorAll('#etsi .coches input')][1].click();",
+  "chaque": "window.curseur('#jo-heure', +(7.5 + 4.4 * u).toFixed(2))",
   "de": {
-   "x": 1965,
-   "z": -2504,
-   "d": 420,
-   "yaw": -0.75,
-   "pitch": 0.35
+   "x": 880,
+   "z": -1000,
+   "d": 900,
+   "yaw": -0.5,
+   "pitch": 0.24
   },
   "a": {
-   "x": 1965,
-   "z": -2504,
-   "d": 400,
-   "yaw": -0.7,
-   "pitch": 0.35
+   "x": 900,
+   "z": -1000,
+   "d": 760,
+   "yaw": -0.15,
+   "pitch": 0.22
+  },
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "20_silence",
+  "s": 7,
+  "si": "journees.confinement.48",
+  "avant": "const q = document.querySelector('#jo-heure'); q.step = .02; [...document.querySelectorAll('#etsi .coches input')][1].click();",
+  "chaque": "window.curseur('#jo-heure', +(12 + 6.4 * Math.max(0, (u - .12) / .88)).toFixed(2))",
+  "de": {
+   "x": 900,
+   "z": -1000,
+   "d": 760,
+   "yaw": -0.1,
+   "pitch": 0.22
+  },
+  "a": {
+   "x": 950,
+   "z": -900,
+   "d": 1500,
+   "yaw": 0.3,
+   "pitch": 0.32
+  },
+  "modes": {
+   "avion": false,
+   "chaleur": false
   }
  },
  {

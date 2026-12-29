@@ -6,7 +6,7 @@
 
 [![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
 
-**🎬 [La bande-annonce « Et si… ? »](docs/video/jumeau_teaser.mp4)** (1 min 18, avec le son) : les données ouvertes, la ville, les simulations.
+**🎬 [La bande-annonce « Et si… ? »](docs/video/jumeau_teaser.mp4)** (1 min 28, avec le son) : les données ouvertes, la ville, les simulations, et le jour où Nantes s'est arrêtée.
 
 **🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 25, sans voix). Les deux sont tournées image par image dans la page elle-même.
 
@@ -22,6 +22,8 @@
 | **Voir la ville bouger.** Trams et bus d'après les horaires et les passages annoncés en direct ; voitures et vélos simulés, en partie d'après le trafic mesuré et les compteurs ; piétons imaginés. | **Choisir le moment.** La météo, la Loire et la lumière du moment, les 48 dernières heures, les prévisions, ou l'heure et le temps de son choix. |
 | ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
 | **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** par couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
+
+**Rejouer une journée de Nantes.** Le premier confinement, la pluie record de 2021, la nuit de la Coupe de France, la tempête Caetano… Huit journées, d'après les comptages publiés de vélos, de voitures garées et d'électricité, à côté d'un jour ordinaire.
 
 Un clic sur presque tout (bâtiment, banc, abri, arrêt, statue) ouvre une fiche : ce que c'est, d'où vient l'information, et ce qui est mesuré ou supposé.
 
