@@ -205,5 +205,13 @@
   "lecture": "Mieux que recopier l'air, jour et nuit, mais au-dessus des seuils. L'erreur est concentrée quand le soleil est bas : jusqu'à 8 K trop chaud vers 8 h UTC, moins de 2 K entre 13 h et 16 h. Cause non établie.",
   "reglage_au_bord": "L'albédo (0,28) et la pluie sur 30 jours (90 mm) finissent au bord de la plage permise : le réglage compense sans doute autre chose.",
   "suite": "Pas de troisième essai sur ce point sans explication nouvelle. Le calcul n'est pas présenté comme fiable heure par heure. La carte de l'après-midi se jugera sur les satellites (C2 à C4)."
+ },
+ "avant_jugement": {
+  "ecrit": "2026-12-29, avant que les cartes calculées existent",
+  "juge": "tests/simulation/canicule_juge.py : seuils, mailles gardées et rival fixés dans le code",
+  "images": "telechargement/satellites_chaleur.py. Les dates mises de côté sont dans « scelle/ », jamais ouvertes pendant la construction.",
+  "entrees_permises": "Météo mesurée du jour, relief, occupation du sol, bâtiments, et la couleur des surfaces vue par satellite (réflectances : clarté, vigueur des plantes), même le jour jugé. Jamais une température de surface d'une date mise de côté.",
+  "une_seule_ouverture": "Les images scellées sont ouvertes une fois, après l'enregistrement du calcul figé. Un second essai demanderait de nouvelles dates.",
+  "rival": "Le rival de C3 est appris sur les dates vues et les blocs de réglage, comme notre calcul."
  }
 }
