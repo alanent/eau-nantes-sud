@@ -12,6 +12,7 @@ from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, resample_pol
 
 SR, D = 48000, 100.0
 N = int(SR * D)
+CORPS = .55      # combien de grave on ajoute à la voix
 rng = np.random.default_rng(15)
 # Début de chaque phrase, en secondes dans le film.
 VOIX = {"01": 1.7, "02": 5.0, "03": 11.1, "04": 14.7, "05": 18.6, "06": 22.05, "07": 34.6, "08": 38.6, "09": 42.1, "10": 48.35, "11": 52.7, "12": 56.35, "13": 59.35, "14": 62.4, "15": 67.4, "16": 71.15, "17": 74.25, "18": 77.0, "19": 85.7, "20": 90.5}
@@ -235,13 +236,14 @@ def les_voix(dossier):
         if not os.path.exists(p): continue
         sr, x = wavfile.read(p); x = x.astype(float) / (32768 if x.dtype == np.int16 else 2147483648 if x.dtype == np.int32 else 1); x = x if x.ndim == 1 else x.mean(1); g = np.gcd(sr, SR); x = resample_poly(x, SR // g, sr // g)
         e = np.sqrt(np.convolve(x ** 2, np.ones(960) / 960, "same")); la = np.flatnonzero(e > .03 * e.max()); x = x[max(0, la[0] - 960):la[-1] + 5000]; x[:480] *= np.linspace(0, 1, 480); x[-3000:] *= np.linspace(1, 0, 3000)
-        x = filtre(x, 65, "high"); x = x + .55 * filtre(x, [90, 210], "band") + .35 * filtre(x, 3200, "high"); e = np.sqrt(np.convolve(x ** 2, np.ones(2400) / 2400, "same")) + 1e-4; x = x * (e / np.percentile(e, 85)) ** -.45; x /= np.sqrt((x[e > .2 * e.max()] ** 2).mean()); x = np.tanh(x * .42) * .36
+        x = filtre(x, 65, "high"); x = x + CORPS * filtre(x, [90, 210], "band") + .35 * filtre(x, 3200, "high"); e = np.sqrt(np.convolve(x ** 2, np.ones(2400) / 2400, "same")) + 1e-4; x = x * (e / np.percentile(e, 85)) ** -.45; x /= np.sqrt((x[e > .2 * e.max()] ** 2).mean()); x = np.tanh(x * .42) * .36
         i = int(t * SR); s = stereo(x) / 1.2 * 1.41; j = min(len(v), i + len(s)); v[i:j] += s[:j - i]; fins[k] = round(t + len(x) / SR, 2)
     r = salle(1.1, 4200); w = np.stack([fftconvolve(v[:, c], r[:, c])[:len(v)] for c in (0, 1)], 1); return (v + .07 * w)[:N], fins
 
 
-if __name__ == "__main__":
-    m = musique(); m = np.tanh(m / np.percentile(np.abs(m), 99.7) * .95) * .72; v, fins = les_voix(sys.argv[1]); L = list(VOIX)
+def mixe(m, dossier, sortie):
+    """Pose la voix sur la musique, règle les niveaux, écrit le son et les sous-titres."""
+    m = np.tanh(m / np.percentile(np.abs(m), 99.7) * .95) * .72; v, fins = les_voix(dossier); L = list(VOIX)
     for a, b in zip(L, L[1:]):
         if a in fins and fins[a] > VOIX[b] - .12: print("attention : la phrase", a, "finit à", fins[a], "et", b, "commence à", VOIX[b])
     e = np.sqrt(fftconvolve((v ** 2).mean(1), np.hanning(9600) / np.hanning(9600).sum(), "same").clip(0)); e = np.maximum(e, np.concatenate([e[int(.16 * SR):], np.zeros(int(.16 * SR))]))      # la musique s'efface juste avant la phrase, surtout là où se tient la voix
@@ -250,8 +252,11 @@ if __name__ == "__main__":
     for k, b in fins.items():      # chaque phrase domine la musique d'au moins 9 dB, là où l'oreille comprend les mots
         i, j, r = int(VOIX[k] * SR), int(b * SR), int(.14 * SR); g = min(1, force(vm[i:j]) / force(milieu[i:j]) / 2.82); c = np.ones(N); c[i:j] = g; c[i - r:i] = np.linspace(1, g, r); c[j:j + r * 2] = np.linspace(g, 1, r * 2); plus = np.minimum(plus, c)
     mix = reste * np.sqrt(plus)[:, None] + milieu * plus[:, None] + 1.12 * v; mix /= max(1, np.abs(mix).max() / .97)
-    for f, x in ((sys.argv[2], mix), (sys.argv[2].replace(".wav", "_musique.wav"), m)): wavfile.write(f, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
+    for f, x in ((sortie, mix), (sortie.replace(".wav", "_musique.wav"), m)): wavfile.write(f, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
     h = lambda t: f"00:{int(t) // 60:02d}:{t % 60:06.3f}".replace(".", ",")
-    with open(sys.argv[2].replace(".wav", ".srt"), "w", encoding="utf8") as f:
+    with open(sortie.replace(".wav", ".srt"), "w", encoding="utf8") as f:
         for i, k in enumerate(k for k in L if k in fins): f.write(f"{i + 1}\n{h(VOIX[k])} --> {h(max(fins[k] - .1, VOIX[k] + 1.4))}\n{TEXTES[k]}\n\n")
     print("fins de phrase :", fins); print("niveau par seconde :", " ".join(str(int(20 * np.log10(np.sqrt((mix[i * SR:(i + 1) * SR] ** 2).mean()) + 1e-6))) for i in range(int(D))))
+
+
+if __name__ == "__main__": mixe(musique(), *sys.argv[1:3])

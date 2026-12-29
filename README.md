@@ -10,7 +10,7 @@
 
 [![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
 
-**🎬 [La bande-annonce « Et si… ? »](docs/video/jumeau_teaser.mp4)** (1 min 40, avec le son) : la ville, la Loire qui monte de cinq mètres, les simulations, et le jour où Nantes s'est arrêtée.
+**🎬 [Le film du jumeau](docs/video/jumeau_teaser.mp4)** (1 minute, avec le son) : une balade du château à la Loire, un grand dézoom sur les 24 communes et leurs 70 sources de données ouvertes, puis quelques essais.
 
 **🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 26, sans voix). Les deux sont tournées image par image dans la page elle-même.
 
@@ -191,7 +191,7 @@ python3 app/scripts/serveur_local.py      # puis http://localhost:8766/jumeau/
 
 Refaire la maquette demande les données brutes (plusieurs gigaoctets, non versionnées), Blender et `roofer` : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
 
-La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour la bande-annonce : `teaser.json` (les plans), `teaser_nuage.py` (les points laser), `teaser_maree.json` (la marée mesurée), `teaser_qr.swift` (le QR code), `teaser_son.py` (la musique, calculée, et la voix de synthèse) et `monter_teaser.py`.
+La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour le film : `film_court.py` (la trajectoire de la caméra et les plans), `teaser_nuage.py` (les points laser), `teaser_maree.json` (la marée mesurée), `teaser_qr.swift` (le QR code), `film_court_son.py` (la musique, calculée, et la voix de synthèse) et `film_court_montage.py`. La marche à suivre est dans [docs/JUMEAU.md](docs/JUMEAU.md).
 
 ## Données et licence
 
