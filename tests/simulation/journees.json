@@ -1,0 +1,39 @@
+{
+ "objet": "Rejouer des journées marquantes de Nantes à partir de comptages publiés. Critères écrits le 29 décembre 2026, avant le calcul des écarts par app/scripts/jumeau_journees.py.",
+ "deja_vu": "Une recherche préalable avait déjà lu des chiffres pour les neuf journées à rejouer (vélos, parkings, électricité). Leur effet attendu n'est donc PAS une prévision : la page le dit (« comparé, sans seuil fixé d'avance »). Seuls les contrôles A, B et C ci-dessous portent sur des chiffres que personne n'avait regardés ou recalculés.",
+ "reference": {
+  "regle": "Médiane, heure par heure et lieu par lieu, des 8 jours les plus proches qui sont le même jour de la semaine et portent la même étiquette de vacances (colonne vacances_zone_b), à moins de 56 semaines. Au moins 5 jours. Pour le premier confinement : seulement des jours d'avant. Pour la neige de 2021 : seulement des jours sous le même couvre-feu.",
+  "lieux": "On ne garde qu'un lieu mesuré ce jour-là et au moins 6 jours de référence sur 8 (ou tous, s'il y en a moins de 6). Boucle de vélo signalée en anomalie Forte, ou négative : écartée ce jour-là. Boucles 947 et 948 : toujours écartées. Parking négatif : ramené à 0.",
+  "electricite": "Un jour où la puissance saute de plus de 20 % d'un quart d'heure au suivant est écarté : c'est un trou de mesure.",
+  "boucles_exclues": ["947", "948"],
+  "periodes_exclues": [["2020-03-13", "2020-07-10"], ["2020-10-17", "2021-06-30"]],
+  "feries": ["2020-01-01", "2020-04-13", "2020-05-01", "2020-05-08", "2020-05-21", "2020-06-01", "2020-07-14", "2020-08-15", "2020-11-01", "2020-11-11", "2020-12-25", "2021-01-01", "2021-04-05", "2021-05-01", "2021-05-08", "2021-05-13", "2021-05-24", "2021-07-14", "2021-08-15", "2021-11-01", "2021-11-11", "2021-12-25", "2022-01-01", "2022-04-18", "2022-05-01", "2022-05-08", "2022-05-26", "2022-06-06", "2022-07-14", "2022-08-15", "2022-11-01", "2022-11-11", "2022-12-25", "2023-01-01", "2023-04-10", "2023-05-01", "2023-05-08", "2023-05-18", "2023-05-29", "2023-07-14", "2023-08-15", "2023-11-01", "2023-11-11", "2023-12-25", "2024-01-01", "2024-04-01", "2024-05-01", "2024-05-08", "2024-05-09", "2024-05-20", "2024-07-14", "2024-08-15", "2024-11-01", "2024-11-11", "2024-12-25", "2025-01-01", "2025-04-21", "2025-05-01", "2025-05-08", "2025-05-29", "2025-06-09", "2025-07-14", "2025-08-15", "2025-11-01", "2025-11-11", "2025-12-25"]
+ },
+ "controles": {
+  "A_temoins": "Vingt jours ordinaires tirés au sort (graine 44, du 1er septembre 2021 au 30 novembre 2024, hors vacances et jours fériés) sont traités comme des journées marquantes. Un jour est « à part » si son total sort de l'étendue de ses jours de référence. Réussi, mesure par mesure, si au plus 6 jours sur 20 sont à part (le hasard seul en donnerait environ 2 sur 9, soit 4 ou 5).",
+  "B_aveugle": "Quatre dates connues que personne n'avait regardées dans ces données, avec l'effet annoncé avant de les lire. Réussi si l'écart a le bon signe et au moins la taille annoncée.",
+  "C_double_calcul": "Un autre calcul, fait avant par la recherche préalable avec d'autres jours témoins et sans fixer la liste des lieux, donnait les écarts ci-dessous. Réussi si le nôtre est à moins de 10 points.",
+  "aveugle": [
+   {"date": "2023-06-21", "nom": "Fête de la musique 2023, de 23 h à minuit", "mesure": "velo", "heure": 23, "attendu": 30},
+   {"date": "2023-07-14", "nom": "14 juillet 2023, de 23 h à minuit", "mesure": "velo", "heure": 23, "attendu": 30},
+   {"date": "2024-01-01", "nom": "1er janvier 2024, toute la journée", "mesure": "velo", "heure": null, "attendu": -50},
+   {"date": "2022-12-25", "nom": "25 décembre 2022, toute la journée", "mesure": "parking", "heure": null, "attendu": -20}
+  ],
+  "double": [
+   {"cle": "confinement", "mesure": "velo", "heure": null, "ecart": -63}, {"cle": "confinement", "mesure": "relais", "heure": 12, "ecart": -83}, {"cle": "confinement", "mesure": "elec", "heure": 12, "ecart": -14},
+   {"cle": "neige", "mesure": "velo", "heure": 17, "ecart": -34}, {"cle": "pluie", "mesure": "velo", "heure": 17, "ecart": -84}, {"cle": "chaleur", "mesure": "velo", "heure": 15, "ecart": -47}, {"cle": "ciaran", "mesure": "velo", "heure": null, "ecart": -47}, {"cle": "caetano", "mesure": "velo", "heure": null, "ecart": -41}, {"cle": "orage", "mesure": "velo", "heure": null, "ecart": -28}
+  ]
+ },
+ "temoins": {"graine": 44, "nombre": 20},
+ "journees": [
+  {"cle": "confinement", "date": "2020-03-17", "nom": "17 mars 2020 : le premier confinement", "avant": true, "debut": 11, "vedette": "velo", "arret": true},
+  {"cle": "semaine", "date": "2020-03-24", "nom": "24 mars 2020 : une semaine plus tard", "avant": true, "debut": 12, "vedette": "velo", "arret": true},
+  {"cle": "neige", "date": "2021-02-11", "nom": "11 février 2021 : la neige", "entre": ["2021-01-16", "2021-03-19"], "debut": 12, "vedette": "velo"},
+  {"cle": "pluie", "date": "2021-10-02", "nom": "2 octobre 2021 : la pluie record", "debut": 14, "vedette": "velo"},
+  {"cle": "coupe", "date": "2022-05-07", "nom": "7 mai 2022 : la Coupe de France", "debut": 21, "vedette": "velo"},
+  {"cle": "chaleur", "date": "2022-07-18", "nom": "18 juillet 2022 : le record de chaleur", "debut": 14, "vedette": "velo"},
+  {"cle": "ciaran", "date": "2023-11-02", "nom": "2 novembre 2023 : au réveil, après Ciaran", "debut": 6, "vedette": "velo"},
+  {"cle": "orage", "date": "2024-06-19", "nom": "19 juin 2024 : l'orage du soir", "debut": 18, "vedette": "velo", "pluie_nantes_ville": true},
+  {"cle": "caetano", "date": "2024-11-21", "nom": "21 novembre 2024 : la tempête Caetano", "debut": 13, "vedette": "velo"}
+ ]
+}
