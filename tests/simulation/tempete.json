@@ -14,5 +14,16 @@
   "rues": {"quoi": "Lieux de Nantes Métropole où la presse ou la métropole a situé une chute d'arbre pendant une tempête, relevés sans voir le calcul. La rue nommée doit être parmi celles que la carte signale pour la direction du vent de ce jour-là (au moins un arbre).", "seuil": "au moins 8 lieux exploitables ; 65 % retrouvés ; et la part retrouvée dépasse d'au moins 20 points la part des rues nommées signalées en général", "sinon": "moins de 8 lieux : contrôle écrit « pas fait »"}
  },
  "si_rate": "station ou geometrie raté : la carte d'exposition n'est pas publiée. hauteurs ou rues raté : les rues ne sont pas colorées. stabilite raté : dit dans la page, et la classe intermédiaire est élargie avant un second essai, consigné comme tel.",
- "faits_saisis": "Fermetures du pont de Cheviré (Ciaran, Caetano) et arbres tombés : ce sont des faits recopiés, pas des résultats. Ils ne comptent pas comme contrôles réussis."
+ "faits_saisis": "Fermetures du pont de Cheviré (Ciaran, Caetano) et arbres tombés : ce sont des faits recopiés, pas des résultats. Ils ne comptent pas comme contrôles réussis.",
+ "resultat_1": {
+  "geometrie": "raté au premier essai : 0,306 degré d'écart pour 0,3. Points lus tous les 2 m le long du rayon ; lus tous les 1 m au second essai : 0,155 degré, passé.",
+  "station": "raté : corrélation de rang -0.57 sur 35 directions (0,5 exigé), une seule rotation battue sur 35 (34 exigées). 13339 heures de vent. Là où des obstacles dépassent l'anémomètre, au sud, le vent mesuré est au contraire plus régulier. Cause non établie. Pas d'autre essai.",
+  "hauteurs": "passé : 79.8 % des 52987 arbres comparés sont dans leur classe à 3 m près, corrélation de rang 0.72.",
+  "stabilite": "passé : 93,5 à 97,3 % des bâtiments gardent leur classe. Sans objet : l'exposition n'est pas publiée.",
+  "consequence": "La carte d'exposition des toits et des arbres n'est pas publiée. Le contrôle raté est écrit dans la page."
+ },
+ "amendement": {
+  "quand": "29 décembre 2026, après l'échec de « station », avant de lire les lieux des chutes réelles",
+  "quoi": "Les rues ne tiennent plus compte de l'abri : arbres publics de 10 m et plus (hauteur LiDAR) dont la hauteur atteint la chaussée dans le sens du vent, à 30 degrés près. Seuils du critère « rues » inchangés."
+ }
 }
