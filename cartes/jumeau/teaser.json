@@ -1,0 +1,777 @@
+[
+ {
+  "nom": "01_point",
+  "s": 10,
+  "nuage": {
+   "t": [
+    0,
+    0,
+    0.12,
+    0.45,
+    0.8,
+    1
+   ],
+   "alpha": [
+    1,
+    1
+   ],
+   "fond": [
+    1,
+    1
+   ],
+   "seul": [
+    0,
+    1,
+    1,
+    0.8,
+    0.3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "de": {
+   "x": 1337,
+   "z": -1140,
+   "d": 95,
+   "yaw": -0.55,
+   "pitch": 0.22
+  },
+  "a": {
+   "x": 1337,
+   "z": -1130,
+   "d": 470,
+   "yaw": -0.08,
+   "pitch": 0.36
+  },
+  "h": 9.2,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "02_ville",
+  "s": 4,
+  "nuage": {
+   "t": [
+    1,
+    1
+   ],
+   "alpha": [
+    1,
+    1,
+    0.8,
+    0.35,
+    0.12,
+    0
+   ],
+   "fond": [
+    1,
+    0.55,
+    0.1,
+    0,
+    0,
+    0
+   ]
+  },
+  "de": {
+   "x": 1337,
+   "z": -1130,
+   "d": 470,
+   "yaw": -0.08,
+   "pitch": 0.36
+  },
+  "a": {
+   "x": 1300,
+   "z": -1000,
+   "d": 900,
+   "yaw": 0.1,
+   "pitch": 0.34
+  },
+  "h": 9.2,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "03_arbres",
+  "s": 4,
+  "de": {
+   "x": 1040,
+   "z": -2320,
+   "d": 228,
+   "yaw": -0.52,
+   "pitch": 0.21
+  },
+  "a": {
+   "x": 1020,
+   "z": -2440,
+   "d": 205,
+   "yaw": -0.24,
+   "pitch": 0.2
+  },
+  "h": 9.0,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "04_tram",
+  "s": 4,
+  "ajouts": [],
+  "de": {
+   "x": 872,
+   "z": -856,
+   "d": 98,
+   "yaw": 0.72,
+   "pitch": 0.25
+  },
+  "a": {
+   "x": 866,
+   "z": -852,
+   "d": 78,
+   "yaw": 0.92,
+   "pitch": 0.22
+  },
+  "h": 17.5028,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "vite": 4
+ },
+ {
+  "nom": "05_nuit",
+  "s": 2.2,
+  "de": {
+   "x": 760,
+   "z": -640,
+   "d": 560,
+   "yaw": 0,
+   "pitch": 0.36
+  },
+  "a": {
+   "x": 760,
+   "z": -760,
+   "d": 380,
+   "yaw": 0.35,
+   "pitch": 0.27
+  },
+  "h": [
+   20.9,
+   22.6
+  ],
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "06_epoque",
+  "s": 2.2,
+  "couche": "epoque",
+  "de": {
+   "x": 850,
+   "z": -1000,
+   "d": 1050,
+   "yaw": 0.0,
+   "pitch": 0.62
+  },
+  "a": {
+   "x": 850,
+   "z": -1050,
+   "d": 860,
+   "yaw": 0.2,
+   "pitch": 0.55
+  },
+  "h": 10.6,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "07_energie",
+  "s": 1.8,
+  "couche": "energie",
+  "de": {
+   "x": 850,
+   "z": -1050,
+   "d": 860,
+   "yaw": 0.2,
+   "pitch": 0.55
+  },
+  "a": {
+   "x": 850,
+   "z": -1080,
+   "d": 740,
+   "yaw": 0.35,
+   "pitch": 0.5
+  },
+  "h": 10.6,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "08_chaleur",
+  "s": 4,
+  "couche": "chaleur",
+  "de": {
+   "x": 3400,
+   "z": -1150,
+   "d": 900,
+   "yaw": -0.5,
+   "pitch": 0.45
+  },
+  "a": {
+   "x": 2200,
+   "z": -700,
+   "d": 3600,
+   "yaw": -0.2,
+   "pitch": 0.75
+  },
+  "h": 21.6,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "09_metropole",
+  "s": 4,
+  "doux": false,
+  "de": {
+   "x": 900,
+   "z": 150,
+   "d": 420,
+   "yaw": 1.2,
+   "pitch": 0.16
+  },
+  "a": {
+   "x": -3000,
+   "z": -300,
+   "d": 21000,
+   "yaw": 0.25,
+   "pitch": 0.85
+  },
+  "h": 9.5,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "09a_direct",
+  "s": 2,
+  "attend": 4,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "avant": "document.getElementById('direct').click(); await new Promise(r => setTimeout(r, 1500)); const f = document.getElementById('fiche'); f.scrollTop = 0;",
+  "css": "#vue{transform:scale(1.04);filter:brightness(.34) blur(5px)} body.nu #fiche{display:block!important;position:fixed!important;left:67%!important;right:auto!important;top:14px!important;bottom:auto!important;width:430px!important;max-height:none!important;height:auto!important;transform:translateX(-50%) scale(2.4);transform-origin:50% 0;box-shadow:0 10px 60px #000a}",
+  "chaque": "document.getElementById('fiche').style.marginTop = 6 - 34 * u + 'px'",
+  "de": {
+   "x": 900,
+   "z": 100,
+   "d": 900,
+   "yaw": 1.1,
+   "pitch": 0.3
+  },
+  "a": {
+   "x": 800,
+   "z": 100,
+   "d": 900,
+   "yaw": 1.15,
+   "pitch": 0.3
+  },
+  "h": 10,
+  "direct": true,
+  "temps": "direct"
+ },
+ {
+  "nom": "10_bouton",
+  "s": 0.04,
+  "css": "body{background:#000!important} body>*:not(#barre){visibility:hidden!important} body.nu #barre{display:block!important;visibility:hidden;transform:none!important;filter:none!important;backdrop-filter:none!important} #btEtsi{visibility:visible!important;position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(5.2)!important;box-shadow:none!important;background:#fbfaf6!important;color:#12222c!important;border-radius:9px!important}",
+  "de": {
+   "x": 900,
+   "z": 100,
+   "d": 900,
+   "yaw": 1.1,
+   "pitch": 0.3
+  },
+  "h": 10
+ },
+ {
+  "nom": "11_crue",
+  "s": 4,
+  "si": "crue.1910.20",
+  "chaque": "window.curseur('#etsi input[type=range]', Math.round(46 + 27 * u))",
+  "de": {
+   "x": 1500,
+   "z": -330,
+   "d": 520,
+   "yaw": -0.35,
+   "pitch": 0.24
+  },
+  "a": {
+   "x": 1450,
+   "z": -250,
+   "d": 1050,
+   "yaw": -0.15,
+   "pitch": 0.36
+  },
+  "h": 10.5,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "12_chevire",
+  "s": 3,
+  "si": "chevire",
+  "de": {
+   "x": -3900,
+   "z": 900,
+   "d": 2100,
+   "yaw": 0.55,
+   "pitch": 0.34
+  },
+  "a": {
+   "x": -3300,
+   "z": 1300,
+   "d": 6800,
+   "yaw": 0.35,
+   "pitch": 0.75
+  },
+  "h": 19.2,
+  "modes": {
+   "avion": false,
+   "chaleur": true
+  }
+ },
+ {
+  "nom": "13_tempete",
+  "s": 3,
+  "si": "tempete.ciaran.1",
+  "chaque": "window.curseur('#etsi input[type=range]', Math.round(1 + 8 * Math.min(1, u * 1.15)))",
+  "de": {
+   "x": 560,
+   "z": -1500,
+   "d": 420,
+   "yaw": 0.2,
+   "pitch": 0.3
+  },
+  "a": {
+   "x": 560,
+   "z": -1450,
+   "d": 1250,
+   "yaw": 0.45,
+   "pitch": 0.55
+  },
+  "h": 21.7,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "14_cortege",
+  "s": 3,
+  "si": "cortege.20000.2000.prefecture.cherche.858_1353.860_1310.870_1235.1040_1530.1070_1525.985_1480",
+  "avant": "[...document.querySelectorAll('#etsi button')].find(b => /Lancer/.test(b.textContent)).click()",
+  "attend": 50,
+  "de": {
+   "x": 1375,
+   "z": -1545,
+   "d": 125,
+   "yaw": 0.35,
+   "pitch": 0.42
+  },
+  "a": {
+   "x": 1340,
+   "z": -1545,
+   "d": 270,
+   "yaw": 0.2,
+   "pitch": 0.62
+  },
+  "h": 11,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "chaque": "window.S.etat.sc.traverse(o => { const c = o.geometry?.attributes?.aC?.array; if (c && c[0] > .5 && c[1] < .08 && c[2] < .09) o.visible = false; })"
+ },
+ {
+  "nom": "15_feu",
+  "s": 4,
+  "si": "incendie.660.4000.610.mesure",
+  "chaque": "window.curseur(\"#etsi input[aria-label^='Heure du 15']\", 39600 + Math.floor(u * 9) * 60)",
+  "de": {
+   "x": 1965,
+   "z": -2504,
+   "d": 260,
+   "yaw": -0.75,
+   "pitch": 0.3
+  },
+  "a": {
+   "x": 1975,
+   "z": -2510,
+   "d": 215,
+   "yaw": -0.62,
+   "pitch": 0.32
+  },
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  }
+ },
+ {
+  "nom": "16_immeuble",
+  "s": 4,
+  "si": "immeuble.400.290.17.44.17.80.chantier.mars.40.0",
+  "de": {
+   "x": 398,
+   "z": 272,
+   "d": 185,
+   "yaw": 2.1,
+   "pitch": 0.36
+  },
+  "a": {
+   "x": 402,
+   "z": 266,
+   "d": 150,
+   "yaw": 2.75,
+   "pitch": 0.27
+  },
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": [
+   10.5,
+   17.6
+  ],
+  "chaque": "const M = [...document.querySelectorAll('#etsi input[type=range]')].filter(q => q.offsetParent !== null || true); const m = M.find(q => /mois|chantier/i.test((q.getAttribute('aria-label') || '') + (q.closest('label')?.textContent || ''))); if (m) window.curseur(m, +m.min + (+m.max - +m.min) * Math.min(1, .17 + .83 * u / .5))",
+  "attend": 2,
+  "souffle": 230
+ },
+ {
+  "nom": "17_controles",
+  "s": 5,
+  "si": "incendie.747.4000.610.mesure",
+  "avant": "const D = [...document.querySelectorAll('#etsi .preuves details')]; D[0].open = true; document.querySelector('#etsi .preuves details summary').scrollIntoView({block: 'start'}); window.__y0 = document.getElementById('etsi').scrollTop;",
+  "css": "#vue{transform:scale(1.04);filter:brightness(.22) blur(6px)} body.nu #etsi{display:block!important;left:50%!important;top:112px!important;width:600px!important;max-height:none!important;height:216px!important;transform:translateX(-50%) scale(2.7);transform-origin:50% 0;overflow:hidden!important;box-shadow:0 10px 60px #000a} #etsi .controles p,#etsi .controles li:nth-child(n+6),#etsi .fermer,#etsi [aria-label=Fermer]{display:none!important} #etsi .controles li{padding:4px 8px;border-radius:8px;transition:none}",
+  "chaque": "const e = document.getElementById('etsi'); e.scrollTop = window.__y0; [...e.querySelectorAll('.controles li')].slice(0, 5).forEach((q, i) => { q.style.opacity = Math.min(1, Math.max(0, (u - .04 - i * .07) * 14)); q.style.background = q.className === 'rate' && u > .55 + (i - 2) * .07 ? 'rgba(200,50,58,.2)' : ''; })",
+  "de": {
+   "x": 1965,
+   "z": -2504,
+   "d": 420,
+   "yaw": -0.75,
+   "pitch": 0.35
+  },
+  "a": {
+   "x": 1965,
+   "z": -2504,
+   "d": 400,
+   "yaw": -0.7,
+   "pitch": 0.35
+  }
+ },
+ {
+  "nom": "18_fin",
+  "s": 8,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "de": {
+   "x": 760,
+   "z": -800,
+   "d": 520,
+   "yaw": 0.3,
+   "pitch": 0.27
+  },
+  "a": {
+   "x": 800,
+   "z": -760,
+   "d": 900,
+   "yaw": 0.05,
+   "pitch": 0.3
+  },
+  "h": 22.1
+ },
+ {
+  "nom": "La_elephant",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 9.6,
+  "de": {
+   "x": -40,
+   "z": -49,
+   "d": 42,
+   "yaw": -0.7,
+   "pitch": 0.16
+  },
+  "a": {
+   "x": -40,
+   "z": -49,
+   "d": 37,
+   "yaw": -0.54,
+   "pitch": 0.16
+  }
+ },
+ {
+  "nom": "Lb_chateau",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 17.0,
+  "de": {
+   "x": 1325,
+   "z": -1130,
+   "d": 250,
+   "yaw": 0.1,
+   "pitch": 0.36
+  },
+  "a": {
+   "x": 1325,
+   "z": -1130,
+   "d": 220,
+   "yaw": 0.26,
+   "pitch": 0.36
+  }
+ },
+ {
+  "nom": "Lc_cathedrale",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 18.5,
+  "de": {
+   "x": 1337,
+   "z": -1356,
+   "d": 190,
+   "yaw": 0.95,
+   "pitch": 0.24
+  },
+  "a": {
+   "x": 1337,
+   "z": -1356,
+   "d": 167,
+   "yaw": 1.11,
+   "pitch": 0.24
+  }
+ },
+ {
+  "nom": "Ld_tour_bretagne",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 20.9,
+  "de": {
+   "x": 721,
+   "z": -1300,
+   "d": 330,
+   "yaw": 0.3,
+   "pitch": 0.16
+  },
+  "a": {
+   "x": 721,
+   "z": -1300,
+   "d": 290,
+   "yaw": 0.46,
+   "pitch": 0.16
+  }
+ },
+ {
+  "nom": "Le_pommeraye",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 12,
+  "interieur": "pommeraye",
+  "avance": 5
+ },
+ {
+  "nom": "Lf_lieu_unique",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 18.6,
+  "de": {
+   "x": 1614,
+   "z": -1018,
+   "d": 95,
+   "yaw": 0.15,
+   "pitch": 0.26
+  },
+  "a": {
+   "x": 1614,
+   "z": -1018,
+   "d": 84,
+   "yaw": 0.31,
+   "pitch": 0.26
+  }
+ },
+ {
+  "nom": "Lg_grue_titan",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 18.8,
+  "de": {
+   "x": -226,
+   "z": 31,
+   "d": 105,
+   "yaw": 0.6,
+   "pitch": 0.15
+  },
+  "a": {
+   "x": -226,
+   "z": 31,
+   "d": 92,
+   "yaw": 0.76,
+   "pitch": 0.15
+  }
+ },
+ {
+  "nom": "Lh_graslin",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 12,
+  "de": {
+   "x": 400,
+   "z": -840,
+   "d": 105,
+   "yaw": -0.55,
+   "pitch": 0.55
+  },
+  "a": {
+   "x": 400,
+   "z": -840,
+   "d": 92,
+   "yaw": -0.39,
+   "pitch": 0.55
+  }
+ },
+ {
+  "nom": "Li_beaujoire",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 17.5,
+  "de": {
+   "x": 3500,
+   "z": -5419,
+   "d": 330,
+   "yaw": 0.5,
+   "pitch": 0.42
+  },
+  "a": {
+   "x": 3500,
+   "z": -5419,
+   "d": 290,
+   "yaw": 0.66,
+   "pitch": 0.42
+  }
+ },
+ {
+  "nom": "Lj_cigale",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 12,
+  "interieur": "cigale",
+  "avance": 2
+ },
+ {
+  "nom": "Lk_maille_breze",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 17,
+  "de": {
+   "x": -331,
+   "z": -183,
+   "d": 150,
+   "yaw": 0.35,
+   "pitch": 0.22
+  },
+  "a": {
+   "x": -331,
+   "z": -183,
+   "d": 132,
+   "yaw": 0.51,
+   "pitch": 0.22
+  }
+ },
+ {
+  "nom": "Ll_palais",
+  "s": 2.4,
+  "doux": false,
+  "modes": {
+   "avion": false,
+   "chaleur": false
+  },
+  "h": 10,
+  "de": {
+   "x": 411,
+   "z": -215,
+   "d": 230,
+   "yaw": 2.75,
+   "pitch": 0.24
+  },
+  "a": {
+   "x": 411,
+   "z": -215,
+   "d": 202,
+   "yaw": 2.91,
+   "pitch": 0.24
+  }
+ }
+]

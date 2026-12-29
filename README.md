@@ -6,7 +6,9 @@
 
 [![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
 
-**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 25), tournée image par image dans la page elle-même.
+**🎬 [La bande-annonce « Et si… ? »](docs/video/jumeau_teaser.mp4)** (1 min 18, avec le son) : les données ouvertes, la ville, les simulations.
+
+**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 25, sans voix). Les deux sont tournées image par image dans la page elle-même.
 
 [![Extrait de la vidéo : le château, les passages piétons, les parterres, un square, l'éclairage](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
 
@@ -15,7 +17,7 @@
 | | |
 |---|---|
 | ![Le Grand Éléphant et le Carrousel des Mondes Marins](docs/img/jumeau_elephant.jpg) | ![Le passage Pommeraye, vu de l'intérieur](docs/img/jumeau_pommeraye.jpg) |
-| **Survoler la ville et descendre dans la rue.** Une recherche d'adresse, des lieux connus, un double-clic pour se poser au sol. | **Entrer dans les bâtiments.** Neuf lieux ont un intérieur modelé ; pour près de neuf bâtiments sur dix, les pièces sont imaginées, et la page le dit. |
+| **Survoler la ville et descendre dans la rue.** Une recherche d'adresse, des lieux connus, un double-clic pour se poser au sol. | **Entrer dans les bâtiments.** 126 lieux ont un intérieur modelé ; pour près de neuf bâtiments sur dix, les pièces sont imaginées, et la page le dit. |
 | ![La gare de Nantes, ses quais et ses voies](docs/img/jumeau_gare.jpg) | ![La ville à la tombée de la nuit](docs/img/jumeau_nuit.jpg) |
 | **Voir la ville bouger.** Trams et bus d'après les horaires et les passages annoncés en direct ; voitures et vélos simulés, en partie d'après le trafic mesuré et les compteurs ; piétons imaginés. | **Choisir le moment.** La météo, la Loire et la lumière du moment, les 48 dernières heures, les prévisions, ou l'heure et le temps de son choix. |
 | ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
@@ -59,7 +61,7 @@ La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux,
 ### La ville mesurée
 
 - **348 carrés de 500 m** (87 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne, Rezé et Saint-Sébastien-sur-Loire en entier, puis les autres quartiers de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud, la Beaujoire et des quartiers du nord, de l'est et de l'ouest). Les 240 derniers carrés sont à un niveau plus léger, prévu pour toute la métropole. [→ note de reprise](docs/JUMEAU.md#étendre-à-la-métropole--note-de-reprise) Autour, la ville est en volumes simples.
-- **40 337 bâtiments**, dont environ 36 900 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
+- **124 759 bâtiments** dans la partie détaillée, dont environ 113 000 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres, et toute la ville autour, sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
 - **1 943 murs portent une vraie photo de rue**, relue une par une. C'est 2,2 % de la surface : les autres façades sont composées, plausibles mais pas exactes.
 - **Autour, les 24 communes de Nantes Métropole** en version légère : relief, photo aérienne, cours d'eau, environ 162 000 bâtiments en volumes simples, bois et quinze grands ponts. À regarder du ciel : de près, le sol y est flou. [→ ce qui est mesuré et supposé](docs/JUMEAU.md#la-métropole-entière)
 
@@ -120,7 +122,7 @@ python3 app/scripts/serveur_local.py      # puis http://localhost:8766/jumeau-na
 
 Il faut Python 3, et Internet pour les données en direct ; celles de la page sont dans `app/site/`. Refaire la maquette demande les données brutes (plusieurs gigaoctets, non versionnées), Blender et `roofer` : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
 
-La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`).
+La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour la bande-annonce : `teaser.json` (les plans), `teaser_nuage.py` (les points laser), `teaser_son.py` (la musique, calculée, et la voix de synthèse) et `monter_teaser.py`.
 
 ## Données et licence
 
