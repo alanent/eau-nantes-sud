@@ -2,17 +2,142 @@
  "objet": "Rejouer le feu accidentel de la toiture de la basilique Saint-Donatien (Nantes, 15 juin 2015). Critères écrits le 29 décembre 2026, avant le premier calcul.",
  "faits": {
   "source_principale": "https://www.faceaurisque.com/2019/04/16/saint-donatien-a-nantes-plus-pres-de-toit-mon-feu/",
-  "heures": {"alerte": "10:17", "premier_engin": "10:21 (déduit : 4 min après l'alerte)", "renforts": "10:57", "embrasement_generalise": "11:02 (déduit : 5 min après)", "circonscrit": "13:03", "maitrise": "15:45", "eteint": "17:48"},
-  "autres": {"part_touchee_1145": "4/5, de l'abside au milieu de la nef, plus le transept : https://www.breizh-info.com/2015/06/15/27754/leglise-saint-donatien-ravagee-par-un-incendie-a-nantes/", "surface_detruite_m2": 1500, "caserne_m": 900, "poteaux_a_moins_de_100_m": 2, "epargne": "les deux tours et l'avant de l'édifice", "bois_refait_m3": 200, "couverture_refaite_m2": 2000},
-  "vent": {"source": "bulletins horaires de l'aéroport de Nantes (LFRS), archive Iowa State University ; accord avec le relevé quotidien de Météo-France", "heure_dir_noeuds": [["10:00", 40, 4], ["10:30", 40, 4], ["11:00", 40, 4], ["11:30", 20, 3], ["12:00", 20, 4], ["12:30", 40, 3], ["13:00", 30, 4], ["13:30", 20, 5], ["14:00", 10, 4], ["14:30", 10, 5], ["15:00", 20, 3], ["15:30", 360, 5]]},
-  "non_retrouve": ["minute du départ", "débit d'eau", "rues fermées", "chaleur reçue par les voisins", "direction de la fumée", "heure des chutes de charpente"]
+  "heures": {
+   "alerte": "10:17",
+   "premier_engin": "10:21 (déduit : 4 min après l'alerte)",
+   "renforts": "10:57",
+   "embrasement_generalise": "11:02 (déduit : 5 min après)",
+   "circonscrit": "13:03",
+   "maitrise": "15:45",
+   "eteint": "17:48"
+  },
+  "autres": {
+   "part_touchee_1145": "4/5, de l'abside au milieu de la nef, plus le transept : https://www.breizh-info.com/2015/06/15/27754/leglise-saint-donatien-ravagee-par-un-incendie-a-nantes/",
+   "surface_detruite_m2": 1500,
+   "caserne_m": 900,
+   "poteaux_a_moins_de_100_m": 2,
+   "epargne": "les deux tours et l'avant de l'édifice",
+   "bois_refait_m3": 200,
+   "couverture_refaite_m2": 2000,
+   "part_en_feu_vers_1107": "Environ 80 %, « presque entièrement embrasée » : deux messages publics datés 11:06 et 11:07, retrouvés par un second contrôle des sources. Le chiffre de 80 % est aussi donné par le responsable des secours (https://www.franceinfo.fr/faits-divers/ce-qu-on-sait-de-l-incendie-qui-a-ravage-la-basilique-de-nantes_952679.html).",
+   "circonscrit_ailleurs": "Midi d'après le Journal des Arts et France 24 ; 13:03 d'après le récit technique."
+  },
+  "vent": {
+   "source": "bulletins horaires de l'aéroport de Nantes (LFRS), archive Iowa State University ; accord avec le relevé quotidien de Météo-France",
+   "heure_dir_noeuds": [
+    [
+     "10:00",
+     40,
+     4
+    ],
+    [
+     "10:30",
+     40,
+     4
+    ],
+    [
+     "11:00",
+     40,
+     4
+    ],
+    [
+     "11:30",
+     20,
+     3
+    ],
+    [
+     "12:00",
+     20,
+     4
+    ],
+    [
+     "12:30",
+     40,
+     3
+    ],
+    [
+     "13:00",
+     30,
+     4
+    ],
+    [
+     "13:30",
+     20,
+     5
+    ],
+    [
+     "14:00",
+     10,
+     4
+    ],
+    [
+     "14:30",
+     10,
+     5
+    ],
+    [
+     "15:00",
+     20,
+     3
+    ],
+    [
+     "15:30",
+     360,
+     5
+    ]
+   ]
+  },
+  "non_retrouve": [
+   "minute du départ",
+   "débit d'eau",
+   "rues fermées",
+   "chaleur reçue par les voisins",
+   "direction de la fumée",
+   "heure des chutes de charpente"
+  ]
  },
  "modele": {
   "toit": "Grands combles de la maquette (LiDAR 2024, toit refait à l'identique d'après le charpentier), coupés en tranches de 1 m le long des quatre bras de la croix.",
   "depart": "Croisée du transept, à la verticale de l'autel. Heure supposée : 10:10, essayée de 10:00 à 10:17.",
   "vitesse": "Une seule vitesse pour les quatre bras. Réglée pour que le transept et le choeur soient pris à 11:02. C'est le SEUL réglage sur les faits de 2015.",
-  "tranche": {"kW_par_m2_au_sol": [250, 400, 600], "MJ_par_m2_au_sol": 2000, "montee_s": 300, "baisse": "linéaire après 70 % de l'énergie"},
-  "eau": {"lances": [["11:02", 2, 500], ["11:02", 1, 1000], ["13:03", 1, 500]], "unite": "heure, nombre, L/min (débits supposés, valeurs de constructeurs)", "MW_par_L_par_s": 2.6, "rendement": [0.3, 0.4, 0.6], "partage": "la moitié de l'eau sur le front de la nef", "loi": "vitesse du front x max(0, 1 - puissance absorbée / puissance des 10 derniers mètres du front)"},
+  "tranche": {
+   "kW_par_m2_au_sol": [
+    250,
+    400,
+    600
+   ],
+   "MJ_par_m2_au_sol": 2000,
+   "montee_s": 300,
+   "baisse": "linéaire après 70 % de l'énergie"
+  },
+  "eau": {
+   "lances": [
+    [
+     "11:02",
+     2,
+     500
+    ],
+    [
+     "11:02",
+     1,
+     1000
+    ],
+    [
+     "13:03",
+     1,
+     500
+    ]
+   ],
+   "unite": "heure, nombre, L/min (débits supposés, valeurs de constructeurs)",
+   "MW_par_L_par_s": 2.6,
+   "rendement": [
+    0.3,
+    0.4,
+    0.6
+   ],
+   "partage": "la moitié de l'eau sur le front de la nef",
+   "loi": "vitesse du front x max(0, 1 - puissance absorbée / puissance des 10 derniers mètres du front)"
+  },
   "chaleur": "Flamme pleine : 25 à 40 kW/m2 x facteur de forme. Repères 3, 5 et 8 kW/m2 (arrêté du 29 septembre 2005, écrit pour les installations classées).",
   "fumee": "Montée de Briggs (1969), part de chaleur dans l'air 0,7, vent mesuré."
  },
@@ -28,12 +153,26 @@
   "P6": "La puissance retombe sous 10 % de son maximum entre 13:03 et 15:45 (circonscrit, puis maîtrisé).",
   "C1": "Aucune façade voisine au-dessus de 12,5 kW/m2 avec 25 kW/m2 à la flamme ; on donne aussi le résultat à 40. Aucun récit lu ne parle d'un voisin en feu : contrôle faible, à dire.",
   "A1": "Trajet par nos rues de la caserne de la rue du Maréchal-Joffre à la basilique : 900 m à 20 % près.",
-  "A2": "Au moins 2 poteaux ou bouches d'incendie à moins de 100 m dans la couche OpenStreetMap."
+  "A2": "Au moins 2 poteaux ou bouches d'incendie à moins de 100 m dans la couche OpenStreetMap.",
+  "P2b": "Ajouté avant le premier calcul : à 11:07, part du toit touchée entre 70 et 90 %. Contrôle à demi indépendant, 5 minutes après le repère de réglage."
  },
  "regles": {
   "si_rate": "Le raté est montré dans la page. Si P3 ou P4 rate, la ligne d'arrêt est posée d'après le récit et la page l'écrit : « posée, pas calculée ». Aucun critère n'est réécrit après la mesure ; un nouveau critère porte un nouveau nom.",
-  "interdit": ["nom de personne ou d'entreprise mise en cause", "cause détaillée ou moyen d'allumer un feu", "toxicité de la fumée", "nombre de blessés prévu", "dégâts immeuble par immeuble", "autre bâtiment que celui de 2015", "mélange avec le cortège"],
-  "a_dire": ["Simulation, pas une alerte officielle", "accidentel, pendant des travaux", "le 18 ou le 112 en cas de feu", "la maquette montre le toit refait"]
+  "interdit": [
+   "nom de personne ou d'entreprise mise en cause",
+   "cause détaillée ou moyen d'allumer un feu",
+   "toxicité de la fumée",
+   "nombre de blessés prévu",
+   "dégâts immeuble par immeuble",
+   "autre bâtiment que celui de 2015",
+   "mélange avec le cortège"
+  ],
+  "a_dire": [
+   "Simulation, pas une alerte officielle",
+   "accidentel, pendant des travaux",
+   "le 18 ou le 112 en cas de feu",
+   "la maquette montre le toit refait"
+  ]
  },
  "resultats": null
 }
