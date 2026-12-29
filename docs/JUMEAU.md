@@ -506,6 +506,11 @@ Quatrième simulation du menu (`simulation/tempete.js`). Mise en ligne à partir
   - `foule_calcul.js` : le moteur, sans page, aussi lu par les contrôles. `foule_ouvrier.js` : le calcul en arrière-plan, cinq images par seconde. `foule.bin` : rues à 1 m, refait par `.venv/bin/python -I app/scripts/jumeau_foule.py terrain`.
   - `etat.simu.vide(x, z)` retire voitures, trams et passants d'une zone pendant une simulation (`circulation.js`).
   - Contrôles et ratés : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 7 ».
+- **« Saint-Donatien brûle, 15 juin 2015 »** (sixième simulation, `simulation/incendie.js`). Le feu accidentel du toit de la basilique, de 10 h à 18 h, avec le vent mesuré ce jour-là. Le visiteur change l'eau, l'heure du départ et le vent.
+  - `feu_calcul.js` : le moteur, sans page, aussi lu par les contrôles. `incendie.json` : façades voisines, points d'eau, trajet, vent. Refait par `.venv/bin/python -I app/scripts/jumeau_incendie.py`, puis `node tests/simulation/incendie.mjs trajet`.
+  - Le vrai toit de la maquette s'ouvre là où il a brûlé : `perce()` ajoute une découpe à la matière du bâtiment modelé, sans effet hors de la simulation.
+  - Contrôles et ratés : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 6 ».
+- `versLibre()` (`etsi.js`) centre maintenant un lieu dans la place libre quelle que soit l'orientation de la vue.
 - **Boussole** sous le zoom (`aiguille()` dans `scene.js`) : l'aiguille rouge montre le nord ; un clic tourne la vue vers le nord, le suivant vers le sud. Cachée dans les intérieurs.
 - **Feux de la piste** ([`piste.js`](../app/site/jumeau/piste.js)) : allumés du crépuscule à l'aube, toujours affichés, une fiche au clic. La couleur d'un feu dépend du côté d'où on le regarde.
   - Lu dans l'AIP France (AD 2 LFRS, 24 décembre 2026) : types de feux, couleurs, espacements, rampes de 900 m et 420 m, seuil 21 décalé, pentes du PAPI (3,0° et 3,1°).

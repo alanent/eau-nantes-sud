@@ -174,5 +174,36 @@
    "la maquette montre le toit refait"
   ]
  },
- "resultats": null
+ "resultats": {
+  "date": "29 décembre 2026",
+  "commande": "node tests/simulation/incendie.mjs",
+  "reussis": {
+   "V1": "16,3 / 10,3 / 6,9 / 3,6 / 2,2 ; 5,9 m ; 73,9 m",
+   "V2": "part brûlée et maximum identiques à moins de 1 %, mais sur un toit entièrement brûlé : ce contrôle ne disait rien de l'arrêt du feu. Voir V2b.",
+   "P1": "0,35 m/min (ne pouvait guère rater : le réglage ne peut donner que 0,29 à 0,40)",
+   "P2b": "75 % à 11:07 (un message : 80 %). Ne pouvait guère rater : 73 % sont acquis par le réglage de 11:02.",
+   "P2": "85 % à 11:45 (récit : 80 %)",
+   "P5": "1 472 m2, mais pour une mauvaise raison : dans ce calcul tout le toit brûle",
+   "P6": "13:39, mais pour la même mauvaise raison que P5",
+   "C1": "3,0 kW/m2 au plus à 25 ; 4,8 à 40. Ne pouvait guère rater, le feu étant à 26 m de haut.",
+   "A1": "920 m (récit : 900). Un premier essai donnait 1 305 m : le point de départ était tombé sur une autre rue que celle écrite dans le critère.",
+   "A2": "2, dont une borne et une bouche"
+  },
+  "rates": {
+   "P3": "Le feu va jusqu'aux tours : 100 % du toit brûle.",
+   "P4": "Il ne s'arrête jamais. Avec 2 000 L/min supposés, l'eau absorbe moins que la puissance du front."
+  },
+  "apres_coup": "Version 2, 4 000 L/min dès 11:02 : P3 rempli (77 %), P4 raté (12:04 au lieu de 12:15 au plus tôt), P5 raté (1 138 m2), P6 raté (12:33). 74 % à 11:07, 76 % à 11:45. C'est un réglage fait après la mesure, pas une réussite. Débit qui arrête le feu à 80 % : 3 700 L/min avec les valeurs du milieu, 1 700 à 6 300 selon la chaleur et le rendement supposés.",
+  "chaleur": "Le calcul de chaleur a été durci après une première mesure (surface tournée au mieux vers les flammes, et non façade verticale) : il donne plus, pas moins.",
+  "version_1": {
+   "note": "Premier calcul, avant relecture. Une tranche de toit entamée y comptait en entier.",
+   "P6": "13:37",
+   "C1": "3,0 et 4,9",
+   "apres_coup": "4 000 L/min dès 11:02 arrêtent le feu à 80 % du toit, à 12:13 : 1 171 m2 en pente, 74 % à 11:07, 78 % à 11:45, puissance retombée à 12:36 (hors de la fourchette de P6). C'est un réglage fait après la mesure, pas une réussite. Sous 3 000 L/min tout brûle ; à 5 000 le feu s'arrête à 74 %."
+  },
+  "mal_pose": {
+   "E1": "2 339 MJ/m2 contre 2 000 : rempli, mais les 2 000 de Notre-Dame comptent une moitié de bois non brûlé et pas les nôtres. À base égale, entre 1 200 et 1 500 : écart de 1,3 à 1,7. Donné comme raté dans la page."
+  },
+  "relecture": "29 décembre 2026 : trois relecteurs, trois contre-vérifications. Version 2 : une tranche entamée compte pour sa part prise. Ajouté après la relecture, V2b : à 3 500 et 4 000 L/min, part brûlée à 2 % près et arrêt à 5 min près entre trois finesses. Obtenu : 81,8 / 81,8 / 81,5 % et 77,3 / 77,3 / 77,2 %, arrêt à 1 min près."
+ }
 }

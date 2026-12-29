@@ -305,6 +305,28 @@ Demandé par l'utilisateur le 29 décembre : une foule selon la théorie des fou
 - **Relecture.** Trois relecteurs, trois contre-vérifications : 30 constats environ, corrigés. Les plus graves : départ perdu si l'on lançait trop tôt, « le cortège est arrivé » affiché alors que des gens étaient bloqués, alerte qui clignotait.
 - **Garde-fous tenus.** Ni violence, ni conseil de placement, ni note. Vingt barrages au plus, pour 49 accès au centre. Alerte dès qu'un groupe n'a plus de sortie, avec le rappel du droit.
 
+### Lot 6, le 29 décembre 2026 : le feu de Saint-Donatien
+
+Demandé d'abord sur la mairie. L'utilisateur a choisi de rejouer le feu accidentel de la toiture de la basilique, le 15 juin 2015 : il est terminé, et un officier de pompiers en a raconté le déroulé, heures à l'appui. Critères enregistrés avant le calcul : `tests/simulation/incendie.json` (commits 5ecb3b2 et suivant). Contrôles : `node tests/simulation/incendie.mjs` (une seconde).
+
+| Contrôle | Exigé | Obtenu | Suite |
+|---|---|---|---|
+| Formules (chaleur, flamme, fumée) | 3 % | 1 % | Passé |
+| Pas de temps et d'espace, là où le feu s'arrête | 2 %, 5 min | 0,3 %, 1 min | Passé, après correction du calcul (la version 1 changeait de 2 à 3 %) |
+| Énergie du bois, comparée à Notre-Dame | facteur 1,5 | 1,17, mais 1,3 à 1,7 à base égale | **Mal posé**, donné comme raté |
+| Toit touché à 11 h 07 | 70 à 90 % | 75 % | Passé, mais acquis par le réglage de 11 h 02 |
+| Toit touché à 11 h 45 | 70 à 90 % | 85 % | Passé |
+| Arrêt dans la nef, avant les tours | oui | tout brûle | **Raté**, montré dans la page |
+| Heure de l'arrêt | 12 h 15 à 13 h 30 | jamais | **Raté**, montré dans la page |
+| Façade voisine la plus exposée | sous 12,5 kW/m² | 3,0 à 4,8 | Passé, contrôle faible |
+| Trajet de la caserne | 900 m, à 20 % près | 920 m | Passé |
+| Direction de la fumée | aucun récit | – | Non vérifié, écrit dans la page |
+
+- **Un seul réglage sur 2015 avant la mesure :** la vitesse du feu, 35 cm par minute, pour que le chœur et le transept soient pris à 11 h 02.
+- **Un second réglage après la mesure, dit comme tel :** 4 000 litres d'eau par minute au lieu de 2 000, pour que le feu s'arrête à 77 % des grands toits. Même ainsi, trois critères sont manqués : arrêt à 12 h 04, 1 138 m², flammes retombées à 12 h 33. Selon la chaleur et l'efficacité de l'eau supposées, il faudrait de 1 700 à 6 300 litres. Le visiteur peut essayer 0, 2 000, 3 000, 4 000 et 6 000.
+- **Relecture.** Trois relecteurs, trois contre-vérifications : une trentaine de constats, corrigés. Les plus graves : « il n'y a plus de flammes » affiché au début du feu, un contrôle du bois qui comparait deux choses différentes, des ratés du réglage affiché non dits.
+- **Garde-fous tenus.** Ni cause détaillée, ni personne mise en cause, ni toxicité, ni dégâts prévus chez les voisins. Aucun autre bâtiment ne peut être choisi. Pas de mélange avec le cortège.
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**
