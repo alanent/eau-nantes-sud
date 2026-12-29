@@ -1,0 +1,18 @@
+{
+ "titre": "Et si une tempête passait ? Critères écrits et enregistrés avant le calcul, le 29 décembre 2026",
+ "ce_qui_est_montre": {
+  "vent": "Rafales, directions et pluie mesurées heure par heure à Nantes-Bouguenais (Météo-France, 44020001), en vent instantané (champ FXI) : Ciaran, Caetano. Le 3 février 1990 : la seule rafale du jour. Un cas plus fort : 156 km/h, la rafale mesurée à Brest pendant Ciaran.",
+  "exposition": "Pour chaque bâtiment et chaque arbre public, l'angle Sx : le plus grand angle, en montant vers le vent sur 300 m, entre son sommet et ce qui le dépasse (relevé LiDAR). Moyenne sur 5 rayons répartis sur 30 degrés. Abrité si Sx >= 6 degrés, exposé si Sx <= 0, entre les deux sinon. 6 degrés vient du modèle EXPOS (forêt de Harvard) ; 300 m et 30 degrés, du modèle CHM. 12 directions.",
+  "rues": "Arbres publics de 10 m et plus, non abrités, dont la hauteur atteint la chaussée dans le sens du vent (à 30 degrés près), comptés par rue. Jamais un arbre désigné."
+ },
+ "ce_qui_n_est_pas_calcule": "Le nombre d'arbres tombés : aucune formule publiée ne vaut pour une ville européenne sous 1 % de chutes. On montre les décomptes réels, avec leur périmètre. Pas de nombre de toits abîmés, pas de vent dans la rue, pas de toit ni d'arbre désigné.",
+ "criteres": {
+  "geometrie": {"quoi": "Terrain plat : tout exposé. Mur de hauteur connue à une distance connue : angle retrouvé.", "seuil": "0,3 degré au plus d'écart dans les 12 directions"},
+  "station": {"quoi": "Seul contrôle contre le vent réel. À l'anémomètre de Bouguenais (10 m), l'angle Sx calculé dans 36 directions est comparé à la turbulence mesurée dans les mêmes directions : médiane de FXI/FF, heures de FF >= 5 m/s, 2020 à 2026. Un obstacle au vent doit rendre le vent plus irrégulier.", "seuil": "corrélation de rang >= 0,5, et meilleure que 34 des 35 rotations du même profil (le hasard qui garde sa forme)", "portee": "Une seule station, en terrain ouvert. Un succès ne prouve rien entre les immeubles."},
+  "hauteurs": {"quoi": "Hauteur LiDAR de chaque arbre public (plus haut point à moins de 3 m) contre la classe de hauteur de l'inventaire de la métropole, relevée sur place.", "seuil": "60 % dans la classe à 3 m près, et corrélation de rang >= 0,6"},
+  "stabilite": {"quoi": "Les classes des bâtiments quand la distance passe de 300 à 200 puis 500 m, et la fenêtre de 30 à 20 puis 40 degrés.", "seuil": "85 % des bâtiments gardent leur classe dans chacun des quatre essais"},
+  "rues": {"quoi": "Lieux de Nantes Métropole où la presse ou la métropole a situé une chute d'arbre pendant une tempête, relevés sans voir le calcul. La rue nommée doit être parmi celles que la carte signale pour la direction du vent de ce jour-là (au moins un arbre).", "seuil": "au moins 8 lieux exploitables ; 65 % retrouvés ; et la part retrouvée dépasse d'au moins 20 points la part des rues nommées signalées en général", "sinon": "moins de 8 lieux : contrôle écrit « pas fait »"}
+ },
+ "si_rate": "station ou geometrie raté : la carte d'exposition n'est pas publiée. hauteurs ou rues raté : les rues ne sont pas colorées. stabilite raté : dit dans la page, et la classe intermédiaire est élargie avant un second essai, consigné comme tel.",
+ "faits_saisis": "Fermetures du pont de Cheviré (Ciaran, Caetano) et arbres tombés : ce sont des faits recopiés, pas des résultats. Ils ne comptent pas comme contrôles réussis."
+}
