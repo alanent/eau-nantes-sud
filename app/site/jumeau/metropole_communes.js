@@ -31,7 +31,7 @@ void main() { float e = abs(vC), c = 1. - smoothstep(.45, 1.1, e), b = 1. - smoo
 /** Branche les communes sur la page. auCiel({x, z, d, yaw, pitch}) déplace la vue ; fiche et lignes viennent de scene.js (facultatifs : sinon une fiche simple). À ajouter à etat.ajouts. */
 export function communes({etat, demande, auCiel, fiche = simple, lignes = (t, v) => v ? [el("dt", {}, t), el("dd", {}, v)] : []}) {
   const {cam, sc, R} = etat, cv = $("vue"), boite = el("div", {id: "communes", "aria-hidden": "true"}), derP = new THREE.Vector3(1e9, 0, 0), derQ = new THREE.Quaternion(), av = new THREE.Vector3(), pe = new THREE.Vector3(), sous = $("titre")?.querySelector("p"), accueil = sous?.textContent;
-  let D = null, L = [], ruban = null, voulu = true, f = 0, ici = -1, refaire = true;
+  let D = null, L = [], ruban = null, voulu = true, tenu = false, f = 0, ici = -1, refaire = true;
   $("etiquettes").after(boite); cam.layers.enable(COUCHE);
   donnees().then(d => {
     D = d; const arcs = d.arcs.map(([, , q]) => { const p = new Float32Array(q.length); let x = 0, y = 0; for (let i = 0; i < q.length; i += 3) { x += q[i]; y += q[i + 1]; p[i] = x; p[i + 1] = q[i + 2]; p[i + 2] = -y; } return p; }); d.traits = arcs; ruban = trait(arcs); sc.add(ruban);
@@ -51,7 +51,7 @@ export function communes({etat, demande, auCiel, fiche = simple, lignes = (t, v)
 
   /** Les noms : la commune regardée d'abord, puis les plus peuplées ; un nom qui en toucherait un autre, ou un panneau, attend. */
   function noms() {
-    const tel = innerWidth <= 760 || innerHeight <= 500, pris = [$("titre"), $("recherche"), $("btNouvelles"), $("btRadio"), $("radio"), $("nouvelles"), $("couches"), $("barre"), $("zoom"), $("fiche"), $("marche"), ...$("actives").children, ...$("etiquettes").children].flatMap(q => { const r = q?.getBoundingClientRect(); return r?.width ? [[r.left, r.top, r.right, r.bottom]] : []; }); let n = 0;
+    const tel = innerWidth <= 760 || innerHeight <= 500, pris = [$("titre"), $("recherche"), $("btNouvelles"), $("btRadio"), $("radio"), $("nouvelles"), $("couches"), $("barre"), $("zoom"), $("fiche"), $("marche"), $("delinq"), ...$("actives").children, ...$("etiquettes").children].flatMap(q => { const r = q?.getBoundingClientRect(); return r?.width ? [[r.left, r.top, r.right, r.bottom]] : []; }); let n = 0;
     for (const q of [...L].sort((a, b) => (b.i === ici) - (a.i === ici))) { q.b = null; if (f > .02 && n < (tel ? 12 : 24)) { pe.set(q.c.x, q.c.z + ruban.material.uniforms.uHaut.value, -q.c.y).project(cam); if (Math.abs(pe.z) < 1) { const x = (pe.x + 1) / 2 * innerWidth, y = (1 - pe.y) / 2 * innerHeight, b = [x - q.l / 2, y - q.h, x + q.l / 2, y]; if (b[0] > 4 && b[1] > 4 && b[2] < innerWidth - 4 && b[3] < innerHeight - 4 && !pris.some(p => b[0] - 5 < p[2] && b[2] + 5 > p[0] && b[1] - 2 < p[3] && b[3] + 2 > p[1])) { q.b = b; pris.push(b); n++; } } }
       q.e.style.visibility = q.b ? "visible" : "hidden"; if (q.b) q.e.style.transform = `translate(${q.b[0].toFixed(1)}px,${q.b[1].toFixed(1)}px)`; } boite.style.opacity = f.toFixed(2); }
   const nomEn = (px, py, m) => f > .5 ? L.find(q => q.b && px > q.b[0] - m && px < q.b[2] + m && py > q.b[1] - m && py < q.b[3] + m) : null;
@@ -60,11 +60,13 @@ export function communes({etat, demande, auCiel, fiche = simple, lignes = (t, v)
 
   return {
     get visible() { return voulu; }, montre(v) { voulu = v; refaire = true; demande(); }, communeEn: (x, z) => D ? D.communes[communeEn(x, z)] || null : null,
+    /** Pour une couche par commune : le trait et les noms restent là à toute distance. */
+    tient(v) { tenu = v; refaire = true; demande(); }, nomSous: (px, py, m = matchMedia("(hover: none)").matches ? 9 : 3) => nomEn(px, py, m)?.c || null, nomme: code => f > .5 && !!L.find(q => q.c.code === code)?.b,
     clic(px, py) { const q = nomEn(px, py, matchMedia("(hover: none)").matches ? 9 : 3); if (!q) return false; montreFiche(q.c); return true; },
     anime(dt) {
       if (!D) return false; const bouge = refaire || derP.distanceTo(cam.position) > .05 || derQ.angleTo(cam.quaternion) > 2e-4; if (!bouge && this.but === f) return false; derP.copy(cam.position); derQ.copy(cam.quaternion); refaire = false;
       cam.getWorldDirection(av); let but = 0; const vol = !etat.monde && !cv.classList.contains("sol") && av.y < -.02;
-      if (vol) { const d = (cam.position.y - 15) / -av.y, x = cam.position.x + av.x * d, z = cam.position.z + av.z * d; ici = communeEn(x, z); const c = D.communes[ici], coeur = c?.nom === "Nantes" || detail(x, z), [a, b] = coeur ? HAUT : DEHORS; but = voulu ? clip((d - a) / (b - a), 0, 1) : 0;
+      if (vol) { const d = (cam.position.y - 15) / -av.y, x = cam.position.x + av.x * d, z = cam.position.z + av.z * d; ici = communeEn(x, z); const c = D.communes[ici], coeur = c?.nom === "Nantes" || detail(x, z), [a, b] = coeur ? HAUT : DEHORS; but = tenu ? 1 : voulu ? clip((d - a) / (b - a), 0, 1) : 0;
         const u = ruban.material.uniforms; u.uHaut.value = clip(d / 110, 6, 45); u.uPres.value = cam.near; u.uTaille.value.set(innerWidth, innerHeight); u.uBrume.value = sc.fog?.density || 0; u.uClair.value = 1.15 / Math.max(R.toneMappingExposure, .3); u.uDemi.value = innerWidth <= 760 ? 1.8 : 2.2; dit(d > 15000 ? "Vous survolez Nantes Métropole et ses 24 communes" : c && !coeur ? `Vous survolez ${c.nom}, commune de Nantes Métropole` : !c && (x < -3300 || x > 5700 || z < -5650 || z > 3350) ? "Vous survolez les environs de Nantes Métropole" : accueil); } else dit(accueil);
       this.but = but; f = CALME || !vol || Math.abs(but - f) < .01 ? but : f + (but - f) * Math.min(1, dt * 6); ruban.material.uniforms.uVoit.value = f; ruban.visible = f > .01; noms(); return f !== but; }}; }
 

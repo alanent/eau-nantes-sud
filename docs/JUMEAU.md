@@ -500,6 +500,22 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 | Confort d'été | sols sombres et sans ombre à 15 h | `revet.webp`, ombre des arbres et des toits | pas une température |
 | État du relevé | ce qui est mesuré, déclaré ou supposé, sol compris | toutes les étapes | aucune |
 
+## La couche « Délinquance enregistrée » (29 décembre 2026)
+
+Dans Couches, thème « Quartiers, communes ». Les 24 communes prennent une teinte selon le taux d'un seul indicateur, au choix parmi quatorze, de 2016 à 2025. Le code est dans `delinquance.js` et `delinquance.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=delinquance-<indicateur>-<année>`.
+
+- **Source.** Ministère de l'Intérieur (SSMSI), base communale de la délinquance enregistrée par la police et la gendarmerie, produite le 25 juin 2026, publiée le 9 juillet 2026, Licence Ouverte 2.0. `app/scripts/jumeau_delinquance.py` écrit `couches/delinquance.json` (43 Ko) et contrôle chaque valeur.
+- **Règles à garder.**
+  - Le nom est « Délinquance enregistrée ». La phrase « ce sont les faits enregistrés, pas tous les faits commis, ni l'insécurité ressentie » reste à l'écran tant que la couche est affichée, même quand un autre panneau s'ouvre.
+  - Aucun total, aucune moyenne entre indicateurs, aucun classement, aucune commune mise en avant : ils ne comptent pas la même chose.
+  - « Non publié » est en gris, jamais dessiné à zéro. Il veut dire « on ne sait pas » : 32 des 901 valeurs non publiées étaient de vrais zéros, 81 dépassaient quatre faits. La courbe des dix ans se coupe à cet endroit. Le ministère publie un chiffre si la commune a eu plus de 5 faits trois années de suite, ou aucun fait trois années de suite.
+  - Le taux est toujours donné avec son unité et le nombre de faits : pour 1 000 logements pour les cambriolages, pour 1 000 habitants ailleurs. Sous 20 faits, la fiche dit que le chiffre varie beaucoup d'une année à l'autre, et le panneau compte les communes dans ce cas. Un taux que l'arrondi ferait changer de classe s'écrit avec un chiffre de plus (3,98 et non 4,0).
+  - Une seule teinte, violette, du clair au foncé. Les bornes sont les mêmes pour toutes les années d'un indicateur.
+- **Teintes justes à toute heure.** La couche dessine les communes dans une image que la ville lit déjà pour les autres couches (`uMode` 4). `uFixe`, dans `matieres.js`, rend la teinte presque indépendante du soleil, et `delinquance.js` remonte l'étalonnage de l'image : la carte garde les couleurs de la légende de jour comme de nuit.
+- **Pendant la couche**, la carte de chaleur du trafic, les lignes de tram et de bus et les points des services s'effacent. Tout revient à la fermeture, la vue aussi si on n'a pas bougé.
+- **Au clic.** De haut, la fiche de la commune touchée. Un nom posé sur une voisine ne l'emporte que si cette voisine montre aussi le sien. La carte se resserre à gauche de la fiche, si on n'a pas bougé. « Mesurer » passe avant ; de très haut, il ne trouve pas le sol, même sans la couche. À moins de 2 500 m, un clic redonne la fiche du bâtiment ou de la rue ; le nom de la commune, ou la liste du panneau, ouvre toujours la sienne.
+- **Limites.** Rien n'existe par quartier, par rue ou par adresse. Le taux par habitant est plus haut, mécaniquement, là où beaucoup de gens viennent sans y habiter. Cela ne vaut pas pour les escroqueries, comptées au domicile de la victime : la phrase y est masquée. Les stupéfiants comptent des personnes mises en cause, donc aussi l'activité de la police, à l'année de l'élucidation. La part des amendes forfaitaires est parfois non publiée, et la fiche le dit. Une hausse des violences peut venir de plaintes plus nombreuses. Certains indicateurs sont très troués : en 2025, les vols avec armes ne sont publiés que pour 7 communes.
+
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
 Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, les 42 °C du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
