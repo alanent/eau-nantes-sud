@@ -35,6 +35,8 @@ Formats utiles : GeoPackage, Shapefile, GeoJSON, DWG ou IFC, en Lambert 93 avec 
 - Position en direct des trams, bus et Navibus : le flux prévu ne donne rien aujourd'hui. *Semitan, Nantes Métropole*
 - Dimensions et livrées des véhicules et des bateaux. *Semitan*
 - Comptages de piétons, s'il y en a. *Ville ou métropole (supposé)*
+- Voyageurs des trams et des bus, jour par jour. *Semitan, Nantes Métropole (supposé)*
+- Dates et lieux des chutes d'arbres. *Direction Nature et Jardins (supposé)*
 - Bâtiments terminés depuis avril 2024 : hauteur, toit, emprise. *Métropole et communes*
 - Nouvel hôpital de l'île de Nantes : plan masse, façades, hauteurs. *CHU de Nantes*
 - Couleurs de façades : nuancier et ravalements terminés. *Urbanisme (supposé)*

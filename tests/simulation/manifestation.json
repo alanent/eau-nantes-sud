@@ -43,5 +43,13 @@
   ],
   "consequence": "le nombre de personnes en danger et la rue la plus dense ne sont pas affichés"
  },
- "amendement": "Écrit après M6 et avant la mesure qui suit. Nouveau critère M6b : le plus grand nombre de personnes à 3,5 par m2 et plus après le début de la panique, à 20 % près sur les mêmes cinq tirages. S'il échoue, il n'est pas affiché non plus."
+ "amendement": "Écrit après M6 et avant la mesure qui suit. Nouveau critère M6b : le plus grand nombre de personnes à 3,5 par m2 et plus après le début de la panique, à 20 % près sur les mêmes cinq tirages. S'il échoue, il n'est pas affiché non plus.",
+ "resultat_2": {
+  "M6b": "réussi : 3644, 3559, 3328, 3359 et 3278 personnes à 3,5 par m2 et plus au plus fort, 6,1 % d'écart au plus ; juste avant la panique, 133 à 208",
+  "M7_t90": "RATÉ : 81.5 s au lieu de 99 avec un pas deux fois plus court (17.7 %, 10 admis)",
+  "M7_danger": "22 au lieu de 23 : dans les 20 %, mais cette grandeur a déjà raté M6",
+  "M7_serres": "3552 au lieu de 3644 (2.5 %, 20 admis pour un nombre de personnes)",
+  "ont_fui": "5803, 5773, 6192, 5720 et 5916 (5,3 % d'écart), sans seuil fixé d'avance",
+  "consequence": "la page montre le nombre de personnes à l'étroit ; ni le temps pour s'éloigner, ni le nombre en danger, ni la rue"
+ }
 }

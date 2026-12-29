@@ -31,7 +31,7 @@
   {"cle": "neige", "date": "2021-02-11", "nom": "11 février 2021 : la neige", "entre": ["2021-01-16", "2021-03-19"], "debut": 12, "vedette": "velo"},
   {"cle": "pluie", "date": "2021-10-02", "nom": "2 octobre 2021 : la pluie record", "debut": 14, "vedette": "velo"},
   {"cle": "coupe", "date": "2022-05-07", "nom": "7 mai 2022 : la Coupe de France", "debut": 21, "vedette": "velo"},
-  {"cle": "chaleur", "date": "2022-07-18", "nom": "18 juillet 2022 : le record de chaleur", "debut": 14, "vedette": "velo"},
+  {"cle": "chaleur", "date": "2022-07-18", "nom": "18 juillet 2022 : 42 °C", "debut": 14, "vedette": "velo"},
   {"cle": "ciaran", "date": "2023-11-02", "nom": "2 novembre 2023 : au réveil, après Ciaran", "debut": 6, "vedette": "velo"},
   {"cle": "orage", "date": "2024-06-19", "nom": "19 juin 2024 : l'orage du soir", "debut": 18, "vedette": "velo", "pluie_nantes_ville": true},
   {"cle": "caetano", "date": "2024-11-21", "nom": "21 novembre 2024 : la tempête Caetano", "debut": 13, "vedette": "velo"}

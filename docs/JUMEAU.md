@@ -44,7 +44,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 **Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
-| Sol redessiné (274 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les quatre lots de Nantes) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
+| Sol redessiné (les 348 carrés de la partie détaillée) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
 | Passages piétons, arceaux à vélos, toilettes, places de stationnement | position réelle, Nantes Métropole ; les voitures garées sont tirées au sort |
 | Bancs, corbeilles, potelets, abris, feux, boîtes aux lettres | position réelle, OpenStreetMap ; un modèle type par sorte d'objet |
 | Terrasses de café, quais de tram, manèges, kiosques | relevés d'OpenStreetMap ; une terrasse sans contour est posée devant la façade de l'établissement (emplacement supposé) ; largeur des quais et abris : modèles types |
@@ -133,10 +133,10 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 
 ## Ce qui reste imparfait
 
-- Le sol n'est redessiné que sur 274 carrés : le centre, l'île de Nantes, le sud de Rezé, Saint-Sébastien-sur-Loire et les quatre lots de Nantes. Ailleurs, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
+- Le sol est redessiné sur les 348 carrés de la partie détaillée. Autour, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
 - 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
 - 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
-- Les vraies photos couvrent 2,2 % de la surface des façades : 1 943 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
+- Les vraies photos couvrent environ 1 % de la surface des façades (2 à 3 % dans le centre et sur l'île) : environ 2 100 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
 - Aux raccords entre carrés, les deux côtés diffèrent de plus de 10 cm sur 194 m, pour 91,6 km mesurés : l'écluse du canal Saint-Félix, où l'eau change de niveau, et quelques mètres de berge ou de rue.
 - À Rezé, les vraies photos ne couvrent que 0,1 % des façades : 27 murs. Presque toutes les photos libres y viennent de caméras embarquées, dont l'orientation n'est pas fiable. Le reste est dessiné.
 - Entre Rezé et Nantes, le sol se raccorde sans marche à terre ; les fonds du fleuve diffèrent, sous l'eau.
@@ -276,7 +276,7 @@ Ensuite, regarder du ciel et à pied, en rendu détaillé et économe, avant de 
 ### La suite, dans l'ordre
 
 1. Le reste de Nantes, par lots de 40 carrés (`choisit nantes 40`), puis les communes qui touchent la ville (Saint-Herblain, Orvault, Bouguenais, Vertou, Les Sorinières, Basse-Goulaine, Sainte-Luce), puis les bourgs plus lointains.
-2. Le sol redessiné des 74 carrés complets qui ne l'ont pas encore (voir « La suite, quartier par quartier »).
+2. ~~Le sol redessiné des 74 carrés complets qui ne l'avaient pas encore~~, fait le 28 décembre 2026 (v87).
 
 ## Mettre en ligne
 
@@ -370,11 +370,12 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Design d'ensemble (v67) :** audit à trois regards (téléphone, ordinateur, cohérence), puis une proposition relue et appliquée. Sur ordinateur, trois colonnes calées sur la hauteur mesurée du titre et de la barre (`--titre`, `--barre`) : le panneau « Couches » s'ouvre sous le titre, la fiche en haut à droite. Dans « Couches », la liste vient d'abord et chaque légende se replie sous sa couche. Au téléphone : trois rangs serrés en haut, un seul panneau en bas à la fois, fiche en lignes suivies avec « Lire la suite ». Les étiquettes de la carte évitent le titre et les commandes. Contrôlé dans l'aperçu à 375 × 667, 375 × 812, 768 × 1024, 1280 × 800 et 1440 × 900, sans chevauchement ; pas essayé sur un vrai téléphone, ni dans Safari ou Firefox.
 - **Lampadaires (v68) :** l'inventaire complet est enfin dessiné : 10 289 mâts au lieu de 5 428, dont ceux de Rezé et des quartiers nord. Comme la page n'affiche plus que les plus proches, une vue large demande environ 1,4 million de triangles de moins qu'en les dessinant tous (mesuré en rendu économe).
 - **Film et images (v68) :** `filmer.mjs` photographie et filme la page image par image dans Chrome, `monter_film.sh` monte les plans de `film_presentation.json` ; mode d'emploi en tête des deux fichiers. Images du README : `film_images.json`.
-- **Bande-annonce « Et si… ? » (29 décembre 2026, deuxième version) :** 88 s, `docs/video/jumeau_teaser.mp4`. Tout ce que l'on voit vient de la page, sauf les titres, le point de lumière et l'étalonnage des couleurs.
+- **Bande-annonce « Et si… ? » (29 décembre 2026, troisième version) :** 100 s, `docs/video/jumeau_teaser.mp4`. Tout ce que l'on voit vient de la page, sauf les titres, le point de lumière, le QR code et l'étalonnage des couleurs. Elle renvoie au dépôt GitHub. La marée est celle du 26 décembre 2026, mesurée toutes les dix minutes par Hub'Eau au pont Anne-de-Bretagne (`teaser_maree.json`) : cinq mètres en quatre heures dix. Le ciel est choisi (il était couvert ce jour-là) et la pente des berges est imaginée.
   1. Les points : `teaser_nuage.py nuage.bin` (2,6 millions de vrais points sur plus de 800 millions).
   2. Les plans : `node cartes/jumeau/filmer.mjs film cartes/jumeau/teaser.json <dossier> http://localhost:8765/jumeau/ --large=1920 --haut=804 --mp4=1 --nuage=nuage.bin`. Lancer les simulations en plusieurs fois : après le cortège, la carte graphique refuse parfois la page suivante. Le plan `10_bouton` se prend en photo (`photos`), pas en film.
   3. Le son : `teaser_son.py cartes/jumeau/teaser_voix son.wav`. Musique originale calculée en Python ; la voix est décrite dans `teaser_voix/LISEZMOI.md`.
   4. Le montage : `monter_teaser.py <dossier> son.wav docs/video/jumeau_teaser.mp4`.
+  5. Le QR code : `swift cartes/jumeau/teaser_qr.swift fait <adresse> cartes/jumeau/teaser_qr.png`, puis `lit <image>` sur une image du film pour vérifier qu'il se lit.
   - Le tram du film avance quatre fois plus vite que le vrai. L'immeuble de 17 niveaux est imaginaire, et la hauteur permise n'a pas été vérifiée, sur un terrain nu de l'île. La tempête est montrée de nuit, à l'heure où elle a soufflé.
   - À ne diffuser qu'après la réouverture du site (vers le 2 janvier 2027) et l'essai des simulations, des journées à rejouer et de la fiche « En direct » sur l'adresse publique.
   - Deuxième version : le passage sur les contrôles et les ratés est retiré à la demande de l'utilisateur (ils restent dans la page) ; à sa place, le 17 mars 2020 d'après les compteurs de vélos. L'heure et les chiffres du titre viennent de `simulation/journees.json`.
@@ -466,7 +467,7 @@ Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 24 décembre 2026, 274 carrés (69 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76) et les quatre lots de Nantes (160 carrés `m`, v77 à v82). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 28 décembre 2026, les 348 carrés de la partie détaillée (87 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76), les quatre lots de Nantes (160 carrés `m`, v77 à v82) et les 74 derniers carrés (Rezé, Pirmil, butte Sainte-Anne, est de Nantes, v87). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
@@ -504,7 +505,7 @@ Rien de ceci n'est dans la page. Ce sont des pistes, avec ce que l'on a déjà e
 
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
-Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, le record de chaleur du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
+Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, les 42 °C du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
 
 **Rien n'est simulé.** Des comptages publiés, posés à leur place : vélos (Nantes Métropole), voitures présentes dans les parkings et les parcs-relais (Nantes Métropole), électricité (RTE et ODRÉ), température, pluie et ciel (Météo-France). Colonne pleine : ce jour-là. Colonne de verre : un jour ordinaire, la médiane de cinq à huit jours comparables.
 
@@ -529,7 +530,7 @@ Quatrième simulation du menu (`simulation/tempete.js`). Déposée sur Firebase 
 - **Le pont de Cheviré** est fermé aux heures où il l'a été ; les voitures en disparaissent.
 - **Contrôles**, avec un raté montré dans la page : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 5 ».
 - **Refaire les données** (`app/scripts/jumeau_tempete.py`) : `relief`, `reel`, `controles`, `rues`, `lieux`, `ecrire`, `heures`. Relevés Météo-France dans `data/jumeau/brut/vent/`, non suivis.
-- **« Un cortège veut entrer dans le centre »** (cinquième simulation, `simulation/cortege.js`). Le visiteur choisit la taille du cortège et de sa tête, l'endroit où elle quitte le parcours, sa réaction, et jusqu'à 20 barrages de CRS qu'il ajoute, déplace et retire, avant ou pendant la marche.
+- **« Une manifestation dégénère »** (cinquième simulation, `simulation/cortege.js`, refaite en v97). D'abord un mouvement de panique parmi 50 000 personnes ; contrôles et ratés : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 9 ». Au choix, l'ancienne question, « la tête veut entrer dans le centre » : le visiteur choisit la taille du cortège et de sa tête, l'endroit où elle quitte le parcours, sa réaction, et jusqu'à 20 barrages de CRS qu'il ajoute, déplace et retire, avant ou pendant la marche.
   - `foule_calcul.js` : le moteur, sans page, aussi lu par les contrôles. `foule_ouvrier.js` : le calcul en arrière-plan, cinq images par seconde. `foule.bin` : rues à 1 m, refait par `.venv/bin/python -I app/scripts/jumeau_foule.py terrain`.
   - `etat.simu.vide(x, z)` retire voitures, trams et passants d'une zone pendant une simulation (`circulation.js`).
   - Contrôles et ratés : [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), « Lot 7 ».
@@ -804,7 +805,7 @@ Les relevés `.las` des carrés du centre ont été effacés pour libérer 13 Go
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
 | La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 399 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
-| 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (2,2 % des murs), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
+| 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (environ 1 % des façades), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
 | 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | avions, par un relais |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
 | 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |

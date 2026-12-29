@@ -346,6 +346,29 @@ Demandé par l'utilisateur : que montrent les données ouvertes le jour du premi
 - **Relecture.** Trois relecteurs, trois contre-vérifications. Les plus graves, corrigés avant la mise en ligne : la plus forte rafale de Caetano (121 km/h à 14 h 44, pas 109 à 13 h) et deux températures fausses ; une heure d'électricité sans mesure affichée « 0 MW » ; des colonnes qui ne suivaient pas certains sauts d'heure ; la circulation dessinée qui suivait l'heure du visiteur ; la pluie comptée deux fois pour les vélos ; un lien mort. Un compteur de parking bloqué toute la journée est maintenant écarté : règle ajoutée après avoir vu les résultats.
 - **Écartées aussi :** la fermeture du pont de Cheviré en 2025 (rien de visible dans ces mesures) et une journée de grève (chiffres ambigus).
 
+### Lot 9, le 29 décembre 2026 : une manifestation de 50 000 personnes dégénère
+
+Version 97. L'entrée « Un cortège veut entrer dans le centre » devient « Une manifestation dégénère ». Deux situations au choix : un mouvement de panique (nouveau, affiché d'abord) ou la tête qui veut entrer dans le centre (l'ancienne, avec les mêmes liens).
+
+- **Ce que l'on voit.** 50 000 personnes dans les vraies rues (20 000 par défaut sur téléphone), environ 40 minutes après le départ. Le visiteur choisit d'où part la panique, sa portée et le moment où tout le monde est prévenu. Ceux qui fuient sont en rouge ; ceux qui n'ont rien vu continuent, à contresens.
+- **Calcul.** Le moteur du lot 7 (`simulation/foule_calcul.js`), avec une fuite à 2,5 m/s ralentie par la densité, un vide de 30 m qui se propage, et des chemins de fuite refaits toutes les 15 secondes. Au-delà de 20 000 personnes, le rassemblement part dans l'ordre, 12 personnes par seconde. L'état de départ est calculé d'avance (`foule_depart_50.bin`, `foule_depart_20.bin`).
+- **Critères** écrits et enregistrés avant le calcul, dans `tests/simulation/manifestation.json`, résultats compris ; contrôles dans `tests/simulation/manifestation.mjs`.
+
+| Contrôle | Résultat |
+|---|---|
+| Personne ne disparaît, personne dans un mur (M1) | Réussi : 50 000 partis en 40 minutes, 0 dans un mur |
+| Vitesse de fuite selon la densité (M2) | Réussi : 2,50, 1,98 et 1,13 m/s, comme demandé |
+| Débit d'un passage de 4 et de 8 m (M3) | Réussi : 2,64 et 2,63 personnes par mètre et par seconde |
+| Calcul assez rapide pour la page (M4) | Réussi |
+| Sans panique, rien ne change (M5) | Réussi : 0,0000 m d'écart en 40 minutes |
+| Cinq tirages : personnes à 5 par m² et plus, rue la plus dense (M6) | **Raté** : de 23 à 84 personnes, et la même rue trois fois sur cinq |
+| Cinq tirages : personnes à 3,5 par m² et plus (M6b, ajouté après ce raté et avant sa mesure) | Réussi : environ 3 400 au plus fort, 6 % d'écart |
+| Pas de calcul deux fois plus court : temps pour s'éloigner (M7) | **Raté** : 18 % d'écart, 10 admis |
+
+- **Conséquence.** La page donne le nombre de personnes à l'étroit. En mode panique, elle ne donne ni le nombre en danger, ni la rue la plus dense, ni le temps pour s'éloigner.
+- **Supposé, et dit dans la page.** Comment une panique naît et se propage : aucune vitesse ni densité mesurée et publiée n'a été trouvée.
+- **Garde-fous tenus.** Aucune violence, aucune cause, aucun groupe désigné, aucun nombre de victimes, aucun conseil de placement.
+
 ## 7. Règles d'honnêteté et garde-fous
 
 **Sur chaque écran de simulation**

@@ -2,7 +2,7 @@
 
 [← Phase B du jumeau](JUMEAU_PHASE_B.md)
 
-Préparées le 28 décembre 2026. Rien n'est envoyé : c'est à toi de le faire. Elles servent à vérifier le modèle de trafic avec des mesures, et pas seulement avec la presse.
+Préparées le 28 décembre 2026. Rien n'est encore envoyé. Elles servent à vérifier le modèle de trafic avec des mesures, et pas seulement avec la presse.
 
 ## 1. DIR Ouest (rocade et voies rapides)
 
