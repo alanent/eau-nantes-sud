@@ -213,5 +213,45 @@
   "entrees_permises": "Météo mesurée du jour, relief, occupation du sol, bâtiments, et la couleur des surfaces vue par satellite (réflectances : clarté, vigueur des plantes), même le jour jugé. Jamais une température de surface d'une date mise de côté.",
   "une_seule_ouverture": "Les images scellées sont ouvertes une fois, après l'enregistrement du calcul figé. Un second essai demanderait de nouvelles dates.",
   "rival": "Le rival de C3 est appris sur les dates vues et les blocs de réglage, comme notre calcul."
+ },
+ "resultat_3": {
+  "critere": "C5, nuit, sur les nuits mises de côté",
+  "date": "2026-12-29",
+  "calcul_fige": "commit 9dec2a0, avant l'ouverture",
+  "verdict": "RATÉ LE SOIR, RÉUSSI EN FIN DE NUIT",
+  "soir_terra": {
+   "nuits": 42,
+   "corr": 0.78,
+   "corr_part_minerale": 0.639,
+   "corr_decale_5km": 0.487,
+   "erreur_ecart_ville_campagne_K": 0.68,
+   "seuil_K": 0.5,
+   "verdict": "RATÉ"
+  },
+  "fin_de_nuit_aqua": {
+   "nuits": 52,
+   "corr": 0.676,
+   "corr_part_minerale": 0.556,
+   "corr_decale_5km": 0.44,
+   "erreur_ecart_ville_campagne_K": 0.43,
+   "seuil_K": 0.5,
+   "verdict": "RÉUSSI"
+  },
+  "temoin": "La carte décalée de 5 km échoue le soir comme en fin de nuit.",
+  "lecture": "Le soir, les quartiers chauds sont bien placés, mais l'écart entre la ville et la campagne est mal chiffré. La page montre la fin de nuit. Du soir, elle dit seulement qu'il est raté.",
+  "suite": "Les nuits scellées sont ouvertes : elles ne servent plus de preuve. Aucun nouveau réglage n'est jugé sur elles."
+ },
+ "resultat_4": {
+  "critere": "C6 et C7, passage de la surface à l'air",
+  "date": "2026-12-29",
+  "verdict": "RATÉ",
+  "C6_erreur_K": 0.72,
+  "C6_seuil_K": 0.7,
+  "C7_ecart_le_plus_fort_K": 7.5,
+  "C7_plage_K": [
+   2.5,
+   6
+  ],
+  "lecture": "La température de l'air dans les quartiers n'est pas montrée comme fiable. Détail dans canicule_reglages_nuit.json."
  }
 }
