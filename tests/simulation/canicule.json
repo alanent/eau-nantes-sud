@@ -253,5 +253,16 @@
    6
   ],
   "lecture": "La température de l'air dans les quartiers n'est pas montrée comme fiable. Détail dans canicule_reglages_nuit.json."
+ },
+ "avant_ouverture_jour": {
+  "ecrit": "2026-12-29, avant d'ouvrir les cinq images mises de côté",
+  "calcul": "app/scripts/chaleur_ville.py et canicule_reglages.json, enregistrés dans le même commit que ces lignes",
+  "deja_vu": "Sur les quatre dates vues, chacune prédite sans elle : écart centré de 1,16 à 1,29 K (1,5 permis), rang d'environ 0,91 à 0,96.",
+  "rival_plus_dur": "Une régression sur les sols et les couleurs vues par satellite fait jeu égal (1,15 à 1,29 K). Ses cartes sont écrites avant l'ouverture (canicule_rival.py) et sa note sera donnée à côté, quel que soit le résultat.",
+  "C9_deja_rate": "Le témoin « soleil retourné du nord au sud » passe C2 sur les dates vues : vers 13 h, le satellite ne vérifie pas nos ombres. La page le dira, même si C2 réussit.",
+  "C10": "2 935 rues, 16 combinaisons extrêmes : le sens tient dans au moins 8 essais sur 10 pour 89 % des paires, 96,5 % quand l'écart est de 1 à 2 K. Sous 0,5 K, aucun écart n'est affiché.",
+  "C11_rate_au_sens_strict": "Second programme, carré de 500 m du centre : 0,2 K d'écart par maille de 100 m, mais 0,75 K sur la pire maille et 0,8 K en moyenne par point de 4 m. La carte ne se lit pas au point près.",
+  "autres_heures": "Matin et soir, 4 à 5 K d'écart moyen avec Bouguenais : aucune température n'est montrée hors du début d'après-midi.",
+  "ce_que_fera_la_page": "C2, C3 et C4 réussis sur les cinq dates : la carte de 13 h est dite « vérifiée par satellite, à 100 m près ». Un seul raté : elle est montrée comme non fiable, ou retirée."
  }
 }

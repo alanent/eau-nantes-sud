@@ -1,0 +1,324 @@
+{
+ "quoi": "Réglages du bilan de chaleur de app/scripts/chaleur_ville.py",
+ "ecrit": "2026-12-29",
+ "appris_sur": "quatre images Landsat déjà vues, hors des blocs de 1 km mis de côté ; mailles de moins de 5 % d'eau. Aucune date mise de côté n'a été ouverte.",
+ "correction_statistique": "aucune",
+ "valeurs": {
+  "echange_air": 1.643,
+  "frein_mineral": 17.46,
+  "rs_herbe": 186.9,
+  "rs_arbre": 111.0,
+  "inertie_bati": 348.3,
+  "inertie_sol": 1389.0,
+  "soif": 5.578,
+  "air_quartier": 0.1014,
+  "flou_capteur": 59.39
+ },
+ "plages": {
+  "echange_air": {
+   "usuel": 1.0,
+   "de": 0.5,
+   "a": 2.0,
+   "sens": "multiplie les échanges de chaleur entre surface et air"
+  },
+  "frein_mineral": {
+   "usuel": 7.0,
+   "de": 2.0,
+   "a": 20.0,
+   "sens": "résistance en plus des surfaces minérales, ln(z0m/z0h)"
+  },
+  "rs_herbe": {
+   "usuel": 60.0,
+   "de": 20.0,
+   "a": 400.0,
+   "sens": "résistance de l'herbe et des cultures à l'évaporation, s/m, air humide ; les plantes se ferment quand l'air est sec (Leuning, 15 hPa, usuel)"
+  },
+  "rs_arbre": {
+   "usuel": 80.0,
+   "de": 25.0,
+   "a": 500.0,
+   "sens": "résistance des arbres à l'évaporation, s/m"
+  },
+  "inertie_bati": {
+   "usuel": 700.0,
+   "de": 200.0,
+   "a": 1800.0,
+   "sens": "inertie des toits, J/m²/K/s^0,5"
+  },
+  "inertie_sol": {
+   "usuel": 900.0,
+   "de": 400.0,
+   "a": 1800.0,
+   "sens": "inertie des sols nus, sous l'herbe et les cultures"
+  },
+  "soif": {
+   "usuel": 3.0,
+   "de": 0.0,
+   "a": 8.0,
+   "sens": "effet de l'eau des feuilles, vue dans l'infrarouge moyen (NDMI), sur l'évaporation : résistance x exp(-soif x écart)"
+  },
+  "air_quartier": {
+   "usuel": 0.1,
+   "de": 0.0,
+   "a": 0.4,
+   "sens": "part de l'écart de surface du quartier (500 m) reprise par l'air"
+  },
+  "flou_capteur": {
+   "usuel": 45.0,
+   "de": 30.0,
+   "a": 70.0,
+   "sens": "flou du capteur thermique de Landsat (points d'origine de 100 m), écart-type en mètres ; n'agit que sur la comparaison à l'image"
+  }
+ },
+ "au_bord": [],
+ "epreuves_tournantes": {
+  "2018-07-15": {
+   "calcul_date_jamais_vue": {
+    "mailles": 15500,
+    "rang": 0.954,
+    "ecart_centre_K": 1.24,
+    "biais_K": 1.44
+   },
+   "calcul_valeurs_usuelles_sans_reglage": {
+    "mailles": 15500,
+    "rang": 0.94,
+    "ecart_centre_K": 1.47,
+    "biais_K": 1.32
+   },
+   "calcul_regle_sur_les_quatre": {
+    "mailles": 15500,
+    "rang": 0.955,
+    "ecart_centre_K": 1.22,
+    "biais_K": 0.91
+   },
+   "rival_sols_date_jamais_vue": {
+    "mailles": 15500,
+    "rang": 0.851,
+    "ecart_centre_K": 2.31
+   },
+   "rival_sols_avec_le_meme_flou": {
+    "mailles": 15500,
+    "rang": 0.912,
+    "ecart_centre_K": 1.92
+   },
+   "autres_dates_recopiees": {
+    "2022-07-18": {
+     "mailles": 15500,
+     "rang": 0.867,
+     "ecart_centre_K": 2.02,
+     "biais_K": 10.63
+    },
+    "2025-07-10": {
+     "mailles": 15459,
+     "rang": 0.933,
+     "ecart_centre_K": 1.58,
+     "biais_K": 1.25
+    },
+    "2026-07-05": {
+     "mailles": 15463,
+     "rang": 0.903,
+     "ecart_centre_K": 1.73,
+     "biais_K": 3.61
+    }
+   },
+   "reglage_sans_cette_date": {
+    "echange_air": 1.51,
+    "frein_mineral": 16.02,
+    "rs_herbe": 201.2,
+    "rs_arbre": 108.3,
+    "inertie_bati": 439.7,
+    "inertie_sol": 1388.0,
+    "soif": 5.093,
+    "air_quartier": 0.1195,
+    "flou_capteur": 57.26
+   },
+   "meteo": "reconstituée d'après les extrêmes du jour ; ciel clair et humidité supposés"
+  },
+  "2022-07-18": {
+   "calcul_date_jamais_vue": {
+    "mailles": 15544,
+    "rang": 0.904,
+    "ecart_centre_K": 1.29,
+    "biais_K": -2.52
+   },
+   "calcul_valeurs_usuelles_sans_reglage": {
+    "mailles": 15544,
+    "rang": 0.885,
+    "ecart_centre_K": 1.44,
+    "biais_K": -2.51
+   },
+   "calcul_regle_sur_les_quatre": {
+    "mailles": 15544,
+    "rang": 0.906,
+    "ecart_centre_K": 1.27,
+    "biais_K": -1.94
+   },
+   "rival_sols_date_jamais_vue": {
+    "mailles": 15544,
+    "rang": 0.759,
+    "ecart_centre_K": 2.17
+   },
+   "rival_sols_avec_le_meme_flou": {
+    "mailles": 15544,
+    "rang": 0.837,
+    "ecart_centre_K": 1.86
+   },
+   "autres_dates_recopiees": {
+    "2018-07-15": {
+     "mailles": 15500,
+     "rang": 0.867,
+     "ecart_centre_K": 2.02,
+     "biais_K": -10.63
+    },
+    "2025-07-10": {
+     "mailles": 15476,
+     "rang": 0.931,
+     "ecart_centre_K": 1.13,
+     "biais_K": -9.37
+    },
+    "2026-07-05": {
+     "mailles": 15503,
+     "rang": 0.951,
+     "ecart_centre_K": 1.38,
+     "biais_K": -7.02
+    }
+   },
+   "reglage_sans_cette_date": {
+    "echange_air": 1.659,
+    "frein_mineral": 17.35,
+    "rs_herbe": 175.1,
+    "rs_arbre": 98.26,
+    "inertie_bati": 403.4,
+    "inertie_sol": 1635.0,
+    "soif": 5.222,
+    "air_quartier": 0.07963,
+    "flou_capteur": 60.22
+   },
+   "meteo": "mesurée heure par heure"
+  },
+  "2025-07-10": {
+   "calcul_date_jamais_vue": {
+    "mailles": 15476,
+    "rang": 0.925,
+    "ecart_centre_K": 1.16,
+    "biais_K": -0.78
+   },
+   "calcul_valeurs_usuelles_sans_reglage": {
+    "mailles": 15476,
+    "rang": 0.898,
+    "ecart_centre_K": 1.38,
+    "biais_K": -0.86
+   },
+   "calcul_regle_sur_les_quatre": {
+    "mailles": 15476,
+    "rang": 0.927,
+    "ecart_centre_K": 1.14,
+    "biais_K": -0.64
+   },
+   "rival_sols_date_jamais_vue": {
+    "mailles": 15476,
+    "rang": 0.846,
+    "ecart_centre_K": 1.75
+   },
+   "rival_sols_avec_le_meme_flou": {
+    "mailles": 15476,
+    "rang": 0.918,
+    "ecart_centre_K": 1.32
+   },
+   "autres_dates_recopiees": {
+    "2018-07-15": {
+     "mailles": 15459,
+     "rang": 0.933,
+     "ecart_centre_K": 1.58,
+     "biais_K": -1.25
+    },
+    "2022-07-18": {
+     "mailles": 15476,
+     "rang": 0.931,
+     "ecart_centre_K": 1.13,
+     "biais_K": 9.37
+    },
+    "2026-07-05": {
+     "mailles": 15460,
+     "rang": 0.965,
+     "ecart_centre_K": 1.12,
+     "biais_K": 2.35
+    }
+   },
+   "reglage_sans_cette_date": {
+    "echange_air": 1.726,
+    "frein_mineral": 18.52,
+    "rs_herbe": 170.7,
+    "rs_arbre": 105.6,
+    "inertie_bati": 317.6,
+    "inertie_sol": 1269.0,
+    "soif": 5.447,
+    "air_quartier": 0.1505,
+    "flou_capteur": 58.48
+   },
+   "meteo": "mesurée heure par heure"
+  },
+  "2026-07-05": {
+   "calcul_date_jamais_vue": {
+    "mailles": 15503,
+    "rang": 0.942,
+    "ecart_centre_K": 1.26,
+    "biais_K": 1.33
+   },
+   "calcul_valeurs_usuelles_sans_reglage": {
+    "mailles": 15503,
+    "rang": 0.926,
+    "ecart_centre_K": 1.45,
+    "biais_K": 1.15
+   },
+   "calcul_regle_sur_les_quatre": {
+    "mailles": 15503,
+    "rang": 0.943,
+    "ecart_centre_K": 1.24,
+    "biais_K": 0.81
+   },
+   "rival_sols_date_jamais_vue": {
+    "mailles": 15503,
+    "rang": 0.825,
+    "ecart_centre_K": 2.25
+   },
+   "rival_sols_avec_le_meme_flou": {
+    "mailles": 15503,
+    "rang": 0.901,
+    "ecart_centre_K": 1.75
+   },
+   "autres_dates_recopiees": {
+    "2018-07-15": {
+     "mailles": 15463,
+     "rang": 0.903,
+     "ecart_centre_K": 1.73,
+     "biais_K": -3.61
+    },
+    "2022-07-18": {
+     "mailles": 15503,
+     "rang": 0.951,
+     "ecart_centre_K": 1.38,
+     "biais_K": 7.02
+    },
+    "2025-07-10": {
+     "mailles": 15460,
+     "rang": 0.965,
+     "ecart_centre_K": 1.12,
+     "biais_K": -2.35
+    }
+   },
+   "reglage_sans_cette_date": {
+    "echange_air": 1.577,
+    "frein_mineral": 16.48,
+    "rs_herbe": 201.7,
+    "rs_arbre": 134.2,
+    "inertie_bati": 290.5,
+    "inertie_sol": 1354.0,
+    "soif": 6.185,
+    "air_quartier": 0.08204,
+    "flou_capteur": 60.92
+   },
+   "meteo": "mesurée heure par heure"
+  }
+ }
+}
