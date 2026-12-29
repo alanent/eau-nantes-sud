@@ -18,7 +18,7 @@ if __name__ == "__main__":
         A, Y = [], []
         for d in J.VUES: k = ok & np.isfinite(m[d]); q = cols(d)[:, k].T; A.append(q - q.mean(0)); Y.append(m[d][k] - m[d][k].mean())
         w = np.linalg.lstsq(np.vstack(A), np.hstack(Y), rcond=None)[0]
-        for d in J.SCELLEES: np.save(v.C / f"rival_couleurs_{d}.npy", np.tensordot(w, cols(d), 1).astype("f4")); print("rival", d)
+        for d in J.SCELLEES: p = np.tensordot(w, cols(d), 1); np.save(v.C / f"rival_couleurs_{d}.npy", (p - np.median(p)).astype("f4")); print("rival", d)   # corrigé après l'ouverture : la constante, libre et énorme, mangeait les décimales ; coefficients inchangés, biais sans objet
     elif sys.argv[1:] == ["scelle", "--ouvrir"]:
         ici = (S[3] < .05) & J.blocs(); print(json.dumps({d: {n: J.note(np.load(v.C / f"{f}_{d}.npy"), J.landsat(d), ici) for n, f in (("calcul", "jour"), ("rival_couleurs", "rival_couleurs"))} for d in J.SCELLEES}, ensure_ascii=False, indent=1))
     else: sys.exit(__doc__)

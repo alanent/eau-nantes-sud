@@ -264,5 +264,272 @@
   "C11_rate_au_sens_strict": "Second programme, carré de 500 m du centre : 0,2 K d'écart par maille de 100 m, mais 0,75 K sur la pire maille et 0,8 K en moyenne par point de 4 m. La carte ne se lit pas au point près.",
   "autres_heures": "Matin et soir, 4 à 5 K d'écart moyen avec Bouguenais : aucune température n'est montrée hors du début d'après-midi.",
   "ce_que_fera_la_page": "C2, C3 et C4 réussis sur les cinq dates : la carte de 13 h est dite « vérifiée par satellite, à 100 m près ». Un seul raté : elle est montrée comme non fiable, ou retirée."
+ },
+ "resultat_5": {
+  "critere": "C2, C3, C4 et C9, l'après-midi, sur les dates et les blocs mis de côté",
+  "date": "2026-12-29",
+  "calcul_fige": "commit 6012a9a, avant l'ouverture",
+  "verdict": "RÉUSSI SUR LES CINQ DATES (C2, C3, C4). C9 RATÉ : le soleil retourné passe aussi.",
+  "dates": {
+   "2022-07-10": {
+    "calcul": {
+     "mailles": 7776,
+     "rang": 0.926,
+     "ecart_centre_K": 1.26,
+     "biais_K": -2.26
+    },
+    "sols_seuls": {
+     "rang": 0.812,
+     "ecart_centre_K": 2.04
+    },
+    "sols_et_couleurs": {
+     "rang": 0.927,
+     "ecart_centre_K": 1.24
+    },
+    "image_du_2026_07_05_recopiee": {
+     "rang": 0.966,
+     "ecart_centre_K": 1.04,
+     "biais_K": 1.44
+    },
+    "decale_500m": {
+     "rang": 0.366,
+     "ecart_centre_K": 4.56
+    },
+    "sols_melanges": {
+     "rang": 0.025,
+     "ecart_centre_K": 4.18
+    },
+    "soleil_retourne": {
+     "rang": 0.924,
+     "ecart_centre_K": 1.28
+    },
+    "medianes_calcul_mesure": {
+     "eau": [
+      26.2,
+      30.4
+     ],
+     "arbres": [
+      32.1,
+      33.7
+     ],
+     "herbe": [
+      38.1,
+      40.2
+     ],
+     "mineral": [
+      42.2,
+      44.3
+     ]
+    }
+   },
+   "2022-08-11": {
+    "calcul": {
+     "mailles": 7802,
+     "rang": 0.854,
+     "ecart_centre_K": 1.21,
+     "biais_K": -1.11
+    },
+    "sols_seuls": {
+     "rang": 0.675,
+     "ecart_centre_K": 2.1
+    },
+    "sols_et_couleurs": {
+     "rang": 0.842,
+     "ecart_centre_K": 1.47
+    },
+    "image_du_2026_07_05_recopiee": {
+     "rang": 0.907,
+     "ecart_centre_K": 1.85,
+     "biais_K": -0.59
+    },
+    "decale_500m": {
+     "rang": 0.272,
+     "ecart_centre_K": 4.05
+    },
+    "sols_melanges": {
+     "rang": 0.058,
+     "ecart_centre_K": 3.13
+    },
+    "soleil_retourne": {
+     "rang": 0.847,
+     "ecart_centre_K": 1.24
+    },
+    "medianes_calcul_mesure": {
+     "eau": [
+      26.8,
+      30.6
+     ],
+     "arbres": [
+      36.6,
+      37.6
+     ],
+     "herbe": [
+      42.1,
+      42.6
+     ],
+     "mineral": [
+      44.4,
+      44.9
+     ]
+    }
+   },
+   "2023-08-22": {
+    "calcul": {
+     "mailles": 7766,
+     "rang": 0.931,
+     "ecart_centre_K": 1.32,
+     "biais_K": -2.01
+    },
+    "sols_seuls": {
+     "rang": 0.833,
+     "ecart_centre_K": 2.0
+    },
+    "sols_et_couleurs": {
+     "rang": 0.938,
+     "ecart_centre_K": 1.25
+    },
+    "image_du_2026_07_05_recopiee": {
+     "rang": 0.95,
+     "ecart_centre_K": 1.2,
+     "biais_K": 2.33
+    },
+    "decale_500m": {
+     "rang": 0.378,
+     "ecart_centre_K": 4.15
+    },
+    "sols_melanges": {
+     "rang": 0.012,
+     "ecart_centre_K": 4.05
+    },
+    "soleil_retourne": {
+     "rang": 0.928,
+     "ecart_centre_K": 1.35
+    },
+    "medianes_calcul_mesure": {
+     "eau": [
+      26.9,
+      31.8
+     ],
+     "arbres": [
+      33.0,
+      33.7
+     ],
+     "herbe": [
+      37.8,
+      39.0
+     ],
+     "mineral": [
+      41.2,
+      43.7
+     ]
+    }
+   },
+   "2026-07-21": {
+    "calcul": {
+     "mailles": 7786,
+     "rang": 0.881,
+     "ecart_centre_K": 1.19,
+     "biais_K": -1.01
+    },
+    "sols_seuls": {
+     "rang": 0.77,
+     "ecart_centre_K": 1.83
+    },
+    "sols_et_couleurs": {
+     "rang": 0.882,
+     "ecart_centre_K": 1.23
+    },
+    "image_du_2026_07_05_recopiee": {
+     "rang": 0.964,
+     "ecart_centre_K": 1.33,
+     "biais_K": 5.43
+    },
+    "decale_500m": {
+     "rang": 0.312,
+     "ecart_centre_K": 4.01
+    },
+    "sols_melanges": {
+     "rang": 0.049,
+     "ecart_centre_K": 3.38
+    },
+    "soleil_retourne": {
+     "rang": 0.877,
+     "ecart_centre_K": 1.21
+    },
+    "medianes_calcul_mesure": {
+     "eau": [
+      23.3,
+      28.6
+     ],
+     "arbres": [
+      30.0,
+      30.6
+     ],
+     "herbe": [
+      35.9,
+      36.5
+     ],
+     "mineral": [
+      38.7,
+      39.4
+     ]
+    }
+   },
+   "2026-07-29": {
+    "calcul": {
+     "mailles": 7805,
+     "rang": 0.896,
+     "ecart_centre_K": 1.21,
+     "biais_K": -0.44
+    },
+    "sols_seuls": {
+     "rang": 0.756,
+     "ecart_centre_K": 1.98
+    },
+    "sols_et_couleurs": {
+     "rang": 0.89,
+     "ecart_centre_K": 1.22
+    },
+    "image_du_2026_07_05_recopiee": {
+     "rang": 0.97,
+     "ecart_centre_K": 1.17,
+     "biais_K": -1.81
+    },
+    "decale_500m": {
+     "rang": 0.311,
+     "ecart_centre_K": 4.43
+    },
+    "sols_melanges": {
+     "rang": 0.07,
+     "ecart_centre_K": 3.63
+    },
+    "soleil_retourne": {
+     "rang": 0.893,
+     "ecart_centre_K": 1.23
+    },
+    "medianes_calcul_mesure": {
+     "eau": [
+      27.9,
+      32.3
+     ],
+     "arbres": [
+      37.9,
+      37.7
+     ],
+     "herbe": [
+      43.7,
+      43.5
+     ],
+     "mineral": [
+      46.5,
+      46.8
+     ]
+    }
+   }
+  },
+  "lecture": "Vers 13 h, la carte place bien les surfaces chaudes et fraîches, à 100 m près : écart de 1,19 à 1,32 K pour 1,5 permis. Elle est trop froide partout, de 0,4 à 2,3 K. Elle fait mieux que les sols seuls, et à peu près jeu égal avec la régression sur les couleurs satellite. Recopier l'image du 5 juillet 2026 donne une meilleure forme trois fois sur cinq, avec un biais jusqu'à 5,4 K : la forme de la chaleur change peu d'une date à l'autre.",
+  "limites": "Surfaces, pas l'air. Rien n'est prouvé sur les ombres, ni sur les autres heures. L'eau est calculée 4 à 5 K trop froide.",
+  "correction_apres_ouverture": "Le rival « sols et couleurs » portait une constante énorme qui faussait ses décimales. Sa carte a été recentrée, coefficients inchangés. La carte jugée n'a pas changé.",
+  "suite": "Les cinq images sont ouvertes : elles ne servent plus de preuve."
  }
 }
