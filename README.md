@@ -10,9 +10,11 @@
 
 [![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
 
-**🎬 [Le film du jumeau](docs/video/jumeau_teaser.mp4)** (1 minute, avec le son) : une balade du château à la Loire, un grand dézoom sur les 24 communes et leurs 70 sources de données ouvertes, puis quelques essais.
+**🎬 [« La chatière est ouverte »](docs/video/jumeau_bien_vivre.mp4)** (1 minute, avec le son), le nouveau film : un chat cherche où faire la sieste, et la ville montre sa chaleur, son ombre, son air, sa Loire et ses moustiques tigres.
 
-**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 26, sans voix). Les deux sont tournées image par image dans la page elle-même.
+**🎬 [Le film précédent](docs/video/jumeau_teaser.mp4)** (1 minute, avec le son) : une balade du château à la Loire, un grand dézoom sur les 24 communes et leurs 70 sources de données ouvertes, puis quelques essais.
+
+**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 26, sans voix). Tout est tourné image par image dans la page elle-même.
 
 [![Extrait de la vidéo : le château, les passages piétons, les parterres, un square, l'éclairage](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
 
@@ -197,7 +199,7 @@ python3 app/scripts/serveur_local.py      # puis http://localhost:8766/jumeau/
 
 Refaire la maquette demande les données brutes (plusieurs gigaoctets, non versionnées), Blender et `roofer` : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
 
-La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour le film : `film_court.py` (la trajectoire de la caméra et les plans), `teaser_nuage.py` (les points laser), `teaser_maree.json` (la marée mesurée), `teaser_qr.swift` (le QR code), `film_court_son.py` (la musique, calculée, et la voix de synthèse) et `film_court_montage.py`. La marche à suivre est dans [docs/JUMEAU.md](docs/JUMEAU.md).
+La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour le film : `film_court.py` (la trajectoire de la caméra et les plans), `teaser_nuage.py` (les points laser), `teaser_maree.json` (la marée mesurée), `teaser_qr.swift` (le QR code), `film_court_son.py` (la musique, calculée, et la voix de synthèse) et `film_court_montage.py`. Le nouveau film a les siens : `film_vivre.py`, `film_vivre_son.py` et `film_vivre_montage.py`. La marche à suivre est dans [docs/JUMEAU.md](docs/JUMEAU.md).
 
 ## Données et licence
 

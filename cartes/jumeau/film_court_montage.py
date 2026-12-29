@@ -34,7 +34,7 @@ T0, PAS, PAR = 33.4, .05, 18
 
 def sources():
     """Les données ouvertes de la page, avec leur producteur : rien qui ne soit dans la fenêtre « Sources »."""
-    d = json.load(open(os.path.join(PAGE, "couches", "dates.json")))["sources"]; assert {s["id"] for s in d} == set(COURTS), "la liste des sources a changé"; r = []
+    d = json.load(open(os.path.join(PAGE, "couches", "dates.json")))["sources"]; d = [s for s in d if s["id"] in COURTS]; assert {s["id"] for s in d} == set(COURTS), "une source du film a disparu"; r = []      # les sources arrivées après ce film n'y sont pas
     for s in d:
         if COURTS[s["id"]] is None: continue
         p = s["producteur"]; q = next(((n, c) for k, n, c in QUI if p.startswith(k) or k == "OpenStreetMap" and k in p), None) or ({"open_meteo": "Open-Meteo", "pollens_nantes": "Pollinarium", "panoramax": "Panoramax", "wikidata": "Wikidata", "merimee": "Culture", "chronologie_wp": "Wikipédia", "dvf": "data.gouv.fr", "contours_iris": "INSEE", "zones_humides": "SYLOA", "bruit": "Cerema", "argiles": "BRGM", "nappes": "BRGM", "ppri": "État", "reperes_crue": "Vigicrues", "alertes_nm": "Nantes Métropole"}.get(s["id"], p.split(",")[0].split(" (")[0]), (226, 232, 240))
