@@ -4,7 +4,7 @@
 Source : « Luminaires de l'éclairage public », Nantes Métropole, Licence Ouverte (data/jumeau/brut/eclairage/luminaires.geojson, 97 473 luminaires).
 Un mât par support ; deux supports à moins de 40 cm n'en font qu'un. Les mâts déjà rangés dans luminaires.json (cartes/jumeau/ponts.py : centre, île, anneau) gardent leur place et leur sens.
 Hauteur : celle de l'inventaire ; quand elle manque, la médiane des mâts de la même rue, à défaut de la commune, et la fiche dit « supposée ». La crosse est en travers de la rue la plus proche : l'inventaire ne donne pas son sens.
-Écartés : luminaires au sol (moins de 2,5 m), sur une façade (à moins de 80 cm d'un bâtiment : pas de mât), dans l'eau, sur un pont de la maquette (ses mâts sont modelés avec lui), autour des Nefs (déjà modelés)."""
+Écartés : luminaires au sol (moins de 2,5 m), projecteurs et réglettes sans description (sans_mat), sur une façade (à moins de 80 cm d'un bâtiment : pas de mât), dans l'eau, sur un pont de la maquette (ses mâts sont modelés avec lui), autour des Nefs (déjà modelés)."""
 import collections, gzip, importlib.util, json, os, struct, sys
 import numpy as np, shapely
 from PIL import Image
@@ -40,6 +40,22 @@ PETITS = ("ENCASTR", "FACADE", "FAÇADE", "PROJECTEUR", "LINEOS", "BRUNEI", "WIB
 def hauteur(p): h = p["hauteur_support"] or 0; return h / 1000 if h >= 1000 else h      # quelques-unes sont saisies en millimètres
 
 
+def sans_mat(S):
+    """Les supports sans aucune description (ni hauteur, ni forme, ni matière, ni couleur) dont le modèle de lampe n'est presque jamais sur un mât connu et se répète de près : projecteurs de façade, réglettes, spots.
+    Exemple : les 22 projecteurs du théâtre Graslin, tous les trois mètres, devenaient des mâts de 8 m sur les marches."""
+    nom = lambda p: " ".join((p["type_foyer"] or "-").split()); T, M, G = collections.Counter(), collections.Counter(), collections.defaultdict(list)
+    for k, l in S.items():
+        connu = max(hauteur(p) for _, p in l) >= 2.5 or any(p["forme_support"] or p["nature_support"] or p["couleur_support"] for _, p in l)
+        for m in {nom(p) for _, p in l}: T[m] += 1; M[m] += connu
+        if not connu and not max(hauteur(p) for _, p in l): G[nom(l[0][1])].append(k)
+    r = set()
+    for m, ks in G.items():
+        if m in ("-", "INCONNUE") or M[m] / T[m] >= .5 or len(ks) < 3: continue
+        P = np.array([np.mean([a for a, _ in S[k]], 0) for k in ks])
+        if np.median(cKDTree(P).query(P, 2)[0][:, 1]) < 9: r |= set(ks)
+    return r
+
+
 def releve():
     import rasterio
     F = json.load(open("data/jumeau/brut/eclairage/luminaires.geojson"))["features"]; X = np.c_[JM.V(*np.array([f["geometry"]["coordinates"] for f in F]).T)] - O; S = collections.defaultdict(list); B = collections.Counter()
@@ -48,8 +64,9 @@ def releve():
     for l in S.values():
         h = max(hauteur(q) for _, q in l)
         if 2.5 <= h <= 40: rue[l[0][1]["nom_voie"]].append(h); com[l[0][1]["commune"]].append(h)
-    L = []
-    for l in S.values():
+    L = []; O_ = sans_mat(S)
+    for k, l in S.items():
+        if k in O_: B["sans mât : modèle posé en rangée serrée, jamais sur un mât"] += 1; continue
         x = np.mean([a for a, _ in l], 0); p = l[0][1]; h = max(hauteur(q) for _, q in l); sup = 0; e = np.linalg.norm(np.array([a for a, _ in l]) - x, axis=1).max()
         if 0 < h < 2.5 or h > 40: B["au sol ou hauteur aberrante"] += 1; continue
         if not h and any(k in f"{q['type_foyer']} {q.get('design_lampe')}".upper() for _, q in l for k in PETITS): B["sans mât : spots, bandeaux, projecteurs"] += 1; continue

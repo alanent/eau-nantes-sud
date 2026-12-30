@@ -113,7 +113,7 @@ Le jumeau pose dans la ville les équipements que gèrent la métropole et les c
 
 | Équipement | Dans la maquette | D'où vient la position |
 |---|---|---|
-| Lampadaires | 38 528, à leur hauteur, allumés la nuit | Nantes Métropole |
+| Lampadaires | 38 008, à leur hauteur, allumés la nuit | Nantes Métropole |
 | Passages piétons | environ 7 900 | Nantes Métropole |
 | Arceaux et abris à vélos | 6 155 arceaux, 119 abris | Nantes Métropole |
 | Abris et poteaux d'arrêt | 880 abris, presque tous de voyageurs, et 1 142 poteaux | OpenStreetMap |
