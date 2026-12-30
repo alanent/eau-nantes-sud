@@ -1,0 +1,86 @@
+/* Les alertes officielles (alertes.js) : un bandeau dans la colonne du titre, sous la phrase de la Loire, et la fiche des risques suivis.
+   Le bandeau vit dans #titre : les panneaux d'à côté se calent sur sa hauteur, et il s'efface comme les autres mesures pendant « Et si… ? » et dans un intérieur.
+   Là, une vigilance orange ou rouge garde un rappel (#alertesRappel), écrit « Alerte réelle » : une simulation ne doit pas cacher une vraie alerte. */
+#alertes { --al: #6b7480; pointer-events: auto; display: flex; width: fit-content; max-width: 100%; margin-top: 5px; border-radius: 10px; background: var(--papier); color: var(--encre); text-shadow: none; box-shadow: var(--ombre-petite); overflow: hidden }
+#alertes[hidden] { display: none }
+#alertes button { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+#alertes :focus-visible { outline-offset: -3px }
+#alertes .al-pastille { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 6px 11px; font-size: 14px; line-height: 1.4 }
+#alertes .al-dire { display: flex; align-items: flex-start; gap: 9px; flex: 1; min-width: 0; padding: 8px 4px 9px 11px; font-size: 14px; line-height: 1.3 }
+#alertes .al-dire > span { min-width: 0 }
+#alertes .al-dire b { display: block; font-weight: 600; overflow-wrap: anywhere }
+#alertes .al-dire small { display: block; font-size: 13px; margin-top: 1px }
+#alertes .al-dire :is(.al-vrai, .al-doute) { margin-top: 4px } #alertes .al-dire .al-vrai { font-weight: 500 }
+#alertes .al-plier { flex: none; width: 34px; min-height: 34px; padding: 0; font-size: 18px; line-height: 34px; text-align: center }
+#alertes .al-bref { display: none }
+:is(#alertes, #alertesRappel) .al-exemple { display: inline-block !important; padding: 0 6px; margin-bottom: 2px; border-radius: 5px; background: #1d2730; color: #fff; font-size: 12px; font-weight: 600 }
+
+/* Le rappel : à droite du panneau pendant « Et si… ? », sous le bandeau « Sortir » dans un intérieur. */
+#alertesRappel { display: none; position: fixed; z-index: 3; align-items: flex-start; gap: 9px; max-width: 320px; min-height: 40px; padding: 7px 14px 8px 11px; border: 0; border-radius: 10px; background: var(--papier); color: var(--encre); font: inherit; font-size: 14px; line-height: 1.3; text-align: left; box-shadow: var(--ombre-petite); cursor: pointer }
+#alertesRappel b { display: block; font-weight: 600 } #alertesRappel small { display: block; font-size: 13px }
+#alertesRappel[data-c="3"] { background: #f7a13c; color: #1d2730 } #alertesRappel[data-c="4"] { background: #b3261e; color: #fff }
+#alertesRappel[data-c="3"] .al-signe { background: #1d2730; color: #f7a13c } #alertesRappel[data-c="4"] .al-signe { background: #fff; color: #b3261e }
+body:is(.simule, .dedans) #alertesRappel:not([hidden]) { display: flex }
+body.simule #alertesRappel { top: max(14px, env(safe-area-inset-top)); left: 408px }
+body.dedans #alertesRappel { top: calc(var(--sous, 84px) + 8px); left: 50%; transform: translateX(-50%) }
+@media (min-width: 1180px) { body.simule:has(#couches:not([hidden])) #alertesRappel { left: 736px } }      /* le menu des couches s'ouvre à côté du panneau */
+
+/* Le jaune reste une pièce de papier ; l'orange et le rouge prennent toute la pièce. La couleur est toujours écrite en toutes lettres. */
+#alertes.ouvert { width: 100%; border-left: 5px solid var(--al) }
+#alertes.ouvert[data-c="2"] { --al: #e0a800 }
+#alertes.ouvert[data-c="3"] { --al: #b35400; background: #f7a13c; color: #1d2730 }
+#alertes.ouvert[data-c="4"] { --al: #6f0f0a; background: #b3261e; color: #fff }
+#alertes.ouvert[data-c="4"] :focus-visible { outline-color: #fff }
+
+/* Le signe : un « ! » dans un triangle, un « ? » quand on ne sait pas, une cloche neutre quand rien n'est en cours ; dans la fiche, un point à côté de « Pas de vigilance ». */
+.al-signe { flex: none; display: inline-grid; place-items: center; width: 20px; height: 18px; font: 700 12px/1 system-ui, sans-serif; color: #1d2730 }
+.al-cloche { display: inline-flex; color: var(--gris) }
+.al-signe[data-c="0"] { color: var(--gris) }
+.al-signe[data-c="1"]::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #2e7d43 }
+.al-signe[data-c="?"] { width: 18px; border-radius: 50%; background: #5d6972; color: #fff }
+.al-signe:is([data-c="2"], [data-c="3"], [data-c="4"]) { padding-top: 4px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: #f4c20d }
+.al-signe[data-c="3"] { background: #f08a1c } .al-signe[data-c="4"] { background: #b3261e; color: #fff }
+#alertes.ouvert .al-signe[data-c="3"] { background: #1d2730; color: #f7a13c }
+#alertes.ouvert .al-signe[data-c="4"] { background: #fff; color: #b3261e }
+
+@media (hover: hover) { #alertes:not(.ouvert):hover, #alertes[data-c="2"] :is(.al-dire, .al-plier):hover { background-color: var(--survol) } #alertes .al-dire:hover b { text-decoration: underline; text-underline-offset: 3px } }
+
+/* ---------------------------------------------------------------------------------------------------------- la fiche */
+#fiche .al-fiche { font-size: 14.5px; line-height: 1.42 }
+#fiche .al-fiche p { margin: 6px 0 0 }
+#fiche .al-fiche .al-bilan { font-weight: 500 }
+#fiche .al-fiche .al-rejeu { padding: 6px 9px; border-radius: 8px; background: #1d2730; color: #fff; font-size: 13.5px }
+#fiche .al-risque { border-top: 1px solid var(--trait); margin-top: 0 }
+#fiche .al-bilan + .al-risque, #fiche p + .al-risque { margin-top: 10px }
+#fiche .al-risque summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 0; cursor: pointer; list-style: none }
+#fiche .al-risque summary::-webkit-details-marker { display: none }
+#fiche .al-risque summary > span { flex: 1; min-width: 0 }
+#fiche .al-risque summary b { font-weight: 500; font-size: 13.5px; text-align: right; max-width: 52% }
+#fiche .al-risque summary::after { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--gris); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg) }
+#fiche .al-risque[open] summary::after { transform: translateY(2px) rotate(-135deg) }
+#fiche .al-risque[open] { padding-bottom: 11px }
+#fiche .al-risque ul { margin: 2px 0 0; padding: 0; list-style: none } #fiche .al-risque li { padding: 2px 0 } #fiche .al-risque li b { font-weight: 600 }
+#fiche .al-consigne { padding: 7px 10px; border-radius: 8px; background: var(--teinte) } #fiche .al-consigne b { font-weight: 600 }
+#fiche :is(.al-limite, .al-source) { font-size: 13.5px; color: var(--gris) }
+#fiche .al-muet { color: var(--encre) }
+#fiche .al-couche button { min-height: 36px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 9px; background: none; font: inherit; font-weight: 500; cursor: pointer } #fiche .al-couche small { display: block; margin-top: 3px; font-size: 13px; color: var(--gris) }
+#fiche .al-lien { border: 0; background: none; padding: 0; min-height: 34px; font: inherit; color: var(--loire); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+#fiche .al-fiche .al-pied { font-size: 13.5px } #fiche .al-risque + .al-pied { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--trait) } #fiche .al-pied b { font-weight: 600 }
+#fiche .al-essai { display: block; margin-top: 12px; font-size: 13px; color: var(--gris) } #fiche .al-essai input { max-width: 100% }
+@media (hover: hover) { #fiche .al-risque summary:hover span, #fiche .al-lien:hover { color: var(--loire) } #fiche .al-couche button:hover { background: var(--survol) } }
+
+/* ------------------------------------------------------------------------------------------------------ le téléphone */
+@media (max-width: 760px) {
+  #alertes { margin-top: 0; border-radius: 9px }
+  #alertes.ouvert { flex: 0 0 100% }
+  #alertes .al-pastille { min-height: 26px; padding: 0 7px; gap: 4px; font-size: 12px }
+  #alertes .al-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }      /* la météo et la Loire gardent leur place : le signe, et la couleur écrite quand une alerte est repliée */
+  #alertes .al-bref { display: inline }
+  #alertes .al-dire { padding: 5px 2px 6px 9px; font-size: 13px; gap: 7px } #alertes .al-dire small { font-size: 12px; margin-top: 0 } #alertes .al-dire :is(.al-vrai, .al-doute) { margin-top: 2px }
+  body.simule #alertesRappel, body.dedans #alertesRappel { left: 12px; transform: none; max-width: calc(100vw - 84px); font-size: 13px } body.simule #alertesRappel { top: max(8px, env(safe-area-inset-top)) } #alertesRappel small { font-size: 12px }
+  #alertes .al-plier { width: 38px }
+  body:has(#alertes.ouvert) #boussole { top: calc(var(--titre, 140px) + 40px) } body:has(#alertes.ouvert) #invite { top: calc(var(--titre, 140px) + 38px) }      /* sous le bandeau et la rangée des couches */
+  #fiche .al-fiche { font-size: 13.5px } #fiche :is(.al-limite, .al-source, .al-couche small, .al-fiche .al-pied) { font-size: 12.5px }
+}
+@media (min-width: 761px) and (max-height: 500px) { #alertes { margin-top: 4px } #alertes .al-pastille { min-height: 28px; padding: 5px 9px; font-size: 12.5px } #alertes .al-dire { padding: 5px 4px 6px 9px; font-size: 13px } #alertes .al-dire small { font-size: 12px } }
+@media (forced-colors: active) { .al-signe { clip-path: none !important; border: 1px solid } #alertes.ouvert, #alertesRappel { border: 1px solid } }

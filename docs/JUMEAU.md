@@ -573,6 +573,10 @@ Dans Couches, thème « Bien vivre à Nantes ». Un panneau à gauche, avec un c
 - **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. Les cinq couches du thème « Bien vivre à Nantes » passent par là.
 - **Pas de carte** pour les PM10 et l'ozone : la ville garde ses couleurs.
 
+## Les alertes officielles (30 décembre 2026)
+
+Un bandeau et une fiche relaient les vigilances de Météo-France, de Vigicrues, d'Air Pays de la Loire et de VigiEau. La page n'en fabrique aucune ; une source muette ou trop ancienne donne « on ne sait pas », jamais « pas de risque ». Nantes est dans le tronçon Vigicrues « Loire estuaire ». Sources, délais, limites et essais : [JUMEAU_ALERTES.md](JUMEAU_ALERTES.md).
+
 ## La couche « Îlots de chaleur » (29 décembre 2026)
 
 Dans Couches, en tête du thème « Bien vivre à Nantes ». C'est la chaleur calculée par le projet. Dans « Soleil et nature », « Îlot de chaleur, modèle du CSTB » est une autre donnée, faite par un autre producteur : une valeur par grand quartier. Son nom et sa place ont changé pour qu'on ne les confonde pas.

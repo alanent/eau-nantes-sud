@@ -1,0 +1,210 @@
+{
+ "exemple": "Vrai jour : canicule, vigilance rouge, et orages en jaune",
+ "horloge": "2026-06-24T09:00:00Z",
+ "version": 1,
+ "ecrit": "2026-06-24T09:00:00Z",
+ "quoi": "Alertes officielles recopiées, jamais calculées. Heures en temps universel. Mode d'emploi en tête de app/scripts/jumeau_vigilances.py",
+ "sources": {
+  "crues": {
+   "emetteur": "Vigicrues",
+   "territoire": "Un tronçon de rivière entier, pas une rue",
+   "page": "https://www.vigicrues.gouv.fr/territoire/9",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "jamais",
+   "essai": "2026-06-24T09:00:00Z",
+   "panne": {
+    "depuis": "2026-06-24T09:00:00Z",
+    "raison": "pas d'archive publique de la couleur des tronçons pour ce jour"
+   }
+  },
+  "meteo": {
+   "emetteur": "Météo-France",
+   "territoire": "Loire-Atlantique (tout le département)",
+   "page": "https://vigilance.meteofrance.fr/fr/loire-atlantique",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "ok",
+   "essai": "2026-06-24T09:00:00Z",
+   "lu": "2026-06-24T09:00:00Z",
+   "publie": "2026-06-24T08:02:55Z",
+   "dossier": "2026/06/24/080249/",
+   "periodes": [
+    {
+     "jour": "2026-06-24",
+     "debut": "2026-06-24T08:00:00Z",
+     "fin": "2026-06-24T22:00:00Z",
+     "departement": {
+      "couleur": 4,
+      "risques": {
+       "canicule": {
+        "couleur": 4,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T22:00:00Z",
+          4
+         ]
+        ]
+       },
+       "orages": {
+        "couleur": 2,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T13:00:00Z",
+          1
+         ],
+         [
+          "2026-06-24T13:00:00Z",
+          "2026-06-24T22:00:00Z",
+          2
+         ]
+        ]
+       },
+       "vent": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "pluie-inondation": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "neige-verglas": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "crues": {
+        "couleur": 1,
+        "plages": []
+       }
+      }
+     },
+     "littoral": {
+      "couleur": 1,
+      "risques": {
+       "vagues-submersion": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T08:00:00Z",
+          "2026-06-24T22:00:00Z",
+          1
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "jour": "2026-06-25",
+     "debut": "2026-06-24T22:00:00Z",
+     "fin": "2026-06-25T22:00:00Z",
+     "departement": {
+      "couleur": 4,
+      "risques": {
+       "canicule": {
+        "couleur": 4,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T22:00:00Z",
+          4
+         ]
+        ]
+       },
+       "orages": {
+        "couleur": 2,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T12:00:00Z",
+          1
+         ],
+         [
+          "2026-06-25T12:00:00Z",
+          "2026-06-25T16:00:00Z",
+          2
+         ],
+         [
+          "2026-06-25T16:00:00Z",
+          "2026-06-25T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "vent": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "pluie-inondation": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "neige-verglas": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T22:00:00Z",
+          1
+         ]
+        ]
+       },
+       "crues": {
+        "couleur": 1,
+        "plages": []
+       }
+      }
+     },
+     "littoral": {
+      "couleur": 1,
+      "risques": {
+       "vagues-submersion": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2026-06-24T22:00:00Z",
+          "2026-06-25T22:00:00Z",
+          1
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "prochaine": "2026-06-24T14:00:00Z",
+   "perime": "2026-06-24T15:00:00Z",
+   "panne": null
+  }
+ }
+}

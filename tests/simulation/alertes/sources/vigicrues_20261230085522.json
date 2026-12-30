@@ -1,0 +1,94 @@
+{
+ "type": "FeatureCollection",
+ "name": "InfoVigiCru",
+ "bbox": [
+  -4.1486,
+  41.9803,
+  9.5499,
+  50.8871
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 98,
+    "CdEntCru": "ML14",
+    "TypEntCru": "8",
+    "LbEntCru": "Loire aval",
+    "AcroEntCru": "ML14",
+    "CdDiEnt_1": "FRG",
+    "DhCEntCru": "2013/11/26 15:00:00.000",
+    "DhMEntCru": "2013/11/26 15:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC9",
+    "CdEntSup_1": "9",
+    "TypEnSup_1": "5",
+    "CdInt": "1527",
+    "NivInfViCr": 1
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 99,
+    "CdEntCru": "ML15",
+    "TypEntCru": "8",
+    "LbEntCru": "Loire estuaire",
+    "AcroEntCru": "ML15",
+    "CdDiEnt_1": "FRG",
+    "DhCEntCru": "2013/11/26 15:00:00.000",
+    "DhMEntCru": "2013/11/26 15:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC9",
+    "CdEntSup_1": "9",
+    "TypEnSup_1": "5",
+    "CdInt": "1527",
+    "NivInfViCr": 1
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 101,
+    "CdEntCru": "ML17",
+    "TypEntCru": "8",
+    "LbEntCru": "Sèvre Nantaise amont",
+    "AcroEntCru": "ML17",
+    "CdDiEnt_1": "FRG",
+    "DhCEntCru": "2020/12/17 15:00:00.000",
+    "DhMEntCru": "2020/12/17 15:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC9",
+    "CdEntSup_1": "9",
+    "TypEnSup_1": "5",
+    "CdInt": "1527",
+    "NivInfViCr": 1
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 102,
+    "CdEntCru": "ML18",
+    "TypEntCru": "8",
+    "LbEntCru": "Sèvre Nantaise aval",
+    "AcroEntCru": "ML18",
+    "CdDiEnt_1": "FRG",
+    "DhCEntCru": "2020/12/17 15:00:00.000",
+    "DhMEntCru": "2020/12/17 15:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC9",
+    "CdEntSup_1": "9",
+    "TypEnSup_1": "5",
+    "CdInt": "1527",
+    "NivInfViCr": 1
+   },
+   "geometry": null
+  }
+ ],
+ "RefInfoVigiCru": "30122026_10",
+ "DtHrInfoVigiCru": "2026-12-30T08:55:22+00:00"
+}

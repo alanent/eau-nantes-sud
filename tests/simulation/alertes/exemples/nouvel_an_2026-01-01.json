@@ -1,0 +1,195 @@
+{
+ "exemple": "Vraie nuit du Nouvel An : la dernière publication est celle de la veille à 16 h, sa période « demain » est devenue aujourd'hui",
+ "horloge": "2026-01-01T02:00:00Z",
+ "version": 1,
+ "ecrit": "2026-01-01T02:00:00Z",
+ "quoi": "Alertes officielles recopiées, jamais calculées. Heures en temps universel. Mode d'emploi en tête de app/scripts/jumeau_vigilances.py",
+ "sources": {
+  "crues": {
+   "emetteur": "Vigicrues",
+   "territoire": "Un tronçon de rivière entier, pas une rue",
+   "page": "https://www.vigicrues.gouv.fr/territoire/9",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "jamais",
+   "essai": "2026-01-01T02:00:00Z",
+   "panne": {
+    "depuis": "2026-01-01T02:00:00Z",
+    "raison": "pas d'archive publique de la couleur des tronçons pour ce jour"
+   }
+  },
+  "meteo": {
+   "emetteur": "Météo-France",
+   "territoire": "Loire-Atlantique (tout le département)",
+   "page": "https://vigilance.meteofrance.fr/fr/loire-atlantique",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "ok",
+   "essai": "2026-01-01T02:00:00Z",
+   "lu": "2026-01-01T02:00:00Z",
+   "publie": "2025-12-31T15:00:13Z",
+   "dossier": "2025/12/31/150012/",
+   "periodes": [
+    {
+     "jour": "2025-12-31",
+     "debut": "2025-12-31T15:00:00Z",
+     "fin": "2025-12-31T23:00:00Z",
+     "departement": {
+      "couleur": 1,
+      "risques": {
+       "vent": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "pluie-inondation": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "orages": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "neige-verglas": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "grand-froid": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "crues": {
+        "couleur": 1,
+        "plages": []
+       }
+      }
+     },
+     "littoral": {
+      "couleur": 1,
+      "risques": {
+       "vagues-submersion": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T15:00:00Z",
+          "2025-12-31T23:00:00Z",
+          1
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "jour": "2026-01-01",
+     "debut": "2025-12-31T23:00:00Z",
+     "fin": "2026-01-01T23:00:00Z",
+     "departement": {
+      "couleur": 1,
+      "risques": {
+       "vent": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "pluie-inondation": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "orages": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "neige-verglas": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "grand-froid": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       },
+       "crues": {
+        "couleur": 1,
+        "plages": []
+       }
+      }
+     },
+     "littoral": {
+      "couleur": 1,
+      "risques": {
+       "vagues-submersion": {
+        "couleur": 1,
+        "plages": [
+         [
+          "2025-12-31T23:00:00Z",
+          "2026-01-01T23:00:00Z",
+          1
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "prochaine": "2026-01-01T05:00:00Z",
+   "perime": "2026-01-01T06:00:00Z",
+   "panne": null
+  }
+ }
+}

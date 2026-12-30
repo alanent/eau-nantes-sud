@@ -1,0 +1,33 @@
+{
+ "exemple": "Panne simulée : premier passage, aucune source ne répond",
+ "horloge": "2026-12-30T14:50:00Z",
+ "version": 1,
+ "ecrit": "2026-12-30T14:50:00Z",
+ "quoi": "Alertes officielles recopiées, jamais calculées. Heures en temps universel. Mode d'emploi en tête de app/scripts/jumeau_vigilances.py",
+ "sources": {
+  "crues": {
+   "emetteur": "Vigicrues",
+   "territoire": "Un tronçon de rivière entier, pas une rue",
+   "page": "https://www.vigicrues.gouv.fr/territoire/9",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "jamais",
+   "essai": "2026-12-30T14:50:00Z",
+   "panne": {
+    "depuis": "2026-12-30T14:50:00Z",
+    "raison": "la source ne répond pas"
+   }
+  },
+  "meteo": {
+   "emetteur": "Météo-France",
+   "territoire": "Loire-Atlantique (tout le département)",
+   "page": "https://vigilance.meteofrance.fr/fr/loire-atlantique",
+   "licence": "Licence Ouverte 2.0",
+   "etat": "jamais",
+   "essai": "2026-12-30T14:50:00Z",
+   "panne": {
+    "depuis": "2026-12-30T14:50:00Z",
+    "raison": "la source ne répond pas"
+   }
+  }
+ }
+}
