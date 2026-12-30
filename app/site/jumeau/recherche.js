@@ -1,18 +1,19 @@
 // La recherche : une adresse, une rue ou un lieu, et la maquette s'y rend. Tout se cherche dans le navigateur : rien de ce qui est écrit ici ne part ailleurs.
 // Les adresses (couches/recherche.bin) viennent de app/scripts/jumeau_recherche.py, les lieux de couches/lieux.json, les 24 communes de couches/communes.json ; chargés quand on entre dans le champ.
+import {adr} from "./adresses.js";
 import {$, el, json} from "./outils.js";
 import {gz} from "./couches.js";
 import {MONUMENTS} from "./fiches.js";
 import {allerA, donnees as communes} from "./metropole_communes.js";
 
-const VER = new URL(import.meta.url).search; let D = null, attente = null;
+let D = null, attente = null;
 const ABR = {av: "avenue", ave: "avenue", bd: "boulevard", bld: "boulevard", blvd: "boulevard", boul: "boulevard", pl: "place", r: "rue", all: "allee", imp: "impasse", ch: "chemin", chem: "chemin", rte: "route", sq: "square", crs: "cours", q: "quai", st: "saint", ste: "sainte", gal: "general", gen: "general", mal: "marechal", dr: "docteur", pdt: "president", pres: "president", prof: "professeur", cdt: "commandant", cne: "capitaine", res: "residence", pass: "passage"};
 const VIDES = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "a", "au", "aux", "en", "et", "sur"]), GENRE = new Set(["rue", "avenue", "boulevard", "place", "allee", "impasse", "chemin", "route", "square", "cours", "quai", "passage", "residence"]);
 const propre = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim(), mots = t => propre(t).split(" ").filter(Boolean).map(m => ABR[m] || m);
 const NATURES = {"Eglise": "Église", "Divers public ou administratif": "Service public", "Station de vélo en libre service": "Vélos en libre service"};
 
 async function lit() {
-  const [b, L, C] = await Promise.all([gz("recherche.bin"), json("couches/lieux.json" + VER), communes().catch(() => null)]), t = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t))), n = h.voies.reduce((s, v) => s + v[2], 0), o = 4 + t;
+  const [b, L, C] = await Promise.all([gz("recherche.bin"), json(adr("couches/lieux.json")), communes().catch(() => null)]), t = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t))), n = h.voies.reduce((s, v) => s + v[2], 0), o = 4 + t;
   const R = {num: new Uint16Array(b, o, n), x: new Int16Array(b, o + 2 * n, n), y: new Int16Array(b, o + 4 * n, n), rep: new Uint8Array(b, o + 6 * n, n), noms: h.rep, l: []}; let a = 0;
   for (const [nom, c, k] of h.voies) { let x = 0, y = 0; for (let i = a; i < a + k; i++) { x += R.x[i]; y += R.y[i]; } x /= k; y /= k; let m = a, d = 1e9; for (let i = a; i < a + k; i++) { const e = Math.hypot(R.x[i] - x, R.y[i] - y); if (e < d) { d = e; m = i; } }      // le milieu d'une rue : son adresse la plus centrale, pas une moyenne qui tomberait à côté
     R.l.push({genre: "rue", nom, sous: h.communes[c], x: R.x[m] / 2, z: -R.y[m] / 2, a, k, m: mots(nom), s: mots(h.communes[c])}); a += k; }

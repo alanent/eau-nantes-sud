@@ -22,11 +22,20 @@
     ],
     "headers": [
       {
-        "source": "**/*.@(jpg|png|json)",
+        "regex": "^/jumeau/((ajouts|circulation|couches|interieurs|lib|lib_r|mobilier|simulation|tuiles)/.+|(et-si/)?[A-Za-z0-9_-]+\\.(js|css))$",
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=3600"
+            "value": "public, max-age=2592000, immutable"
+          }
+        ]
+      },
+      {
+        "regex": "^/(jumeau-naoned|jumeau|jumeau/index\\.html|jumeau/et-si|jumeau/et-si/index\\.html)/?$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
           }
         ]
       }
@@ -62,6 +71,9 @@
         "source": "/jumeau-naoned",
         "destination": "/jumeau/index.html"
       }
+    ],
+    "predeploy": [
+      "python3 -I \"$PROJECT_DIR/app/scripts/jumeau_avant_publication.py\" --controle"
     ]
   },
   "firestore": {

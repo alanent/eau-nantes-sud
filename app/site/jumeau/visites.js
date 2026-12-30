@@ -1,5 +1,6 @@
 // Les visites guidées : une suite de vues, chacune avec sa couche et quelques phrases. Les chiffres viennent des fichiers de la maquette, jamais du texte.
-import {$, VER, clip, el, env, fmt, json} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, clip, el, env, fmt, json} from "./outils.js";
 import {alti, ordinaire, quand} from "./direct.js";
 import {MONUMENTS} from "./fiches.js";
 
@@ -8,10 +9,10 @@ const ILE = {x: 1650, z: -60, d: 3300, yaw: 0, pitch: .62}, monument = (id, d, y
 const cadre = (x, z, l, h, pitch, frise = 0) => ({cam}) => { const tel = innerWidth <= 760, g = tel ? 8 : innerWidth > 1100 ? 350 : 20, d = tel ? innerWidth - 8 : innerWidth - (innerWidth > 1100 ? 400 : 90), a = tel ? 110 : 80, b = tel ? innerHeight * .5 : innerHeight - (frise && innerWidth > 1330 && innerHeight >= 700 ? frise : 90), rap = 2 * Math.tan(cam.fov * Math.PI / 360) / innerHeight, e = Math.max(l / (d - g), h * Math.sin(pitch) / Math.max(b - a, 120)); return {x: x - ((g + d) / 2 - innerWidth / 2) * e, z: z - ((a + b) / 2 - innerHeight / 2) * e / Math.sin(pitch), d: clip(e / rap, 100, 9e4), yaw: 0, pitch}; };
 const METROPOLE = cadre(-4200, -2200, 34000, 27000, 1.2);
 /** Les chiffres des visites, lus une fois dans les fichiers de la maquette. */
-const lus = new Map(), lis = u => { if (!lus.has(u)) lus.set(u, json(u + VER).catch(e => { lus.delete(u); throw e; })); return lus.get(u); }, date = d => new Date(d + "T12:00").toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}).replace(/^1 /, "1er ");
+const lus = new Map(), lis = u => { if (!lus.has(u)) lus.set(u, json(adr(u)).catch(e => { lus.delete(u); throw e; })); return lus.get(u); }, date = d => new Date(d + "T12:00").toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}).replace(/^1 /, "1er ");
 /** La première et la dernière moyenne valide d'une station de l'air : [[année, valeur], [année, valeur]]. */
 const bouts = q => { const l = q.v.map((v, i) => [q.de + i, v]).filter(([a, v]) => v != null && !q.non_valides.includes(a)); return [l[0], l.at(-1)]; }, dose = v => `${fmt(v, v % 1 ? 1 : 0)} µg/m³`;
-const mats = async () => { const b = await new Response((await fetch("couches/eclairage.bin" + VER)).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), n = new DataView(b).getUint32(0, true); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).cel.reduce((s, c) => s + c[3], 0); };
+const mats = async () => { const b = await new Response((await fetch(adr("couches/eclairage.bin"))).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), n = new DataView(b).getUint32(0, true); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).cel.reduce((s, c) => s + c[3], 0); };
 /** Chaque étape : {titre, vue, texte(S) → phrases, crue: "debut" | "pic" (l'instant de la crue à montrer)}. S : la situation de crue chargée, ou null.
  *  En plus : module, le lien d'une couche qui a son panneau ; dessus, ce qui se pose par-dessus la ville pendant l'étape ; heure, le mois (0 à 11) et l'heure à montrer, par temps clair ; ajout, un chantier d'objets à charger même en rendu économe. « gere », pour toute la visite : ce qui se pose par-dessus la ville et qu'elle allume ou éteint. « texte » peut attendre un fichier. */
 export const VISITES = [

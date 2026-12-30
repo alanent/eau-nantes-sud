@@ -107,7 +107,7 @@ Tout est dans le registre `app/scripts/jumeau_sources.json`. Une date que nous n
 .venv/bin/python -I app/scripts/jumeau_maj.py essai               # vérifie la commande « maj » avec une source fictive
 ```
 
-`maj` garde l'ancienne version dans `data/jumeau/avant/`, télécharge, compare la taille et le nombre d'objets, relance les étapes et le vérificateur, puis augmente le numéro de version de la page. Si une seule de ces étapes échoue, l'ancienne version est remise. Elle refuse de commencer si la maquette ne passe déjà pas son vérificateur, par exemple pendant l'ajout d'un quartier.
+`maj` garde l'ancienne version dans `data/jumeau/avant/`, télécharge, compare la taille et le nombre d'objets, relance les étapes et le vérificateur, puis lance `jumeau_avant_publication.py`. Si une seule de ces étapes échoue, l'ancienne version est remise. Elle refuse de commencer si la maquette ne passe déjà pas son vérificateur, par exemple pendant l'ajout d'un quartier.
 
 | Mise à jour | Sources |
 |---|---|
@@ -281,7 +281,7 @@ Ensuite, regarder du ciel et à pied, en rendu détaillé et économe, avant de 
 
 ## Mettre en ligne
 
-La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Quand un fichier change, augmenter `?v=` dans `index.html`, et là seulement.
+La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Avant de publier, lancer `.venv/bin/python -I app/scripts/jumeau_avant_publication.py` : elle donne à chaque fichier changé une nouvelle adresse.
 
 **Le volume gratuit (30 décembre 2026).** Le site est hébergé sans payer, avec deux limites de 10 Go qu'il ne faut pas confondre.
 
@@ -572,6 +572,54 @@ Dans Couches, thème « Bien vivre à Nantes ». Un panneau à gauche, avec un c
 - **Noms sur la courbe.** `trace()` les place loin des traits des autres stations. Victor-Hugo et Frères-Goncourt ne doivent jamais se confondre : à revérifier après tout changement.
 - **Dans `couches.js`**, une couche peut maintenant donner son `module` : il est chargé à l'ouverture et fermé avant toute autre couche. Les cinq couches du thème « Bien vivre à Nantes » passent par là.
 - **Pas de carte** pour les PM10 et l'ozone : la ville garde ses couleurs.
+
+## La page allégée (30 décembre 2026)
+
+**Pourquoi.** L'hébergement gratuit offre 10 Go de transfert par mois. En décembre 2026, ils ont été dépassés et le site a fermé. Une première visite pesait 73 Mo, et chaque mise en ligne faisait tout retélécharger.
+
+**Poids mesurés** (serveur local qui compresse comme Firebase, en Mo) :
+
+| | Avant | Après | Reste |
+|---|---|---|---|
+| Ouverture, rendu détaillé, 70 s sans rien toucher | 73,3 | 23,3 | 32 % |
+| Ouverture, rendu normal | 33,1 | 12,6 | 38 % |
+| Ouverture, rendu économe (téléphone) | 25,7 | 8,4 | 33 % |
+| Visite ordinaire, ordinateur : ouverture, Commerce, château, éléphant | 149,5 | 79,9 | 53 % |
+| Même visite, téléphone | 56,8 | 28,4 | 50 % |
+
+Le chiffre qui compte pour le quota est celui de la visite ordinaire : 10 Go font environ 125 visites de ce genre sur ordinateur, au lieu de 67. Sur une connexion à 20 Mbit/s, la page est prête en 4,8 s au lieu de 19,3 s.
+
+**Ce qui a été fait.**
+
+- *Fichiers rangés.* À côté de chaque gros fichier, une version « `_r` » dit la même chose en deux à trois fois moins d'octets. `serre.js` la lit ; si elle manque, la page prend l'original. Les ponts et les monuments sont coupés par cases de 750 m.
+- *Seulement ce qu'on voit.* Un quartier détaillé se demande s'il est dans l'image. Pendant un vol, c'est l'arrivée qui compte : le quartier où l'on va part dès le clic, ceux qu'on survole ne sont pas demandés. Les passants et la métropole laissent passer les quartiers proches.
+- *La bonne finesse.* Une image de 4096 points n'est demandée que si la caméra reste. Une image déjà lue en grand est relue et réduite au lieu d'être retéléchargée. Sur une image de moins de 1080 points de haut, la 1024 suffit un peu plus tôt : au-delà de cette distance, un point de la 2048 est plus petit qu'un point d'écran.
+- *Le sol lointain.* Ses photos viennent en 2048. La taille d'origine n'est demandée, caméra posée et en rendu détaillé, que là où elle se voit : à moins de 600 m d'un coin sans quartier détaillé, ou au-dessus de 900 m sur un écran fin.
+- *La nuit.* Les fenêtres et les lampes allumées ne viennent que s'il fait sombre.
+- *Une empreinte par fichier.* Le « `?v=` » de chaque adresse vient du contenu du fichier. Un visiteur qui revient ne reprend que ce qui a changé : 1,1 Mo après une mise en ligne qui change trois fichiers, rien sinon.
+- *Page trop vieille.* Si une couche ou une simulation ne se charge pas parce que le site a changé entre-temps, la page dit de la recharger.
+
+**Avant chaque publication, une seule commande :**
+
+```
+.venv/bin/python -I app/scripts/jumeau_avant_publication.py            (--numero=101 pour changer le numéro lisible)
+```
+
+Elle range les gros fichiers changés, puis écrit les empreintes (`versions.js`, `index.html`, `et-si/index.html`). Faire `git add` des nouveaux fichiers avant : ceux que git ne connaît pas n'ont pas d'empreinte. Oubli de la commande ou fichier hors de git : `firebase deploy` s'arrête avec un message.
+
+**Après un retour en arrière** (remettre en ligne une version d'avant) : la lancer une fois avec `--grain`. Toutes les adresses changent. Sans cela, quelques visiteurs pourraient garder jusqu'à un mois un fichier de la version retirée.
+
+**Pour écrire du code de la page :** une adresse de fichier passe par `adr("couches/x.json")` (`adresses.js`), jamais par un numéro écrit à la main. La commande refuse les oublis et les nomme.
+
+**Ce qui reste, et les choix assumés.**
+
+- En arrivant dans un quartier nouveau, on voit d'abord les immeubles simples. À 20 Mbit/s, aux Machines de l'île : premier quartier détaillé vers 2 s, le premier plan vers 4 s, les autres entre 6 et 12 s. Avant l'allègement, le voisinage était déjà chargé. C'est le prix des octets économisés.
+- À pied, les quartiers à moins de 300 m derrière soi se chargent une fois l'image complète. Au-delà, un demi-tour montre des immeubles simples pendant quelques secondes.
+- Les passants ne sont chargés qu'en descendant sous 330 m. Ils restent ensuite visibles jusqu'à 750 m. À cette hauteur, un passant fait un ou deux points.
+- Une page v100 restée ouverte pendant la première mise en ligne de l'allègement perd « Et si la Loire déborde » et la couche de l'air jusqu'à ce qu'on la recharge. Elle ne connaît pas encore le message qui le dit.
+- Les fichiers rangés ne sont pas dans git (environ 148 Mo) : la commande ci-dessus les refait, et sans eux la page prend les originaux.
+- Les fichiers rangés ajoutent environ 148 Mo au site. Firebase garde les anciennes versions et a déjà refusé un dépôt en décembre pour cette raison : effacer d'abord de vieilles versions s'il le faut.
+- Pas essayé : Firebase lui-même, un vrai téléphone, Safari, Firefox, et la fabrication d'un film avec la page allégée.
 
 ## Les alertes officielles (30 décembre 2026)
 

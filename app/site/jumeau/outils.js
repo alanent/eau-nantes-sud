@@ -1,5 +1,4 @@
 // Petites fonctions partagées par tous les modules du jumeau.
-export const VER = new URL(import.meta.url).search;           // le numéro de version vient de index.html, seul endroit où l'augmenter
 export const $ = id => document.getElementById(id);
 export const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 export const fmt = (x, d = 0) => x == null || !isFinite(x) ? "–" : x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});

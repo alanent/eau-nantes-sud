@@ -1,8 +1,9 @@
 // « La ville aujourd'hui » : les alertes et l'agenda de Nantes Métropole, lus en direct, et l'historique tenu par app/scripts/jumeau_nouvelles.py.
 // Sources : Nantes Métropole, Licence Ouverte. Seuls le titre, la date, le lieu et le lien sont montrés. Aucun article de presse : leurs conditions l'interdisent.
+import {adr} from "./adresses.js";
 import {$, el, json, l93} from "./outils.js";
 
-const VER = new URL(import.meta.url).search, API = "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_", PARIS = "Europe/Paris";
+const API = "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_", PARIS = "Europe/Paris";
 const PASSE = ["https://raw.githubusercontent.com/alanent/eau-nantes-sud/nouvelles/", "couches/nouvelles/"];      // tenu à jour en ligne, sinon la copie livrée avec la page
 const FICHE_ALERTES = "https://data.nantesmetropole.fr/explore/dataset/244400404_alertes-notifications-nantes-metropole/", FICHE_AGENDA = "https://data.nantesmetropole.fr/explore/dataset/244400404_agenda-evenements-nantes-metropole_v3/";
 const E = {alertes: null, evts: null, vu: 0, jour: "", rate: [], no: 0, lus: {}, dessin: "", onglet: "infos", grand: false, histoire: null, chrono: null, mois: null, corps: null};
@@ -28,8 +29,8 @@ async function charge() {
   const jour = jourDe(Date.now()), no = ++E.no; const [a, e] = await Promise.allSettled([tout("alertes-notifications-nantes-metropole", "select=" + encodeURIComponent("titre,debut,fin,status,importance,lieu_theme,lieu_nom_complet,lieu_site_web,geolocalisation")), tout("agenda-evenements-nantes-metropole_v3", "select=" + encodeURIComponent("nom,lieu,ville,heure_debut,heure_fin,annule,reporte,complet,types_libelles,location_latlong,lien_agenda") + "&where=" + encodeURIComponent(`date=date'${jour}'`))]);
   if (no !== E.no) return false; const n = E.vu = Date.now(); E.jour = jour; E.rate = []; if (a.status === "fulfilled") { E.alertes = a.value; E.lus.alertes = n; } else E.rate.push("les alertes"); if (e.status === "fulfilled") { E.evts = e.value; E.jourEvts = jour; E.lus.agenda = n; } else E.rate.push("l'agenda"); return true; }      // une réponse en retard n'efface pas une plus récente
 const DELAI = () => ({signal: AbortSignal.timeout(8000)});
-async function histoire() { if (E.histoire && E.chrono && Date.now() - E.histoire.t < 36e5) return; let err; if (!E.histoire || Date.now() - E.histoire.t >= 36e5) for (const r of PASSE) { if (!r.startsWith("http") && E.histoire?.racine.startsWith("http")) { E.histoire.t = Date.now() - 33e5; break; } try { const i = await json(r + "index.json" + (r.startsWith("http") ? "" : VER), DELAI()); if (!Array.isArray(i.mois)) throw new Error("index"); E.histoire = {...i, racine: r, lu: new Map(), t: Date.now()}; break; } catch (e) { err = e; } } try { E.chrono ||= await json("couches/chronologie.json" + VER); } catch {} if (!E.histoire && !E.chrono) throw err; }
-async function mois(m) { const H = E.histoire; if (!H.lu.has(m)) H.lu.set(m, await json(H.racine + m + ".json" + (H.racine.startsWith("http") ? "" : VER), DELAI())); return H.lu.get(m); }
+async function histoire() { if (E.histoire && E.chrono && Date.now() - E.histoire.t < 36e5) return; let err; if (!E.histoire || Date.now() - E.histoire.t >= 36e5) for (const r of PASSE) { if (!r.startsWith("http") && E.histoire?.racine.startsWith("http")) { E.histoire.t = Date.now() - 33e5; break; } try { const i = await json(adr(r + "index.json"), DELAI()); if (!Array.isArray(i.mois)) throw new Error("index"); E.histoire = {...i, racine: r, lu: new Map(), t: Date.now()}; break; } catch (e) { err = e; } } try { E.chrono ||= await json(adr("couches/chronologie.json")); } catch {} if (!E.histoire && !E.chrono) throw err; }
+async function mois(m) { const H = E.histoire; if (!H.lu.has(m)) H.lu.set(m, await json(adr(H.racine + m + ".json"), DELAI())); return H.lu.get(m); }
 
 // ------------------------------------------------------------------ la page
 /** `va({titre, sous, x, z, genre, note})` mène à un lieu de la maquette, comme la recherche ; `visible(bool)` prévient quand l'encart s'ouvre. */

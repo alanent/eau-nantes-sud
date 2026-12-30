@@ -1,7 +1,8 @@
 // Le fil du temps : la Loire et la météo des dernières 48 heures jusqu'à la fin des prévisions.
 // Loire mesurée : Hub'Eau. Loire prévue : Vigicrues, relevée toutes les heures par app/scripts/previsions_vigicrues.py. Météo passée et prévue : Open-Meteo.
 // Après la prévision et jusqu'à 7 jours : la marée calculée par le modèle de /nantes (loire.json), d'après le débit de la Loire à Montjean.
-import {VER, clip, fmt, json} from "./outils.js";
+import {adr} from "./adresses.js";
+import {clip, fmt, json} from "./outils.js";
 
 /** Altitude IGN69 du zéro de l'échelle de Nantes. Contrôle : le 21 mars 2024 à 16 h 23 UTC, le LiDAR voit l'eau à 2,24 m et la station lit 5,53 m, soit un zéro à -3,29 m, à 8 cm de cette valeur. */
 export const ZERO = -3.21, PASSE = 48;
@@ -60,7 +61,7 @@ let ORD = null; /** La marée haute et la marée basse ordinaires à Nantes, en 
 export function ordinaire() { if (ORD || !D.LO) return ORD; const L = D.LO, k = L.q_ref / 1000, p = L.p, zm = p[0] + p[1] * k + p[2] * k * k + p[3] * Math.sqrt(k), K = 1 / (1 + (k / p[4]) ** p[5]), M = [[], []], t0 = Date.UTC(new Date().getUTCFullYear(), 0, 1), s = 24e5, med = l => l.sort((x, y) => x - y)[l.length >> 1]; let a = 0, b = 0;
   for (let i = 0; i < 365 * 36; i++) { const c = astro(t0 + i * s); if (i > 1 && (b > a && b >= c || b < a && b <= c)) M[b > a ? 0 : 1].push(b - (c - a) ** 2 / (8 * (a - 2 * b + c))); a = b; b = c; } return ORD = {haute: zm + K * med(M[0]), basse: zm + K * med(M[1])}; }
 /** Le plus haut de la crue de février 2026 à Nantes, en altitude, lu dans crues.json : {z, nom}. Chargé avec la fiche seulement. */
-let CRUE = null; export const crue2026 = () => CRUE ||= vite("couches/crues.json" + VER).then(c => { const s = c.liste.find(q => q.debut?.startsWith("2026-02")); return D.crue = s ? {z: Math.max(...s.loire), nom: "Crue de février 2026"} : null; }).catch(e => { CRUE = null; console.info("crue de 2026 :", e.message); return null; });
+let CRUE = null; export const crue2026 = () => CRUE ||= vite(adr("couches/crues.json")).then(c => { const s = c.liste.find(q => q.debut?.startsWith("2026-02")); return D.crue = s ? {z: Math.max(...s.loire), nom: "Crue de février 2026"} : null; }).catch(e => { CRUE = null; console.info("crue de 2026 :", e.message); return null; });
 /** L'altitude, pour chercher les marées : la prévision recalée sur la dernière mesure. */
 const niveau = t => { const v = loire(t); return v && v.genre !== "ancienne" ? v.z + (v.genre === "prévue" ? recale(t) : 0) : null; };
 const SAUT = .3, PAS = 6e5;      // une marée se reconnaît quand l'eau repart d'au moins 30 cm ; un point toutes les 10 minutes de l'horloge, pour que l'heure annoncée ne change pas d'une minute à l'autre

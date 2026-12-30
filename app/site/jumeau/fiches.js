@@ -1,12 +1,13 @@
 // La fiche au clic : chaque bâtiment, monument, pont, rue, lieu, arbre ou cours d'eau dit ce qu'on sait de lui.
 // Les noms (couches/lieux.json) et les adresses (couches/adresses.bin) viennent de app/scripts/jumeau_lieux.py ; ils ne sont chargés qu'au premier clic.
+import {adr} from "./adresses.js";
 import * as THREE from "three";
 import {clip, el, fmt, json} from "./outils.js";
 import {EMBLEMES, PONTS, VILLE, altitude, arbresPres, batis, efface, mat, sols} from "./carres.js";
 import {quand, loire as loireA, pente as penteA} from "./direct.js";
 import {arbreVille, dit, fonciere, gz, ici, loin, services} from "./couches.js";
 
-const VER = new URL(import.meta.url).search; let N = null, A = null;
+let N = null, A = null;
 const maj = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 
 // ------------------------------------------------------------------ les monuments modelés un à un : [nom dans les fichiers, x, z, rayon, titre, lignes, phrase]. Dates vérifiées sur Wikipédia et la base Mérimée
@@ -116,7 +117,7 @@ export const MONUMENTS = [
 const NATURES = {"Civil": "Cimetière", "Eglise": "Église", "Ecole primaire": "École primaire", "Ecole maternelle": "École maternelle", "Ecole élémentaire": "École élémentaire", "Autre service déconcentré de l'Etat": "Service de l'État", "Divers public ou administratif": "Service public", "Station de vélo en libre service": "Vélos en libre service", "Construction": "Ouvrage"};
 const PONT = {"Passerelle Victor Schœlcher": "Une passerelle pour les piétons, au-dessus du bras de la Madeleine.", "Pont Éric Tabarly": "Ouvert en juin 2011, il relie l'île de Nantes au quartier Malakoff.", "Pont Haudaudine": "Avec le pont de Pirmil, il marque la limite entre la Loire maritime et la Loire fluviale.", "Pont de Pirmil": "Il relie l'île au sud de Nantes. Avec le pont Haudaudine, il marque la limite entre la Loire maritime et la Loire fluviale.", "Pont Anne de Bretagne": "Il enjambe le bras de la Madeleine, entre le centre et l'île."};
 
-async function noms() { if (N) return N; const [n, b] = await Promise.all([json("couches/lieux.json" + VER), gz("adresses.bin")]); const k = new Uint32Array(b, 0, 1)[0]; A = {r: new Uint16Array(b, 4, k), n: new Uint16Array(b, 4 + 2 * k, k), p: new Uint8Array(b, 4 + 4 * k, k), m: new Uint8Array(b, 4 + 5 * k, k)}; for (const l of n.lieux) l.b = l[2].map(boite); for (const v of n.voies) v.b = v.slice(2).map(boite); return N = n; }
+async function noms() { if (N) return N; const [n, b] = await Promise.all([json(adr("couches/lieux.json")), gz("adresses.bin")]); const k = new Uint32Array(b, 0, 1)[0]; A = {r: new Uint16Array(b, 4, k), n: new Uint16Array(b, 4 + 2 * k, k), p: new Uint8Array(b, 4 + 4 * k, k), m: new Uint8Array(b, 4 + 5 * k, k)}; for (const l of n.lieux) l.b = l[2].map(boite); for (const v of n.voies) v.b = v.slice(2).map(boite); return N = n; }
 const boite = p => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } return [a, b, c, d]; };
 const dedans = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) r = !r; return r; };
 function ecart(p, x, y) { let m = 1e9; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], t = clip(((x - p[i]) * dx + (y - p[i + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); m = Math.min(m, Math.hypot(p[i] + dx * t - x, p[i + 1] + dy * t - y)); } return m; }
@@ -125,7 +126,7 @@ const CASES = new Map(), AU_CENTRE = (x, y) => x > -3300 && x < 5700 && y > -335
 async function nomsEn(x, y) { if (AU_CENTRE(x, y)) return noms(); const k = Math.floor(x / 3000) + "_" + Math.floor(y / 3000); if (!CASES.has(k)) CASES.set(k, gz("noms/" + k + ".bin").then(b => { const n = JSON.parse(new TextDecoder().decode(b)); for (const l of n.lieux) l.b = l[2].map(boite); for (const v of n.voies) v.b = v.slice(2).map(boite); return n; }).catch(() => { setTimeout(() => CASES.delete(k), 3e4); return RIEN; })); await noms(); return CASES.get(k); }
 /** L'adresse la plus proche d'un point hors du centre, à moins de 20 m, ou null. */
 function adressePres(T, x, y) { let m = 20, r = -1; for (let i = 0; i < T.adr.length; i += 5) { const d = Math.hypot(T.adr[i] - x, T.adr[i + 1] - y); if (d < m) { m = d; r = i; } } return r < 0 ? null : `${T.adr[r + 3]}${T.adr[r + 4] ? " " + N.rep[T.adr[r + 4]] : ""} ${T.rues[T.adr[r + 2] - 1]}`; }
-const communeEn = (x, z) => VILLE.metropole?.communes?.communeEn(x, z)?.nom || null;
+const communeEn = (x, z) => VILLE.communes?.communes?.communeEn(x, z)?.nom || null;      // les contours sont là même quand le relief de la métropole ne l'est pas
 /** Le lieu nommé qui contient un point : le plus petit d'abord. */
 const lieuEn = (x, y, T = N) => T.lieux.find(l => l.b.some((b, i) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && dedans(l[2][i], x, y)));
 function rueEn(x, y, marge = 5, T = N) { let m = 1e9, r = null; for (const v of T.voies) v.b.forEach((b, i) => { const k = v[1] / 2 + marge; if (x < b[0] - k || x > b[2] + k || y < b[1] - k || y > b[3] + k) return; const d = ecart(v[i + 2], x, y) - v[1] / 2; if (d < Math.min(m, marge)) { m = d; r = v; } }); return r ? T.rues[r[0] - 1] : null; }
@@ -174,7 +175,7 @@ async function ficheSol(x, z, T) {
 const quartier = async (x, z) => (await ici(x, z, "iris").catch(() => null))?.titre || null;
 const titreB = (b, l) => l?.[0] || (!b?.usage || b.usage === "Indifférencié" ? "Bâtiment" : b.usage);
 // Ce que Wikidata sait du lieu (couches/ajouts/savoir.json, écrit par app/scripts/ajouts/savoir.py) complète la fiche sans rien remplacer : une date, un architecte, un style, une protection, un lien.
-let SAVOIR = {}; fetch(new URL("couches/ajouts/savoir.json", import.meta.url).href + new URL(import.meta.url).search).then(r => r.ok ? r.json() : null).then(j => { if (j) SAVOIR = j; }).catch(() => {});
+let SAVOIR = {}; fetch(adr(new URL("couches/ajouts/savoir.json", import.meta.url).href)).then(r => r.ok ? r.json() : null).then(j => { if (j) SAVOIR = j; }).catch(() => {});
 const SANS_DATE = new Set(["piscine_leo_lagrange"]);      // la date de Wikidata y est celle du gymnase voisin
 function savoirDe(m) { const w = SAVOIR.lieux?.[m[0]]; if (!w) return []; const a = Object.keys(m[5]).join(" "), l = []; if (w.an && !SANS_DATE.has(m[0]) && !/Constru|Époque|Ouvert|Inaugur|Date/.test(a)) l.push(["Date", w.an]); if (w.archi && !/Architecte/.test(a)) l.push(["Architecte", w.archi]); if (w.style && !/Style/.test(a)) l.push(["Style", w.style]); if (w.protection) l.push(["Protection", w.protection]);
   if (w.wp) { const e = document.createElement("a"); e.href = w.wp; e.target = "_blank"; e.rel = "noopener"; e.textContent = "Wikipédia"; l.push(["En savoir plus", e]); } return l; }

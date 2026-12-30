@@ -12,7 +12,7 @@ const D0 = Date; let dec = 0; const horloge = t => { dec = t == null ? 0 : D0.pa
 globalThis.setInterval = () => 0; globalThis.addEventListener = () => {}; console.info = () => {};
 let regles = []; const reseau = r => { regles = r; }; globalThis.fetch = async u => { u = String(u); for (const [k, v, ms] of regles) if (u.includes(k)) { if (ms) await new Promise(r => setTimeout(r, ms)); if (v == null) throw new TypeError("coupé"); return new Response(typeof v === "string" ? v : JSON.stringify(v), {status: 200}); } throw new TypeError("coupé"); };
 writeFileSync(D + "couches.mjs", "export const etatCouches = {actif: null}; export const montre = async () => {};");
-for (const f of ["outils", "direct"]) writeFileSync(D + f + ".mjs", readFileSync(J + f + ".js", "utf8").replaceAll('.js"', '.mjs"'));
+for (const f of ["outils", "direct", "adresses", "versions"]) writeFileSync(D + f + ".mjs", readFileSync(J + f + ".js", "utf8").replaceAll('.js"', '.mjs"'));
 let src = readFileSync(J + "alertes.js", "utf8").replaceAll('.js"', '.mjs"'); let no = 0;
 /** Une page neuve ; la mémoire du navigateur (store) est gardée. */
 async function ouvrePage(attente = 60) { ids.titre.k = []; document.body.k = []; const f = `${D}a${no++}.mjs`; writeFileSync(f, src); const M = await import(f), etat = {fil: {oui: true, ici: true}}; let F = null; const A = M.alertes({etat, aide() {}, fiche: (t, l, a, b, bloc) => { ids.fiche.hidden = false; F = bloc; ids.fiche.k = [new N("h2"), bloc]; }}); await dors(attente);

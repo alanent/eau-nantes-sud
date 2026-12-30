@@ -18,3 +18,10 @@ roofer.log.json
 # clés de compte de service (Firestore)
 cle-service*.json
 *service-account*.json
+
+# jumeau : versions allégées des gros fichiers, refaites par app/scripts/jumeau_avant_publication.py ; sans elles, la page prend les originaux
+app/site/jumeau/tuiles/**/*_r.bin
+app/site/jumeau/tuiles/**/*_r.glb.bin
+app/site/jumeau/tuiles/ile/ile_r.json
+app/site/jumeau/tuiles/*/toits_bord_1024.webp
+app/site/jumeau/circulation/*_r.bin

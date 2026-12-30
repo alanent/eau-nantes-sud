@@ -1,6 +1,7 @@
 // La galerie des intérieurs : une icône photo, un aperçu de chaque lieu, un clic pour y entrer.
 // Les aperçus sont pris dans la maquette (cartes/jumeau/apercus.mjs) : aucune photo des vrais lieux n'est publiée. Ils ne sont chargés qu'à l'ouverture, au fil du défilement.
-import {$, VER, el} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, el} from "./outils.js";
 import {LIEUX} from "./interieurs/liste.js";
 import {visite} from "./interieurs.js";
 
@@ -24,7 +25,7 @@ export function galerie() {
     const filtre = i => { choix = choix === i ? -1 : i; parts.forEach((s, k) => { s.hidden = choix >= 0 && k !== choix; }); puces.forEach((b, k) => b.setAttribute("aria-pressed", String(k === choix))); P.scrollTop = 0; };
     for (const [i, [nom, L]] of rangs.entries()) {
       puces.push(el("button", {type: "button", "aria-pressed": "false", onclick: () => filtre(i)}, nom));
-      parts.push(el("section", {}, el("h3", {}, nom), el("div", {class: "vues"}, ...L.map(l => el("button", {type: "button", onclick: () => entre(l)}, el("img", {src: `./interieurs/apercus/${l.cle}.webp${VER}`, alt: "", width: "480", height: "320", loading: "lazy", decoding: "async", onerror: e => { e.target.style.visibility = "hidden"; }}), el("span", {}, el("span", {class: "lecteur-seul"}, "Entrer : "), l.titre))))));
+      parts.push(el("section", {}, el("h3", {}, nom), el("div", {class: "vues"}, ...L.map(l => el("button", {type: "button", onclick: () => entre(l)}, el("img", {src: adr(`./interieurs/apercus/${l.cle}.webp`), alt: "", width: "480", height: "320", loading: "lazy", decoding: "async", onerror: e => { e.target.style.visibility = "hidden"; }}), el("span", {}, el("span", {class: "lecteur-seul"}, "Entrer : "), l.titre))))));
     }
     P.replaceChildren(el("div", {class: "tete"}, el("h2", {}, `${LIEUX.length} lieux à visiter`), el("button", {type: "button", class: "hasard", onclick: () => entre(LIEUX[Math.floor(Math.random() * LIEUX.length)])}, "Au hasard"), el("button", {type: "button", class: "fermer", "aria-label": "Fermer", onclick: () => { ouvre(false); B.focus({preventScroll: true}); }}, "×")), el("div", {class: "puces", role: "group", "aria-label": "Trier par genre"}, ...puces), ...parts, el("p", {class: "note"}, "Aperçus pris dans la maquette. Une fois dedans, la note du haut dit ce qui est relevé et ce qui est supposé."));
   }

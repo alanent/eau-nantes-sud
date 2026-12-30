@@ -3,7 +3,8 @@
 // Règles : une source muette, abîmée ou trop ancienne donne « on ne sait pas », jamais « rien à signaler » ; au-delà de trois heures sans lecture (AGE), on ne sait plus ; l'âge se compte à l'horloge du visiteur ; chaque alerte dit qui, où, quand, et mène à la page officielle ; la couleur est toujours écrite.
 // L'eau du robinet et les baignades n'ont pas d'alerte ouverte et à jour (cherché le 30 décembre 2026) : la fiche le dit. Alertes de la ville : nouvelles.js. Pollens : tableau.js.
 // Essais, sur localhost seulement : etat.alertes.rejoue(objet), ou la page ouverte avec « ?alertes » pour choisir un fichier de tests/simulation/alertes/exemples/.
-import {$, VER, el, json} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, el, json} from "./outils.js";
 import {hm, local} from "./direct.js";
 import {etatCouches, montre as montreCouche} from "./couches.js";
 
@@ -193,6 +194,6 @@ export function alertes({etat, aide, fiche}) {
   function rafraichit() { if (cours || jeu.n != null) return cours; const q = Object.keys(S).some(k => rate[k]) ? 5 * MIN : QUART; if (Date.now() - fait < q) return null; bandeau(); return cours = charge(() => { bandeau(); maj(); }).catch(e => console.info("alertes :", e.message)).then(() => { cours = null; bandeau(); maj(); }); }
   /** Rejoue un fichier du robot à l'heure de l'exemple, sur localhost seulement. « air » et « eau » : des réponses brutes de ces deux sources, facultatives. null : retour au direct. */
   function rejoue(d) { if (!ESSAI) return; for (const k in S) { S[k] = null; rate[k] = tente[k] = false; } dessin = ""; pliees = {}; if (!d) { jeu.n = null; jeu.dit = ""; fait = 0; return rafraichit(); } jeu.n = Date.parse(d.horloge || d.ecrit) || Date.now(); jeu.dit = String(d.exemple || "") + "."; duRobotTout(d); try { if (d.air) S.air = lisAir(d.air, jeu.n); if (d.eau) S.eau = lisEau(d.eau, jeu.n); } catch (e) { console.info("alertes, exemple :", e.message); } bandeau(); maj(); }
-  const css = el("link", {rel: "stylesheet", href: "./alertes.css" + VER}), pret = new Promise(ok => { css.onload = css.onerror = ok; }); document.head.append(css); pret.then(rafraichit);
+  const css = el("link", {rel: "stylesheet", href: adr("./alertes.css")}), pret = new Promise(ok => { css.onload = css.onerror = ok; }); document.head.append(css); pret.then(rafraichit);
   const passe = () => { if (document.hidden || !dessin) return; bandeau(); maj(); rafraichit(); }; setInterval(passe, MIN); setInterval(() => { if (!document.hidden && dessin) bandeau(); }, 1500); document.addEventListener("visibilitychange", passe);      // le second suit la maquette : un autre moment, une crue affichée
   return {ouvre, rejoue}; }

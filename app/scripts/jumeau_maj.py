@@ -169,6 +169,10 @@ def remet(A, F):
 
 
 def version():                                                     # le numéro de version des fichiers de la page, partout dans index.html
+    c = "app/scripts/jumeau_avant_publication.py"      # range les gros fichiers changés et donne à chacun son empreinte ; absent (l'essai plus bas), on augmente le numéro
+    if os.path.exists(c):
+        if subprocess.run([sys.executable, "-I", c]).returncode: raise RuntimeError("jumeau_avant_publication.py a refusé : voir au-dessus")
+        return re.search(r'LOT = "([^"]+)', open(PAGE + "versions.js", encoding="utf-8").read())[1]
     f = PAGE + "index.html"; t = open(f, encoding="utf-8").read(); V = {int(q) for q in re.findall(r"\?v=(\d+)", t)}
     if len(V) != 1: raise RuntimeError(f"index.html : plusieurs numéros de version {V}")
     n = V.pop() + 1; open(f, "w", encoding="utf-8").write(re.sub(r"\?v=\d+", f"?v={n}", t)); return n

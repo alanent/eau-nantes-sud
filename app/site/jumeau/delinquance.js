@@ -1,6 +1,7 @@
 // La couche « Délinquance enregistrée » : les 24 communes teintées selon le taux d'un seul indicateur, de 2016 à 2025. Chargée au premier appui par couches.js.
 // Les données (couches/delinquance.json) viennent de app/scripts/jumeau_delinquance.py. Règles : jamais de total ni de classement, « non publié » veut dire qu'on ne sait pas, rien sous la commune, et la phrase d'avertissement reste toujours visible.
-import {$, VER, clip, el, fmt, json, listeOuverte} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, clip, el, fmt, json, listeOuverte} from "./outils.js";
 import {choisit, panneau} from "./couches.js";
 import {carteCommunes} from "./communes_teintes.js";
 import {datesDe} from "./sources.js";
@@ -13,7 +14,7 @@ export function delinquance(outils) {
   const A = el("aside", {id: "delinq", hidden: true, "aria-label": "Délinquance enregistrée"}), rappel = el("p", {id: "delinqDit", "aria-hidden": "true"}); const O = {}; $("couches").after(A, rappel);
   const K = carteCommunes(outils, {nom: "délinquance", A, teintes: [...TEINTES, GRIS], teinteDe: c => { const {t} = valeur(c.code); return t == null ? GRIS : TEINTES[classe(t)]; }, montre: k => montre(k), choisie: () => !!code,
     avance() { if (joue && performance.now() - tJ > PAS) { tJ = performance.now(); if (an >= D.annees.length - 2) joue = false; regle(ind, an + 1); } return joue; }});
-  const pret = () => attente ||= Promise.all([json("couches/delinquance.json" + VER), K.pret(), $("delinqStyle") || new Promise(ok => { const l = el("link", {id: "delinqStyle", rel: "stylesheet", href: "delinquance.css" + VER}); l.onload = l.onerror = ok; document.head.append(l); })]).then(([d, c]) => { D = d; for (const o of [D.textes, ...D.indicateurs]) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/(\d) (\d{3}|%|h\b)/g, "$1\u00a0$2"); C = c; ind ||= D.indicateurs[0]; an = D.annees.length - 1; monte(); }).catch(e => { attente = null; throw e; });
+  const pret = () => attente ||= Promise.all([json(adr("couches/delinquance.json")), K.pret(), $("delinqStyle") || new Promise(ok => { const l = el("link", {id: "delinqStyle", rel: "stylesheet", href: adr("delinquance.css")}); l.onload = l.onerror = ok; document.head.append(l); })]).then(([d, c]) => { D = d; for (const o of [D.textes, ...D.indicateurs]) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/(\d) (\d{3}|%|h\b)/g, "$1\u00a0$2"); C = c; ind ||= D.indicateurs[0]; an = D.annees.length - 1; monte(); }).catch(e => { attente = null; throw e; });
 
   // ---------------------------------------------------------------- les valeurs
   const valeur = (c, k = an) => { const v = D.valeurs[ind.id][c]; return {n: v[0][k], t: v[1][k]}; }, classe = t => ind.bornes.filter(b => t >= b).length;

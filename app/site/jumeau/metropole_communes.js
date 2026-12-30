@@ -1,14 +1,15 @@
 // Les 24 communes de Nantes Métropole : un trait fin posé sur le relief, un nom à la mairie, une fiche au clic, et la liste « Aller à… ».
 // Rien ne s'affiche sur le centre en vue basse. Les données (couches/communes.json) viennent de app/scripts/jumeau_communes.py.
+import {adr} from "./adresses.js";
 import * as THREE from "three";
 import {$, clip, el, fmt, json} from "./outils.js";
 import {VILLE} from "./carres.js";
 
-const VER = new URL(import.meta.url).search, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches, COUCHE = 5;      // COUCHE : la couche three.js du trait, que le reflet de la Loire ne dessine pas
+const CALME = matchMedia("(prefers-reduced-motion: reduce)").matches, COUCHE = 5;      // COUCHE : la couche three.js du trait, que le reflet de la Loire ne dessine pas
 const HAUT = [3400, 4300], DEHORS = [450, 800];      // à partir de quelle distance de vue le trait paraît, puis est entier : au-dessus de Nantes et des carrés détaillés, puis ailleurs
 let attente = null, vers = null;
 /** Les communes : {pop, communes, arcs}, lues une seule fois ; après un échec, la tentative suivante recommence. */
-export const donnees = () => attente ||= json("couches/communes.json" + VER).catch(e => { attente = null; throw e; });
+export const donnees = () => attente ||= json(adr("couches/communes.json")).catch(e => { attente = null; throw e; });
 /** Pour la recherche : se rend à la mairie d'une commune et ouvre sa fiche. Rend faux si les communes ne sont pas branchées sur la page. */
 export const allerA = code => vers ? vers(code) : false;
 

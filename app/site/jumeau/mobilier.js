@@ -1,16 +1,17 @@
 // Trottoirs, passages piétons, bancs, arceaux, abris, voitures garées : mobilier/<carré>.bin (Nantes Métropole, IGN) et <carré>_osm.bin (OpenStreetMap, ODbL), écrits par app/scripts/jumeau_mobilier.py.
 // Rien n'est chargé ni dessiné loin de la caméra : un modèle par sorte d'objet, répété autour du visiteur.
+import {adr} from "./adresses.js";
 import * as THREE from "three";
 import {matiere} from "./matieres.js";
 import {VILLE, batis, sols, PONTS, EMBLEMES, arbresPres} from "./carres.js";
 import {RENDU} from "./rendu.js";
 
-const VER = new URL(import.meta.url).search, DOS = new URL("mobilier/", import.meta.url).href, TEL = Math.min(innerWidth, innerHeight) < 600;
+const DOS = new URL("mobilier/", import.meta.url).href, TEL = Math.min(innerWidth, innerHeight) < 600;
 const POSE = () => RENDU.econome ? 170 : RENDU.leger || TEL ? 260 : 600, PRES = () => RENDU.leger || TEL ? 1 : 2.2;      // en mètres : jusqu'où un carré reçoit ses trottoirs ; multiplicateur de la portée des objets
 
 // ------------------------------------------------------------------ lecture
 async function lit(nom) {
-  const r = await fetch(DOS + nom + ".bin" + VER, {signal: AbortSignal.timeout(60000)}); if (!r.ok) { if (r.status === 404) return null; throw new Error(nom); }
+  const r = await fetch(adr(DOS + nom + ".bin"), {signal: AbortSignal.timeout(60000)}); if (!r.ok) { if (r.status === 404) return null; throw new Error(nom); }
   const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), t = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t))), c = {types: h.types, osm: h.osm}; let o = 4 + t;
   for (const [k, ty, m] of h.cols) { if (ty === "d") { const a = new Uint8Array(b, o, 3 * m), d = new Int32Array(m); let v = 0; for (let i = 0; i < m; i++) { const q = a[i] | a[m + i] << 8 | a[2 * m + i] << 16; d[i] = v += q >> 1 ^ -(q & 1); } c[k] = d; o += 3 * m; } else { c[k] = new (ty === "u1" ? Uint8Array : Int16Array)(b, o, m); o += c[k].byteLength; } o += -o & 3; } return c;
 }

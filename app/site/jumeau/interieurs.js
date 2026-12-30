@@ -1,16 +1,17 @@
 // Entrer dans les bâtiments : l'invitation devant la porte, la visite, la sortie. Ce qui est lourd (interieurs/) n'est chargé qu'à la première visite.
 // Branchement : interieurs({etat, entre, demande, aide, fiche, lignes, U}) ; peutEntrer(carre, rang) ou peutEntrer("nom d'un lieu") ; visite(…) avec les mêmes arguments.
+import {adr} from "./adresses.js";
 import {VILLE} from "./carres.js";
 import {el} from "./outils.js";
 import {LIEUX} from "./interieurs/liste.js";
 import {HOTES} from "./interieurs/hotes.js";
 
-const VER = new URL(import.meta.url).search, ICI = new URL("interieurs/", import.meta.url).href, donnees = new Map(); let ctx = null, cours = null, moteur = null, bt = null, carte = null, cible = null, tour = 0;
+const ICI = new URL("interieurs/", import.meta.url).href, donnees = new Map(); let ctx = null, cours = null, moteur = null, bt = null, carte = null, cible = null, tour = 0;
 const MOTS = {ancien: "Immeuble ancien", maison: "Maison", moderne: "Logements", bureaux: "Bureaux", commerce: "Commerce", eglise: "Lieu de culte", hangar: "Entrepôt ou atelier", atelier: "Ancien bâtiment d'activité", sport: "Équipement sportif", ecole: "École", public: "Équipement public", garage: "Annexe, garage"}, PRECIS = {creche: "Crèche", college: "Collège", lycee: "Lycée", culture: "Lieu culturel", mairie: "Mairie", hopital: "Hôpital", sante: "Lieu de soins", agees: "Résidence pour personnes âgées", secours: "Centre de secours"};
 const NOTE = {"imaginé": "Intérieur imaginé d'après l'usage et l'époque du bâtiment.", "modelé": "Intérieur recréé, simplifié."};
 
 /** Ce qu'on sait des bâtiments d'un carré, chargé une fois : emprise, étages, porte. */
-function lit(nom) { if (!donnees.has(nom)) { const p = fetch(ICI + "carres/" + nom + ".bin" + VER).then(r => { if (!r.ok) throw new Error(nom); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); }).then(d => (p.pret = d)).catch(() => (p.pret = {b: []})); donnees.set(nom, p); } return donnees.get(nom); }
+function lit(nom) { if (!donnees.has(nom)) { const p = fetch(adr(ICI + "carres/" + nom + ".bin")).then(r => { if (!r.ok) throw new Error(nom); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); }).then(d => (p.pret = d)).catch(() => (p.pret = {b: []})); donnees.set(nom, p); } return donnees.get(nom); }
 const charge = () => moteur ||= Promise.all([import("./interieurs/fabrique.js"), import("./interieurs/monde.js"), import("./interieurs/lieux.js")]).then(([f, m, l]) => ({...f, ...m, ...l})).catch(e => { moteur = null; throw e; });
 const nomDe = c => typeof c === "string" ? c : c?.nom, joli = s => s ? s[0].toLowerCase() + s.slice(1) : "";
 /** Le lieu marquant qui remplace un bâtiment ou qui porte ce nom. */

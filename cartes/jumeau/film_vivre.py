@@ -35,7 +35,7 @@ NET = "if (i % 5 === 0) S.etat.sc.traverse(o => { if (o.isSprite || o.isPoints &
 HORLOGE = "S.etat.fil.touche = false; const v = Date.now.bind(Date), d = new Date(v()), K = new Date(d).setHours(10, 0, 0, 0) - d; Date.now = () => v() + K;"
 
 # La page pose la caméra au-dessus du sol visé : au bord des douves, elle tressautait. Ici le sol de référence glisse du départ (4 s) à l'arrivée (9 s), et le point visé est cherché sur le vrai sol, le long du même regard.
-GLISSE = """const A = await import('/jumeau/carres.js' + new URL(performance.getEntriesByType('resource').find(r => /carres\\.js/.test(r.name)).name).search), P = %s, Q = %s, g0 = A.altitude(P.x, P.z), g1 = A.altitude(Q.x, Q.z), F = S.force; window.S = {...S, force: (h, o) => { if (!o) return F(h, o);
+GLISSE = """const A = await import('/jumeau/carres.js'), P = %s, Q = %s, g0 = A.altitude(P.x, P.z), g1 = A.altitude(Q.x, Q.z), F = S.force; window.S = {...S, force: (h, o) => { if (!o) return F(h, o);
 const v = Math.min(1, Math.max(0, (o.x - P.x) ** 2 + (o.z - P.z) ** 2 < 1 ? 0 : (P.z - o.z) / (P.z - Q.z))), g = v >= 1 ? A.altitude(o.x, o.z) : g0 + (g1 - g0) * v * v * (3 - 2 * v), c = Math.cos(o.pitch), a = [Math.sin(o.yaw) * c, -Math.sin(o.pitch), -Math.cos(o.yaw) * c], e = s => g + a[1] * s - A.altitude(o.x + a[0] * s, o.z + a[2] * s); let b = null;
 for (let i = -240; i < 240; i++) { const s = i / 2, p = e(s), q = e(s + .5); if (p * q <= 0 && p !== q) { const r = s + .5 * p / (p - q); if (b == null || Math.abs(r) < Math.abs(b)) b = r; } } if (b == null) console.warn('sol non trouvé', o.x, o.z); b ??= 0; return F(h, {...o, x: o.x + a[0] * b, z: o.z + a[2] * b, d: o.d + b}); }};"""
 

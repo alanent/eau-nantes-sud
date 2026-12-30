@@ -1,6 +1,7 @@
 // La couche « Moustique tigre » : l'année où l'ARS a classé chaque commune, de 2018 à 2026, et un jardin imaginaire où l'on vide les petites eaux. Chargée au premier appui par couches.js.
 // Les données (simulation/moustiques.json) et le dessin (simulation/jardin.svg) viennent de app/scripts/jumeau_moustiques.py. Règles : une année de classement n'est pas une arrivée ; « pas encore classée » ne veut pas dire « sans moustique » ; les cas de maladie sont ceux du département, jamais d'une commune, et leur note les suit toujours ; pas de carte de lieux de ponte.
-import {$, VER, clip, el, json, listeOuverte} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, clip, el, json, listeOuverte} from "./outils.js";
 import {choisit, panneau} from "./couches.js";
 import {CALME, carteCommunes} from "./communes_teintes.js";
 import {datesDe} from "./sources.js";
@@ -15,8 +16,8 @@ export function moustiques(outils) {
   const A = el("aside", {id: "moustiques", hidden: true, "aria-label": "Moustique tigre"}), rappel = el("p", {id: "moustiquesDit", "aria-hidden": "true"}); $("couches").after(A, rappel);
   const K = carteCommunes(outils, {nom: "moustique tigre", A, teintes: [AVANT, CETTE, PAS_ENCORE], teinteDe: c => { const a = D.communes[c.code]; return a == null || a > an ? PAS_ENCORE : a === an ? CETTE : AVANT; }, montre: k => montre(k), choisie: () => !!code,
     avance() { if (joue && performance.now() - tJ > PAS) { tJ = performance.now(); if (an >= AN1 - 1) joue = false; regle(an + 1); } return joue; }});
-  const feuille = (id, f) => $(id) || new Promise(ok => { const l = el("link", {id, rel: "stylesheet", href: f + VER}); l.onload = l.onerror = ok; document.head.append(l); });
-  const pret = () => attente ||= Promise.all([json("simulation/moustiques.json" + VER), fetch("simulation/jardin.svg" + VER).then(r => { if (!r.ok) throw new Error("jardin.svg"); return r.text(); }), import("./simulation/preuves.js" + VER), K.pret(), feuille("moustiquesStyle", "moustiques.css"), feuille("etsiStyle", "simulation/panneau.css")]).then(([d, j, p, c]) => { D = d; dessin = j; O.preuves = p; C = c; monte(); }).catch(e => { attente = null; throw e; });
+  const feuille = (id, f) => $(id) || new Promise(ok => { const l = el("link", {id, rel: "stylesheet", href: adr(f)}); l.onload = l.onerror = ok; document.head.append(l); });
+  const pret = () => attente ||= Promise.all([json(adr("simulation/moustiques.json")), fetch(adr("simulation/jardin.svg")).then(r => { if (!r.ok) throw new Error("jardin.svg"); return r.text(); }), import(adr("./simulation/preuves.js")), K.pret(), feuille("moustiquesStyle", "moustiques.css"), feuille("etsiStyle", "simulation/panneau.css")]).then(([d, j, p, c]) => { D = d; dessin = j; O.preuves = p; C = c; monte(); }).catch(e => { attente = null; throw e; });
 
   // ---------------------------------------------------------------- le panneau : deux onglets
   function monte() {

@@ -1,13 +1,14 @@
 // Les grands ponts hors de la maquette détaillée : Cheviré, Bellevue, Thouaré, Mauves, l'Erdre et la Sèvre. Écrits par cartes/jumeau/ponts_metropole.py (tuiles/metropole/ponts.bin et ponts.json), qui dit ce qui est mesuré, publié ou supposé.
 // Deux finesses par pont : la forme, toujours là, et le détail (garde-corps, marques au sol, treillis secondaires), dessiné à moins de 1 200 m. À brancher ainsi, dans scene.js :
 //   etat.ajouts.push(ponts({etat, demande, ombre, fiche, lignes}));
+import {adr} from "./adresses.js";
 import * as THREE from "three";
 import {PONTS, VILLE, arbresPres, batis, sols, tablier} from "./carres.js";
 import {ton} from "./formes.js";
 import {json} from "./outils.js";
 import {RENDU} from "./rendu.js";
 
-const VER = new URL(import.meta.url).search, RACINE = new URL("tuiles/metropole/", import.meta.url).href, TEL = Math.min(innerWidth, innerHeight) < 600;
+const RACINE = new URL("tuiles/metropole/", import.meta.url).href, TEL = Math.min(innerWidth, innerHeight) < 600;
 const PRES = () => RENDU.econome ? 300 : RENDU.leger || TEL ? 600 : 1200;      // jusqu'où le détail est dessiné, en mètres depuis le bord du pont
 
 /** Un lot du fichier : colonnes d'écarts ; chaque triangle a sa teinte et sa normale, donc trois sommets à lui. */
@@ -21,7 +22,7 @@ function geometrie(b, o, l, T) {
 export function ponts({etat, demande, ombre, fiche, lignes}) {
   const {sc, cam} = etat, mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .82, metalness: 0, side: THREE.DoubleSide}), GROS = [], FINS = [], rayon = new THREE.Raycaster(), pt = new THREE.Vector2(); let D = null, voir = true, marche = false;
   const pret = (async () => {
-    const [d, r] = await Promise.all([json(RACINE + "ponts.json" + VER), fetch(RACINE + "ponts.bin" + VER)]); if (!r.ok) throw new Error("ponts.bin"); const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const [d, r] = await Promise.all([json(adr(RACINE + "ponts.json")), fetch(adr(RACINE + "ponts.bin"))]); if (!r.ok) throw new Error("ponts.bin"); const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
     const t = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t))), T = d.teintes.map(c => ton(...c, 255).map(Math.round)); let o = 4 + t, g; D = d;
     for (const l of h.lots) { [g, o] = geometrie(b, o, l, T); const m = new THREE.Mesh(g, mat); m.name = `pont_${l.pont}${l.fin ? "_detail" : ""}`; m.userData.pont = l.pont; m.castShadow = !l.fin; m.receiveShadow = true; m.visible = voir && !l.fin; if (l.fin) m.layers.set(1); sc.add(m); (l.fin ? FINS : GROS).push(m); if (!l.fin) PONTS.push(m); }      // dans PONTS : le double-clic y descend, et « Mesurer » les touche
     finesse(); ombre(); demande(); })().catch(e => console.info("ponts de la métropole :", e.message));

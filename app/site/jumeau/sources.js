@@ -1,9 +1,10 @@
 // La fenêtre « Sources » : ce qui est mesuré, ce qui est dessiné, et de quand date chaque donnée (couches/dates.json, écrit par app/scripts/jumeau_maj.py).
-import {$, VER, el, fmt, json} from "./outils.js";
+import {adr} from "./adresses.js";
+import {$, el, fmt, json} from "./outils.js";
 
 const LU = new Map(), jour = d => { if (!d) return ""; const [a, m, j] = d.split("-").map(Number), D = new Date(a, (m || 1) - 1, j || 1); return D.toLocaleDateString("fr-FR", j ? {day: "numeric", month: "long", year: "numeric"} : m ? {month: "long", year: "numeric"} : {year: "numeric"}).replace(/^1 /, "1er "); };
 let attente = null;
-export const dates = () => attente ||= json("couches/dates.json" + VER).then(d => { for (const s of d.sources) for (const c of s.couches || []) (LU.get(c) || LU.set(c, []).get(c)).push(s); return d; }).catch(e => { attente = null; throw e; });
+export const dates = () => attente ||= json(adr("couches/dates.json")).then(d => { for (const s of d.sources) for (const c of s.couches || []) (LU.get(c) || LU.set(c, []).get(c)).push(s); return d; }).catch(e => { attente = null; throw e; });
 /** Les dates des données d'une couche, en une phrase ; vide tant que le fichier n'est pas lu. */
 export const datesDe = id => (LU.get(id) || []).map(s => `${s.nom} : ${s.dates}.`).join(" ");
 
