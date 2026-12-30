@@ -6,7 +6,7 @@ Plan établi le 30 décembre 2026, version 99 du jumeau. Chaque ligne a été re
 
 ## En bref
 
-**51 travaux ouverts** : 5 faciles, 21 moyens, 9 longs, et 16 qui attendent quelqu'un ou une date.
+**53 travaux ouverts** : 5 faciles, 22 moyens, 9 longs, et 17 qui attendent quelqu'un ou une date.
 
 **12 travaux faits** : F1 et M1, dans la version 100 ; F2, F3, F5 à F10, F13 et F14, sur le Mac, pas encore en ligne. Deux petits travaux ont été trouvés en route et ajoutés : F15 et F16.
 
@@ -110,6 +110,7 @@ Fichiers : données des adresses et des œuvres, documentation, réglage de la m
 | M20 | Le terrain de handball et l'eau du canal Saint-Félix | Les bouées restent sur l'eau, le terrain suit ses deux niveaux | Le terrain (2751, 740) est plat alors que le vrai a deux niveaux. Trois bouées du canal suivent la marée de la Loire, alors que l'eau du canal est tenue par une écluse | Donner au canal son propre niveau, pour les bouées, les pontons et les bateaux | À marée basse et à marée haute, les bouées restent sur l'eau du canal ; le terrain est entier, vu à pied |
 | M21 | Les petites places, les squares et les marchés, par lots de dix | Son quartier aussi se reconnaît, pas seulement le centre | Rien de commencé. À voir d'abord : places Viarme, Mellinet et de la Petite-Hollande, Champ-de-Mars, quais de Trentemoult, étals des marchés | Regarder dix places dans la page, garder celles qui sont ratées | Chaque place est comparée à une photo, vue à pied |
 | M22 | Les films de crues et de tempêtes rejouées | Revoir une crue en images, sans rien régler | Demandé le 28 décembre. Les crues et la tempête sont dans la page ; il n'y a pas de film pour elles | **À confirmer avec toi :** un film par crue, ou un seul pour toutes ? | Chaque film montre la date, ce qui est mesuré et ce qui est calculé |
+| M23 | Finir le rempart du château des ducs | Des murs justes, et un film à jour | Le trou à la tour du Port est fermé le 30 décembre 2026, pas encore en ligne. Restent dix petits vides dans les toits, dont deux près de la tour des Jacobins, et un mur qui devrait s'évaser d'environ 1 m entre la tour de la Rivière et la courtine est | Fermer les vides dans `cartes/jumeau/blender_chateau.py`, puis refilmer le premier plan du film pour les professionnels | Vu du ciel, aucun trou ; le film montre le mur entier |
 
 ## Longs
 
@@ -164,6 +165,7 @@ Colonne « Pour commencer » : ce que l'on attend, et de qui.
 | A14 | Lire les demandes des visiteurs | Leurs remarques servent | Le formulaire est prêt. Nous ne savons pas s'il a reçu quelque chose | **Toi :** ouvrir la console Firebase. À refaire régulièrement | Chaque demande est classée : faite, prévue ou écartée |
 | A15 | Faire relire la manifestation par une personne du métier | Une simulation sensible, relue avant d'être montrée à des agents | Faite, avec ses limites écrites | **Toi :** choisir la personne, et dire si on la garde dans les présentations | Ses remarques sont prises en compte |
 | A16 | Renouveler les horaires | Trams, bus, bateaux et trains du jour | Trams, bus et Navibus valables jusqu'au 7 mars 2027 ; trains jusqu'au 25 juin 2027. Ensuite, la page montre un jour ordinaire et le dit | **Deux dates :** fin février, puis mi-juin | La page donne l'heure affichée à l'arrêt |
+| A17 | La carte de chaleur du jour, à 13 h | Voir la chaleur de l'après-midi même | Essayée le 30 décembre 2026, contrôle raté : 1,55 °C pour 1,5 permis à une date sur cinq, et trop de journées mal annoncées | **Une date :** l'été 2027, pour des images satellite neuves. Écrire la règle avant de les ouvrir | Le nouveau contrôle est tenu ; sinon, pas de carte |
 
 ## Ce qui n'est pas au plan, et pourquoi
 

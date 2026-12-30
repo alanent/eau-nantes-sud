@@ -1,0 +1,12 @@
+// Éprouve nuitDe (app/site/jumeau/ilots.js), la nuit dernière d'après la météo : node tests/simulation/chaleur_direct.mjs
+// La fonction est lue dans le fichier de la page : c'est elle, et non une copie, qui est éprouvée.
+import {readFileSync} from "node:fs"; import assert from "node:assert/strict";
+const lis = f => readFileSync(new URL(f, import.meta.url), "utf8"), js = lis("../../app/site/jumeau/ilots.js"), corps = js.slice(js.indexOf("export function nuitDe"), js.indexOf("export function ilots(")).replace("export ", "");
+const nuitDe = new Function("const H = 36e5; " + corps + "; return nuitDe;")(), N = JSON.parse(lis("../../app/site/jumeau/simulation/chaleur_jour.json")), R = () => structuredClone(JSON.parse(lis("chaleur_direct_rejeu.json")).points), n = Date.UTC(2026, 6, 29, 13), pres = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} au lieu de ${b}`);
+const u = nuitDe(R(), N, n); assert.equal(new Date(u.matin).toISOString(), "2026-07-29T07:00:00.000Z"); assert.deepEqual(u.refus, []); console.log("29 juillet 2026 rejoué :", u, "écart ville-campagne estimé", (u.force * N.ecart).toFixed(2));
+// refait à la main, sans la fonction : médiane des cinq postes, heures de Nantes 11 h à 21 h la veille, puis 23 h à 9 h
+{ const M = R(), i = 24, med = h => M.slice(1).map(p => p.hourly.temperature_2m[i + h]).sort((a, b) => a - b)[2]; let x = -99, m = 99; for (let h = 9; h < 20; h++) x = Math.max(x, med(h)); for (let h = 21; h < 32; h++) m = Math.min(m, med(h)); pres(u.dtr, x - m); pres(u.force, (x - m) / 16 * N.heure); }
+assert.equal(new Date(nuitDe(R(), N, Date.UTC(2026, 6, 29, 6, 59)).matin).toISOString().slice(0, 10), "2026-07-28", "avant 9 h à Nantes, la nuit n'est pas finie : on garde la précédente");
+{ const M = R(); for (const p of M) p.hourly.cloud_cover.fill(80); assert.deepEqual(nuitDe(M, N, n).refus, ["nuages"]); } { const M = R(); M[1].hourly.wind_speed_10m.fill(9); assert.deepEqual(nuitDe(M, N, n).refus, ["vent"]); } { const M = R(); for (const p of M) p.hourly.temperature_2m.fill(20); assert.deepEqual(nuitDe(M, N, n).refus, ["dtr"]); }
+{ const M = R(); M[3].hourly.temperature_2m[24 + 25] = null; assert.equal(nuitDe(M, N, n), null, "une heure manque : rien"); } { const M = R(), d = (Date.UTC(2026, 11, 28) - Date.UTC(2026, 6, 27)) / 1e3; for (const p of M) p.hourly.time = p.hourly.time.map(t => t + d); assert.ok(nuitDe(M, N, Date.UTC(2026, 11, 30, 13)).refus.includes("saison")); }
+assert.equal(nuitDe(R(), N, Date.UTC(2026, 6, 31, 13)), null, "météo trop ancienne : rien"); console.log("tout est juste");

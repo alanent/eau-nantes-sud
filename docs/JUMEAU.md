@@ -552,7 +552,7 @@ Dans Couches, thème « Bien vivre à Nantes ». Les 24 communes prennent une te
 
 ## La couche « Qualité de l'air » (29 décembre 2026)
 
-Dans Couches, thème « Bien vivre à Nantes ». Un panneau à gauche, avec un choix du polluant : NO₂, PM2,5, PM10, ozone. Le code est dans `air.js` et `air.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=air-<no2|pm25|pm10|o3>-<code de la station>`.
+Dans Couches, thème « Bien vivre à Nantes ». Un panneau à gauche, avec un choix du polluant : NO₂, PM2,5, PM10, ozone. Le code est dans `air.js` et `air.css`, chargés seulement quand on ouvre la couche. Lien partageable : `c=air-<no2|pm25|pm10|o3>-<code de la station>`. Depuis le 30 décembre 2026, la couche s'ouvre sur « En ce moment » (lien fini par `-direct`) ; ce qui suit décrit « Depuis 2000 ».
 
 - **Source.** Air Pays de la Loire. Mesures sous ODbL 1.0. Cartes « CC BY-SA d'après leur fiche » : le lien de la fiche mène à CC BY 3.0, à confirmer. `app/scripts/jumeau_air.py` écrit `simulation/air.json` et les deux images `couches/air_no2.png` et `air_pm25.png`.
 - **Règles à garder.**
@@ -581,6 +581,7 @@ Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les donnée
 
 | Vue | Ce qu'elle montre | Finesse | Preuve | Lien |
 |---|---|---|---|---|
+| En ce moment (la couche s'ouvre ici) | le temps à Nantes ; l'été, la dernière nuit terminée, estimée d'après la météo | environ 1 km | 52 nuits passées, réussi ; images déjà ouvertes la veille | `c=ilots-direct` |
 | L'après-midi | température des surfaces vers 13 h, six dates | 100 m | cinq dates mises de côté, réussi | `c=ilots-apres-<date>-<calcul ou mesure>` |
 | La fin de nuit | écart de la surface avec la campagne, moyenne de 52 nuits | environ 1 km | 52 nuits mises de côté, réussi | `c=ilots-nuit-<calcul ou mesure>` |
 | L'ombre à pied | heures à l'ombre de midi à 18 h, un 5 juillet sans nuages | points de 5 m, à ne pas lire un par un | aucune | `c=ilots-ombre` |
@@ -637,6 +638,20 @@ Dans Couches, thème « Bien vivre à Nantes ». L'eau brute de la rivière aux 
 - **Les trois repères sont des lieux approchés**, écrits comme tels. Hub'Eau place Mauves à la mairie, et donne un seul point pour la Roche et l'Erdre. Ils sont donc posés d'après la carte du projet : au milieu de la Loire près du pont de Mauves, devant l'usine de la Roche, dans le canal Saint-Félix. Leur tête prend la teinte de l'analyse du jour même ; blanche, il n'y en a pas.
 - **L'eau de la maquette garde sa couleur.** Une analyse vaut pour un point et une heure. Teinter la rivière dessinerait une étendue, donc une position que personne n'a mesurée.
 - **Quand les analyses de 2026 paraîtront :** les télécharger, puis `jumeau_bouchon.py juger`, une seule fois, et corriger les phrases qui disent « pas encore publiées ».
+
+## L'air et la chaleur en ce moment, et le rempart du château (30 décembre 2026, pas encore en ligne)
+
+Demande : voir la pollution et la chaleur en direct, comme le niveau de la Loire. C'est possible pour l'air. Pour la chaleur, ce n'est possible qu'en partie.
+
+- **L'air : mesuré.** « Qualité de l'air » s'ouvre sur la dernière heure de chaque station et sur ses 48 dernières heures. Pas de carte en direct : entre deux stations, personne ne mesure. Le tableau « En direct » a une ligne « Air mesuré ». Détails : [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md).
+- **La chaleur : estimée, jamais mesurée en direct.** « Îlots de chaleur » s'ouvre sur le temps qu'il fait, donné par un modèle météo. Du 1er juin au 31 août, si la nuit ressemble à celles du contrôle, une carte estime la dernière nuit terminée. Sinon, une phrase dit pourquoi il n'y en a pas. Les cartes de 13 h et de la nuit prochaine ont raté leur contrôle : elles ne sont pas montrées. Détails : [JUMEAU_BIEN_VIVRE.md](JUMEAU_BIEN_VIVRE.md).
+- **Règles à garder.**
+  - La nuit porte toujours ses dates. De minuit à 9 h, la dernière nuit terminée est celle de la veille.
+  - Un carreau seul est moins sûr que la moyenne : 0,7 °C d'erreur en moyenne, plus de 1 °C une fois sur cinq. Sa valeur est donc arrondie au degré, et rien n'est conclu sous 1 °C.
+  - Deux satellites voient la chaleur. Landsat passe vers 13 h, tous les huit jours environ. Aqua passe chaque nuit, sauf sous les nuages. La page ne lit aucune de leurs images en direct.
+  - « Réessayer » garde l'appui : une source n'est pas relue deux fois en dix secondes, et le bouton le dit (`reessaie`, dans `tableau.js`).
+- **Le rempart.** Le mur sud du château des ducs rejoint maintenant la tour du Port, d'après le LiDAR. D'autres jours entre les murs et les tours sont fermés. Le pied du Fer à cheval, côté est et côté nord, est supposé. Il reste dix petits vides de 0,5 à 2,1 m² dans les toits, dont deux près de la tour des Jacobins, visibles seulement du ciel. Code : `cartes/jumeau/blender_chateau.py`. Le film déjà monté montre encore l'ancien trou.
+- **Non essayé :** un vrai téléphone, Safari, Firefox, un vrai matin d'été.
 
 ## Les travaux faciles (30 décembre 2026, pas encore en ligne)
 

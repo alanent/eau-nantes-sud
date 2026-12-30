@@ -1,0 +1,702 @@
+{
+ "question": "Peut-on montrer une estimation du jour de la chaleur des surfaces de Nantes, calculée dans la page d'après la météo du moment, sans tromper le visiteur ?",
+ "ecrit": "AVANT TOUT CALCUL, le 2026-12-30 à 14 h 18 (heure de Nantes)",
+ "pas_aveugle": "Les cinq images Landsat et les 52 nuits MODIS qui jugent ont été ouvertes le 29 décembre 2026 pour juger une autre carte (canicule.json). Leurs notes étaient connues en écrivant ces lignes, dont deux qui comptent ici : recopier l'image du 5 juillet 2026 place mieux les carreaux que notre calcul, avec un décalage de -1,8 à +5,4 °C ; recopier la moyenne des 15 nuits du réglage donne une ressemblance de 0,81 et 0,60 °C d'erreur sur l'écart ville-campagne. Ces images ne servent à aucun réglage ici, mais la preuve est plus faible qu'avec des images jamais ouvertes. Il n'y en a pas d'autres sur le disque.",
+ "principe": "Aucun nouveau réglage. La place de la chaleur vient des images satellite du réglage ; ce que change la météo vient du bilan de chaleur déjà réglé (canicule_reglages.json, canicule_reglages_nuit.json). Le choix entre deux formes se fait sur les dates du réglage seulement.",
+ "jour": {
+  "quoi": "température des surfaces vers 13 h (passage de Landsat, 10 h 53 en temps universel), carreaux de 100 m, moins de 5 % d'eau",
+  "reglage": [
+   "2018-07-15",
+   "2022-07-18",
+   "2025-07-10",
+   "2026-07-05"
+  ],
+  "jugement": [
+   "2022-07-10",
+   "2022-08-11",
+   "2023-08-22",
+   "2026-07-21",
+   "2026-07-29"
+  ],
+  "carreaux_du_jugement": "blocs de 1 km mis de côté de canicule.json, comme pour C2. Leur température aux dates du réglage est lue pour faire la carte (c'est le principe de la recopie) ; jamais celle des dates du jugement.",
+  "formes": {
+   "naive": "la moyenne des quatre images du réglage, la même tous les jours, sans regarder la météo",
+   "F1": "la même moyenne, montée ou descendue d'autant de degrés que l'air de Bouguenais à 13 h",
+   "F2": "la même moyenne, plus ce que le bilan de chaleur ajoute ou retire pour chacune des sept natures de sol d'après la météo heure par heure du jour et des trois jours d'avant, au prorata des sols du carreau"
+  },
+  "choix": "F2 est la forme proposée. Si F1, plus simple, fait au moins aussi bien qu'elle sur les dates du réglage prédites chacune sans elle-même (écart quadratique total moyen), c'est F1 qui est proposée. Une seule forme est jugée ; la note de l'autre est donnée à côté et ne change rien.",
+  "criteres": {
+   "D1": "avec la météo mesurée, sur chacune des cinq dates : ordre des carreaux 0,70 au moins ; écart sans le décalage moyen 1,5 °C au plus ; décalage moyen 3 °C au plus (les seuils de C2)",
+   "D2": "faire mieux que la naïve : écart quadratique total (décalage compris) plus petit d'au moins 0,5 °C en moyenne sur les cinq dates, et plus petit sur au moins quatre dates",
+   "D3": "D1 et D2 encore vrais avec la météo d'Open-Meteo, celle que la page lira, au lieu de la météo mesurée",
+   "D4": "témoin : avec la météo d'une autre des cinq dates (les quatre décalages), l'écart total moyen doit être plus grand qu'avec la bonne météo",
+   "D5": "demain : sur les journées de juin à août 2024 à 2026 que la page accepterait la veille, l'estimation faite avec la prévision de la veille diffère de celle faite avec la météo mesurée d'au plus 1,0 °C en moyenne absolue, et d'au plus 2,5 °C neuf fois sur dix ; et au moins 80 % de ces journées sont aussi acceptées avec la météo mesurée. Même règle pour « aujourd'hui », avec la prévision du jour."
+  },
+  "domaine": "La carte n'est montrée que si tout est vrai : jour du 1er juin au 31 août ; soleil reçu de minuit à 11 h (temps universel) d'au moins 85 % de celui d'un ciel clair ; air de 13 h, vent de 13 h et pluie des trois jours d'avant dans la plage des neuf dates Landsat, à 1 °C, 1 m/s et 1 mm près. Si la météo d'Open-Meteo fait refuser plus d'une des cinq dates du jugement, D3 est raté.",
+  "consequence": "D1, D2, D3 et D4 réussis, et D5 « aujourd'hui » : carte du jour. D5 « demain » en plus : carte de demain. Sinon, aucune carte et la page dit pourquoi."
+ },
+ "nuit": {
+  "quoi": "écart de température de surface avec la campagne en fin de nuit (satellite Aqua), carreaux d'environ 1 km, moins de 10 % d'eau",
+  "reglage": "les 15 nuits Aqua du réglage de canicule_reglages_nuit.json",
+  "jugement": "les 52 nuits Aqua d'août 2022, juin 2025 et août 2026 gardées par canicule_juge.py",
+  "formes": {
+   "naive": "la moyenne des 15 nuits du réglage, la même toutes les nuits",
+   "G1": "la formule déjà jugée (sept traits du lieu), multipliée par la force de la nuit : écart entre le maximum du jour et le minimum de la nuit, médiane de cinq postes de campagne",
+   "G2": "la carte moyenne des 15 nuits du réglage, chacune ramenée à la même force, multipliée par la force de la nuit"
+  },
+  "choix": "entre G1 et G2, la plus petite erreur quadratique par carreau sur les nuits du réglage, chaque période prédite sans elle-même. Une seule est jugée.",
+  "criteres": {
+   "E1": "météo mesurée : ressemblance médiane 0,65 au moins et supérieure à celle de la seule part de sols minéraux ; erreur moyenne sur l'écart entre ville et campagne 0,5 °C au plus (les seuils de C5)",
+   "E2": "faire mieux que la naïve : erreur moyenne sur l'écart ville-campagne plus petite, et erreur quadratique médiane par carreau pas plus grande",
+   "E3": "E1 et E2 encore vrais avec la météo d'Open-Meteo",
+   "E4": "témoins : la carte décalée de 5 km a une ressemblance sous 0,65 ; les forces des nuits échangées au hasard (200 tirages, graine 1) font en moyenne une erreur plus grande sur l'écart que les bonnes",
+   "E5": "la nuit prochaine, avec la prévision faite la veille : E1 encore vrai sur les nuits du jugement où cette prévision est conservée, s'il y en a au moins 20 ; sinon, pas contrôlé"
+  },
+  "domaine": "La carte n'est montrée que si tout est vrai : du 1er juin au 31 août ; force de la nuit (écart jour-nuit) et vent de la nuit dans la plage des 67 nuits du réglage et du jugement ; nuages de 20 h à 4 h (temps universel) au plus ceux de neuf de ces nuits sur dix, tous lus chez Open-Meteo.",
+  "consequence": "E1 à E4 réussis : carte de la nuit qui vient. E5 dit si elle peut être annoncée la veille. Sinon, aucune carte et la page dit pourquoi."
+ },
+ "regles": [
+  "Un seuil raté n'est pas assoupli et aucune autre forme n'est essayée ensuite sur ces images.",
+  "La page écrit « estimation du jour », jamais « temps réel » ni « mesuré ».",
+  "Hors du domaine : pas de carte, une phrase dit pourquoi.",
+  "Surfaces, jamais l'air ; rien à l'adresse ; pas de chaleur ressentie."
+ ],
+ "choix_des_formes": {
+  "fait_le": "2026-12-30 14 h 40",
+  "sur": "dates et nuits du réglage, chacune (ou chaque période) prédite sans elle",
+  "jour": {
+   "2018-07-15": {
+    "naive": {
+     "mailles": 15479,
+     "rang": 0.915,
+     "ecart_centre_K": 1.64,
+     "biais_K": 5.16,
+     "total_K": 5.41
+    },
+    "F1": {
+     "mailles": 15479,
+     "rang": 0.915,
+     "ecart_centre_K": 1.64,
+     "biais_K": 0.31,
+     "total_K": 1.67
+    },
+    "F2": {
+     "mailles": 15479,
+     "rang": 0.923,
+     "ecart_centre_K": 1.56,
+     "biais_K": 3.28,
+     "total_K": 3.63
+    }
+   },
+   "2022-07-18": {
+    "naive": {
+     "mailles": 15496,
+     "rang": 0.932,
+     "ecart_centre_K": 1.3,
+     "biais_K": -9.01,
+     "total_K": 9.1
+    },
+    "F1": {
+     "mailles": 15496,
+     "rang": 0.932,
+     "ecart_centre_K": 1.3,
+     "biais_K": 1.23,
+     "total_K": 1.79
+    },
+    "F2": {
+     "mailles": 15496,
+     "rang": 0.937,
+     "ecart_centre_K": 1.06,
+     "biais_K": -3.18,
+     "total_K": 3.35
+    }
+   },
+   "2025-07-10": {
+    "naive": {
+     "mailles": 15476,
+     "rang": 0.975,
+     "ecart_centre_K": 0.82,
+     "biais_K": 3.49,
+     "total_K": 3.59
+    },
+    "F1": {
+     "mailles": 15476,
+     "rang": 0.975,
+     "ecart_centre_K": 0.82,
+     "biais_K": 0.52,
+     "total_K": 0.97
+    },
+    "F2": {
+     "mailles": 15476,
+     "rang": 0.972,
+     "ecart_centre_K": 0.79,
+     "biais_K": -0.9,
+     "total_K": 1.2
+    }
+   },
+   "2026-07-05": {
+    "naive": {
+     "mailles": 15480,
+     "rang": 0.963,
+     "ecart_centre_K": 1.08,
+     "biais_K": 0.35,
+     "total_K": 1.14
+    },
+    "F1": {
+     "mailles": 15480,
+     "rang": 0.963,
+     "ecart_centre_K": 1.08,
+     "biais_K": -2.06,
+     "total_K": 2.33
+    },
+    "F2": {
+     "mailles": 15480,
+     "rang": 0.959,
+     "ecart_centre_K": 1.04,
+     "biais_K": 0.81,
+     "total_K": 1.32
+    }
+   },
+   "total_moyen_K": {
+    "naive": 4.81,
+    "F1": 1.69,
+    "F2": 2.38
+   },
+   "choisie": "F1"
+  },
+  "nuit": {
+   "naive": {
+    "nuits": 15,
+    "ressemblance": 0.85,
+    "ressemblance_part_minerale": 0.555,
+    "erreur_ecart_K": 0.71,
+    "biais_ecart_K": 0.11,
+    "erreur_par_carreau_K": 0.891
+   },
+   "G1": {
+    "nuits": 15,
+    "ressemblance": 0.752,
+    "ressemblance_part_minerale": 0.555,
+    "erreur_ecart_K": 0.569,
+    "biais_ecart_K": -0.13,
+    "erreur_par_carreau_K": 1.174
+   },
+   "G2": {
+    "nuits": 15,
+    "ressemblance": 0.851,
+    "ressemblance_part_minerale": 0.555,
+    "erreur_ecart_K": 0.528,
+    "biais_ecart_K": -0.09,
+    "erreur_par_carreau_K": 0.831
+   },
+   "erreur_quadratique_K": {
+    "naive": 0.992,
+    "G1": 1.179,
+    "G2": 0.953
+   },
+   "choisie": "G2"
+  }
+ },
+ "resultat_jour": {
+  "juge_le": "2026-12-30 14 h 47",
+  "forme_jugee": "F1",
+  "plages_du_domaine": {
+   "air": [
+    24.6,
+    37.5
+   ],
+   "vent": [
+    2.1,
+    7.4
+   ],
+   "pluie": [
+    0.0,
+    0.4
+   ]
+  },
+  "meteo_mesuree": {
+   "dates": {
+    "2022-07-10": {
+     "naive": {
+      "mailles": 7776,
+      "rang": 0.975,
+      "ecart_centre_K": 0.77,
+      "biais_K": 1.63,
+      "total_K": 1.8
+     },
+     "F1": {
+      "mailles": 7776,
+      "rang": 0.975,
+      "ecart_centre_K": 0.77,
+      "biais_K": -0.6,
+      "total_K": 0.98
+     },
+     "F2": {
+      "mailles": 7776,
+      "rang": 0.972,
+      "ecart_centre_K": 0.83,
+      "biais_K": -2.3,
+      "total_K": 2.45
+     },
+     "traits": {
+      "clair": 0.982,
+      "air": 27.6,
+      "vent": 6.5,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2022-08-11": {
+     "naive": {
+      "mailles": 7802,
+      "rang": 0.889,
+      "ecart_centre_K": 1.55,
+      "biais_K": -0.39,
+      "total_K": 1.6
+     },
+     "F1": {
+      "mailles": 7802,
+      "rang": 0.889,
+      "ecart_centre_K": 1.55,
+      "biais_K": 2.35,
+      "total_K": 2.82
+     },
+     "F2": {
+      "mailles": 7802,
+      "rang": 0.898,
+      "ecart_centre_K": 1.19,
+      "biais_K": -1.81,
+      "total_K": 2.17
+     },
+     "traits": {
+      "clair": 0.981,
+      "air": 32.6,
+      "vent": 7.4,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2023-08-22": {
+     "naive": {
+      "mailles": 7766,
+      "rang": 0.968,
+      "ecart_centre_K": 0.92,
+      "biais_K": 2.52,
+      "total_K": 2.68
+     },
+     "F1": {
+      "mailles": 7766,
+      "rang": 0.968,
+      "ecart_centre_K": 0.92,
+      "biais_K": 0.01,
+      "total_K": 0.92
+     },
+     "F2": {
+      "mailles": 7766,
+      "rang": 0.966,
+      "ecart_centre_K": 0.96,
+      "biais_K": -1.11,
+      "total_K": 1.47
+     },
+     "traits": {
+      "clair": 0.903,
+      "air": 27.3,
+      "vent": 3.0,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2026-07-21": {
+     "naive": {
+      "mailles": 7786,
+      "rang": 0.947,
+      "ecart_centre_K": 1.13,
+      "biais_K": 5.62,
+      "total_K": 5.73
+     },
+     "F1": {
+      "mailles": 7786,
+      "rang": 0.947,
+      "ecart_centre_K": 1.13,
+      "biais_K": 0.37,
+      "total_K": 1.19
+     },
+     "F2": {
+      "mailles": 7786,
+      "rang": 0.948,
+      "ecart_centre_K": 0.98,
+      "biais_K": -1.67,
+      "total_K": 1.94
+     },
+     "traits": {
+      "clair": 0.944,
+      "air": 24.6,
+      "vent": 5.8,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2026-07-29": {
+     "naive": {
+      "mailles": 7805,
+      "rang": 0.942,
+      "ecart_centre_K": 1.09,
+      "biais_K": -1.62,
+      "total_K": 1.95
+     },
+     "F1": {
+      "mailles": 7805,
+      "rang": 0.942,
+      "ecart_centre_K": 1.09,
+      "biais_K": -0.28,
+      "total_K": 1.13
+     },
+     "F2": {
+      "mailles": 7805,
+      "rang": 0.942,
+      "ecart_centre_K": 1.02,
+      "biais_K": -1.21,
+      "total_K": 1.58
+     },
+     "traits": {
+      "clair": 0.848,
+      "air": 31.2,
+      "vent": 2.4,
+      "pluie": 0.0
+     },
+     "acceptee": false
+    }
+   },
+   "total_moyen_K": {
+    "naive": 2.75,
+    "F1": 1.41,
+    "F2": 1.92
+   },
+   "seuils_de_C2_tenus": {
+    "2022-07-10": true,
+    "2022-08-11": false,
+    "2023-08-22": true,
+    "2026-07-21": true,
+    "2026-07-29": true
+   },
+   "D2": true
+  },
+  "temoin_meteo_d_un_autre_jour_total_moyen_K": 3.94,
+  "D4": true,
+  "meteo_open_meteo": {
+   "dates": {
+    "2022-07-10": {
+     "naive": {
+      "mailles": 7776,
+      "rang": 0.975,
+      "ecart_centre_K": 0.77,
+      "biais_K": 1.63,
+      "total_K": 1.8
+     },
+     "F1": {
+      "mailles": 7776,
+      "rang": 0.975,
+      "ecart_centre_K": 0.77,
+      "biais_K": -1.43,
+      "total_K": 1.62
+     },
+     "F2": {
+      "mailles": 7776,
+      "rang": 0.975,
+      "ecart_centre_K": 0.78,
+      "biais_K": -2.24,
+      "total_K": 2.37
+     },
+     "traits": {
+      "clair": 0.937,
+      "air": 26.8,
+      "vent": 4.5,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2022-08-11": {
+     "naive": {
+      "mailles": 7802,
+      "rang": 0.889,
+      "ecart_centre_K": 1.55,
+      "biais_K": -0.39,
+      "total_K": 1.6
+     },
+     "F1": {
+      "mailles": 7802,
+      "rang": 0.889,
+      "ecart_centre_K": 1.55,
+      "biais_K": 1.51,
+      "total_K": 2.16
+     },
+     "F2": {
+      "mailles": 7802,
+      "rang": 0.898,
+      "ecart_centre_K": 1.21,
+      "biais_K": -2.23,
+      "total_K": 2.54
+     },
+     "traits": {
+      "clair": 0.942,
+      "air": 31.8,
+      "vent": 6.0,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2023-08-22": {
+     "naive": {
+      "mailles": 7766,
+      "rang": 0.968,
+      "ecart_centre_K": 0.92,
+      "biais_K": 2.52,
+      "total_K": 2.68
+     },
+     "F1": {
+      "mailles": 7766,
+      "rang": 0.968,
+      "ecart_centre_K": 0.92,
+      "biais_K": 1.73,
+      "total_K": 1.96
+     },
+     "F2": {
+      "mailles": 7766,
+      "rang": 0.956,
+      "ecart_centre_K": 1.26,
+      "biais_K": -3.1,
+      "total_K": 3.35
+     },
+     "traits": {
+      "clair": 0.708,
+      "air": 29.1,
+      "vent": 2.9,
+      "pluie": 0.0
+     },
+     "acceptee": false
+    },
+    "2026-07-21": {
+     "naive": {
+      "mailles": 7786,
+      "rang": 0.947,
+      "ecart_centre_K": 1.13,
+      "biais_K": 5.62,
+      "total_K": 5.73
+     },
+     "F1": {
+      "mailles": 7786,
+      "rang": 0.947,
+      "ecart_centre_K": 1.13,
+      "biais_K": 1.17,
+      "total_K": 1.63
+     },
+     "F2": {
+      "mailles": 7786,
+      "rang": 0.948,
+      "ecart_centre_K": 0.94,
+      "biais_K": -1.69,
+      "total_K": 1.93
+     },
+     "traits": {
+      "clair": 0.946,
+      "air": 25.4,
+      "vent": 6.3,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    },
+    "2026-07-29": {
+     "naive": {
+      "mailles": 7805,
+      "rang": 0.942,
+      "ecart_centre_K": 1.09,
+      "biais_K": -1.62,
+      "total_K": 1.95
+     },
+     "F1": {
+      "mailles": 7805,
+      "rang": 0.942,
+      "ecart_centre_K": 1.09,
+      "biais_K": 0.57,
+      "total_K": 1.23
+     },
+     "F2": {
+      "mailles": 7805,
+      "rang": 0.936,
+      "ecart_centre_K": 1.14,
+      "biais_K": 1.08,
+      "total_K": 1.57
+     },
+     "traits": {
+      "clair": 0.942,
+      "air": 32.1,
+      "vent": 1.6,
+      "pluie": 0.0
+     },
+     "acceptee": true
+    }
+   },
+   "total_moyen_K": {
+    "naive": 2.75,
+    "F1": 1.72,
+    "F2": 2.35
+   },
+   "seuils_de_C2_tenus": {
+    "2022-07-10": true,
+    "2022-08-11": false,
+    "2023-08-22": true,
+    "2026-07-21": true,
+    "2026-07-29": true
+   },
+   "D2": true
+  },
+  "D1": false,
+  "D2": true,
+  "D3": false,
+  "image_du_2026_07_05_recopiee_total_K": {
+   "2022-07-10": 1.78,
+   "2022-08-11": 1.94,
+   "2023-08-22": 2.62,
+   "2026-07-21": 5.59,
+   "2026-07-29": 2.16
+  },
+  "D5": {
+   "aujourd_hui": {
+    "journees": 85,
+    "ecart_moyen_K": 0.66,
+    "neuf_sur_dix_K": 1.12,
+    "biais_K": 0.65,
+    "aussi_acceptees_avec_la_mesure": 0.65,
+    "reussi": false
+   },
+   "demain": {
+    "journees": 91,
+    "ecart_moyen_K": 1.53,
+    "neuf_sur_dix_K": 2.62,
+    "biais_K": 1.41,
+    "aussi_acceptees_avec_la_mesure": 0.58,
+    "reussi": false
+   }
+  },
+  "carte_du_jour": false,
+  "carte_de_demain": false
+ },
+ "resultat_nuit": {
+  "juge_le": "2026-12-30 14 h 50",
+  "forme_jugee": "G2",
+  "naive": {
+   "nuits": 52,
+   "ressemblance": 0.812,
+   "ressemblance_part_minerale": 0.556,
+   "erreur_ecart_K": 0.682,
+   "biais_ecart_K": 0.57,
+   "erreur_par_carreau_K": 0.889
+  },
+  "meteo_mesuree": {
+   "nuits": 52,
+   "ressemblance": 0.808,
+   "ressemblance_part_minerale": 0.556,
+   "erreur_ecart_K": 0.43,
+   "biais_ecart_K": 0.01,
+   "erreur_par_carreau_K": 0.806
+  },
+  "meteo_open_meteo": {
+   "nuits": 52,
+   "ressemblance": 0.808,
+   "ressemblance_part_minerale": 0.556,
+   "erreur_ecart_K": 0.362,
+   "biais_ecart_K": -0.11,
+   "erreur_par_carreau_K": 0.785
+  },
+  "E1": true,
+  "E2": true,
+  "E3": true,
+  "temoins": {
+   "decalee_5km_ressemblance": 0.346,
+   "forces_melangees_erreur_ecart_K": 0.646
+  },
+  "E4": true,
+  "la_veille": {
+   "nuits": 52,
+   "ressemblance": 0.808,
+   "ressemblance_part_minerale": 0.556,
+   "erreur_ecart_K": 0.584,
+   "biais_ecart_K": 0.16,
+   "erreur_par_carreau_K": 0.88,
+   "naive_memes_nuits": {
+    "nuits": 52,
+    "ressemblance": 0.812,
+    "ressemblance_part_minerale": 0.556,
+    "erreur_ecart_K": 0.682,
+    "biais_ecart_K": 0.57,
+    "erreur_par_carreau_K": 0.889
+   }
+  },
+  "E5": false,
+  "plages_du_domaine": {
+   "dtr": [
+    3.5,
+    21.1
+   ],
+   "vent": [
+    0.8,
+    5.6
+   ],
+   "nuages_max": 59
+  },
+  "ecart_jour_nuit_open_meteo_moins_mesure_K": {
+   "moyen": -0.73,
+   "absolu": 1.12
+  },
+  "carte_de_la_nuit": true
+ },
+ "constats_apres": {
+  "nuits_au_dela_de_0_5": 15,
+  "pire_nuit_K": 2.1,
+  "nuits_du_jugement_acceptees_par_le_domaine": 45,
+  "notes_sur_celles_ci": {
+   "nuits": 45,
+   "ressemblance": 0.829,
+   "ressemblance_part_minerale": 0.556,
+   "erreur_ecart_K": 0.36,
+   "biais_ecart_K": -0.13,
+   "erreur_par_carreau_K": 0.771
+  },
+  "un_carreau_sur_celles_ci": {
+   "nuits": 45,
+   "erreur_K": 0.66,
+   "au_dela_de_0_5_pct": 50,
+   "au_dela_de_1_pct": 20,
+   "neuf_fois_sur_dix_K": 1.4
+  },
+  "nuits_par_mois": {
+   "jugement": {
+    "2022-08": 19,
+    "2025-06": 19,
+    "2026-08": 14
+   },
+   "reglage": {
+    "2022-07": 5,
+    "2026-06": 1,
+    "2026-07": 9
+   }
+  },
+  "nuits_de_juin_a_aout_acceptees": [
+   80,
+   124
+  ],
+  "note": "calculés après le jugement, pour informer ; ils ne changent aucun verdict"
+ },
+ "decision_de_la_page": {
+  "ecrit": "2026-12-30, après les résultats",
+  "nuit": "E1 à E4 réussis, E5 raté. Les critères prévoyaient une carte de « la nuit qui vient ». La page est plus stricte : seulement la dernière nuit terminée, à partir de 9 h à Nantes. La météo gardée par Open-Meteo, celle d'E3, est celle d'une nuit déjà passée ; entre elle et la prévision de la veille, qui rate, aucune prévision du soir pour le matin n'a été contrôlée.",
+  "jour": "D1 et D3 ratés de peu (1,55 °C pour 1,5 le 11 août 2022), D5 raté nettement (65 % pour 80). Aucune carte à 13 h, ni aujourd'hui ni demain. Aucun autre essai sur ces images.",
+  "ecart_a_dire": "F1, la même carte déplacée d'autant que l'air, fait bien mieux que la même carte tous les jours (1,4 °C d'erreur totale contre 2,8). Un nouvel essai demanderait des images neuves, à partir de l'été 2027, et une règle de ciel clair plus sûre."
+ },
+ "non_controle": [
+  "La prévision du soir pour le matin suivant (6 à 18 h d'avance).",
+  "Les nuits de juin à août plus nuageuses, plus ventées, ou hors de la plage : aucune image pour les juger.",
+  "Pour 2018, 2022 et 2023, Open-Meteo a pu utiliser d'autres modèles météo que ceux d'aujourd'hui.",
+  "Aucune image postérieure au 29 décembre 2026 : la preuve reste faite sur des images déjà ouvertes."
+ ]
+}

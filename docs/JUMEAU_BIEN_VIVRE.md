@@ -4,7 +4,7 @@ Plan établi le 29 décembre 2026, après une recherche des données ouvertes. L
 
 | Sujet | Où on en est | Ce qui est mesuré | Ce qui manque |
 |---|---|---|---|
-| **1. Îlots de chaleur**, calculés ici | Dans la page : après-midi et fin de nuit vérifiés, ombre non vérifiée | Météo horaire à Bouguenais et au Grand Blottereau, température de surface à Bouguenais, images satellite Landsat (100 m, vers 13 h) et MODIS (1 km, la nuit) | L'air du centre : mesuré de 2008 à 2015 par l'observatoire ONEVU, relevés à demander. La chaleur ressentie n'est mesurée nulle part. |
+| **1. Îlots de chaleur**, calculés ici | Dans la page : en ce moment (l'air, et la nuit dernière estimée en été) ; après-midi et fin de nuit vérifiés, ombre non vérifiée | Météo horaire à Bouguenais et au Grand Blottereau, température de surface à Bouguenais, images satellite Landsat (100 m, vers 13 h) et MODIS (1 km, la nuit) | L'air du centre : mesuré de 2008 à 2015 par l'observatoire ONEVU, relevés à demander. La chaleur ressentie n'est mesurée nulle part. |
 | **2. Qualité de l'air dans le temps** | Dans la page | Trois stations aujourd'hui, moyennes annuelles depuis 2000, heures depuis 2010 (Air Pays de la Loire) | Rien n'est mesuré rue par rue : la carte à 10 m est un calcul du producteur |
 | **3. Premier confinement, plus parlant** | Dans la page : l'air heure par heure | Air boulevard Victor-Hugo et à la Bouteillerie, heure par heure ; Bicloo jour par jour ; passagers de l'aéroport par mois. Les comptages de voitures de 2020 existent (Avatar, Cerema) | Le droit de publier ces comptages : à demander |
 | **4. Moustique tigre** | Dans la page : la carte par année et le jardin | Année de classement de chaque commune (ARS) : 2 en 2019, Nantes en 2022, 18 sur 24 au 19 novembre 2026 | Les relevés de pièges. Une carte des lieux de ponte ne pourrait pas être contrôlée : elle ne sera pas publiée |
@@ -24,6 +24,28 @@ Critères, dates et blocs de ville mis de côté : `tests/simulation/canicule.js
 | L'air la nuit, au poste de Nantes-Ville | 0,72 °C (0,7 permis) ; écart le plus fort exagéré | raté, aucune carte |
 | Heure par heure à Bouguenais | 4,6 °C le jour (3 permis), 2,5 la nuit (2 permis) | raté deux fois, surtout tôt le matin ; aucune température le matin ni le soir (`chaleur_sol.py`) |
 | Les ombres | une carte au soleil retourné passe le même contrôle | pas prouvées |
+
+### « En ce moment » : l'estimation du jour (30 décembre 2026)
+
+Rien ne mesure en direct la chaleur des quartiers : aucun réseau ouvert de capteurs trouvé à Nantes. Le satellite Landsat ne repasse que tous les 8 jours environ. Aqua passe chaque nuit, mais ne voit rien sous les nuages, et la page ne lit pas ses images en direct. Il reste la météo d'Open-Meteo, un modèle. Nous avons donc essayé d'estimer la carte du jour d'après cette météo. Critères écrits avant le calcul, puis résultats : `tests/simulation/chaleur_direct.json`. Calcul : `app/scripts/chaleur_direct.py`.
+
+| Essai | Résultat | Verdict |
+|---|---|---|
+| Nuit dernière, météo d'Open-Meteo, 52 nuits | ressemblance 0,81 (0,65 au moins) ; 0,36 °C d'erreur sur l'écart entre ville et campagne (0,5 permis), contre 0,68 pour la même carte toutes les nuits | réussi |
+| Nuit prochaine, avec la prévision de la veille, 52 nuits | 0,58 °C (0,5 permis) | raté, aucune carte |
+| 13 h, météo mesurée, cinq dates | 1,55 °C hors décalage moyen le 11 août 2022 (1,5 permis) ; les quatre autres tiennent, de 0,8 à 1,1 °C | raté, aucune carte |
+| 13 h, météo annoncée, étés 2024 à 2026 | 65 % des 85 journées acceptées le sont aussi d'après la météo mesurée (80 % demandés) ; 58 % la veille | raté, aucune carte |
+
+- **Preuve plus faible que pour les autres cartes.** Ces images avaient déjà été ouvertes la veille. Elles n'ont servi à aucun réglage ici, mais elles n'étaient plus neuves.
+- **La carte de la nuit** est la moyenne de 15 nuits d'été mesurées par satellite, multipliée par un seul nombre tiré de la météo : l'écart entre le plus chaud du jour et le plus frais de la nuit à la campagne. La place des quartiers chauds ne change jamais, seule la force change. 15 nuits sur 52 dépassent 0,5 °C d'erreur, la pire 2,1 °C.
+- **Un carreau seul est moins sûr.** Sur les 45 nuits où la page aurait montré la carte : 0,66 °C d'erreur en moyenne, plus de 0,5 °C une fois sur deux, plus de 1 °C une fois sur cinq, plus de 1,4 °C une fois sur dix. Compté après le jugement. La bulle arrondit donc au degré et le dit.
+- **Les 52 nuits du contrôle sont de juin et d'août** (19 en août 2022, 19 en juin 2025, 14 en août 2026). Aucune nuit de juillet : elles ont servi à construire la carte.
+- **Quand elle s'affiche :** nuit finie (à partir de 9 h ; avant, la page montre la nuit précédente et écrit ses dates), du 1er juin au 31 août, 59 % de nuages au plus, vent et écart jour-nuit dans la plage des nuits vérifiées. Sur 124 nuits d'été relues, 80 passent. Sinon, une phrase dit pourquoi, et un bouton ouvre la dernière journée étudiée.
+- **À garder :** écrire « estimé » ou « estimation du jour », jamais « mesuré » ni « temps réel ».
+- **Lien :** `c=ilots-direct`. La couche s'ouvre sur cette vue ; les liens d'avant marchent toujours. Essai : `node tests/simulation/chaleur_direct.mjs`, avec la météo du 29 juillet 2026.
+- **Pour réessayer à 13 h :** il faudra des images neuves, à partir de l'été 2027. Aucun autre essai sur celles-ci.
+
+### Ce qui reste, et ce qu'il faut toujours dire
 
 - **À dire toujours :** une régression simple sur les couleurs vues par satellite fait à peu près aussi bien que notre calcul. La nuit, recopier la moyenne des 15 nuits du réglage place même mieux la chaleur (0,81 contre 0,68).
 - **Ce qui reste :** comparer les ombres à 30 photos de rue ; obtenir les relevés d'air ONEVU ; confirmer la licence des températures de nuit (MODIS, NASA) ; celle des images de l'après-midi (Landsat) est réglée : domaine public, d'après l'USGS ; population et lieux frais ; « et si on plantait ici ? ».

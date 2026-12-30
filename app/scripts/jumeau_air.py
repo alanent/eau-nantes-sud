@@ -4,6 +4,8 @@
     .venv/bin/python -I app/scripts/jumeau_air.py ecrire    contrôles, puis app/site/jumeau/simulation/air.json
     .venv/bin/python -I app/scripts/jumeau_air.py cartes    app/site/jumeau/couches/air_no2.png et air_pm25.png, relues sur 20 points
 
+Les mesures heure par heure de la vue « En ce moment » ne passent pas par ici : la page les lit elle-même (app/site/jumeau/tableau.js, airDirect). Les stations en service y sont écrites à la main (POSTES) : à revoir quand « lire » trouve une station nouvelle ou arrêtée.
+
 Trois choses à ne pas mélanger
   mesuré    les stations : moyennes annuelles, jours, heures, telles que publiées. Une année est dite non valide quand le producteur la marque ainsi (en principe, moins de 85 % de mesures).
   calculé   les cartes 2025 au pas de 10 m, faites par Air Pays de la Loire : valeurs entières, d'une seule année, sans suite d'une année à l'autre. Ce n'est pas « l'air de votre rue ».

@@ -17,7 +17,8 @@ But : ouvrir `/jumeau/` et voir Nantes comme elle est maintenant. Météo, eau e
 | Retards des trams, des bus et du Navibus | flux GTFS-RT Naolib | branché dans `circulation.js`, contrôlé en journée |
 | Retards des trains | flux GTFS-RT de la SNCF, par le relais de transport.data.gouv.fr (247 Ko, renouvelé toutes les 2 minutes) | branché dans `fer.js`, contrôlé le 28 décembre 2026 à 7 h 25 : 82 trains de Nantes annoncés, dont un supprimé |
 | Parkings, parcs-relais | Nantes Métropole | branchés le 23 décembre : 27 parkings et 21 parcs-relais, relevés toutes les quelques minutes ; les parkings vélos ne sont pas branchés |
-| Air | Air Pays de la Loire, indice ATMO par commune | branché : indice du jour pour Nantes, prévision puis valeur consolidée |
+| Air, indice du jour | Air Pays de la Loire, indice ATMO par commune | branché : indice du jour pour Nantes, prévision puis valeur consolidée |
+| Air, mesures de chaque heure | Air Pays de la Loire, `data.airpl.org/api/v1/mesure/horaire/`, sans clé | branché le 30 décembre 2026 : six stations de la métropole, quatre polluants ; à 14 h 12, la mesure de 14 h était déjà là ; voir « L'air en ce moment » |
 | Pollens | Pollinarium sentinelle de Nantes | branché : 15 espèces, « émission en cours » ou non |
 | Avions | OpenSky | écarté le 23 décembre 2026 : le service répond, mais n'autorise pas la lecture depuis une autre page que la sienne |
 | Vélos en libre service | flux GBFS | écarté le 23 décembre 2026 : l'ancien flux ne répond plus, aucun flux ouvert de l'opérateur actuel trouvé |
@@ -40,6 +41,26 @@ Pas de mesure en direct trouvée : l'Erdre dans Nantes, les piétons, la positio
    - Pour contrôler : `python3 app/scripts/jumeau_memoire.py verifier DOSSIER` sur une copie de la branche, et l'onglet Actions du dépôt.
 6. **En parallèle :** intérieurs, butte Sainte-Anne, Pirmil, relecture des façades.
 7. **Ensuite :** serious game, puis les 24 communes.
+
+## La chaleur en ce moment (30 décembre 2026)
+
+Estimée, jamais mesurée en direct. La couche « Îlots de chaleur » relit Open-Meteo, un modèle météo, au plus une fois par quart d'heure (15 Ko). L'été, elle en tire une estimation de la dernière nuit terminée. Critères, ratés et règles : [JUMEAU_BIEN_VIVRE.md](JUMEAU_BIEN_VIVRE.md).
+
+## L'air en ce moment (30 décembre 2026)
+
+La couche « Qualité de l'air » a deux vues : « En ce moment » et « Depuis 2000 » (les années, et la carte de 2025).
+
+- **Ouverture :** sur « En ce moment », comme le reste de la maquette. Un ancien lien (`air-no2-FR23188`) et les visites guidées ouvrent toujours « Depuis 2000 », car leur texte parle des années. Le lien du direct finit par `-direct`.
+- **Lecture :** `airDirect()` dans `tableau.js`, partagée par la couche et le tableau. Une requête par polluant regardé, 48 heures, 50 à 120 Ko ; au plus une par quart d'heure, seulement si la couche ou le tableau est ouvert et la page visible.
+- **Filtre de dates :** `date_heure_tu__range=2026-12-28 13:00,2026-12-30 14:00`, en temps universel, avec une espace. La forme `2026-12-28T13:00` rend une liste vide, sans erreur.
+- **Heure :** l'heure publiée est la fin de la mesure. « 14 h » veut dire « de 13 h à 14 h ».
+- **Brute ou vérifiée :** `validite` vide : brute, on montre `valeur_originale`. `true` : vérifiée, on montre `valeur`. `false`, vide ou négative : écartée, le trait est coupé. Le 30 décembre à 14 h 15, les heures étaient vérifiées jusqu'à 8 h du matin même.
+- **Trop vieille :** au-delà de trois heures, la page écrit « pas de mesure récente » et ne juge plus la valeur.
+- **Pour juger une heure :** l'indice européen de la qualité de l'air, dont les bornes valent pour une heure. Chiffres lus dans [l'exposé de l'Agence européenne pour l'environnement, 2025, page 12](https://events.ecmwf.int/event/418/contributions/5131/attachments/2964/5053/AS2025_Marnane.pdf) ; le site de l'indice ne répondait pas ce jour-là. Les noms français sont notre traduction.
+- **Seuils français écartés :** le seuil d'information du dioxyde d'azote (200 µg/m³ sur une heure) est en cours de révision ; d'après le Citepa, le décret devait paraître fin 2026 ou début 2027. À revoir une fois publié.
+- **Pas de comparaison aux heures habituelles :** `air.json` ne contient des heures que pour février à juin 2020, pendant et autour du confinement. Ce ne sont pas des heures ordinaires.
+- **Pas de carte en direct :** entre deux stations, personne ne mesure.
+- **Constaté :** Prairie au Duc est dite en service pour le dioxyde d'azote dans sa fiche, mais ne publie aucune heure ; la page écrit « aucune mesure reçue ». L'ozone n'est mesuré qu'à la Bouteillerie et aux Épinettes (Bouaye) ; pour lui, la vue s'élargit afin de montrer les deux.
 
 ## Vérifier
 
