@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import shape
 import shapely
 from skimage.segmentation import watershed
-from preparer import CADRES, D
+from preparer import CADRES, D, releve
 
 P = .5; M = 15; O = [354500, 6688350]                              # maille, marge autour du cadre, origine du repère local (le milieu du cadre)
 TYPES = ["rond", "haut", "platane", "bouleau", "peuplier", "pin", "conifere", "jeune", "buisson", "haie", "palmier", "saule"]
@@ -28,7 +28,7 @@ def genre(e, h, r, con):                                           # le modèle 
 
 
 def lire(nom, b):                                                  # le nuage et les rasters du cadre élargi de M mètres
-    s = laspy.read(D + nom + ".las"); x, y, z = np.asarray(s.x), np.asarray(s.y), np.asarray(s.z); c = np.asarray(s.classification); nr = np.asarray(s.number_of_returns)
+    s = laspy.read(releve(D + nom + ".las")); x, y, z = np.asarray(s.x), np.asarray(s.y), np.asarray(s.z); c = np.asarray(s.classification); nr = np.asarray(s.number_of_returns)
     W, H = int((b[2] - b[0] + 2 * M) / P), int((b[3] - b[1] + 2 * M) / P); tr = rasterio.transform.from_origin(b[0] - M, b[3] + M, P, P)
     with rasterio.open(D + "MNT_metropole.vrt") as r: mnt = r.read(1, window=rasterio.windows.from_bounds(b[0] - M, b[1] - M, b[2] + M, b[3] + M, r.transform), boundless=True, fill_value=np.nan)
     mnt = np.where(np.isfinite(mnt) & (mnt > -50), mnt, np.nan); mnt = mnt[tuple(nd.distance_transform_edt(np.isnan(mnt), return_distances=False, return_indices=True))]

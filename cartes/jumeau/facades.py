@@ -18,7 +18,7 @@ import concurrent.futures as cf, multiprocessing as mp
 import numba as nb, numpy as np, rasterio, scipy.ndimage as nd
 from PIL import Image
 sys.path.insert(0, "cartes/jumeau")
-from preparer import LEGERS, CADRES, D, autour, relief, zone
+from preparer import LEGERS, CADRES, D, autour, releve, relief, zone
 
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); S = f"{D}{nom}/"; PX = D + "panoramax/"; T0 = time.time(); LIMITE = float(os.environ.get("LIMITE", 50)); PROCS = int(os.environ.get("PROCS", 4))
 # « essai » s'appuie sur des photos de 6144 px et un tri à l'oeil ; le reste de l'île (ILE) sur des photos de 2048 px et des filtres automatiques.
@@ -322,8 +322,8 @@ def feuilles_ile(m=60):                                            # pareil, ave
     if not os.path.exists(p):
         V = np.zeros((n, n, 120), bool)
         for k, c in CADRES.items():
-            if not os.path.exists(f"{D}{k}.las") or max(abs(c[0] - b[0]), abs(c[1] - b[1])) > 500: continue
-            with laspy.open(f"{D}{k}.las") as r:
+            if not os.path.exists(releve(f"{D}{k}.las")) or max(abs(c[0] - b[0]), abs(c[1] - b[1])) > 500: continue
+            with laspy.open(releve(f"{D}{k}.las")) as r:
                 for q in r.chunk_iterator(2_000_000):
                     c_ = np.asarray(q.classification); x, y, z = np.asarray(q.x), np.asarray(q.y), np.asarray(q.z); g = (c_ >= 3) & (c_ <= 5) & (x >= x0) & (y >= y0) & (x < x0 + n / 2) & (y < y0 + n / 2); V[((x[g] - x0) * 2).astype(int), ((y[g] - y0) * 2).astype(int), np.clip((z[g] * 2).astype(int), 0, 119)] = True
         np.savez_compressed(p, v=np.packbits(V), n=n)
@@ -333,7 +333,7 @@ def feuilles_ile(m=60):                                            # pareil, ave
 def feuilles():                                                    # végétation du LiDAR en cases de 50 cm
     import laspy
     if ILE: return feuilles_ile()
-    p = laspy.read(f"{D}{nom}.las"); c = np.asarray(p.classification); m = (c >= 3) & (c <= 5); x, y, z = (np.asarray(v)[m] for v in (p.x, p.y, p.z)); x0, y0 = b[0] - 15, b[1] - 15
+    p = laspy.read(releve(f"{D}{nom}.las")); c = np.asarray(p.classification); m = (c >= 3) & (c <= 5); x, y, z = (np.asarray(v)[m] for v in (p.x, p.y, p.z)); x0, y0 = b[0] - 15, b[1] - 15
     V = np.zeros((int((b[2] - b[0] + 30) * 2) + 1, int((b[3] - b[1] + 30) * 2) + 1, 120), bool); V[((x - x0) * 2).astype(int), ((y - y0) * 2).astype(int), np.clip((z * 2).astype(int), 0, 119)] = True; return V, x0 - O[0], y0 - O[1]
 
 

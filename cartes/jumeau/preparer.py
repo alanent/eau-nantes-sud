@@ -27,6 +27,7 @@ zone = lambda nom: next(z for z, l in ZONES.items() if nom in l)
 LEGERS = {n for n in CADRES if n[0] in "sm"}
 HORS = [n for n in CADRES if n[0] == "m"]                            # les carrés des communes se posent sur la version légère (alentour_ile.py au centre, metropole.py ailleurs), que la page efface sous eux ; elle n'est donc pas à refaire
 D = "data/jumeau/ile/"
+releve = lambda p: p if os.path.exists(p) or not os.path.exists(p[:-4] + ".laz") else p[:-4] + ".laz"      # le nuage d'un carré, tel quel (.las) ou rangé sans perte (.laz, trois fois plus petit)
 
 
 def relief(nom, marge=300, dtype="f4"):

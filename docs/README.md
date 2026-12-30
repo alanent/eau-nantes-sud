@@ -4,6 +4,8 @@
 |---|---|
 | [NANTES.md](NANTES.md) | l'étude de Nantes : périmètre, démarche en cinq étages, images, limites |
 | [JUMEAU.md](JUMEAU.md) | la maquette réaliste de Nantes (`/jumeau-naoned`) : ce qui est mesuré, ce qui est dessiné, comment la refaire et la mettre à jour |
+| [VILLE.md](VILLE.md) | la ville en 3D en bref : ce qui est mesuré, dessiné ou imaginé, les lieux, le sol, les couches |
+| [EQUIPEMENTS.md](EQUIPEMENTS.md) | les équipements publics de la maquette : combien, et d'où vient leur place |
 | [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md) | les données en temps réel du jumeau : sources, rythmes, ce qui a été écarté |
 | [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md) | le plan de la phase B : simuler la ville (pont fermé, crue et trafic, tempête, incendie, cortège, chantier) |
 | [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md) | le plan des travaux encore ouverts sur le jumeau, des plus faciles aux plus longs, et ce qui attend une réponse ou une date |

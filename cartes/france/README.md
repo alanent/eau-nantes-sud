@@ -1,6 +1,6 @@
 # Cartes de toute la France : « 1001 cours d'eau », la carte muette, le jeu des confluences
 
-*Dossier `cartes/france/`. Les commandes se lancent depuis la racine du dépôt, `python` étant celui de l'environnement du dépôt (`.venv/bin/python`, voir le [README du dépôt](../../README.md#refaire-les-calculs)) ; les données vont dans `data/france/`, les rendus dans `out/france/`. Retour : [cartes/](../README.md).*
+*Dossier `cartes/france/`. Les commandes se lancent depuis la racine du dépôt, `python` étant celui de l'environnement du dépôt (`.venv/bin/python`, voir le [mode d’emploi](../../docs/EAU.md#refaire-les-calculs)) ; les données vont dans `data/france/`, les rendus dans `out/france/`. Retour : [cartes/](../README.md).*
 
 Carte éducative : le chemin de l'eau de pluie sur tout le relief de la France, calculé au pas de 100 m, avec le nom des
 cours d'eau écrit dans leur tracé, sur un fond d'occupation du sol et de relief ombré.

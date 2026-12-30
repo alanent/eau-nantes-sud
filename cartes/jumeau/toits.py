@@ -7,12 +7,12 @@ Sort dans data/jumeau/ile/<cadre>/ :
 import collections, glob, json, os, subprocess, sys
 import numpy as np, rasterio, shapely
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, autour, relief
+from preparer import CADRES, D, autour, releve, relief
 
 nom = sys.argv[1]; b = CADRES[nom]; O = np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0.]); S = f"{D}{nom}/"; os.makedirs(S, exist_ok=True); R = "data/outils/roofer/"
 if not glob.glob(f"{D}{nom}_toits/*.jsonl"):
     env = dict(os.environ, GDAL_DATA=os.path.abspath(R + "share/gdal"), PROJ_DATA=os.path.abspath(R + "share/proj"))
-    subprocess.run([R + "bin/roofer", "--lod22", "--srs", "EPSG:2154", "-j", "6", "--h-roof-attribute", "ztoit", f"{D}{nom}_bati.las" if os.path.exists(f"{D}{nom}_bati.las") else f"{D}{nom}.las", f"{D}{nom}_emprises.geojson", f"{D}{nom}_toits"], env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([R + "bin/roofer", "--lod22", "--srs", "EPSG:2154", "-j", "6", "--h-roof-attribute", "ztoit", releve(f"{D}{nom}_bati.las") if os.path.exists(releve(f"{D}{nom}_bati.las")) else releve(f"{D}{nom}.las"), f"{D}{nom}_emprises.geojson", f"{D}{nom}_toits"], env=env, check=True, stdout=subprocess.DEVNULL)
 
 mns, mnt, T = relief(nom)
 

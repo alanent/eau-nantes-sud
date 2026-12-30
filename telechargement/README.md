@@ -4,7 +4,7 @@
 
 Ces scripts vont chercher les données de base dont tout le reste dépend : le relief, la photo aérienne, les bâtiments, les cours d'eau, l'occupation du sol. Ils les interrogent sur les services publics (IGN, OpenStreetMap, ESA, Copernicus, EMODnet…) et les rangent dans `data/`, qui n'est pas versionné. On les lance une fois, avant les simulations, les cartes et l'application.
 
-Toutes les commandes se lancent depuis la racine du dépôt, avec `.venv/bin/python` (installation : voir le [README du dépôt](../README.md#refaire-les-calculs)). Aucun service ne demande de clé.
+Toutes les commandes se lancent depuis la racine du dépôt, avec `.venv/bin/python` (installation : voir le [mode d’emploi](../docs/EAU.md#refaire-les-calculs)). Aucun service ne demande de clé.
 
 ## Nantes
 

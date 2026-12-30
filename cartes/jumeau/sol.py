@@ -14,7 +14,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import Delaunay
 from numba import njit
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D, plans
+from preparer import CADRES, D, plans, releve
 
 nom = sys.argv[1]; b = CADRES[nom]; ox, oy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; LX, LY = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
 S = f"{D}{nom}/"; W = f"{D}{nom}_sol/"; os.makedirs(W, exist_ok=True); FOND = -4.; NIVEAU = 2.23      # le niveau de la Loire est le même partout, quelle que soit la marée le jour du vol
@@ -93,7 +93,7 @@ def carte_haute(forme, M):                                          # celle qui 
 
 def riviere(mnt, M, bati):                                         # masque d'eau à 0,5 m : là où le LiDAR n'a pas de sol, relié au fleuve
     import laspy
-    p = laspy.read(f"{D}{nom}.las"); C = np.asarray(p.classification); x, y, z = np.asarray(p.x) - ox, np.asarray(p.y) - oy, np.asarray(p.z)
+    p = laspy.read(releve(f"{D}{nom}.las")); C = np.asarray(p.classification); x, y, z = np.asarray(p.x) - ox, np.asarray(p.y) - oy, np.asarray(p.z)
     q = (C == 9) & (z < NIVEAU + 1.5); niv = float(np.median(z[q])) if q.sum() > 200 else NIVEAU; n = mnt.shape[0]; onde = (C == 9) & (z < niv + 1.5)      # sur un terrain synthétique, des échos classés eau sont à 9 m d'altitude
     def grille(m): g = np.zeros(mnt.shape, bool); g[np.clip(((LY + M - y[m]) * 2).astype(int), 0, n - 1), np.clip(((x[m] + LX + M) * 2).astype(int), 0, mnt.shape[1] - 1)] = True; return g
     def bord(f, m, r): return f(np.pad(m, r, mode="edge"), np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r + .3)[r:-r, r:-r]
@@ -345,7 +345,7 @@ def redresse():                                                    # chaque pixe
     veg = mns - mnt > 1.5; arb = (c == 4) | (ndi.binary_dilation(veg & ~toit, iterations=8) & (nd > .12)); arb = ndi.binary_dilation(ndi.binary_opening(arb, iterations=2), np.hypot(*np.mgrid[-5:6, -5:6]) < 5.4) & ~toit
     eau = lire(np.load(W + "eau_05.npy").astype("f4"), x, y) > .5
     import laspy
-    p = laspy.read(f"{D}{nom}.las"); C = np.asarray(p.classification); px, py = np.asarray(p.x) - ox, np.asarray(p.y) - oy; hz = np.asarray(p.z) - lire(relief("MNT", 15), px, py, marge=15); n5 = round(2 * LX + 40), round(2 * LY + 40)
+    p = laspy.read(releve(f"{D}{nom}.las")); C = np.asarray(p.classification); px, py = np.asarray(p.x) - ox, np.asarray(p.y) - oy; hz = np.asarray(p.z) - lire(relief("MNT", 15), px, py, marge=15); n5 = round(2 * LX + 40), round(2 * LY + 40)
     h2 = lambda m: ndi.gaussian_filter(np.histogram2d(LY + 20 - py[m], px[m] + LX + 20, bins=(n5[1], n5[0]), range=((0, n5[1]), (0, n5[0])))[0], 1.5); bv = h2(np.isin(C, (3, 4)) & (hz > .25) & (hz < 3)); fv = bv / (bv + h2(C == 2) + .3); basse = lire(fv.astype("f4"), x, y, 1., 20)      # part de broussaille près du sol, même sous les couronnes
     q = np.isin(C, (1, 64)) & (hz > 12)                                                             # grues et mâts : hauts, hors toits et feuillages
     dresse = ndi.binary_dilation((mns - mnt > 3) & ~toit, iterations=4)

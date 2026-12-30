@@ -18,7 +18,7 @@ Tout est réel par sa place et ses dimensions (vols LiDAR de mars et avril 2024)
 import json, math, os, sys, time
 import numpy as np
 sys.path.insert(0, "cartes/jumeau")
-from preparer import CADRES, D
+from preparer import CADRES, D, releve
 O = np.array([354500., 6688350.]); W = "data/jumeau/objets/"; C = "app/site/jumeau/couches/"; CARRES = [n for n in CADRES if os.path.exists(f"{W}{n}.npz") or os.path.exists(f"{D}{n}/arbres.json")]      # les carrés calculés
 
 
@@ -26,7 +26,7 @@ def extrait_un(n):
     import laspy, rasterio, shapely
     f = f"{W}{n}.npz"
     if os.path.exists(f): return n, 0
-    b = CADRES[n]; L = laspy.read(f"{D}{n}.las"); X, Y, Z, K = np.asarray(L.x), np.asarray(L.y), np.asarray(L.z), np.asarray(L.classification); k = (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3]) & np.isin(K, (1, 6, 9, 64, 67)); X, Y, Z, K = X[k], Y[k], Z[k], K[k]
+    b = CADRES[n]; L = laspy.read(releve(f"{D}{n}.las")); X, Y, Z, K = np.asarray(L.x), np.asarray(L.y), np.asarray(L.z), np.asarray(L.classification); k = (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3]) & np.isin(K, (1, 6, 9, 64, 67)); X, Y, Z, K = X[k], Y[k], Z[k], K[k]
     E = json.load(open(f"{D}{n}_emprises.geojson"))["features"]; G = shapely.union_all([shapely.geometry.shape(q["geometry"]) for q in E]).buffer(1.) if E else shapely.Polygon(); shapely.prepare(G); k = (K != 6) | ~shapely.contains(G, shapely.points(X, Y)); X, Y, Z, K = X[k], Y[k], Z[k], K[k]      # un bâtiment connu a déjà son modèle
     with rasterio.open(D + "MNT_metropole.vrt") as r: a = r.read(1, window=rasterio.windows.from_bounds(*b, r.transform)); t = r.window_transform(rasterio.windows.from_bounds(*b, r.transform))
     i = np.clip(((X - t.c) / t.a).astype(int), 0, a.shape[1] - 1); j = np.clip(((Y - t.f) / t.e).astype(int), 0, a.shape[0] - 1); h = Z - a[j, i]; eau = K == 9; k = eau | (h > .25); k &= ~eau | (np.arange(len(X)) % 8 == 0)      # de l'eau, un point sur huit suffit à lire son niveau

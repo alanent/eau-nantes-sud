@@ -95,6 +95,8 @@ Une question, un doute ? Un ticket suffit, même pour dire « je ne sais pas par
 
 ## Les chantiers ouverts
 
+Voici quinze points d'entrée, chacun avec le fichier par où commencer. Le plan complet, classé par difficulté, est dans [docs/JUMEAU_TRAVAUX.md](docs/JUMEAU_TRAVAUX.md). Avant de vous lancer, ouvrez un ticket : on évite ainsi de faire deux fois le même travail.
+
 **1. Lancer les contrôles à chaque modification** *(Facile)*
 Les simulations ont des contrôles, mais il faut les lancer à la main. **À faire :** un robot GitHub qui les lance à chaque proposition de changement. *Par où commencer :* `tests/simulation/trajets.mjs`, puis `foule.mjs V3`. Node récent suffit, rien d'autre à installer.
 

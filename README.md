@@ -1,206 +1,151 @@
-# Nantes, le jumeau numérique
+# Nantes, jumeau numérique 3D
 
-**La ville en 3D dans le navigateur, du ciel à la rue.** Le relief, les toits et les arbres sont mesurés au LiDAR ; les trams, la météo et la Loire suivent le moment présent ; on entre dans les bâtiments. Le tout avec des données ouvertes, gratuitement et sans rien installer.
+**Un jumeau numérique est une copie d'une ville sur ordinateur, construite à partir de mesures réelles.** Celui-ci montre Nantes en trois dimensions, du ciel à la rue, et permet de lui poser des questions : jusqu'où monterait l'eau ? Quelles surfaces chauffent en été ? Que se passe-t-il si un pont ferme ?
 
-### **▶ [rezeau.web.app/jumeau](https://rezeau.web.app/jumeau)**, sur ordinateur ou téléphone
+### ▶ [Essayer dans le navigateur](https://rezeau.web.app/jumeau) · [Voir le film](docs/video/jumeau_film.mp4) · [L'installer chez soi](#linstaller-en-trois-commandes)
 
-*Le site est hébergé gratuitement, avec un volume limité par mois. Quand il est dépassé, le site se ferme, parfois jusqu'au début du mois suivant. Les vidéos restent visibles ici, et [le jumeau se lance chez soi en trois commandes](#le-lancer-chez-soi).*
+[![Le centre de Nantes à la tombée de la nuit, dans le jumeau numérique](docs/img/jumeau_nuit.jpg)](https://rezeau.web.app/jumeau)
 
-**Vous arrivez du film ? Ce jumeau est à vous.** Le code et la méthode sont ouverts. Un habitant peut signaler une erreur, un agent peut ouvrir une donnée, un étudiant peut écrire la prochaine simulation. **[→ Le faire évoluer](#le-faire-évoluer)**
+| 24 communes | Plus de 120 000 bâtiments | 38 couches | 93 sources |
+|:---:|:---:|:---:|:---:|
+| toute la métropole, vue du ciel | en détail, à Nantes, Rezé et Saint-Sébastien-sur-Loire | d'information à poser sur la ville | de données, citées dans la page avec leur date |
 
-[![L'île Feydeau et le centre de Nantes le soir, dans le jumeau](docs/img/jumeau_accueil.jpg)](https://rezeau.web.app/jumeau)
+*Hébergement gratuit : quand le volume du mois est dépassé, la page ferme, parfois jusqu'au mois suivant. La version à installer n'a pas cette limite.*
 
-**🎬 [« La chatière est ouverte »](docs/video/jumeau_bien_vivre.mp4)** (1 minute, avec le son), le nouveau film : un chat cherche où faire la sieste, et la ville montre sa chaleur, son ombre, son air, sa Loire et ses moustiques tigres.
+**Projet personnel et indépendant.** Nantes Métropole ne l'a ni commandé, ni financé, ni validé. Il utilise des données ouvertes, les siennes et celles d'autres organismes publics.
 
-**🎬 [Le film précédent](docs/video/jumeau_teaser.mp4)** (1 minute, avec le son) : une balade du château à la Loire, un grand dézoom sur les 24 communes et leurs 70 sources de données ouvertes, puis quelques essais.
+## Les études sur l'eau, de Nantes à Brest
 
-**🎬 [La vidéo de présentation](docs/video/jumeau_presentation.mp4)** (1 min 26, sans voix). Tout est tourné image par image dans la page elle-même.
+Le projet a commencé par une question : jusqu'où monte l'eau, et où va-t-elle ? Ces analyses sont rangées à part, dans une autre branche de ce dépôt.
 
-[![Extrait de la vidéo : le château, les passages piétons, les parterres, un square, l'éclairage](docs/img/jumeau_extrait.gif)](docs/video/jumeau_presentation.mp4)
+### → [Ouvrir la branche des études sur l'eau](https://github.com/alanent/eau-nantes-sud/tree/etudes-villes-eau)
 
-## Ce qu'on peut y faire
+- **À Nantes, la hausse de la mer remonterait le fleuve.** Une mer plus haute d'un mètre donnerait environ 90 cm de plus à marée haute quand la Loire est basse, et encore 50 cm pendant une grosse crue. *Calculé, ordre de grandeur.* [L'estuaire](https://github.com/alanent/eau-nantes-sud/blob/etudes-villes-eau/docs/NANTES.md#3-le-modèle-1d-de-lestuaire-mer-1-m)
+- **À Redon, neuf crues en vingt hivers**, toutes entre fin décembre et fin février, chacune après un mois très pluvieux. *Mesuré.* [Vingt ans de crues](https://github.com/alanent/eau-nantes-sud/blob/etudes-villes-eau/docs/CRUES_REDON.md)
+- **À Redon encore, 50 cm de plus comptent beaucoup.** La crue de janvier 2025 est montée 51 cm plus haut que celle de février 2014. La surface sous l'eau augmente de 4 % seulement, mais le nombre de bâtiments touchés passe d'environ 200 à 570. *Calculé.*
+
+La branche couvre aussi [Quimper, Quimperlé, Rennes et Brest](https://github.com/alanent/eau-nantes-sud/blob/etudes-villes-eau/docs/LIEUX.md), avec [les formules](https://github.com/alanent/eau-nantes-sud/blob/etudes-villes-eau/docs/FORMULES.md) et [les limites](https://github.com/alanent/eau-nantes-sud/blob/etudes-villes-eau/docs/NANTES.md#ce-que-ce-travail-ne-dit-pas).
+
+## À quoi ça sert
+
+Chaque information dit d'où elle vient. **Mesuré** : par un appareil. **Calculé** : à partir de mesures. **Simulé** : un scénario ou un dessin. **Déclaré** : inscrit dans un registre public.
 
 | | |
 |---|---|
-| ![Le Grand Éléphant et le Carrousel des Mondes Marins](docs/img/jumeau_elephant.jpg) | ![Le passage Pommeraye, vu de l'intérieur](docs/img/jumeau_pommeraye.jpg) |
-| **Survoler la ville et descendre dans la rue.** Une recherche d'adresse, des lieux connus, un double-clic pour se poser au sol. | **Entrer dans les bâtiments.** 126 lieux ont un intérieur modelé, simplifié. Dans le centre et sur l'île, près de neuf bâtiments sur dix se visitent aussi ; leurs pièces sont imaginées, et la page le dit. |
-| ![La gare de Nantes, ses quais et ses voies](docs/img/jumeau_gare.jpg) | ![La ville à la tombée de la nuit](docs/img/jumeau_nuit.jpg) |
-| **Voir la ville bouger.** Trams et bus d'après les horaires et les passages annoncés en direct ; voitures et vélos simulés, en partie d'après le trafic mesuré et les compteurs ; piétons imaginés. | **Choisir le moment.** La météo, la Loire et la lumière du moment, les 48 dernières heures, les prévisions, ou l'heure et le temps de son choix. |
-| ![Une crue inspirée de celle de 1910, au plus fort](docs/img/jumeau_crue.jpg) | ![Les bâtiments colorés selon leur époque de construction](docs/img/jumeau_epoque.jpg) |
-| **Rejouer une crue heure par heure**, avec les bâtiments touchés ; pour deux situations, la même avec une mer plus haute d'un mètre. | **Lire la ville** en 38 couches : époque des bâtiments, énergie, soleil, bruit, sols, arbres, risques, plan d'urbanisme. |
+| ![Une grande crue de la Loire dans le jumeau](docs/img/jumeau_crue.jpg) | ![Les bâtiments du centre colorés selon leur âge](docs/img/jumeau_epoque.jpg) |
+| **Une grande crue.** Du jaune au rouge : de plus en plus d'eau au pied du bâtiment. | **L'âge des bâtiments.** Rouge foncé : avant 1850. Bleu pâle : depuis 2000. |
 
-## « Et si… ? » : poser une question à la ville
+**Eau et risques**
+- Voir jusqu'où monterait l'eau, heure par heure, et quels bâtiments elle toucherait. *Simulé, d'après l'IGN (relief), Hub'Eau (mesures publiques des rivières) et Météo-France.*
+- Comparer avec les zones inondables officielles et 48 niveaux relevés lors de crues passées. *Déclaré : services de l'État (DDTM). Mesuré : base nationale des repères de crue.*
+- Repérer où la pluie entre dans le sol et où elle ruisselle. *Calculé : IGN, lecture automatique de photos aériennes.*
 
-Un menu, sept entrées. Sous chacune, « Sur quoi ça repose » montre ce qui est mesuré, calculé ou supposé, et les contrôles, **ratés compris**.
+**Mobilités**
+- Suivre les trams, les bus, les bateaux et les trains. *Calculé, d'après les horaires et les retards annoncés : Naolib, SNCF.*
+- Voir quels grands axes sont chargés. *Mesuré sur 889 axes : Nantes Métropole. Les voitures dessinées sont simulées.*
 
-| La question | Ce que fait le calcul | Sa limite principale |
+**Urbanisme et bâti**
+- Lire l'âge et l'usage des bâtiments, le plan d'urbanisme, les prix de vente. *Déclaré : base nationale des bâtiments (CSTB), Nantes Métropole, ventes publiées par l'administration fiscale.*
+- Poser un immeuble imaginaire et voir son ombre. *Calculé, d'après le relief mesuré par l'IGN.*
+
+**Énergie**
+- Repérer les bâtiments qui consomment beaucoup, et leur mode de chauffage. *Déclaré : diagnostics réunis par le CSTB.*
+- Voir où passe le réseau de chauffage urbain, et ce qui se trouve à moins de 100 m. *Déclaré : Nantes Métropole. Certaines conduites sont peut-être seulement prévues.*
+
+**Climat, santé et cadre de vie**
+- Voir quelles surfaces chauffent le plus en été : toits, rues, arbres. Ce n'est pas la température de l'air. *Calculé ici, puis comparé aux mesures de satellites (USGS et NASA).*
+- Suivre la qualité de l'air depuis 2000. *Mesuré par les stations d'Air Pays de la Loire.*
+- Voir l'eau de la Loire avant son traitement. Ce n'est pas l'eau du robinet. *Mesuré : Hub'Eau.*
+- Connaître l'année où l'agence régionale de santé a classé chaque commune pour le moustique tigre, et les faits de délinquance enregistrés par commune. *Déclaré.*
+
+**Sécurité civile**
+- Repérer les rues bordées de grands arbres avant un coup de vent. *Calculé : inventaire des arbres de Nantes Métropole, hauteurs mesurées par l'IGN.*
+- Voir comment 50 000 personnes occupent de vraies rues. *Simulé.*
+
+On peut aussi chercher une adresse, cliquer sur presque tout pour lire sa fiche, et entrer dans 126 lieux, dessinés de façon simplifiée.
+
+## « Et si… ? » : faire un essai
+
+| La question | Ce que l'on voit | Sa limite principale |
 |---|---|---|
-| **La Loire déborde** | L'eau monte heure par heure pour 19 situations : 13 épisodes réels, de 1977 à 2026, et 6 scénarios, dont un inspiré de la crue de 1910. Deux de ces scénarios sont repris avec une mer plus haute d'un mètre. | Un ordre de grandeur : la rocade noyée de février 2026 n'est pas retrouvée. |
-| **Le pont de Cheviré ferme** | Le chemin le plus rapide avec et sans le pont, sur 6 200 km de rues. | Aucun bouchon. |
-| **Une tempête passe** | Le vent de Ciaran et de Caetano, heure par heure, et les rues qu'un grand arbre public pourrait atteindre. | Ne dit ni quels arbres tomberont, ni combien. |
-| **Une manifestation dégénère** | 50 000 personnes dans les vraies rues. Un mouvement de panique part, se propage, croise ceux qui n'ont rien vu. | La naissance d'une panique est supposée : nous n'en avons trouvé aucune mesure publiée. Aucune violence n'est simulée. |
-| **Saint-Donatien brûle** | Le feu du 15 juin 2015 rejoué de 10 h à 18 h, d'après le récit d'un officier de pompiers et le vent mesuré. | La quantité d'eau a été réglée après coup : avec la valeur choisie d'avance, tout le grand toit brûle. Même réglé, le feu calculé finit trop tôt. |
-| **Un immeuble se construit** | On pose un volume : l'ombre ajoutée et le soleil perdu sont calculés. | Vérifié sur douze immeubles isolés seulement. |
-| **Rejouer une journée** | Huit journées de 2020 à 2024, dont le premier confinement : vélos, voitures garées, électricité, à côté d'un jour ordinaire. Des mesures, aucun modèle. | Pas les voitures qui roulent : nous n'avons trouvé aucun historique ouvert et réutilisable, heure par heure. |
+| **La Loire déborde** | 13 épisodes réels de pluie ou de crue, et 6 scénarios. Avec une crue inspirée de 1910 et de fortes pluies, environ 4 900 bâtiments seraient touchés, soit 1 sur 16 dans un carré de 9 km autour du centre. | Un ordre de grandeur. Le périphérique inondé en février 2026 n'est pas retrouvé. |
+| **Le pont de Cheviré ferme** | Le détour le plus rapide. De Bouguenais à la zone commerciale Atlantis : 9 à 11 minutes par le pont, 24 à 29 sans lui. | Les embouteillages ne sont pas comptés. |
+| **Une tempête passe** | Le vent mesuré pendant Ciaran (2023) et Caetano (2024), et les rues bordées de grands arbres. | Ne dit ni quels arbres tomberaient, ni combien. |
+| **Une foule prend peur** (dans la page : « Une manifestation dégénère ») | 50 000 personnes dans les vraies rues, et les endroits où elles sont à l'étroit. | La naissance d'une panique est supposée. Aucune violence n'est simulée. |
+| **Saint-Donatien brûle** | L'incendie accidentel du toit de la basilique, le 15 juin 2015, d'après le récit d'un officier de pompiers et le vent mesuré. | Même après réglage, le feu calculé s'arrête trop tôt. |
+| **Un immeuble se construit** | L'ombre ajoutée et le soleil perdu autour. | Vérifié sur douze immeubles isolés seulement. |
+| **Rejouer une journée** | Huit journées de 2020 à 2024, dont le premier confinement : vélos, parkings, électricité, face à un jour ordinaire. | Pas de trafic automobile : aucun historique ouvert et réutilisable trouvé. |
 
-Les six premières sont des simulations, la dernière rejoue des mesures. Aucune n'est une alerte officielle ni une prévision.
+**Aucun de ces essais n'est une prévision ni une alerte officielle.** Ils ne remplacent ni les plans de prévention, ni Vigicrues, ni une étude.
 
-Un clic sur presque tout (bâtiment, banc, abri, arrêt, statue) ouvre une fiche : ce que c'est, d'où vient l'information, et ce qui est mesuré ou supposé.
+## Ce qui est prouvé, et comment
 
-## Le faire évoluer
+Pour la chaleur et les essais « Et si… ? », ce qui compte comme une réussite est écrit et enregistré dans le dépôt avant le calcul. Les résultats sont publiés, bons ou mauvais. Seules les crues, calculées plus tôt, ont été comparées après coup.
 
-Le jumeau est un projet personnel, sans budget et sans lien avec Nantes Métropole. Il avancera d'autant mieux qu'on sera plusieurs. **Pas besoin de coder pour aider.**
-
-| Vous êtes… | Ce que vous pouvez faire | Par où entrer |
+| Le calcul | Comparé à | Résultat |
 |---|---|---|
-| **Habitant, association, école** | Signaler ce qui est faux : un banc, un nom, une rue refaite. Essayer sur votre téléphone. Compléter votre quartier dans [OpenStreetMap](https://www.openstreetmap.org), au profit de tous. | Dans la page : cliquer sur le lieu, puis **Demander une amélioration**, sans compte. Ou [ouvrir un ticket](https://github.com/alanent/eau-nantes-sud/issues/new?template=erreur-dans-la-ville.md), avec un compte GitHub gratuit. |
-| **Agent d'une collectivité, d'un opérateur** | Ouvrir une donnée, ou dire où elle se trouve. Un seul quartier suffit pour commencer. | [Partager une donnée](https://github.com/alanent/eau-nantes-sud/issues/new?template=donnees-a-partager.md) |
-| **Étudiant, chercheur** | Reprendre un calcul raté. Les critères, les résultats et le code sont là. | [Les chantiers](CONTRIBUTING.md#les-chantiers-ouverts) |
-| **Développeur** | Une couche, une journée, une simulation de plus. La page est en JavaScript simple, rien à compiler. | [Le guide](CONTRIBUTING.md) |
-| **Curieux** | Poser la prochaine question : « Et si… ? » | [Proposer une question](https://github.com/alanent/eau-nantes-sud/issues/new?template=idee-de-simulation.md) |
+| **Chaleur des surfaces**, l'après-midi | cinq images satellite gardées à part | 1,2 à 1,3 °C d'écart typique, une fois retiré le décalage moyen (trop froid de 0,4 à 2,3 °C). Une méthode plus simple fait à peu près aussi bien. |
+| **Rues exposées en tempête** | 21 rues où un arbre est tombé | 18 étaient signalées, soit 86 %, contre 56 % des rues de même longueur |
+| **Ombre d'un immeuble** | douze vrais bâtiments | 86 % d'ombre commune pour le bâtiment du milieu ; 75 % étaient demandés |
+| **Crue de février 2026** | 19 traces relevées sur place | 10 cm trop bas en moyenne, 48 cm au pire |
 
-Les liens « Partager une donnée » et « Proposer une question » demandent aussi un compte GitHub, gratuit.
+Un calcul qui manque son contrôle n'est pas affiché comme un résultat. C'est le cas des embouteillages quand un pont ferme, des rues coupées par une crue et de l'air des quartiers la nuit. La foule et l'incendie ont réussi une partie de leurs contrôles seulement : la page le dit, sous « Sur quoi ça repose ».
 
-### Quelques chantiers qui attendent quelqu'un
+Pour vérifier : [les critères et les contrôles](tests/simulation/) · [les résultats des simulations](docs/JUMEAU_PHASE_B.md) · [la chaleur, l'air et l'eau](docs/JUMEAU_BIEN_VIVRE.md)
 
-- **Facile.** Faire tourner les contrôles automatiquement à chaque proposition de changement. Essayer la page sur de vrais téléphones. Rejouer une journée de plus.
-- **Moyen.** Trouver le trajet le plus à l'ombre un jour de canicule. Repérer les trottoirs étroits et les pentes. Le soleil reçu par chaque toit. La hauteur permise par le plan d'urbanisme sous l'immeuble que l'on pose.
-- **Difficile.** Les bouchons quand un pont ferme. Les rues que la crue coupe. De vraies façades. Une première visite plus légère : elle pèse environ 43 Mo.
+## Ce qui est mesuré, dessiné, imaginé
 
-**[→ Tous les chantiers, avec le fichier où commencer](CONTRIBUTING.md#les-chantiers-ouverts)**
+- **Mesuré :** le relief, les toits et les arbres, relevés au laser depuis un avion (LiDAR de l'IGN, mars et avril 2024).
+- **Relevé, puis dessiné :** 38 008 lampadaires, les passages piétons, les bancs, les abris. Leur place vient d'inventaires publics et d'OpenStreetMap, leur forme est un modèle type.
+- **Composé :** la plupart des façades. Une vraie photo couvre environ 1 % de leur surface.
+- **Imaginé :** les passants, et l'intérieur des bâtiments ordinaires.
 
-### Bien vivre à Nantes
+Nantes, Rezé et Saint-Sébastien-sur-Loire sont en détail. Les 21 autres communes sont en volumes simples, à regarder du ciel.
 
-Cinq couches, en tête du menu « Couches ». Chacune sépare ce qui est mesuré de ce qui est calculé, et montre ses contrôles ratés.
+En savoir plus : [la ville en 3D](docs/VILLE.md) · [les équipements publics](docs/EQUIPEMENTS.md) · [la méthode complète](docs/JUMEAU.md) · [ses limites](docs/JUMEAU.md#ce-qui-reste-imparfait) · [les données en direct](docs/JUMEAU_DIRECT.md)
 
-- **La chaleur** : la température des surfaces l'après-midi et en fin de nuit, calculée ici et comparée au satellite ; ce n'est pas celle de l'air.
-- **L'air** : les mesures des stations depuis 2000, et la carte calculée de 2025 de leur producteur.
-- **La délinquance enregistrée** : les faits enregistrés par la police et la gendarmerie, par commune et par an, pas tous les faits commis.
-- **Le moustique tigre** : l'année où l'ARS a classé chaque commune, et sept gestes dans un jardin dessiné.
-- **L'eau de la Loire avant le robinet** : les analyses de l'eau brute aux trois prises, et une probabilité d'eau trouble à la Roche, à vérifier sur 2026.
+## Contribuer
 
-→ [Où en est chaque sujet](docs/JUMEAU_BIEN_VIVRE.md), avec les critères [de la chaleur](tests/simulation/canicule.json) et [de l'eau](tests/simulation/bouchon.json)
+- **Vous connaissez un lieu.** Signalez ce qui est faux : dans la page, cliquez dessus puis « Demander une amélioration », sans compte. Ou [ouvrez un ticket](https://github.com/alanent/eau-nantes-sud/issues/new?template=erreur-dans-la-ville.md).
+- **Vous travaillez pour une collectivité ou un opérateur.** [Partagez une donnée](https://github.com/alanent/eau-nantes-sud/issues/new?template=donnees-a-partager.md), même sur un seul quartier.
+- **Vous êtes étudiant, chercheur ou développeur.** Reprenez un calcul, ajoutez une couche : la page est en JavaScript simple, rien à compiler. [Le guide](CONTRIBUTING.md) · [Quinze chantiers pour commencer](CONTRIBUTING.md#les-chantiers-ouverts) · [Tout ce qui reste à faire](docs/JUMEAU_TRAVAUX.md)
+- **Vous avez une question pour la ville.** [Proposez un « Et si… ? »](https://github.com/alanent/eau-nantes-sud/issues/new?template=idee-de-simulation.md)
+
+Les tickets demandent un compte GitHub, gratuit.
 
 ### Les données qui changeraient tout
 
-Certaines n'existent que dans les services. Chacune débloque quelque chose de précis :
-
 | Donnée | Ce qu'elle permettrait |
 |---|---|
-| Plan topographique de voirie | La vraie forme des rues, et des largeurs de trottoir mesurées |
-| Comptages de trafic par pont et par heure | Contrôler enfin un calcul de bouchons |
+| Plan topographique des rues | La vraie forme des rues et la largeur mesurée des trottoirs |
+| Trafic par pont et par heure | Contrôler un calcul d'embouteillages |
 | Réseau d'eaux pluviales | Simuler un orage dans une rue |
-| Fond de la Loire, de la Sèvre et de l'Erdre | De vraies vasières, des crues mieux calculées |
+| Fond de la Loire, de la Sèvre et de l'Erdre | Des crues mieux calculées |
 | Position des trams et des bus, voyageurs par jour | Des trams à leur vraie place, des journées rejouées avec les transports |
 | Dates et lieux des chutes d'arbres | Mieux vérifier les rues signalées en cas de tempête |
-| Températures relevées dans les rues de Nantes | Vérifier les îlots de chaleur là où l'on vit |
-| Mesures continues de l'eau de la Loire (réseau SYVEL), dates de réduction du pompage | Suivre l'eau trouble heure par heure, et savoir quels jours elle a gêné les prises |
+| Températures relevées dans les rues | Vérifier la chaleur là où l'on vit |
+| Mesures continues de l'eau de la Loire (réseau SYVEL), dates de réduction du pompage | Suivre l'eau trouble heure par heure |
 
-→ [La liste détaillée des données utiles, avec un message prêt à envoyer](docs/DEMANDES_NANTES_METROPOLE.md), et [la demande de comptages par pont](docs/DEMANDES_COMPTAGES.md)
+[La liste complète, avec un message prêt à envoyer](docs/DEMANDES_NANTES_METROPOLE.md) · [La demande de comptages routiers](docs/DEMANDES_COMPTAGES.md)
 
-## Les équipements publics
+## L'installer en trois commandes
 
-Le jumeau pose dans la ville les équipements que gèrent la métropole et les communes, un par un, à partir de relevés ouverts : ce qui éclaire, ce qui abrite, ce qui guide, ce qui fleurit.
-
-![L'éclairage public à la tombée de la nuit](docs/img/jumeau_eclairage.jpg)
-
-| | |
-|---|---|
-| ![Un carrefour de Rezé et ses passages piétons](docs/img/jumeau_passages.jpg) | ![Des abris de bus, leur voie réservée et une piste cyclable](docs/img/jumeau_abris.jpg) |
-| **Passages piétons et trottoirs.** Environ 7 900 passages peints sur la chaussée, bande par bande ; le trottoir s'abaisse devant eux. | **Arrêts et abris.** 880 abris, 1 142 poteaux d'arrêt, les quais du tramway, les voies de bus et les pistes cyclables. |
-| ![Les parterres fleuris du jardin du musée Dobrée](docs/img/jumeau_parterres.jpg) | ![Un square, ses bancs et ses jeux](docs/img/jumeau_squares.jpg) |
-| **Parterres et jardins.** 323 massifs fleuris au contour relevé, des jardinières, 53 bassins et 555 escaliers. | **Squares et aires de jeux.** 3 858 bancs, 3 121 corbeilles, 89 jeux d'enfants et environ 170 terrains de sport, pistes et gradins. |
-
-| Équipement | Dans la maquette | D'où vient la position |
-|---|---|---|
-| Lampadaires | 38 008, à leur hauteur, allumés la nuit | Nantes Métropole |
-| Passages piétons | environ 7 900 | Nantes Métropole |
-| Arceaux et abris à vélos | 6 155 arceaux, 119 abris | Nantes Métropole |
-| Abris et poteaux d'arrêt | 880 abris, presque tous de voyageurs, et 1 142 poteaux | OpenStreetMap |
-| Bancs et corbeilles | 3 858 et 3 121 | OpenStreetMap |
-| Potelets | 2 192 | OpenStreetMap |
-| Feux et panneaux | 700 feux, 2 541 panneaux | OpenStreetMap ; la place exacte des panneaux est supposée |
-| Conteneurs de tri | 2 131 | OpenStreetMap |
-| Bornes et bouches d'incendie | 635, dans le centre et sur l'île seulement | OpenStreetMap |
-| Massifs fleuris | 323, dans le centre et sur l'île seulement | OpenStreetMap |
-| Eau potable, fontaines, toilettes | 119, 41 et 34 | OpenStreetMap ; Nantes Métropole pour les toilettes |
-
-**Ce qu'il faut savoir.** Les positions sont relevées, les formes sont des modèles types. Les plantes des parterres sont imaginées, et le contour des trottoirs est calculé, car aucun relevé public ne le donne. Un équipement absent des relevés manque aussi ici : ce n'est pas un inventaire complet.
-
-La maquette montre aussi ce que le LiDAR a vu le jour du vol, comme les bateaux, les trains ou les grues de chantier, et des passants et des voitures imaginés pour l'échelle. Les objets les plus denses n'apparaissent qu'en rendu détaillé, et le téléphone en montre moins.
-
-## Les travaux
-
-### La ville mesurée
-
-- **348 carrés de 500 m** (87 km²) : l'île de Nantes, le centre et les quartiers qui l'entourent, Pirmil, la butte Sainte-Anne, Rezé et Saint-Sébastien-sur-Loire en entier, puis les autres quartiers de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud, la Beaujoire et des quartiers du nord, de l'est et de l'ouest). Les 240 derniers carrés sont à un niveau plus léger, prévu pour toute la métropole. [→ note de reprise](docs/JUMEAU.md#étendre-à-la-métropole--note-de-reprise) Autour, la ville est en volumes simples.
-- **124 759 bâtiments** dans la partie détaillée, dont environ 113 000 au toit reconstruit sur le nuage de points du LiDAR HD de l'IGN ; les autres, et toute la ville autour, sont des volumes simples. Les arbres sont relevés un par un, à leur place et à leur hauteur.
-- **Environ 2 100 murs portent une vraie photo de rue**, relue une par une. C'est 2 à 3 % de la surface dans le centre et sur l'île, environ 1 % sur toute la partie détaillée : les autres façades sont composées, plausibles mais pas exactes.
-- **Autour, les 24 communes de Nantes Métropole** en version légère : relief, photo aérienne, cours d'eau, environ 162 000 bâtiments en volumes simples, bois et quinze grands ponts. À regarder du ciel : de près, le sol y est flou. [→ ce qui est mesuré et supposé](docs/JUMEAU.md#la-métropole-entière)
-
-### Les lieux redessinés
-
-- **Environ 80 bâtiments et lieux** repris un à un dans Blender, aux volumes du LiDAR et aux façades souvent supposées : hôtel de ville, marché de Talensac, préfecture, Cité des Congrès, Lieu Unique, CHU, Hangar à bananes, stade Marcel-Saupin… En plus des grands monuments : château, cathédrale, Graslin, Machines de l'île, Maison Radieuse.
-- **Vingt-cinq œuvres, statues et monuments** au dessin propre, simplifié, dont la fontaine de la place Royale, le miroir d'eau et Jeanne d'Arc à cheval.
-
-### Le sol, quartier par quartier
-
-Dans le centre, de la place Graslin au château, sur toute l'île de Nantes, au sud de Rezé, à Saint-Sébastien-sur-Loire et dans les autres quartiers de Nantes, la photo aérienne a laissé place à un sol dessiné : chaussées, trottoirs, dalles, pavés, pelouses, sur un terrain débarrassé de ses bosses. C'est fait sur les 87 km² de la partie détaillée ; autour, la photo reste. Ce travail ouvre aussi de nouvelles couches possibles : nature des revêtements, partage de la rue, largeur des trottoirs, pentes à pied, creux où l'eau s'arrête. [→ la suite prévue et ces couches](docs/JUMEAU.md#le-sol-redessiné)
-
-### L'eau
-
-Le jumeau rejoue les [calculs de crue](docs/EAU.md) faits auparavant sur Nantes Métropole : 80 711 bâtiments situés par rapport à l'eau, dans un carré de 9 km autour du centre, les plans de prévention, 48 niveaux de crue de la base nationale des repères, la pente de la Loire et le barrage de la Sèvre. Face à 19 traces de la crue de février 2026, le calcul est trop bas de 10 cm en moyenne, et de 48 cm au pire. [→ le détail et les limites](docs/JUMEAU.md#leau--crues-bâtiments-touchés-chemins-de-la-pluie)
-
-### Pour tous les écrans
-
-| Ordinateur | Téléphone |
-|---|---|
-| ![La page sur ordinateur, avec le panneau des couches](docs/img/jumeau_ordinateur.jpg) | <img src="docs/img/jumeau_telephone.jpg" alt="La page au téléphone" width="260"> |
-
-Trois rendus au choix (économe, normal, détaillé). Le téléphone s'ouvre en rendu économe, et ses réglages tiennent dans un seul menu.
-
-## Mesuré, dessiné, imaginé
-
-C'est la règle du projet : **ce qui se mesure est mesuré ; ce qui est supposé est dit.** Le bouton « Sources » de la page donne la provenance et la date de chaque donnée.
-
-- **Mesuré :** relief, volumes, toits, arbres, tabliers des ponts, place et silhouette des bateaux et des trains, le jour du vol (mars et avril 2024).
-- **Dessiné :** la plupart des façades, les formes du mobilier, les statues.
-- **Imaginé :** les intérieurs, sauf 126 lieux modelés de façon simplifiée d'après des photos de repère, et les passants.
-
-> **Un outil pour comprendre, pas une étude réglementaire.** Les scénarios de crue ne remplacent ni les plans de prévention (PPRI) ni Vigicrues.
-
-Ce qui reste imparfait est écrit aussi : [les limites du jumeau](docs/JUMEAU.md#ce-qui-reste-imparfait).
-
-## Les autres pages : l'eau, de Nantes à Brest
-
-Le projet a commencé par une question : jusqu'où monte l'eau, et où va-t-elle ? Ces travaux sont toujours en ligne : [Nantes Métropole](https://rezeau.web.app/nantes), [Redon](https://rezeau.web.app/redon/), [Quimper](https://rezeau.web.app/quimper/), [Quimperlé](https://rezeau.web.app/quimperle/), [Rennes](https://rezeau.web.app/rennes/) et [Brest](https://rezeau.web.app/brest/). **[→ L'étude sur l'eau, ses résultats et ses affiches](docs/EAU.md)**
-
-## Le dépôt
-
-```
-app/             l'application : site/ est publié tel quel sur rezeau.web.app (le jumeau est dans site/jumeau/) ; scripts/ fabrique ses données
-cartes/          jumeau/ : relief, toits, façades, ponts et monuments de la maquette ; et les affiches, vues en relief et films
-telechargement/  les fonds : LiDAR, BD TOPO, photos de rue, OpenStreetMap
-simulation/      les modèles d'eau
-docs/            méthode, sources, études, journal, galerie
-```
-
-**Pour aller plus loin :** [la méthode du jumeau](docs/JUMEAU.md) · [les données en direct](docs/JUMEAU_DIRECT.md) · [l'étude sur l'eau](docs/EAU.md) · [toute la documentation](docs/README.md). Chaque dossier a aussi son README : [app](app/README.md) · [cartes](cartes/README.md) · [telechargement](telechargement/README.md) · [simulation](simulation/README.md).
-
-## Le lancer chez soi
-
-Toute la maquette est dans le dépôt : ni compte, ni clé, ni calcul préalable. Il faut Python 3, 4 Go de libre et Internet pour les données en direct.
+Ni compte, ni clé, ni calcul préalable. Il faut Git, Python 3, 4 Go de libre, et Internet pour les données en direct.
 
 ```bash
 git clone --depth 1 https://github.com/alanent/eau-nantes-sud.git
 cd eau-nantes-sud
-python3 app/scripts/serveur_local.py      # puis http://localhost:8766/jumeau/
+python3 app/scripts/serveur_local.py      # puis ouvrir http://localhost:8766/jumeau/
 ```
 
-Refaire la maquette demande les données brutes (plusieurs gigaoctets, non versionnées), Blender et `roofer` : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
+Où trouver quoi : [app/](app/README.md), la page (`site/jumeau/`) et ses données · [cartes/](cartes/README.md), la maquette 3D et les films · [telechargement/](telechargement/README.md), les données d'origine · [simulation/](simulation/README.md), les modèles d'eau · [docs/](docs/README.md), la méthode et les études.
 
-La vidéo et les images de cette page se refont avec [`filmer.mjs`](cartes/jumeau/filmer.mjs) et [`monter_film.sh`](cartes/jumeau/monter_film.sh) (sur Mac, avec Node, Chrome et `ffmpeg`). Pour le film : `film_court.py` (la trajectoire de la caméra et les plans), `teaser_nuage.py` (les points laser), `teaser_maree.json` (la marée mesurée), `teaser_qr.swift` (le QR code), `film_court_son.py` (la musique, calculée, et la voix de synthèse) et `film_court_montage.py`. Le nouveau film a les siens : `film_vivre.py`, `film_vivre_son.py` et `film_vivre_montage.py`. La marche à suivre est dans [docs/JUMEAU.md](docs/JUMEAU.md).
+Refaire la maquette demande plusieurs gigaoctets de données et Blender : [les étapes](docs/JUMEAU.md#refaire-la-maquette).
 
-## Données et licence
+## Sources et licences
 
-Données ouvertes, notamment de l'IGN, de Nantes Métropole, de Naolib, de Hub'Eau, d'Open-Meteo, de Panoramax, de Wikidata et d'OpenStreetMap (© les contributeurs d'OpenStreetMap, ODbL). Le détail : le bouton « Sources » de la page et [le registre des 92 sources du jumeau](app/scripts/jumeau_sources.json) ; pour l'étude sur l'eau, [docs/SOURCES.md](docs/SOURCES.md). Le code est sous licence [MIT](LICENSE) ; textes, images et films sous CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0) ; les données d'origine restent sous la licence de leur producteur. Les rendus doivent citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap. L'histoire du travail : [docs/JOURNAL.md](docs/JOURNAL.md).
+Données ouvertes de l'IGN, de Nantes Métropole, de Naolib, de la SNCF, du CSTB, de l'INSEE, de Hub'Eau et Vigicrues, de Météo-France, d'Open-Meteo, d'Air Pays de la Loire, de Panoramax et d'autres producteurs ; © les contributeurs d'OpenStreetMap (ODbL). [Les 93 sources, une par une](app/scripts/jumeau_sources.json) · [celles des études sur l'eau](docs/SOURCES.md)
+
+- **Code :** [MIT](LICENSE).
+- **Textes, images et films :** CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0).
+- **Données :** la licence de leur producteur. Une image tirée du jumeau doit citer l'IGN et, le cas échéant, les contributeurs d'OpenStreetMap.

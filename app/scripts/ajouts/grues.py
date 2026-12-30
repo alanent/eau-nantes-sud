@@ -27,15 +27,15 @@ Une ligne du fichier : [x, y, altitude du pied, cap de la flèche en degrés (0 
     relèvement : de combien le dessous de la flèche est plus haut au bout que près du fût
     cabine : 1 à gauche de la flèche (en regardant vers son bout), -1 à droite, 0 côté non vu.
     un 17e nombre, 1 : grue du nouvel hôpital déplacée (voir hopital())."""
-import sys; sys.path.insert(0, "app/scripts/ajouts"); from commun import *
+import sys; sys.path.insert(0, "app/scripts/ajouts"); from commun import *; from preparer import releve
 TR = "data/jumeau/objets/ajouts/"; TITAN = [(-579, -666), (-227, -32)]; CL = (1, 3, 4, 5, 6, 64, 67); _t = {}
 
 
 def _las(n, mini=3.):
     """Les points hors sol du carré n, lus dans son .las, toutes classes : x, y (repère de la page), z (NGF), h (au-dessus du sol), k (classe)."""
     import laspy, rasterio
-    if not os.path.exists(D + n + ".las"): return tuple(np.zeros(0, "f4") for _ in range(5))      # commune publiée, nuage rangé (communes.py range)
-    b = CADRES[n]; L = laspy.read(D + n + ".las"); K = np.asarray(L.classification); k = np.isin(K, CL); X, Y, Z, K = np.asarray(L.x)[k], np.asarray(L.y)[k], np.asarray(L.z)[k], K[k]
+    if not os.path.exists(releve(D + n + ".las")): return tuple(np.zeros(0, "f4") for _ in range(5))      # commune publiée, nuage rangé (communes.py range)
+    b = CADRES[n]; L = laspy.read(releve(D + n + ".las")); K = np.asarray(L.classification); k = np.isin(K, CL); X, Y, Z, K = np.asarray(L.x)[k], np.asarray(L.y)[k], np.asarray(L.z)[k], K[k]
     k = (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3]); X, Y, Z, K = X[k], Y[k], Z[k], K[k]
     with rasterio.open(D + "MNT_nantes.tif") as r: w = rasterio.windows.from_bounds(*b, r.transform); a = r.read(1, window=w); t = r.window_transform(w)
     i = np.clip(((X - t.c) / t.a).astype(int), 0, a.shape[1] - 1); j = np.clip(((Y - t.f) / t.e).astype(int), 0, a.shape[0] - 1); h = Z - a[j, i]; k = (h > mini) & (h < 119)
