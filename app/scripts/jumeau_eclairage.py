@@ -1,11 +1,12 @@
 """L'éclairage public de toute la maquette : couches/eclairage.bin (les mâts, lus par carres.js), tuiles/<carré>/lampes.webp (la lumière reçue au sol) et data/jumeau/ile/ile/luminaires_metropole.json (les têtes, pour lampes.bin d'assembler_ile.py).
     .venv/bin/python -I app/scripts/jumeau_eclairage.py             tout ; puis cartes/jumeau/assembler_ile.py
     .venv/bin/python -I app/scripts/jumeau_eclairage.py verifier
+    .venv/bin/python -I app/scripts/jumeau_eclairage.py deplace     quelques mâts mal posés par le relevé (DEPLACES), sans rien refaire d'autre
 Source : « Luminaires de l'éclairage public », Nantes Métropole, Licence Ouverte (data/jumeau/brut/eclairage/luminaires.geojson, 97 473 luminaires).
 Un mât par support ; deux supports à moins de 40 cm n'en font qu'un. Les mâts déjà rangés dans luminaires.json (cartes/jumeau/ponts.py : centre, île, anneau) gardent leur place et leur sens.
 Hauteur : celle de l'inventaire ; quand elle manque, la médiane des mâts de la même rue, à défaut de la commune, et la fiche dit « supposée ». La crosse est en travers de la rue la plus proche : l'inventaire ne donne pas son sens.
 Écartés : luminaires au sol (moins de 2,5 m), projecteurs et réglettes sans description (sans_mat), sur une façade (à moins de 80 cm d'un bâtiment : pas de mât), dans l'eau, sur un pont de la maquette (ses mâts sont modelés avec lui), autour des Nefs (déjà modelés)."""
-import collections, gzip, importlib.util, json, os, struct, sys
+import collections, gzip, importlib.util, json, math, os, struct, sys
 import numpy as np, shapely
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -131,6 +132,23 @@ def verifier():
     print(m, "mâts ; écart au relevé : médiane %.2f m, 99 %% sous %.2f m ; deux mâts à moins de 40 cm : %d ; hauteurs de %.1f à %.1f m ; altitudes de %.1f à %.1f m ; mâts sans carré : %d" % (np.median(d), np.percentile(d, 99), (e < .4).sum(), H.min(), H.max(), Z.min(), Z.max(), (~dedans(P, ())).sum())); assert np.percentile(d, 95) < 1.5 and Z.min() > .5 and all(abs(p[0] * 32767 + p[2] - h) < .6 for p, h in ((J["pieces"][k], h) for k, h in MODELES.items())) and set(J["pieces"]) == set(NOMS), "à revoir"; print("pièces", J["pieces"], "✓")
 
 
+# Mâts mal posés par le relevé autour du pont de la Rotonde. (x, y du relevé) : (x, y, altitude du pied).
+# Les trois premiers étaient au pied du mur de la rampe : les photos de rue de 2026 les montrent en haut, sur le trottoir est. Le quatrième sortait de la file des voitures de la bretelle : deux photos de 2025 le placent au bord ouest du pont, à 50 cm près. Le dernier perçait l'escalier : écarté de 1,2 m, place supposée.
+DEPLACES = {(1605.93, 1009.89): (1604.82, 1009.45, 12.88), (1617.65, 986.01): (1616.54, 985.53, 10.9), (1628.62, 963.55): (1627.54, 963.04, 9.15), (1568.20, 1038.10): (1575.99, 1035.61, 14.05), (1609.20, 1030.22): (1608.75, 1031.28, 8.12)}
+
+
+def deplace():
+    """Met ces mâts à leur place dans luminaires.json, eclairage.bin et lampes.bin, sans rien refaire d'autre. Relancer ne change plus rien."""
+    f = D + "ile/luminaires.json"; L = json.load(open(f)); b = bytearray(gzip.decompress(open(SORTIE, "rb").read())); n = struct.unpack("<I", b[:4])[0]; J = json.loads(b[4:4 + n]); m = sum(c[3] for c in J["cel"]); o = 4 + n; C = np.repeat([c[:2] for c in J["cel"]], [c[3] for c in J["cel"]], 0) * 500; X, Y, Z = (np.frombuffer(b, t, m, o + 2 * m * k) for k, t in enumerate(("<u2", "<u2", "<i2"))); P = np.c_[X, Y] / 100 + C; g = T + "ile/lampes.bin"; H = np.frombuffer(bytearray(gzip.decompress(open(g, "rb").read())), "<i2").reshape(-1, 3); faits = 0
+    for (x, y), (x1, y1, z1) in DEPLACES.items():
+        for l in L:
+            if math.dist((l["x"], l["y"]), (x, y)) < .3: h = l["z"] + l["h"]; k = (np.abs(H[:, :2] / 2 - (x, y)).max(1) < .4) & (np.abs(H[:, 2] / 20 - h) < .4); H[k] = np.round([x1 * 2, y1 * 2, (z1 + l["h"]) * 20]); l.update(x=x1, y=y1, z=z1); faits += int(k.sum())
+        i = np.flatnonzero(np.hypot(*(P - (x, y)).T) < .3)
+        for k in i: X[k], Y[k], Z[k] = np.round([(x1 - C[k, 0]) * 100, (y1 - C[k, 1]) * 100, z1 * 100]); faits += 1
+    print("  ", faits, "changements"); json.dump(L, open(f, "w"), ensure_ascii=False, separators=(",", ":")); open(SORTIE, "wb").write(gzip.compress(bytes(b), 9, mtime=0)); open(g, "wb").write(gzip.compress(H.tobytes(), 9))
+
+
 if __name__ == "__main__":
     if "verifier" in sys.argv: verifier()
+    elif "deplace" in sys.argv: deplace()
     else: L = releve(); ecrit(L); lumiere(L); verifier()

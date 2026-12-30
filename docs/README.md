@@ -6,6 +6,7 @@
 | [JUMEAU.md](JUMEAU.md) | la maquette réaliste de Nantes (`/jumeau-naoned`) : ce qui est mesuré, ce qui est dessiné, comment la refaire et la mettre à jour |
 | [JUMEAU_DIRECT.md](JUMEAU_DIRECT.md) | les données en temps réel du jumeau : sources, rythmes, ce qui a été écarté |
 | [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md) | le plan de la phase B : simuler la ville (pont fermé, crue et trafic, tempête, incendie, cortège, chantier) |
+| [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md) | le plan des travaux encore ouverts sur le jumeau, des plus faciles aux plus longs, et ce qui attend une réponse ou une date |
 | [TOP_500_INTERIEURS.md](TOP_500_INTERIEURS.md) | les 500 intérieurs à modéliser, classés, avec les photos trouvées ; à valider avant de commencer |
 | [INTERIEURS_LOT_1.md](INTERIEURS_LOT_1.md) | les photos de repère des dix lieux de la v88, avec auteurs et licences |
 | [INTERIEURS_VAGUE_1.md](INTERIEURS_VAGUE_1.md) | les photos de repère de la vague 1, téléchargées le 28 décembre 2026 |

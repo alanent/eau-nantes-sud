@@ -118,8 +118,8 @@ def pile(s, q, haut, l, e, col=BETON, m="beton", nez="rond", v=0., fruit=1., bas
     s.fin()
 
 
-def culees(s, h, col=BETON, m="beton", ret=.3):                      # là où le sol passe sous le tablier, un massif ferme le remblai
-    for b, e in ((s.t["s0"], 1), (s.t["s1"], -1)):
+def culees(s, h, col=BETON, m="beton", ret=.3, fin=True):                      # là où le sol passe sous le tablier, un massif ferme le remblai
+    for b, e in ((s.t["s0"], 1), (s.t["s1"], -1))[:1 + fin]:
         q = s.K[0 if e > 0 else -1, 0] + e * .4; s.ici(q, (s.g(q) + s.d(q)) / 2); w = float(s.g(q) - s.d(q)) - .3; s.boite((0, 0, s.z(q) - 3.6), (.8, w, 3.3), lin(col) * .9, m, dessous=False); s.fin()      # mur de tête, pour les angles où la berge se dérobe
         S = b + e * np.arange(0, 60, .5); k = np.nonzero(s.z(S) - s.sol(S) > h + .9)[0]
         if not len(k): continue
@@ -475,24 +475,66 @@ def malakoff_rail(s):                                                # trois voi
     dalle(s, 1.3, (96, 100, 96), ("barreaux", (70, 108, 88), None), "acier", .7, (110, 116, 110), dessus_=voies)
 
 
-def rotonde(s):                                                      # au-dessus de la rue, des voies puis du quai ; trois travées ; murs et poteaux d'après les photos de rue
-    a, o, x = (next(t for t in s.T if t["tablier"] == n) for n in ("route", "dalle ouest", "escalier est")); s.prends(o); dalle(s, .7, (150, 142, 130), ("lisses", SOMBRE, None), sol=("beton", (150, 146, 138)), cotes=(-1,), murs=(1, 0)); s.prends(a); c = lin((150, 142, 130)); dalle(s, 1.1, (150, 142, 130), ("lisses", (78, 74, 70), (90, 86, 82)), corniche=.8, poutres=6); b0 = 7.8
-    for e in (1, -1): parapet(s, e, .45, .3, (178, 172, 160), .1, retrait=0.)
+def remblai(s, t, bas=6.7, h=.55, col=(178, 172, 160), cotes=(1, -1), gauche=.3):      # la suite d'un tablier, posée sur la terre entre deux murs droits ; bas : pied des murs, sous la rue. sous_ponts.py abaisse le terrain dessous
+    s.prends(t); S = s.K[:, 0]; g, d = s.g(S), s.d(S); z = s.z(S); dessus(s, S); c = lin(col); ht = t["profil"].get("ht", .14); q, L = S[0], S[0] + np.r_[0, np.cumsum(np.hypot(*np.diff(s.P(S, 0, 0)[:, :2], axis=0).T))]
+    for e, v in ((1, g), (-1, d)):                                   # le mur, sa corniche, son garde-corps plein ; joints de béton tous les 8 m par la matière
+        H = z + ht + (h if e in cotes else 0); u = np.stack([np.repeat(L / 8., 2), np.stack([H, np.full(len(S), bas)], 1).ravel() / 8.], -1); s.bande(S, v, H, v, bas, c, "beton", u, colb=c * .78); w = v - e * gauche
+        if e in cotes: s.bande(S, w, H, v, H, c * 1.04); s.bande(S, w, z, w, H, c * .96)
+        o = v + e * .07; s.anneaux(np.stack([s.P(S, v, z - .28), s.P(S, o, z - .28), s.P(S, o, z - .06), s.P(S, v, z - .06)], 1), c * .9, "beton", ferme=False, rond=False, bouts=(True, True))
+    for x in (S[0], S[-1]): V = [s.P(x, v, y) for v, y in ((float(s.g(x)), float(s.z(x)) - .02), (float(s.d(x)), float(s.z(x)) - .02), (float(s.d(x)), bas), (float(s.g(x)), bas))]; l = math.dist(V[0], V[1]) / 8; y = (V[0][2] - bas) / 8; s.faces(V, [(0, 1, 2, 3)], c * .8, "beton", uv=[(0, y), (l, y), (l, 0), (0, 0)])      # la culée, et l'autre bout, dans la terre
+
+
+def coupe_t(t, q):                                                   # un tablier et son remblai (ponts.py) → deux tabliers coupés en s = q
+    K = np.array(t["coupes"]); m = [q, *(float(np.interp(q, K[:, 0], K[:, k])) for k in range(1, K.shape[1]))]; a, b = K[K[:, 0] < q - .2], K[K[:, 0] > q + .2]; b0 = t.get("bouts", [[t["s0"]] * 2])[0]
+    return {**t, "coupes": np.vstack([a, m]).tolist(), "s1": q, "bouts": [b0, [q, q]]}, {**t, "coupes": np.vstack([m, b]).tolist(), "s0": q, "bouts": [[q, q], [K[-1, 0]] * 2], "piles": [], "mats": []}
+
+
+def muret(s, Q, V, h=.45, l=.25, col=(170, 164, 154), lisse=(62, 74, 68)):      # muret bas entre la chaussée et le trottoir étroit, sa lisse sur potelets
+    Q = np.asarray(Q, float); V = np.interp(Q, *V) if isinstance(V, tuple) else np.full(len(Q), float(V)); z = s.z(Q); s.anneaux(np.stack([s.P(Q, V, z), s.P(Q, V, z + h), s.P(Q, V - l, z + h), s.P(Q, V - l, z)], 1), lin(col), "beton", ferme=False, rond=False, bouts=(True, True)); w = V - l / 2; c = lin(lisse)
+    for y in (.72, .98): s.anneaux(np.stack([s.P(Q, w + a * .03, z + y + b * .03) for a, b in ((1, -1), (1, 1), (-1, 1), (-1, -1))], 1), c, "acier")
+    for q in np.arange(Q[0] + .4, Q[-1], 2.): x = float(np.interp(q, Q, w)); s.barre(s.P(q, x, float(s.z(q)) + h - .02), s.P(q, x, float(s.z(q)) + 1.), .05, c)
+
+
+def velo(s, q, v, sens, col=(236, 236, 232)):                        # le vélo peint au sol, lu dans le sens de la marche (sens : 1 vers les s croissants)
+    c = lin(col); P = lambda x, y: s.P(q + sens * y, v - sens * x, float(s.z(q + sens * y)) + .025)      # x : vers la droite du cycliste, y : devant lui
+    def trait(a, b, l=.07): a, b = np.array(a), np.array(b); u = (b - a) / np.hypot(*(b - a)); n = np.array([-u[1], u[0]]) * l / 2; F = [P(*k) for k in (a - n, b - n, b + n, a + n)]; s.faces(F, [(0, 1, 2, 3)], c, "beton")
+    for x in (-.42, .42):
+        A = np.linspace(0, 2 * math.pi, 13); [s.faces([P(x + math.cos(i) * k, math.sin(i) * k) for i, k in ((a, .20), (a, .28), (b, .28), (b, .20))], [(0, 1, 2, 3)], c, "beton") for a, b in zip(A, A[1:])]
+    for a, b in (((-.42, 0), (-.16, .42)), ((-.42, 0), (0, 0)), ((0, 0), (-.18, .5)), ((-.16, .42), (.28, .42)), ((0, 0), (.28, .42)), ((.42, 0), (.26, .6)), ((-.3, .52), (-.08, .52)), ((.26, .6), (.42, .6))): trait(a, b)
+
+
+def chevrons(s, Q, v, col=(236, 236, 232)):                          # file partagée avec les vélos : deux chevrons vers les s décroissants, peints sur la chaussée
+    for q in Q:
+        for x in (q, q + 1.05):
+            for e in (1, -1): A, B = (x, v), (x + .62, v + e * .52); s.faces([s.P(i, j, float(s.z(i)) + .025) for i, j in (A, (A[0] + .3, A[1]), (B[0] + .3, B[1]), B)], [(0, 1, 2, 3)[::e]], lin(col), "beton")
+        velo(s, q - 1.1, v, -1, col)
+
+
+def rotonde(s):                                                      # au-dessus de la rue, des voies puis du quai ; trois travées, puis la rampe sud ; murs et poteaux d'après les photos de rue
+    a, o, x, r = (next(t for t in s.T if t["tablier"] == n) for n in ("route", "dalle ouest", "escalier est", "rampe")); beton, fer = (150, 142, 130), ("lisses", (78, 74, 70), (90, 86, 82)); s.prends(o); dalle(s, .7, beton, ("lisses", SOMBRE, None), sol=("beton", (150, 146, 138)), cotes=(-1,), murs=(1, 0)); s.prends(a); c = lin(beton); dalle(s, 1.1, beton, fer, corniche=.8, poutres=6, cotes=(1,), murs=(1, 0)); parapet(s, 1, .45, .3, (178, 172, 160), .1, retrait=0.)
+    muret(s, np.linspace(2., 16., 8), ([2., 10., 16.], [-7.4, -6.6, -5.95])); chevrons(s, (-.6,), 2.1)
     s.ici(16., -1.6); s.boite((0, 0, 7.), (3.2, 20.6, float(s.z(16.)) - 1.05 - 7.), c * .9, "beton", dessous=False); s.fin()                       # mur entre la rue et les voies
     for v0, z0, v1, z1 in ((8.6, 13., 24., 8.7), (-11.8, 11.9, -33., 9.)):                                                            # ses deux ailes en pente (LiDAR)
         s.faces([s.P(q, v, z) for q in (14.6, 17.4) for v, z in ((v0, 7.), (v1, 7.), (v1, z1), (v0, z0))], [(0, 1, 2, 3), (4, 5, 6, 7), (3, 2, 6, 7), (1, 2, 6, 5)], c, "beton")
-    q = s.t["piles"][1][0]; appui(s, q, float(s.z(q)) - 1.5, np.arange(-7.2, 7.4, 2.85), .5, 0., (.6, .6), (158, 150, 138), False, 6.8); mats(s)
+    mats(s); u, t = coupe_t(r, r["remblai"]); q = r["piles"][0][0]; trou = (q - 1.85, q + .35)      # l'escalier arrive à s 33,7 du pont, un peu avant la file de poteaux
+    s.prends(u); dalle(s, 1.1, beton, (None,), corniche=.8, poutres=6, murs=(0, 0)); appui(s, q, float(s.z(q)) - 1.5, np.arange(-6.6, 6.8, 2.64), .5, 0., (.6, .6), (158, 150, 138), False, 6.8); mats(s); remblai(s, t); s.prends(r); f = s.t["bouts"][1][0]
+    for e, l in ((1, ((0., trou[0]), (trou[1], u["s1"]))), (-1, ((1., u["s1"]),))):                                                    # garde-corps plein du tablier ; celui du remblai est dans son mur
+        for i, j in l: Q = np.unique(np.r_[i, s.K[(s.K[:, 0] > i) & (s.K[:, 0] < j), 0], j]); v = s.g(Q) if e > 0 else s.d(Q); z = s.z(Q); s.anneaux(np.stack([s.P(Q, v, z + .1), s.P(Q, v, z + .65), s.P(Q, v - e * .3, z + .65), s.P(Q, v - e * .3, z + .1)], 1), lin((178, 172, 160)), "beton", ferme=False, rond=False, bouts=(True, True))
+        garde_corps(s, e, .5, "lisses", (44, 66, 58), retrait=.15, dz=.62, s0=l[0][0], s1=f - .4 if e > 0 else f - 1.5, sauf=(trou,) if e > 0 else ())
+    for q in (34.5, 57.5): z = float(s.z(q)); s.ici(q, float(s.g(q)) - .16); s.boite((0, 0, z), (.5, .42, 1.25), lin((178, 172, 160)), "beton", dessous=False); s.fin()                      # deux gros potelets de béton (photos)
+    muret(s, np.linspace(0., f - 1.5, 30), -4.86); chevrons(s, np.arange(3.6, f - 2, 19.8), 2.85)
     s.prends(x); g, d = 1.05, -1.05; K = s.K; s.bande(K[:2, 0], g, K[:2, 3], d, K[:2, 3], lin(BETON_CLAIR)); s.bande(K[:2, 0], g, K[:2, 3] - .3, d, K[:2, 3] - .3, lin(BETON_CLAIR) * .5); volee(s, K[1, 0], K[2, 0], K[1, 3], K[2, 3], g, d, (186, 180, 168), ("lisses", SOMBRE, None)); s.ici((K[2, 0] + K[3, 0]) / 2, 0); s.boite((0, 0, K[2, 3] - .4), (K[3, 0] - K[2, 0], 2.1, .4), lin(BETON_CLAIR), "beton"); s.boite((0, 0, 6.8), (.7, .7, K[2, 3] - 7.1), lin(BETON_CLAIR) * .9, "beton", dessous=False); s.fin(); volee(s, K[3, 0], K[4, 0], K[3, 3], K[4, 3], g, d, (186, 180, 168), ("lisses", SOMBRE, None), fond=6.8)
     for e in (1, -1): garde_corps(s, e, motif="lisses", col=SOMBRE, retrait=.1, dz=0., s0=K[2, 0], s1=K[3, 0]); garde_corps(s, e, motif="lisses", col=SOMBRE, retrait=.1, dz=0., s0=K[0, 0] + .2, s1=K[1, 0])
 
 
-def bretelle(s):                                                     # rampe courbe à poutres d'acier sombre, béquille à deux poteaux et contrefiches sur un socle de béton
-    n = (62, 60, 58); S = s.K[:, 0]; dessus(s, S); dessous(s, lambda q: np.full(len(q), 1.05), [(2.9, 2.6), (.15, -.15), (-2.6, -2.9)], n, "acier", corniche=.6, console=.45); c = lin(n); q = s.t["piles"][0][0]; z = float(s.z(q)) - 1.05; b = 7.7; s.ici(q); s.boite((0, 0, b - .6), (2.6, 5.2, 1.5), lin((178, 174, 166)), "beton", dessous=False); s.boite((0, 0, z - .45), (.5, 5.8, .5), c, "acier")
+def bretelle(s):                                                     # rampe courbe à poutres d'acier sombre, béquille à deux poteaux et contrefiches sur un socle de béton, puis remblai entre deux murs
+    r = s.t; u, t = coupe_t(r, r["remblai"]); s.prends(u); n = (62, 60, 58); S = s.K[:, 0]; dessus(s, S); dessous(s, lambda q: np.full(len(q), 1.05), [(2.9, 2.6), (.15, -.15), (-2.6, -2.9)], n, "acier", corniche=.6, console=.45); c = lin(n); q = s.t["piles"][0][0]; z = float(s.z(q)) - 1.05; b = 7.7; s.ici(q); s.boite((0, 0, b - .6), (2.6, 5.2, 1.5), lin((178, 174, 166)), "beton", dessous=False); s.boite((0, 0, z - .45), (.5, 5.8, .5), c, "acier")
     for e in (1, -1): s.boite((-.4, e * 1.7, b + .8), (.5, .4, z - b - 1.2), c * 1.1, "acier"); s.barre((1., e * 1.7, b + .85), (-.35, e * 1.7, z - .5), .22, lin((92, 104, 112)))
-    s.fin(); mats(s)
+    s.fin(); mats(s); f = r["s1"] - 2.4
     for q in np.arange(2., 57., 4.): zz = float(s.z(q)); s.barre(s.P(q, 2.6, zz - .8), s.P(q, -2.6, zz - .8), .18, c * .8)
-    for e in (1, -1): garde_corps(s, e, .8, "lisses", (84, 80, 76), dz=.55, s0=-1., s1=60.); q = S[(S > -1.5) & (S < 61.5)]; v = (s.g(q) if e > 0 else s.d(q)); s.anneaux(np.stack([s.P(q, v - e * .02, s.z(q) + .2), s.P(q, v - e * .02, s.z(q) + .56), s.P(q, v - e * .3, s.z(q) + .56), s.P(q, v - e * .3, s.z(q) + .1)], 1), lin((176, 170, 160)), "beton", ferme=False, rond=False)
-    culees(s, 1.05)
+    culees(s, 1.05, fin=False); remblai(s, t, h=0., cotes=()); s.prends(r)
+    for q in (16., 50., 84.): velo(s, q, -1.6, 1)                     # la file des vélos, à l'ouest de la double ligne
+    for e in (1, -1): garde_corps(s, e, .8, "lisses", (84, 80, 76), dz=.55, s0=-1., s1=f - 1.); q = s.K[(s.K[:, 0] > -1.5) & (s.K[:, 0] < f + .1), 0]; v = (s.g(q) if e > 0 else s.d(q)); s.anneaux(np.stack([s.P(q, v - e * .02, s.z(q) + .1), s.P(q, v - e * .02, s.z(q) + .6), s.P(q, v - e * .28, s.z(q) + .6), s.P(q, v - e * .28, s.z(q) + .1)], 1), lin((96, 84, 76)), "beton", ferme=False, rond=False)      # bandeau d'acier rouillé
 
 
 def misery(s):                                                       # passerelle au-dessus du jardin extraordinaire : tablier d'acier sombre, bande de bois surélevée (LiDAR)

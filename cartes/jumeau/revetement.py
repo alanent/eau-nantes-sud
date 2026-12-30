@@ -15,7 +15,7 @@ from scipy import ndimage as ndi
 from PIL import Image, ImageDraw
 sys.dont_write_bytecode = True; sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D
-import fichiers, cadastre
+import fichiers, cadastre, sous_ponts
 _s = iu.spec_from_file_location("jm", "app/scripts/jumeau_mobilier.py"); JM = iu.module_from_spec(_s); _s.loader.exec_module(JM)
 TROTTOIR, DALLES, PAVES, BETON, HERBE, TRAM, SABLE = range(7); N = 2048
 NATURE = {"paving_stones": DALLES, "tiles": DALLES, "sett": PAVES, "cobblestone": PAVES, "unhewn_cobblestone": PAVES, "concrete": BETON, "sand": SABLE, "compacted": SABLE, "fine_gravel": SABLE, "gravel": SABLE, "dirt": SABLE, "grass": HERBE}
@@ -157,7 +157,7 @@ def livre(n):                                                      # sol.npz, so
     S = f"{D}{n}/"; c = CADRES[n]; o = np.array([(c[0] + c[2]) / 2, (c[1] + c[3]) / 2])
     if not os.path.exists(S + "sol_brut.npz"): shutil.copy(S + "sol.npz", S + "sol_brut.npz")
     q = np.load(S + "sol_brut.npz"); v, f = q["v"].astype("f8"), q["f"]; x, y = v[:, 0] + o[0], v[:, 1] + o[1]; haut = np.abs(v[:, 2] - lire(z, x, y, b)) < .8; v[:, 2] += np.where(haut, lire(d, x, y, b), 0)
-    dedans = haut & (lire(pub.astype("f4"), x, y, b) > .99) & (lire(w, x, y, b) > .999); v[:, 2] = np.where(dedans, lire(z + d, x, y, b), v[:, 2]); np.savez_compressed(S + "sol.npz", v=v.astype("f4"), f=f); fichiers.sol(f"app/site/jumeau/tuiles/{n}/sol.bin", v, f.astype("i8"), c[2] - c[0])
+    dedans = haut & (lire(pub.astype("f4"), x, y, b) > .99) & (lire(w, x, y, b) > .999); v[:, 2] = np.where(dedans, lire(z + d, x, y, b), v[:, 2]); v = sous_ponts.abaisse(v, o)[0]; np.savez_compressed(S + "sol.npz", v=v.astype("f4"), f=f); fichiers.sol(f"app/site/jumeau/tuiles/{n}/sol.bin", v, f.astype("i8"), c[2] - c[0])
     return n + " revêtements : %d Ko, chaussée %d %%, piéton %d %%" % carte(n, G) + f" {time.time() - t0:.0f} s"
 
 

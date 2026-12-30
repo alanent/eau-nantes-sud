@@ -5,7 +5,7 @@ Repère « île » : mètres depuis (354500, 6688350), x est, y nord, z altitude
 Le tracé de départ vient de la BD TOPO de l'IGN. Une pile est placée par le LiDAR (points sous le tablier), la photo aérienne (balcons, socles) ou, faute de mieux,
 par visée depuis des photos de rue Panoramax (à 6 m près environ) : le champ « source » le dit ; « suppose » : rien ne la montre, elle est placée par symétrie ou par alignement.
 Les ouvrages droits des quartiers hors de l'île (OUVRAGES) sont des dalles, souvent biaises : une surface lisse ajustée au nuage, avec en plus bouts [[s du coin gauche, s du coin droit] au début, puis à la fin],
-pied [altitude du sol devant chaque appui], ecart (médiane des écarts au nuage, en m) et marches (s où un escalier commence). Les coupes donnent la chaussée ; les trottoirs montent de « ht » (COUPES). couverts : la galerie du CHU, un toit et non un tablier.
+pied [altitude du sol devant chaque appui], ecart (médiane des écarts au nuage, en m) et marches (s où un escalier commence). remblai : s où le tablier finit et où la chaussée continue sur un remblai entre deux murs ; rue : niveau du sol au pied de ces murs, lu par sous_ponts.py. Les coupes donnent la chaussée ; les trottoirs montent de « ht » (COUPES). couverts : la galerie du CHU, un toit et non un tablier.
 Avec un nom en argument, les tabliers déjà dans ponts.json sont gardés tels quels, sauf ceux de ce nom ; ni les autres images ni luminaires.json ne sont refaits.
     .venv/bin/python -I cartes/jumeau/ponts.py luminaires [inventaire.geojson]     → luminaires.json seul : les mâts déjà rangés restent, ceux des carrés de l'anneau s'ajoutent (inventaire téléchargé, ou lu dans le fichier donné)"""
 import io, json, math, os, sys, time, unicodedata, urllib.parse, urllib.request
@@ -68,7 +68,7 @@ OUVRAGES = [
     dict(nom="Pont de l'allée des Généraux-Patton-et-Wood", tab="route", axe=[(356118, 6689418), (356133, 6689433)], couloir=(9, -9)),
     dict(nom="Pont du quai Malakoff", tab="route", axe=[(356142, 6689400), (356183, 6689416)], couloir=(-3.6, -21)),
     dict(nom="Pont-rail du canal Saint-Félix", tab="rail", axe=[(356142, 6689400), (356183, 6689416)], couloir=(15, -2.6)),
-    dict(nom="Pont de la Rotonde", tab="route", axe=[(356078, 6689403), (356096, 6689361)], couloir=(9.5, -8.4), coins=[(-1., 8.7), (-1., -8.3), (45., -8.3), (45., 7.4)], piles=[(16., A), (34.4, P)]),
+    dict(nom="Pont de la Rotonde", tab="route", axe=[(356078, 6689403), (356096, 6689361)], couloir=(9.5, -8.4), coins=[(-1., 8.7), (-1., -8.3), (16., -8.3), (16., 8.25)], piles=[(16., A)], mats=[(15.5, 6.75, 7.86, 1.2, 2, "VERT NANTAIS")]),      # jusqu'à la pile seulement : au-delà, le tablier tourne de 3° et se rétrécit (RAMPE)
     dict(nom="Pont de la Rotonde", tab="dalle ouest", axe=[(356068.44, 6689398.9), (356086.44, 6689356.9)], couloir=(2., -2.6), coins=[(-.5, 2.05), (-.5, -2.2), (14.5, -1.9), (14.5, 2.05)]),
     dict(nom="Pont du boulevard Saint-Aignan", tab="route", axe=[(353571, 6688554), (353583, 6688580)], couloir=(15, -15)),
     dict(nom="Passerelle de la carrière Misery", tab="passerelle", axe=[(353538, 6687950.5), (353564, 6687952)], couloir=(4.5, -4.5), coins=[(1., 2.9), (1., -3.8), (24.5, -3.8), (24.5, 2.9)], zone=(-4, -1.2)),
@@ -130,6 +130,10 @@ BRISEES = [
     dict(nom="Passerelle des voies de la Roche", tab="rampe basse", noeuds=[(357738.4, 6689828., 10.75), (357740.4, 6689815.5, 9.2)], large=1.1, classes=(17, 1, 6)),
 ]
 BRETELLE = ("Bretelle du pont de la Rotonde", "route", [(356048.7, 6689399.7), (356055.4, 6689392.8), (356062.0, 6689385.8), (356068.7, 6689378.9), (356074.8, 6689371.7), (356080.5, 6689364.3), (356085.4, 6689356.7)], (4.6, -4.6), [(39., P)])
+# Le sud du pont de la Rotonde : le tablier tourné de 3°, puis la rampe entre ses murs, d'un seul tenant, et la bretelle qui longe la rampe un mètre plus haut. Repère de mesure : s et v du tablier « route ».
+ROTONDE = ((356077.25, 6689404.75), (356096.08, 6689360.81), -1.9)      # origine, direction, s de l'origine
+RAMPE = dict(nom="Pont de la Rotonde", tab="rampe", bords=[(16., 6.25, -8.38), (103., 10.6, -4.02)], culee=45.6, piles=[(34.4, P)], mats=[(31., 6.95, 8., 0, 1, "VERT NANTAIS"), (37.1, -7., 8., 0, 1, "VERT NANTAIS")])      # le mât ouest : sur la photo aérienne, à s 37
+SUITE = [(52., -6.65, -14.1), (56., -6.4, -13.7), (60., -6.15, -13.35), (66., -5.85, -13.1), (72., -5.55, -12.8), (78., -5.25, -12.45), (84., -4.95, -12.2), (90., -4.65, -11.9), (96., -4.35, -11.65), (102., -4.05, -11.35), (108., -3.75, -10.9), (114., -3.45, -10.6), (118., -3.25, -10.4)]      # la bretelle posée sur son remblai : (s, bord gauche, bord droit)
 ESCALIERS = [dict(nom="Pont de la Rotonde", tab="escalier est", axe=[(356098.08, 6689374.94), (356112.78, 6689381.24)], large=2.1, coupes=[(0., 14.0), (2., 14.0), (7.8, 10.85), (9.2, 10.85), (15., 7.8)])]
 COUVERTS = [dict(nom="Galerie du CHU", axe=[(355449, 6688735), (355470, 6688746)], large=2.7, s=(0, 23.5), haut=3.2)]      # une passerelle fermée : le nuage ne voit que son toit ; hors des tabliers, la page n'y fait pas marcher
 
@@ -297,9 +301,51 @@ def brisee(nom, tab, noeuds, large, classes=(17,), piles=()):         # une pass
     return {"nom": nom, "tablier": tab, "longueur": round(float(sa[-1]), 1), "largeur": round(lg, 2), "s0": -X, "s1": round(float(sa[-1] + X), 2), "s_axe": -X, "axe": np.round(pts - O, 2).tolist(), "coupes": np.round(C, 3).tolist(), "sol": {"s": -X, "pas": 2, "z": np.round(so, 2).tolist()}, "piles": [list(q) for q in piles], "lampes": [], "bouts": [[0., 0.], [round(float(sa[-1]), 2)] * 2], "pied": [round(float(so[0]), 2), round(float(so[-1]), 2)], "ecart": round(float(np.median(ec)), 3)}
 
 
-def bretelle():                                                      # la rampe courbe de la Rotonde : la classe 17 s'arrête 6 m avant la butte, le relief de surface donne la suite ; la béquille est placée par son point au sol
-    t = mesure(*BRETELLE); A_ = np.array(t["axe"]); d = (A_[-1] - A_[-2]) / np.hypot(*(A_[-1] - A_[-2])); A_ = np.vstack([A_, A_[-1] + d * 4, A_[-1] + d * 8]); C = [c for c in t["coupes"] if c[0] < t["s1"] + .1]; g, d = C[-1][1:3]
-    t.update(axe=np.round(A_, 2).tolist(), coupes=C + [[57., g, d, 14.13, 0.], [61., g, d, 14.02, 0.], [62., g, d, 13.75, 0.]], s1=60.5, piles=[[round(float(Axe(A_).sv(np.array([[356080.2, 6689364.8]]) - O)[0][0] + t["s_axe"]), 1), P]]); return t
+def rotonde_sv():                                                   # le repère de mesure de la rampe : (s, v) → plan, et l'inverse, en mètres depuis O
+    a, b = (np.array(q) - O for q in ROTONDE[:2]); e = (b - a) / np.hypot(*(b - a)); n = np.array([-e[1], e[0]]); s0 = ROTONDE[2]
+    return (lambda s, v: a + e * (np.asarray(s, float)[..., None] - s0) + n * np.asarray(v, float)[..., None]), (lambda p: ((p - a) @ e + s0, (p - a) @ n))
+
+
+def rue_dessous():                                                  # le niveau de la rue de part et d'autre du pont et de sa rampe : [x, y, z], tous les 3 m, au pied des murs. Entre les deux côtés, l'IGN a interpolé une fausse butte : sous_ponts.py la remplace
+    xy, sv = rotonde_sv(); c = xy(70., 0.) + O; N = nuage((c[0] - 75, c[1] - 75, c[0] + 75, c[1] + 75)); N = N[(N[:, 3] == 2) & (N[:, 2] < 9.2)]; s, v = sv(N[:, :2] - O); o = []
+    for q in np.arange(18., 121., 3.):
+        for w in ((7.75 + .05 * (q - 46) + .5, 7.75 + .05 * (q - 46) + 3.), (-15.5 - 3. + .045 * min(q - 46, 60), -15.5 + .045 * min(q - 46, 60)) if q > 46 else (-17.5 - .35 * max(46 - q, 0) - 3, -17.5 - .35 * max(46 - q, 0)), *([(-2.5, 2.5)] if q > 105 else [])):      # le troisième : la chaussée, après le bas de la rampe
+            k = (np.abs(s - q) < 1.5) & (v > w[0]) & (v < w[1])
+            if k.sum() > 8: o.append([*np.round(xy(q, np.mean(w)), 2).tolist(), round(float(np.median(N[k, 2])), 2)])
+    return o
+
+
+def altitudes(P, large, N):                                         # altitude du dessus en chaque point d'un axe : médiane des points du nuage (sol ou tablier) sur la chaussée, lissée sur une quinzaine de mètres
+    a = Axe(P + O); s, v = a.sv(N[:, :2]); k = np.isin(N[:, 3], (2, 17)) & (np.abs(v) < large); q = np.arange(0., a.s[-1] + .1, 1.5); z = []
+    for x in q:
+        h = N[k & (np.abs(s - x) < 1.2), 2]; h = h[h > 8.4]; z.append(np.median(h) if len(h) > 15 else np.nan)
+    z = np.array(z); m = np.isfinite(z); return a.s, np.interp(a.s, q, lisse(np.interp(q, q[m], z[m]), 7))
+
+
+def rampe(nom, tab, bords, culee, piles, mats):                      # tablier et remblai d'un seul tenant : axe droit au milieu des bords, altitude au nuage ; remblai : s où finit le tablier et où commencent les murs
+    xy, sv = rotonde_sv(); (s0, g0, d0), (s1, g1, d1) = bords; a, b = xy(s0, (g0 + d0) / 2), xy(s1, (g1 + d1) / 2); L_ = float(np.hypot(*(b - a))); e = (b - a) / L_; n = np.array([-e[1], e[0]]); c = (a + b) / 2 + O; N = nuage((c[0] - 60, c[1] - 60, c[0] + 60, c[1] + 60))
+    ax, z = altitudes(np.array([a, b]), 3.5, N); l = float((xy(s0, g0) - a) @ n); S = np.r_[np.arange(0., L_ - 1.5, 3.), L_]; C = np.array([(q, l, -l, np.interp(q, ax, z), 0.) for q in S]); C = np.vstack([[-.3, l, -l, C[0, 3], 0.], C, [L_ + 1.2, l, -l, C[-1, 3] - .24, 0.]]); ici = lambda s, v: ((xy(s, v) - a) @ e, (xy(s, v) - a) @ n)
+    k = np.isin(N[:, 3], (2, 17)); p = N[k, :2] - O - a; s_, v_ = p @ e, p @ n; w = (s_ > 0) & (s_ < L_) & (np.abs(v_) < 3.5); ec = np.abs(N[k, 2][w] - np.interp(s_[w], C[:, 0], C[:, 3])); ec = ec[ec < 1]; sc = round(float(ici(culee, 0.)[0]), 2)
+    print(f"{nom} / {tab} : {L_:.0f} m, dont {sc:.0f} de tablier, large de {2 * l:.1f}, z {C[:, 3].min():.2f} à {C[:, 3].max():.2f}, écart au nuage {np.median(ec) * 100:.0f} cm (9 points sur 10 : {np.percentile(ec, 90) * 100:.0f})", flush=True)
+    return {"nom": nom, "tablier": tab, "longueur": round(L_, 1), "largeur": round(2 * l, 2), "s0": -.3, "s1": round(L_ + 1.2, 2), "s_axe": -.3, "axe": np.round([a - e * .3, a + e * (L_ + 1.2)], 2).tolist(), "coupes": np.round(C, 3).tolist(), "sol": {"s": 0., "pas": 5, "z": [7.8] * int(L_ / 5 + 2)}, "piles": [[round(float(ici(q, 0.)[0]), 1), w] for q, w in piles], "lampes": [],
+            "mats": [[round(float(ici(q, v)[0]), 1), round(float(ici(q, v)[1]), 2), *r] for q, v, *r in mats], "bouts": [[0., 0.], [round(L_, 2)] * 2], "pied": [7.8, 7.8], "ecart": round(float(np.median(ec)), 3), "remblai": sc, "rue": rue_dessous()}
+
+
+def bretelle():                                                      # la rampe courbe de la Rotonde : la classe 17 s'arrête à la culée ; ensuite la chaussée descend sur un remblai entre deux murs, mesurée sur les points « sol » (SUITE) ; la béquille est placée par son point au sol
+    t = mesure(*BRETELLE); xy, _ = rotonde_sv(); A_ = np.array(t["axe"]); K = np.array([c for c in t["coupes"] if c[0] < t["s1"] + .1]); s = t["s_axe"] + np.r_[0, np.cumsum(np.hypot(*np.diff(A_, axis=0).T))]; k = s < t["s1"] - 2.5; M_ = np.array([xy(q, (g + d) / 2) for q, g, d in SUITE])
+    A_ = np.vstack([A_[k], M_]); g_ = shapely.LineString(A_); Q = shapely.get_coordinates(shapely.line_interpolate_point(g_, np.r_[np.arange(0, g_.length - 2, 4.), g_.length]))      # un point tous les 4 m, adouci au raccord
+    for _ in range(3): Q[1:-1] = .25 * Q[:-2] + .5 * Q[1:-1] + .25 * Q[2:]
+    s = t["s_axe"] + np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; i0 = int(k.sum()); sm = np.array([s[0] + shapely.LineString(Q).project(shapely.Point(p)) for p in M_]); l = np.array([(g - d) / 2 for _, g, d in SUITE]); c = Q[-1] / 2 + Q[i0] / 2 + O; N = nuage((c[0] - 60, c[1] - 60, c[0] + 60, c[1] + 60)); j = max(i0 - 5, 0); ax, z = altitudes(Q[j:], 2.5, N); ax = ax + s[j]
+    fin = K[-1, 0]; C = [[q, float(np.interp(q, [fin, *sm], [K[-1, 1], *l])), -float(np.interp(q, [fin, *sm], [-K[-1, 2], *l])), float(np.interp(q, ax, z)), 0.] for q in np.r_[np.arange(fin + 3, s[-1] - 1.5, 3.), s[-1]]]; d = (Q[-1] - Q[-2]) / np.hypot(*(Q[-1] - Q[-2])); C.append([s[-1] + 2.4, *C[-1][1:3], C[-1][3] - .27, 0.]); Q = np.vstack([Q, Q[-1] + d * 2.4]); sc = round(fin + 3.5, 2)
+    print(f"   puis {s[-1] - sc:.0f} m de remblai, z {C[0][3]:.2f} à {C[-1][3]:.2f}, marche au raccord {C[0][3] - K[-1, 3]:+.2f} m", flush=True)
+    t.update(axe=np.round(Q, 2).tolist(), coupes=np.round(np.vstack([K, C]), 3).tolist(), s1=round(float(s[-1] + 2.4), 2), longueur=round(float(s[-1]), 1), remblai=sc, piles=[[round(float(Axe(Q).sv(np.array([[356080.2, 6689364.8]]) - O)[0][0] + t["s_axe"]), 1), P]], mats=[[1.2, -3.1, 8.0, 0, 1, "VERT NANTAIS"]]); return t
+
+
+def raccorde_rotonde(T):                                             # à la file de poteaux où le tablier tourne, les deux moitiés arrivent à la même hauteur : la pente est reprise sur les trois derniers mètres de l'une et le premier de l'autre ; à l'entrée nord, la première coupe descend de 7 cm : à pied, on voyait une lèvre de 10 cm au-dessus de la rue
+    a, b = (next((t for t in T if t["nom"] == RAMPE["nom"] and t["tablier"] == n), None) for n in ("route", "rampe"))
+    if not a or not b: return
+    A, B = np.array(a["coupes"]), np.array(b["coupes"]); s0 = RAMPE["bords"][0][0]; za, zb = np.interp(s0, A[:, 0], A[:, 3]), B[B[:, 0] >= 0][0, 3]; z = (za + zb) / 2; k = np.clip((A[:, 0] - s0 + 3) / 3, 0, 1); A[:, 3] += (z - za) * k; A[:, 4] *= 1 - k; A[0, 3] -= .07; B[B[:, 0] <= 0, 3] = z; A[A[:, 0] > s0, 3] = np.interp(A[A[:, 0] > s0, 0] - s0, B[:, 0], B[:, 3]); a["coupes"], b["coupes"] = np.round(A, 3).tolist(), np.round(B, 3).tolist()
+    print(f"   raccord de la rampe : le tablier arrivait à {za:.2f} m et la rampe à {zb:.2f} m, tous deux à {z:.2f} m", flush=True)
 
 
 def escalier(nom, tab, axe, large, coupes):                          # une volée hors du tablier : départ, direction, largeur, (s, altitude) lues sur le nuage
@@ -331,8 +377,9 @@ COUPES = {
     "Pont de la rue de Feltre": dict(trottoirs=[5.2, -4.4], lignes=[], periode=8, ht=.08),
     "Pont de l'allée des Généraux-Patton-et-Wood": dict(trottoirs=[3.3, -2.7], lignes=[(.4, .15, 0, 0), (-2.35, .12, 3, 3.)], periode=12),
     "Pont du quai Malakoff": dict(trottoirs=[-7., -15.3], lignes=[(-11.2, .15, 3, 3.5)], periode=13, ht=.05),
-    "Pont de la Rotonde/route": dict(trottoirs=[4.4, -6.3], lignes=[(1.3, .15, 3, 3.5)], periode=13, ht=.1),
-    "Bretelle du pont de la Rotonde": dict(trottoirs=[2.9, -2.9], lignes=[(0, .15, 0, 0)], periode=12),
+    "Pont de la Rotonde/route": dict(trottoirs=[3.3, -5.9], lignes=[(.3, .22, 3, 1.1)], teintes=[(.3, -5.9, (113, 109, 104))], periode=12.3, ht=.1),      # bordures et ligne dans le prolongement de celles de la rampe
+    "Pont de la Rotonde/rampe": dict(trottoirs=[4.35, -4.82], lignes=[(1.4, .25, 0, 0)], teintes=[(1.4, -4.82, (113, 109, 104))], periode=13, ht=.1),      # à droite de la ligne, d'un enrobé plus sombre, la file partagée par les voitures et les vélos (chevrons) ; à gauche, les bus (photos de rue de 2025 et 2026)
+    "Bretelle du pont de la Rotonde": dict(trottoirs=[3.25, -3.25], lignes=[(.8, .14, 0, 0), (.45, .12, 3, 3), (.1, .14, 0, 0)], teintes=[(3.25, -3.25, (115, 109, 102))], periode=12),      # à sens unique vers le sud : les voitures à l'est de la double ligne, les vélos à l'ouest (photos de rue) ; aucun trottoir, les bords ne sont que le pied des glissières
     "Pont du boulevard Saint-Aignan": dict(trottoirs=[9.9, -7.9], lignes=[(8.3, .15, 2, 1.5), (-6.4, .15, 2, 1.5), (1.9, .12, 0, 0), (0, .12, 0, 0)], zebra=(1.8, .1), periode=10.5),
     "Pont du boulevard de la Liberté": dict(trottoirs=[5.4, -4.3], lignes=[(.4, .15, 0, 0)], periode=10),
     "Pont de la rue Chevreul": dict(trottoirs=[7.9, -5.], lignes=[(-.75, .25, 3, 1.5), (6.6, .15, 3, 1.5)], periode=13.5, ht=.1),
@@ -482,9 +529,10 @@ def luminaires(T, ajout=False, inventaire=None):                                
 
 
 def tout(voulu):
-    os.makedirs(D + "ile", exist_ok=True); J = json.load(open(SORTIE)) if voulu and os.path.exists(SORTIE) else {"tabliers": []}; T = []; faits = [(p[:2], lambda p=p: mesure(*p)) for p in PONTS] + [(BRETELLE[:2], bretelle)] + [((p["nom"], p["tab"]), lambda p=p: dalle(**p)) for p in OUVRAGES] + [((p["nom"], p["tab"]), lambda p=p: escalier(**p)) for p in ESCALIERS] + [((p["nom"], p["tab"]), lambda p=p: brisee(**p)) for p in BRISEES]
+    os.makedirs(D + "ile", exist_ok=True); J = json.load(open(SORTIE)) if voulu and os.path.exists(SORTIE) else {"tabliers": []}; T = []; faits = [(p[:2], lambda p=p: mesure(*p)) for p in PONTS] + [(BRETELLE[:2], bretelle)] + [((p["nom"], p["tab"]), lambda p=p: dalle(**p)) for p in OUVRAGES] + [((p["nom"], p["tab"]), lambda p=p: escalier(**p)) for p in ESCALIERS] + [((RAMPE["nom"], RAMPE["tab"]), lambda: rampe(**RAMPE))] + [((p["nom"], p["tab"]), lambda p=p: brisee(**p)) for p in BRISEES]
     for cle, f in faits:
         a = [t for t in J["tabliers"] if (t["nom"], t["tablier"]) == cle]; T += a if voulu and a and not any(q in cle[0] for q in voulu) else [f()]
+    raccorde_rotonde(T)
     if voulu: habille_([t for t in T if any(q in t["nom"] for q in voulu)]); [t.setdefault("mats", []) for t in T]      # les autres tabliers gardent leurs images et leurs mâts ; luminaires.json se refait à part (« luminaires »)
     else: habille(T); luminaires(T)
     json.dump({"origine": O.tolist(), "tabliers": T, "couverts": [couvert(**q) for q in COUVERTS]}, open(SORTIE, "w"), ensure_ascii=False, separators=(",", ":")); print(SORTIE, os.path.getsize(SORTIE) // 1024, "Ko")

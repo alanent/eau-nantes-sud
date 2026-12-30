@@ -10,6 +10,7 @@
   marche     marche.bin : trottoirs, rues piétonnes, sentiers et places, coupés partout où il y a un mur, une chaussée ou de l'eau
   horaires   horaires.bin : chaque passage du GTFS Naolib dans l'emprise, et le tracé suivi d'un arrêt au suivant (rues, du côté droit ; trams : la voie de leur sens dans
              OpenStreetMap, celle que dessine ajouts/rail.py ; hors de ce relevé, l'axe des rails de la BD TOPO, du côté droit)
+  sous_ponts ne change que l'altitude dans les trois fichiers, sans rien recalculer d'autre ni rien télécharger : à lancer seul quand un pont ou le terrain dessous a changé
 
 Emprise : les trams, les bus et les grands axes couvrent la métropole ; les piétons, les carrés détaillés. Repère : celui de la maquette. Origine Lambert 93 (354500, 6688350), x vers l'est, y vers le nord, longueurs en décimètres.
 Un fichier = du gzip : longueur de l'en-tête (4 octets), en-tête JSON, puis les colonnes citées dans « cols », alignées sur 4 octets. La page le relit dans circulation.js.
@@ -82,6 +83,7 @@ class Tabliers:
         for t in l:
             for p, q in zip(t, t[1:]): A, B, C, D = (p[0], p[1], p[4]), (p[2], p[3], p[4]), (q[2], q[3], q[4]), (q[0], q[1], q[4]); tri += [(A, B, C), (A, C, D)]
         tri = [t for t in tri if shapely.Polygon([p[:2] for p in t]).area > .05]; self.tri = np.array(tri); self.g = np.array([shapely.Polygon(t[:, :2] + O) for t in self.tri]); self.a = STRtree(self.g)
+        "cartes/jumeau" in sys.path or sys.path.insert(0, "cartes/jumeau"); import sous_ponts; self.bas = sous_ponts
         self.mnt = rasterio.open(ILE + "MNT_nantes.tif"); self.m = self.mnt.read(1); e = json.load(open(TUILES + "eau.json"))
         self.vrt = rasterio.open(ILE + "MNT_metropole.vrt"); self.eau = shapely.make_valid(shapely.MultiPolygon([shapely.Polygon(np.array(p[0]) + O, [np.array(h) + O for h in p[1:]]) for g in [e, *e["hauts"]] for p in g["polygones"]])); Z = shapely.union_all([shapely.box(*c) for c in carres().values()])
         loin = [shapely.make_valid(J.shape(f["geometry"])) for f in json.load(open("data/nm/surfaces_hydro.geojson"))["features"]]; loin = [shapely.force_2d(g) for g in loin if g.area > 1500]; self.eau = shapely.union_all([self.eau, shapely.union_all(loin).difference(Z)]); shapely.prepare(self.eau)      # hors des carrés : les surfaces en eau de la BD TOPO
@@ -95,14 +97,15 @@ class Tabliers:
     def sol(self, xy):
         i, j = rasterio.transform.rowcol(self.mnt.transform, xy[:, 0], xy[:, 1]); i, j = np.array(i, int), np.array(j, int); ok = (i >= 0) & (j >= 0) & (i < self.m.shape[0]) & (j < self.m.shape[1]); r = np.full(len(xy), np.nan); r[ok] = self.m[i[ok], j[ok]]
         if not ok.all(): v = np.array([v[0] for v in self.vrt.sample(xy[~ok])], float); v[v == 0] = np.nan; r[~ok] = v      # hors du centre : les dalles de 1 km des carrés livrés ; le fichier rend 0 là où il n'a pas de dalle
-        r[(r < -50) | (r > 500)] = np.nan; return r
+        r[(r < -50) | (r > 500)] = np.nan; return np.fmin(r, self.bas.niveau(np.asarray(xy, float)[:, :2] - O))      # au pont de la Rotonde, le sol corrigé de la maquette, pas la butte de l'IGN
     def dedans(self, p, z, marge=1.7):
         """L'axe de la rue n'est pas toujours au milieu du pont : un bus qui dépasserait du tablier est ramené de côté, au plus de 3 m."""
         if not (z > 0).any(): return p
-        if not hasattr(self, "int"): self.int = shapely.buffer(shapely.unary_union(shapely.buffer(self.g, .1)), -marge); shapely.prepare(self.int)
-        P = shapely.points(p); k = np.flatnonzero((z > 0) & ~shapely.contains(self.int, P)); q = p.copy(); t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]
+        if not hasattr(self, "int"): self.int = {}
+        if marge not in self.int: self.int[marge] = shapely.buffer(shapely.unary_union(shapely.buffer(self.g, .1)), -marge); shapely.prepare(self.int[marge])
+        P = shapely.points(p); k = np.flatnonzero((z > 0) & ~shapely.contains(self.int[marge], P)); q = p.copy(); t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]
         for i in k:
-            v = shapely.get_coordinates(shapely.shortest_line(P[i], self.int)); v = v[1] - v[0]; l = np.hypot(*v)
+            v = shapely.get_coordinates(shapely.shortest_line(P[i], self.int[marge])); v = v[1] - v[0]; l = np.hypot(*v)
             if l < 3 and abs(v @ t[i]) < .5 * l: q[i] = p[i] + v
         self.pousses = getattr(self, "pousses", 0) + int((q != p).any(1).sum()); return q
     def prolonge(self, p, z):
@@ -133,7 +136,7 @@ class Tabliers:
         for q in de[::-1]: k.append(int(q[k[-1]]))
         k = np.array(k[::-1]); n = np.where(k == 1, np.maximum(np.round(np.nan_to_num(h) * 10), 1), 0).astype(int); self.aplanis = getattr(self, "aplanis", 0) + int(((n > 0) != (z > 0)).sum()); return n
     def dessous(self, p, z):
-        """Pour les bus qui passent sous un pont : à deux endroits (vers 1590, 1012 et 2433, -716) le relevé du LiDAR y remonte presque jusqu'au tablier, et le bus sauterait par-dessus cette fausse butte. Là où le sol fait ainsi une marche, on reste au niveau de la rue, supposé tout droit entre les deux derniers points sûrs de part et d'autre (z en décimètres, 0 : au sol)."""
+        """Pour les bus qui passent sous un pont : par endroits (vers 2433, -716 par exemple) le modèle de terrain y remonte presque jusqu'au tablier, et l'on sauterait par-dessus cette fausse butte. Là où le sol fait ainsi une marche, on reste au niveau de la rue, supposé tout droit entre les deux derniers points sûrs de part et d'autre (z en décimètres, 0 : au sol). Le bus traverse alors la butte : les voitures, les vélos et les piétons n'y ont pas droit, on les verrait disparaître dans la terre. Le vrai remède est d'abaisser le terrain (cartes/jumeau/sous_ponts.py), comme au pont de la Rotonde."""
         zt, d = self.z(p); zs = self.sol(p); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); sous = (z == 0) & (d < 4); z = z.copy(); i = 0
         while i < len(p):
             j = i
@@ -142,8 +145,35 @@ class Tabliers:
             if b - a < 2 or a < 0 or b >= len(p) or z[a] or z[b]: continue
             e = np.abs(np.diff(zs[a:b + 1])); y = np.interp(s[a:b + 1], s[[a, b]], zs[[a, b]]); h = zs[a:b + 1] - y; pris = h > .3
             if not ((e > .6) & (e > .12 * np.diff(s[a:b + 1]))).any() or not h.max() > 1 or abs(zs[b] - zs[a]) > .08 * (s[b] - s[a]) or (zt[a:b + 1] - y)[pris].min() < 3: continue
+            pris[:-1] |= pris[1:].copy(); pris[1:] |= pris[:-1].copy()      # et les deux voisins : la page va tout droit entre deux points qui portent une altitude, sinon elle reprend le terrain
             z[a:b + 1][pris] = np.round(y[pris] * 10); self.buttes = getattr(self, "buttes", 0) + int(pris.sum())
         return z
+    def raccorde(self, p, z):
+        """Au bout d'un pont, une rue au sol commence parfois sur le tablier : là où le sol se creuse sous elle, à moins de 25 m du bout, elle reste à la hauteur du tablier. Et entre le dernier point du tablier et le premier au sol, on descend tout droit si le terrain fait un creux : ce point-là porte alors l'altitude du sol (z en décimètres, 0 : au sol). Le creux peut n'être que sous le bout du tablier : à l'entrée nord de la Rotonde, les voitures s'enfonçaient de 2 m sur les trois derniers mètres."""
+        zt, d = self.z(p); zs = self.sol(p); z = z.copy(); n = len(p); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); creux = (z == 0) & (d < .5) & (zt - zs > .4); i = 0
+        while i < n:
+            j = i
+            while j < n and creux[j]: j += 1
+            a, b = i - 1, j; i = j + 1
+            if b - a < 2 or s[min(b, n - 1)] - s[max(a, 0)] > 25: continue
+            bon = [abs((z[k] / 10 if z[k] else zs[k]) - zt[q]) < .4 + .12 * (abs(s[k] - s[q])) for k, q in ((a, a + 1), (b, b - 1)) if 0 <= k < n]
+            if bon and all(bon): z[a + 1:b] = np.maximum(np.round(zt[a + 1:b] * 10), 1); self.bouts = getattr(self, "bouts", 0) + 1
+        for c in (1, -1):
+            for i in np.flatnonzero(z > 0):
+                j = i + c
+                if not 0 <= j < n or z[j] or not np.isfinite(zs[j]) or zs[j] <= 0: continue
+                l = abs(s[j] - s[i]); h = z[i] / 10
+                if l < 1.5 or l > 60 or abs(h - zs[j]) > .5 + .12 * l: continue
+                t = np.arange(min(2.5, l / 4), l, min(2.5, l / 4))[:, None] / l; m = self.sol(p[i] + (p[j] - p[i]) * t)
+                if (h + (zs[j] - h) * t[:, 0] - m).max() > .35 or l < 12 and h - zs[i] > .35: z[j] = round(zs[j] * 10); self.raccords = getattr(self, "raccords", 0) + 1
+        return z
+    def file_est(self, p, w):
+        """La bretelle de la Rotonde, à sens unique vers le sud : sur les photos de rue, les voitures roulent à l'est de la double ligne et les vélos à l'ouest. On décale le tracé (la BD TOPO suit le milieu) ; la page met ensuite les voitures 25 cm à sa gauche et les vélos à sa droite, d'après la largeur w. Rend le tracé et la largeur en mètres."""
+        for t in self.bas.bretelles():
+            c = self.bas.le_long(t, p - O); k = (np.abs(c[1]) < 4) & (c[0] > t["s_axe"] + .01) & (c[0] < t["coupes"][-1][0] - .01)
+            if k.mean() < .6: continue
+            u = np.clip(np.minimum(c[0] - t["s0"], t["coupes"][-1][0] - c[0]) / 12, 0, 1); q = p.copy(); q[k] = self.bas.sur(t, c[0][k], 1.5 * u[k]) + O; return q, 6.
+        return p, w
     def pose(self, p, pos):
         """Un tronçon (n, 3) → points serrés sur les ponts, et leur altitude en décimètres quand ils sont portés par un tablier (0 : au sol) ; faux si le tronçon passe sur l'eau sans pont."""
         L = shapely.LineString(p); near = self.a.query(L, predicate="dwithin", distance=8)
@@ -151,6 +181,7 @@ class Tabliers:
         zt, d = self.z(p) if len(near) else (np.full(len(p), np.nan), np.full(len(p), np.inf)); zs = self.sol(p); zp = p[:, 2] if p.shape[1] > 2 else np.full(len(p), np.nan)
         haut = (d < (8 if pos > 0 else 1.5)) & (zt - np.where(np.isnan(zs), -99, zs) > .4);
         if pos <= 0: haut &= np.abs(zp - zt) < np.abs(zp - np.where(np.isnan(zs), zp - 1.5, zs))      # sans mention de pont : l'altitude de l'axe tranche entre le tablier et le sol dessous
+        if len(near): haut |= self.bas.remblai(p[:, :2] - O)
         if pos < 0: haut[:] = False
         mer = shapely.contains_xy(self.eau, p[:, :2]) & ~haut; return p[:, :2], np.where(haut, np.maximum(np.round(np.nan_to_num(zt) * 10), 1), 0).astype(int), mer.mean() < .12 if len(p) < 9 else mer.sum() < 3
 
@@ -324,7 +355,8 @@ def reseau():
     R = [r for r in R if r["pos"] >= 0 and (r["imp"] <= 4 or r["cl"] in (2, 3) or PRES.contains(shapely.Point(r["p"][len(r["p"]) // 2][:2])))]; n0 = len(R); R = file_edges(R); print("  tronçons :", n0, "→", len(R)); garde, sans = [], []
     for r in R:
         c = shapely.simplify(shapely.LineString(r["p"]), .15); r["p"], r["z"], ok = TB.pose(shapely.get_coordinates(c, include_z=True), r["pos"])
-        if r["pos"] > 0: r["p"], r["z"] = TB.enjambe(r["p"], r["z"])
+        if r["pos"] > 0: r["p"], r["z"] = TB.enjambe(r["p"], r["z"]); r["p"], r["w"] = TB.file_est(r["p"], r["w"]) if r["v"] > 0 else (r["p"], r["w"])
+        r["z"] = TB.raccorde(r["p"], r["z"])
         ok = ok or r["pos"] > 0 and r["imp"] <= 3 and shapely.length(shapely.intersection(shapely.LineString(r["p"]), TB.eau)) < 60      # un ruisseau passé sur un petit pont que la maquette ne dessine pas : une grande route ne s'arrête pas là
         if len(r["p"]) > 1 and shapely.LineString(r["p"]).length > .5: (garde if ok else sans).append(r)
     print("  sur l'eau sans pont dans la maquette, écartés :", len(sans), [(r["nom"], r["imp"], *np.round(r["p"][0][:2] - O).astype(int)) for r in sorted(sans, key=lambda r: r["imp"])][:25], "· sur un tablier :", sum((r["z"] > 0).any() for r in garde)); R = garde
@@ -405,7 +437,7 @@ def marche():
             if q.geom_type != "LineString" or q.length < 3: continue
             m = q.interpolate(.5, normalized=True)
             if not Z.contains(m): continue
-            p, z, ok = TB.pose(shapely.get_coordinates(q), pos)
+            p, z, ok = TB.pose(shapely.get_coordinates(q), pos); z = TB.raccorde(p, z)
             if ok and not (shapely.contains_xy(TB.eau, p) & (z == 0)).any(): L.append([shapely.LineString(p), z, monde((m.x, m.y), pieton), genre])
     for r in R:
         p, pos = r["p"][:, :2], r["pos"]; axe = shapely.LineString(p); axe = shapely.simplify(axe, .15); c = shapely.get_coordinates(axe)
@@ -575,7 +607,7 @@ def horaires():
         for j, q in enumerate(A):
             pp, zp, _ = TB.pose(p[j:j + 2], q[2]); dr = q[0] if m == "t" else 0 if q[1] and (q[0] < 6.4 or q[3] == 1) else q[0] / 2 - 1.9 if q[1] else max(1.25, q[0] / 4); PP += list(pp[:-1]); zz += list(zp[:-1]); W += [dr] * (len(pp) - 1); V += [m == "t" and q[1]] * (len(pp) - 1)
         PP.append(pp[-1]); zz.append(zp[-1]); W.append(q[3] if m == "t" else W[-1]); V.append(m == "t" and q[4]); PP, zz, W, V = np.array(PP), np.array(zz), np.array(W, float), np.array(V); zz = TB.prolonge(PP, zz); s_ = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(PP, axis=0).T))]); W = np.array([0 if v else np.mean(W[(s_ > x - 9) & (s_ < x + 9) & ~V]) for x, v in zip(s_, V)])      # le trait d'OpenStreetMap est la voie elle-même : pas de décalage
-        PP = decale_dur(PP, W); PP = TB.dedans(PP, zz) if m == "b" else PP; zz = TB.dessous(PP, TB.aplanit(PP, zz)) if m == "b" else zz; garde_ = simplifie(PP, zz, .08 if m == "t" else .12); Q[m, a, b] = (PP[garde_], zz[garde_])
+        PP = decale_dur(PP, W); PP = TB.dedans(PP, zz) if m == "b" else PP; zz = TB.raccorde(PP, TB.dessous(PP, TB.aplanit(PP, zz))) if m == "b" else zz; garde_ = simplifie(PP, zz, .08 if m == "t" else .12); Q[m, a, b] = (PP[garde_], zz[garde_])
     def droit(m, a, b): droits.append((nom[a], nom[b], round(math.dist(XY[a], XY[b])))); Q[m, a, b] = (np.array([XY[a], XY[b]]), np.zeros(2, int))
     trop = lambda p, vol: np.hypot(*np.diff(p[:, :2], axis=0).T).sum() > (2.5 if vol < 500 else 10) * vol + 300      # deux arrêts proches peuvent être séparés par la Loire
     TR = Tram(); R = TR.chemins(paires["t"], XY)
@@ -717,6 +749,89 @@ def secours(L, vus, XY, Q, TB, genes):
     print("  arrêts sans place au premier essai :", len(L), "· servis au second :", {s.split(":")[-1]: len(vus[s]) for s in L if vus[s]}, "· toujours sans :", [s.split(":")[-1] for s in sans])
 
 
+# ------------------------------------------------------------------ sous les ponts, sans refaire le réseau
+def sous_ponts():
+    """Relit reseau.bin, marche.bin et horaires.bin et n'y change que l'altitude « z » (en plus, pour les bus, quelques points sur la rampe ; pour les piétons, les liaisons entre deux chemins qui ne sont plus au même étage) : ce qui passe sous un pont reste au niveau de la rue (Tabliers.dessous) ; sur la rampe de la Rotonde, dont le terrain a été abaissé, on suit la chaussée du modèle. Le nombre et l'ordre des rues ne bougent pas : la simulation des bouchons s'y réfère. Relancer ne change plus rien."""
+    TB = Tabliers(); U = TB.bas.ouvrages(); Z = shapely.union_all([TB.bas.emprise(t) for T_, _ in U for t in T_]); RU = [q for q in rues() if q["cl"] < 6 and shapely.LineString(q["p"][:, :2] - O).distance(Z) < 12]; S = STRtree([shapely.LineString(q["p"][:, :2] - O) for q in RU])
+    def porte(p, y):                                               # 1 : sur l'ouvrage, 0 : dessous, -1 : aucune rue de même direction pour le dire
+        t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; zt, d = TB.z(p); o = np.where(TB.bas.remblai(p - O), 1, -1)
+        for i in np.flatnonzero((d < .5) & (o < 0)):
+            m = None; q0 = shapely.Point(p[i] - O)
+            for j in S.query(q0, predicate="dwithin", distance=8):
+                g = S.geometries[j]; a = g.project(q0); q = shapely.get_coordinates(shapely.line_interpolate_point(g, [max(a - 2, 0), min(a + 2, g.length)])); u = q[1] - q[0]; e = g.distance(q0)
+                if abs(u @ t[i]) > .8 * np.hypot(*u) and (m is None or e < m[0]): m = (e, RU[j]["pos"] > 0)
+            if m: o[i] = m[1]
+        i = 0; sur = TB.bas.remblai(p - O) | (y > 0) & (np.abs(y / 10 - np.nan_to_num(zt)) < 1.5)
+        while i < len(p):                                          # d'un bout à l'autre de l'ouvrage on ne change pas d'étage : un seul point sûr décide pour la suite
+            j = i
+            while j < len(p) and d[j] < .5: j += 1
+            if j > i and sur[i:j].any(): o[i:j] = 1
+            i = j + 1
+        return o, zt
+    def serre(P, C, n, k):                                          # un bus n'a que deux points sur une longue ligne droite : sur la rampe il en faut un tous les 6 m pour suivre la pente. Seul horaires.bin gagne ainsi des points
+        N, zz = [], []
+        for a, b in zip(k, k + n):
+            q, y = [P[a]], [C["z"][a]]
+            for i in range(a + 1, b):
+                l = math.dist(P[i - 1], P[i])
+                if l > 8 and shapely.LineString(P[i - 1:i + 1] - O).intersection(Z).length > 3: m = int(l // 6); q += [P[i - 1] + (P[i] - P[i - 1]) * j / m for j in range(1, m)]; y += [0] * (m - 1)
+                q.append(P[i]); y.append(C["z"][i])
+            N.append(np.array(q)); zz.append(y)
+        if sum(map(len, N)) == len(P): return P, C, n, k
+        h, C = relit("horaires.bin"); t = {c: q for c, q, _ in h["cols"]}; W = {c: q for c, q, _ in ecarts(N)}; ecrit("horaires.bin", {c: v for c, v in h.items() if c != "cols"}, [(c, W[c] if c in W else np.concatenate(zz) if c == "z" else C[c], t[c]) for c in t]); C = relit("horaires.bin")[1]; n = C["n"].astype(int); return np.round((np.concatenate(N) - O) * 10) / 10 + O, C, n, np.cumsum(n) - n
+    def relie():                                                   # marche.bin : d'un bout de chemin au suivant, on ne change pas d'étage ; sur la rampe, les bouts se rejoignent entre eux
+        h, C = relit("marche.bin"); n = C["n"].astype(int); k = np.cumsum(n) - n; q = np.stack([C["x"], C["y"]], 1).astype(int); q[k] = np.cumsum(np.stack([C["x0"], C["y0"]], 1).astype(int), axis=0); P = np.cumsum(q, axis=0); P -= np.repeat(P[k] - q[k], n, axis=0); e = np.stack([k, k + n - 1], 1).ravel(); B = P[e] / 10. + O; zb = C["z"][e].astype(int); y = np.where(zb > 0, zb / 10, TB.sol(B))
+        src = np.repeat(np.arange(len(e)), C["nl"]); v = C["lien"] + 2 * src; b = v >> 1; ote = ((zb[src] > 0) != (zb[b] > 0)) & (np.abs(y[src] - y[b]) > 1.5); V = collections.defaultdict(list); [V[a].append(c) for a, c in zip(src[~ote].tolist(), v[~ote].tolist())]; n0 = 0
+        ici = np.flatnonzero((zb > 0) & shapely.dwithin(shapely.points(B - O), Z, 2)); pr = cKDTree(B[ici]).query_pairs(8.6, output_type="ndarray")
+        for i, j in sorted(ici[pr].tolist(), key=lambda c: math.dist(B[c[0]], B[c[1]])):
+            if i // 2 == j // 2 or abs(y[i] - y[j]) > 1 or any(c >> 1 == j for c in V[i]) or len(V[i]) > 1 and len(V[j]) > 1: continue
+            if C["monde"][i // 2] == 0 or C["monde"][j // 2] == 0: continue
+            V[i].append(2 * j); V[j].append(2 * i); n0 += 1
+        print("  marche.bin : %d liaisons entre deux étages ôtées, %d ajoutées sur la Rotonde" % (ote.sum() // 2, n0))
+        if ote.any() or n0: L = [sorted(V[i]) for i in range(len(e))]; s2 = np.repeat(np.arange(len(L)), [len(c) for c in L]); N = {"lien": np.concatenate([np.array(c, int) for c in L]) - 2 * s2, "nl": [len(c) for c in L]}; ecrit("marche.bin", {c: a for c, a in h.items() if c != "cols"}, [(c, N.get(c, C[c]), t) for c, t, _ in h["cols"]])
+    for nom in ("reseau.bin", "marche.bin", "horaires.bin"):
+        brut = gzip.decompress(open(T + nom, "rb").read()); h, C = relit(nom); n = C["n"].astype(int); k = np.cumsum(n) - n; q = np.stack([C["x"], C["y"]], 1).astype(int); q[k] = np.cumsum(np.stack([C["x0"], C["y0"]], 1).astype(int), axis=0); P = np.cumsum(q, axis=0); P -= np.repeat(P[k] - q[k], n, axis=0); P = P / 10. + O
+        if nom == "reseau.bin":                                    # la bretelle : les voitures à l'est de la double ligne
+            N, w = [], C["w"].copy()
+            for i in range(len(n)):
+                p = P[k[i]:k[i] + n[i]]; x = TB.file_est(p, w[i] / 10) if C["v"][i] and np.abs(p[0] - O - (1590, 1000)).max() < 150 else (p, w[i] / 10); N.append(x[0]); w[i] = round(x[1] * 10)
+            X = {c: a for c, a, _ in ecarts(N)}; X["w"] = w; vus_ = int(sum((a != b).any() for a, b in zip(np.split(np.round((np.concatenate(N) - O) * 10), k[1:]), np.split(np.round((P - O) * 10), k[1:])) if len(a)))
+            if vus_ or (w != C["w"]).any(): ecrit(nom, {c: a for c, a in h.items() if c != "cols"}, [(c, X.get(c, C[c]), t) for c, t, _ in h["cols"]]); h, C = relit(nom); P = np.round((np.concatenate(N) - O) * 10) / 10 + O; brut = gzip.decompress(open(T + nom, "rb").read()); print("  reseau.bin : %d tronçons de la bretelle décalés vers l'est" % vus_)
+        if nom == "horaires.bin": P, C, n, k = serre(P, C, n, k); h, brut = relit(nom)[0], gzip.decompress(open(T + nom, "rb").read())
+        z0 = C["z"].astype(int); z = z0.copy(); vus = collections.Counter(); ou = []; bus = None
+        if nom == "horaires.bin":                                  # les seuls tracés des bus : les trams et les trains gardent leur altitude
+            c = 0; bus = set()
+            for l, m in zip(C["pl"].tolist(), C["pn"].tolist()): bus.update(C["pp"][c:c + m - 1].tolist() if h["lignes"][l][3] not in (0, 4) else ()); c += m - 1
+        proche = np.unique(np.repeat(np.arange(len(n)), n)[TB.a.query(shapely.points(P), predicate="dwithin", distance=4)[0]])
+        for i in proche.tolist():
+            if bus is not None and i not in bus or n[i] < 2: continue
+            a, b = k[i], k[i] + n[i]; p, y = P[a:b], z[a:b]
+            if bus is None: y = np.where((y > 0) & (y / 10 < TB.sol(p) - .5), 0, y)      # tenu sous le terrain d'un pont où la fausse butte est encore là : on repasse au sol
+            if shapely.LineString(p - O).distance(Z) < 1 and (bus is None or i in bus):          # la rampe et le pont de la Rotonde : sur la chaussée, l'altitude du modèle
+                o, zt = porte(p, y); y = np.where(o == 1, np.maximum(np.round(np.nan_to_num(zt) * 10), 1), np.where((o == 0) & (y / 10 > np.nan_to_num(zt) - 2), 0, y)).astype(int); vus["à la Rotonde"] += int((y != z0[a:b]).any())
+            w = TB.dessous(p, y) if bus is not None else y; vus["sous un pont"] += int((w != y).any()); y = w; w = TB.raccorde(p, y); vus["raccordés au bout d'un pont"] += int((w != y).any()); z[a:b] = w
+            if (w != z0[a:b]).any(): ou.append(i); vus["du pont vers le bas"] += int(((z0[a:b] > 0) & (w < z0[a:b] - 10)).any())
+        o = 4 + struct.unpack("<I", brut[:4])[0]                   # la place de la colonne z dans le fichier : tout le reste est recopié tel quel
+        for c, t, m in h["cols"]:
+            l = np.dtype(t).itemsize * m
+            if c == "z": break
+            o += l; o += -o % 4
+        neuf = brut[:o] + z.astype(t).tobytes() + brut[o + l:]; assert len(neuf) == len(brut) and (z.astype(t) == z).all()
+        if neuf != brut: open(T + nom, "wb").write(gzip.compress(neuf, 9, mtime=0))
+        h2, C2 = relit(nom); assert h2 == h and all((C2[c] == C[c]).all() for c in C if c != "z"), nom
+        print("  %s : %d tracés changés sur %d, %d points ; %s" % (nom, len(ou), len(n), int((z != z0).sum()), dict(vus)), [(i, *np.round(P[k[i]] - O).astype(int).tolist()) for i in ou][:12], flush=True)
+    trottoirs(TB); relie()
+
+
+def trottoirs(TB):
+    """marche.bin, autour de la Rotonde : personne à pied sur la bretelle, qui n'a pas de trottoir, ni au milieu des voitures et des bus ; on marche sur les deux trottoirs du pont et de sa rampe, et par l'escalier, sans traverser. Les règles sont dans cartes/jumeau/sous_ponts.py. Ailleurs : un chemin porté par un pont mais tracé à côté est ramené dessus. Un chemin fermé garde sa place dans le fichier, sans personne ni liaison. Relancer ne change plus rien."""
+    h, C = relit("marche.bin"); n = C["n"].astype(int); k = np.cumsum(n) - n; q = np.stack([C["x"], C["y"]], 1).astype(int); q[k] = np.cumsum(np.stack([C["x0"], C["y0"]], 1).astype(int), axis=0); P = np.cumsum(q, axis=0); P -= np.repeat(P[k] - q[k], n, axis=0); P = P / 10. + O; z = C["z"].astype(int); L = [P[a:a + m] for a, m in zip(k, n)]; Y = [z[a:a + m] for a, m in zip(k, n)]; monde, genre = C["monde"].copy(), C["genre"].copy(); zt, d = TB.z(P); e = np.repeat(np.arange(len(n)), n); vus = collections.Counter()
+    for i in np.unique(e[(z > 0) & (d > .3) & (d < 4) & (np.abs(z / 10 - np.nan_to_num(zt)) < 1)]).tolist(): p = TB.dedans(L[i], Y[i], .6); vus["ramenés sur leur pont"] += int((p != L[i]).any()); L[i] = np.round((p - O) * 10) / 10 + O
+    B = [r for r in rues() if r["cl"] < 3]; RT = [(shapely.LineString(r["p"][:, :2] - O), r["w"], r["v"] == 0) for r in B if r["pos"] >= 0]; suivi = TB.bas.a_pied(L, Y, monde, genre, RT, TB); vus.update(suivi)
+    X = {c: a for c, a, _ in ecarts(L)}; X.update(z=np.concatenate(Y), monde=monde, genre=genre); ferme = monde == 0; src = np.repeat(np.arange(len(n) * 2), C["nl"]); v = C["lien"] + 2 * src; ote = ferme[src >> 1] | ferme[v >> 2]; bt = np.array([p[j] for p in L for j in (0, -1)]) - O; haut = np.array([y[j] for y in Y for j in (0, -1)]) > 0; ote |= haut[src] & haut[v >> 1] & TB.bas.coupe_chaussee(bt[src], bt[v >> 1]); X["nl"] = np.bincount(src[~ote], minlength=len(n) * 2); X["lien"] = C["lien"][~ote]; print("  marche.bin :", dict(vus), "· liaisons ôtées :", int(ote.sum()) // 2)
+    ecrit("marche.bin", {c: a for c, a in h.items() if c != "cols"}, [(c, X.get(c, C[c]), t) for c, t, _ in h["cols"]])
+
+
 # ------------------------------------------------------------------ contrôle
 def verifier():
     h, C = relit("horaires.bin")
@@ -735,7 +850,7 @@ def verifier():
     print("  poids total : %.0f Ko" % (sum(os.path.getsize(T + f) for f in os.listdir(T)) / 1024))
 
 
-ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("verifier", verifier)]
+ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("sous_ponts", sous_ponts), ("verifier", verifier)]
 if __name__ == "__main__":
     for n, f in ETAPES:
         if n in sys.argv[1:] or len(sys.argv) == 1: print(n, flush=True); f()

@@ -10,11 +10,12 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py terrains     terrains de sport, pistes, gradins et bassins de plein air d'OpenStreetMap (data/jumeau/brut/mobilier/osm_plat.json), posés sur le sol du LiDAR
     .venv/bin/python -I app/scripts/jumeau_objets.py pontons      pontons et passerelles d'OpenStreetMap que « bateaux » a écartés parce qu'ils sont minces ou collés à la rive
     .venv/bin/python -I app/scripts/jumeau_objets.py clos         app/site/jumeau/couches/clos.bin : murs, grilles, clôtures et haies d'OpenStreetMap (data/jumeau/brut/mobilier/osm_clos.json), à la hauteur du LiDAR quand il les voit
+    .venv/bin/python -I app/scripts/jumeau_objets.py clos_ponts   à la suite : ôte de clos.bin ce qui ressort d'un pont
     .venv/bin/python -I app/scripts/jumeau_objets.py jeux         jeux d'enfants : ce que le LiDAR voit dépasser du sol dans les aires de jeux d'OpenStreetMap
     .venv/bin/python -I app/scripts/jumeau_objets.py ecrit        app/site/jumeau/couches/objets.json, lu par objets.js
 Repère des sorties : celui de la page, x vers l'est, y vers le nord, en mètres depuis le centre du cadre ; altitudes en mètres NGF.
 Tout est réel par sa place et ses dimensions (vols LiDAR de mars et avril 2024) ; la forme est un modèle type, et la fiche de chaque objet le dit."""
-import json, os, sys, time
+import json, math, os, sys, time
 import numpy as np
 sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D
@@ -633,6 +634,27 @@ def clos():
     print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km, remparts %.2f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(4)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
 
 
+
+def clos_ponts():
+    """clos.bin : un mur, une clôture ou une haie d'OpenStreetMap ne ressort jamais d'un pont de la maquette. Le tracé est souvent celui du mur d'en dessous, mais le sol du LiDAR est là celui d'en haut : à l'entrée nord du pont de la Rotonde, le mur de la trémie barrait la chaussée et les deux trottoirs.
+    On ôte ce qui dépasse du tablier de plus de 5 cm, à plus de 40 cm de son bord ; ce qui reste dessous, ou au bord, est gardé. Suit « clos » ; relancer ne change plus rien."""
+    import gzip, struct, shapely, importlib.util as iu
+    s_ = iu.spec_from_file_location("jc", "app/scripts/jumeau_circulation.py"); JC = iu.module_from_spec(s_); s_.loader.exec_module(JC); TB = JC.Tabliers(); dalle = shapely.unary_union(shapely.buffer(TB.g, .05)).buffer(-.45); shapely.prepare(dalle)
+    b = gzip.open(C + "clos.bin").read(); n = struct.unpack("<2I", b[:8])[1]; X = np.frombuffer(b, "<i4", 4 * n, 8).reshape(4, n).T / 5; Z = np.frombuffer(b, "<i2", 2 * n, 8 + 16 * n).reshape(2, n).T / 100; H, G = (np.frombuffer(b, "u1", n, 8 + k * n) for k in (20, 21)); R = []; lieux = []; ote = 0.
+    touche = set(np.flatnonzero(shapely.intersects(dalle, shapely.linestrings(X.reshape(-1, 2, 2) + O))).tolist())
+    for i in range(n):
+        x0, y0, x1, y1 = X[i]; z0, z1 = Z[i]
+        if i not in touche: R.append((*X[i], *Z[i], H[i], G[i])); continue
+        L = math.hypot(x1 - x0, y1 - y0); u = np.linspace(0, 1, max(2, int(L / .2) + 1)); P = np.c_[x0 + (x1 - x0) * u, y0 + (y1 - y0) * u] + O; ok = ~(shapely.contains(dalle, shapely.points(P)) & (z0 + (z1 - z0) * u + H[i] / 10 > TB.z(P)[0] + .05))
+        if ok.all(): R.append((*X[i], *Z[i], H[i], G[i])); continue
+        ote += L * (~ok).mean(); lieux.append((round((x0 + x1) / 2), round((y0 + y1) / 2))); d = np.flatnonzero(np.diff(np.r_[0, ok, 0]))
+        for a, e in zip(d[::2], d[1::2] - 1):
+            if (u[e] - u[a]) * L >= .6: R.append((*(P[a] - O), *(P[e] - O), z0 + (z1 - z0) * u[a], z0 + (z1 - z0) * u[e], H[i], G[i]))
+    R = np.array(R); cols = [np.round(R[:, k] * 5).astype("<i4") for k in range(4)] + [np.round(R[:, k] * 100).astype("<i2") for k in (4, 5)] + [R[:, k].astype("u1") for k in (6, 7)]
+    if lieux: open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x324F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0))
+    print("  clos.bin : %d tronçons coupés sur un pont, %.0f m ôtés, %d tronçons en tout ;" % (len(lieux), ote, len(R)), lieux)
+
+
 # ------------------------------------------------------------------ les jeux d'enfants
 def jeux():
     """Dans chaque aire de jeux d'OpenStreetMap, les volumes de 0,8 à 6 m que le LiDAR voit hors sol, hors arbres et hors bâtiments : un jeu par volume, avec son rectangle, sa hauteur et la teinte de la photo aérienne.
@@ -772,6 +794,6 @@ def ecrit():
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "clos_ponts": clos_ponts, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()
