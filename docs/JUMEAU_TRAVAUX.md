@@ -2,16 +2,18 @@
 
 [← Documentation](README.md) · [La maquette](JUMEAU.md) · [La simulation](JUMEAU_PHASE_B.md)
 
-Plan établi le 30 décembre 2026, version 99 du jumeau. Chaque ligne a été relue dans la documentation, puis dans le code quand c'était possible. Beaucoup de lignes « à faire » étaient déjà faites : elles ne sont plus ici (voir la fin). Les défauts n'ont pas été revus un par un à l'écran : chaque travail commence donc par regarder l'endroit. Mis à jour le même jour, après la réparation du pont de la tour LU et une relecture critique.
+Plan établi le 30 décembre 2026, version 99 du jumeau. Chaque ligne a été relue dans la documentation, puis dans le code quand c'était possible. Beaucoup de lignes « à faire » étaient déjà faites : elles ne sont plus ici (voir la fin). Les défauts n'ont pas été revus un par un à l'écran : chaque travail commence donc par regarder l'endroit. Mis à jour le même jour, après la réparation du pont de la tour LU et une relecture critique, puis après les travaux faciles.
 
 ## En bref
 
-**59 travaux ouverts** : 13 faciles, 21 moyens, 9 longs, et 16 qui attendent quelqu'un ou une date. Deux autres (F1 et M1) sont faits, dans la version 100.
+**51 travaux ouverts** : 5 faciles, 21 moyens, 9 longs, et 16 qui attendent quelqu'un ou une date.
+
+**12 travaux faits** : F1 et M1, dans la version 100 ; F2, F3, F5 à F10, F13 et F14, sur le Mac, pas encore en ligne. Deux petits travaux ont été trouvés en route et ajoutés : F15 et F16.
 
 **L'ordre proposé**
 
 1. **Le pont de la tour LU** (F1 et M1) : fait, dans la version 100.
-2. **Les faciles, en quatre lots.** Un lot = une seule mise en ligne.
+2. **Les faciles** : dix faits le 30 décembre 2026, à mettre en ligne ensemble. Restent F4 (en partie), F11 (ton accord pour environ 24 Mo), F12, F15 et F16.
 3. **Les voitures et les bus qui sautent au bout des autres ponts** (M3) : c'est le même défaut que devant la tour LU. Puis **la première visite plus légère** (M2). Aujourd'hui, une première visite pèse environ 43 Mo : huit visiteurs par jour suffisent à remplir le volume gratuit, et le site ferme.
 4. **Les autres moyens**, de haut en bas du tableau.
 5. **Les longs**, un seul à la fois. Le premier est l'extension aux autres communes ; il passe après M2, car il alourdit encore le site.
@@ -31,6 +33,8 @@ Aucune durée n'est donnée : nous n'avons pas de mesure fiable pour ces travaux
 
 ## Faciles
 
+« Fait » veut dire : fait et regardé dans la page sur le Mac, dans Chrome, le 30 décembre 2026. Rien de ces quatre lots n'est en ligne, sauf F1. Avant la mise en ligne : changer le numéro de version, sinon les navigateurs garderont les anciens fichiers.
+
 ### Lot 1 : ce que l'on voit et lit en premier
 
 Fichiers : `app/scripts/jumeau_circulation.py` et ses données (F1, F4), puis `scene.js`, `direct.js`, `tableau.js` et `simulation/crue.js` (F2, F3).
@@ -38,9 +42,9 @@ Fichiers : `app/scripts/jumeau_circulation.py` et ses données (F1, F4), puis `s
 | N° | Travail | Ce que le visiteur y gagne | Où en est-on | Pour commencer | Réussi quand |
 |---|---|---|---|---|---|
 | F1 | Garder sous le pont les voitures qui passent sous le pont, devant la tour LU | Plus de voiture qui sort en travers de la chaussée | **Fait, dans la v100.** La fausse butte est enlevée. Un muret qui barrait l'entrée nord du pont a aussi été ôté | Rien | Filmé une minute depuis le même point de vue, rien ne traverse le pont |
-| F2 | Une phrase claire pour la Loire, en haut de la page | On comprend sans rien connaître au sujet | La page écrit « Loire à Nantes : 6,3 m, prévue ». Rien ne dit d'où part ce nombre, ni si c'est beaucoup. « Prévue » apparaît aussi pour l'heure actuelle, dès que la dernière mesure a plus de 15 minutes | Écrire par exemple : « Loire à Nantes : l'eau monte, marée haute vers 18 h 40 ». Le nombre passe dans la fiche, avec un repère : la marée haute ordinaire et une grande crue | Une personne qui découvre le jumeau dit avec ses mots si l'eau est haute ou basse |
-| F3 | Un seul point de départ pour toutes les hauteurs de la Loire | On peut comparer aujourd'hui et une crue | Le haut de la page compte depuis le bas de l'échelle du pont, les crues depuis le niveau de la mer. L'écart est de 3,21 m : « 6,3 m » un jour ordinaire paraît plus haut que la crue de février 2026, affichée à 5,0 m, alors qu'elle était environ 2 m plus haute | Choisir un seul repère pour le public. L'autre reste dans la fiche, avec son explication | La crue de 2026 s'affiche plus haut que la marée d'un jour ordinaire, partout |
-| F4 | Finir les petits défauts de circulation | Quelqu'un attend à chaque arrêt, et le trafic de la N249 est juste | Six arrêts où personne ne peut attendre, deux compteurs de la N249 non placés | Rien. Même programme que F1 | Le contrôle du programme ne trouve plus aucun de ces défauts, ou dit pourquoi l'un reste |
+| F2 | Une phrase claire pour la Loire, en haut de la page | On comprend sans rien connaître au sujet | **Fait.** Le haut de la page dit si l'eau est haute, à mi-hauteur ou basse, si elle monte ou descend, et l'heure de la prochaine marée. Au-delà d'un mètre au-dessus d'une marée haute ordinaire, il le dit en mètres. Les nombres sont dans la fiche | À faire lire par une personne qui découvre : personne ne l'a encore essayé | Une personne qui découvre le jumeau dit avec ses mots si l'eau est haute ou basse |
+| F3 | Un seul point de départ pour toutes les hauteurs de la Loire | On peut comparer aujourd'hui et une crue | **Fait.** Le repère est l'altitude, partout, légende des crues comprise. L'échelle du pont reste sur une ligne de la fiche, avec son explication | Rien | La crue de 2026 s'affiche plus haut que la marée d'un jour ordinaire, partout |
+| F4 | Finir les petits défauts de circulation | Quelqu'un attend à chaque arrêt, et le trafic de la N249 est juste | **En partie.** Les 42 stations sont placées, N249 comprise. On attend sur les deux quais du tram 1 à Haluchère. Cinq arrêts restent sans personne : Neustrie (auvent dessiné comme un bâtiment plein), Mondésir (aucun trottoir dans la donnée), les trois de Beauséjour (posés dans un bâtiment). Y mettre des gens aurait été inventé | Redessiner l'auvent de Neustrie, vérifier Beauséjour sur une photo de rue | Le contrôle du programme ne trouve plus aucun de ces défauts, ou dit pourquoi l'un reste |
 
 ### Lot 2 : chaque lieu au bon endroit
 
@@ -48,9 +52,9 @@ Fichiers : `interieurs/liste.js`, `hotes.js` (F5, F6), `app/scripts/jumeau_objet
 
 | N° | Travail | Ce que le visiteur y gagne | Où en est-on | Pour commencer | Réussi quand |
 |---|---|---|---|---|---|
-| F5 | Mettre la visite de Pôle Sud sur le bon bâtiment | Le nom et le lieu correspondent | Elle est posée sur une halle qui porte l'enseigne d'un magasin de bricolage. Le bon bâtiment est sans doute 600 m au nord-ouest (n° 302790130). Tu avais demandé de le faire après la simulation | Confirmer l'identité sur une photo de rue. Puis mesurer ses murs et son sol : la salle doit y tenir. Si elle n'y tient pas, le travail devient moyen | La porte est sur le bâtiment qui porte l'enseigne Pôle Sud, et la salle ne dépasse pas de ses murs |
-| F6 | Aligner la porte de l'aérogare | On entre par la vraie entrée dessinée | La porte de la visite tombe sur un mur nu, à une quarantaine de mètres de l'entrée | Rien | Vue de dehors, la porte est dans l'entrée vitrée |
-| F7 | Reposer deux terrains de football | Plus de terrain enterré | Deux terrains s'enfoncent en partie dans le sol. Le terrain de handball et les bouées demandent plus de travail : voir M20 | Rien. Programme `jumeau_objets.py`, étape `terrains` | Vus à pied, les deux terrains sont entiers |
+| F5 | Mettre la visite de Pôle Sud sur le bon bâtiment | Le nom et le lieu correspondent | **Fait.** La visite est dans le bâtiment 302790130, derrière sa porte sud ; la salle tient dans les murs. L'identité est confirmée par la carte et les magasins, pas par une enseigne vue en photo | Dehors, l'entrée vitrée n'est pas dessinée : la porte s'ouvre dans un mur à fenêtres. À faire avec M7 | La porte est sur le bâtiment qui porte l'enseigne Pôle Sud, et la salle ne dépasse pas de ses murs |
+| F6 | Aligner la porte de l'aérogare | On entre par la vraie entrée dessinée | **Fait.** La porte est dans l'entrée vitrée, 46 m plus loin que l'ancienne | Rien | Vue de dehors, la porte est dans l'entrée vitrée |
+| F7 | Reposer deux terrains de football | Plus de terrain enterré | **Fait.** Un terrain est reposé, entier. L'autre n'existe plus : trois bâtiments l'ont remplacé en 2025. Il est retiré, avec ses quatre joueurs | Rien | Vus à pied, les deux terrains sont entiers |
 
 ### Lot 3 : visiter et partager
 
@@ -58,9 +62,9 @@ Fichiers : `visites.js`, `scene.js`, `air.js`.
 
 | N° | Travail | Ce que le visiteur y gagne | Où en est-on | Pour commencer | Réussi quand |
 |---|---|---|---|---|---|
-| F8 | Deux visites guidées de plus : « Bien vivre à Nantes » et « Les équipements publics » | On découvre les couches récentes sans fouiller le menu | Il n'y a que deux visites : la crue de 1910 et six lieux. Le lecteur existe, il suffit d'ajouter les étapes | Choisir cinq ou six vues par visite. Les chiffres doivent être lus dans les fichiers, comme dans les visites actuelles | Chaque étape s'ouvre avec la bonne vue, la bonne couche et un texte compris du premier coup |
-| F9 | Un lien partagé qui garde tout | La personne qui reçoit le lien voit la même chose | Le lien garde la vue, une couche, l'heure et la météo. Il oublie ce qu'on a ajouté par-dessus : tram, services, repères de crue, circulation | Rien | Dix liens copiés, avec une à quatre couches chacun : ouverts dans une autre fenêtre, ils montrent les mêmes couches, la même vue et la même heure |
-| F10 | La touche Échap dans « Qualité de l'air » | Le clavier marche partout pareil | Quand la liste des stations est fermée mais choisie, Échap ne fait rien. Trois couches voisines ont déjà la correction | Rien | Échap replie d'abord la liste, puis ferme la couche |
+| F8 | Deux visites guidées de plus : « Bien vivre à Nantes » et « Les équipements publics » | On découvre les couches récentes sans fouiller le menu | **Fait.** « Bien vivre à Nantes en cinq cartes » et « Les équipements publics en six vues ». Fermer ou relancer une visite remet les couches d'avant ; « Et si… ? » se ferme au départ d'une visite. Les fleurs se voient aussi sur téléphone | Rien | Chaque étape s'ouvre avec la bonne vue, la bonne couche et un texte compris du premier coup |
+| F9 | Un lien partagé qui garde tout | La personne qui reçoit le lien voit la même chose | **Fait.** Le lien garde les couches posées par-dessus, les genres retirés de la circulation, la crue et son heure, et un moment du direct. Les anciens liens s'ouvrent | Rien | Dix liens copiés, avec une à quatre couches chacun : ouverts dans une autre fenêtre, ils montrent les mêmes couches, la même vue et la même heure |
+| F10 | La touche Échap dans « Qualité de l'air » | Le clavier marche partout pareil | **Fait** pour la liste fermée : Échap ferme la couche | Essayer à la main avec la liste dépliée : Chrome sans fenêtre ne sait pas l'ouvrir | Échap replie d'abord la liste, puis ferme la couche |
 
 ### Lot 4 : données fraîches et ménage
 
@@ -68,10 +72,17 @@ Fichiers : données des adresses et des œuvres, documentation, réglage de la m
 
 | N° | Travail | Ce que le visiteur y gagne | Où en est-on | Pour commencer | Réussi quand |
 |---|---|---|---|---|---|
-| F11 | Demander à chaque source si elle a publié plus récent, puis mettre à jour les adresses | Les nouvelles adresses se trouvent dans la recherche | Dernier contrôle le 23 décembre : adresses, prix de vente, débits et pluies avaient déjà une version plus récente. La carte des bâtiments sort tous les trois mois ; la nôtre est du 15 septembre, une nouvelle a pu sortir | `jumeau_maj.py controler`, puis `plan` pour annoncer le poids | La fenêtre « Sources » montre les nouvelles dates |
-| F12 | Compléter la fiche des œuvres et monuments | Une date, un auteur, une matière au clic | 156 œuvres restent à chercher : Wikidata avait refusé, trop chargé | De petites demandes gratuites à Wikidata (`savoir.py --reprendre`) | Chaque œuvre est cherchée ; les fiches sans réponse n'inventent rien |
-| F13 | Corriger les textes périmés de la documentation et de la page | Un professionnel qui lit ne tombe pas sur une erreur | Dans `JUMEAU.md` : un tableau coupé en deux par un paragraphe, 10 289 lampadaires à un endroit et 38 008 à un autre, « il reste 39 carrés à Nantes », « rien ne bouge dans ces communes », un bouton supprimé, une vingtaine de lignes « à faire » déjà faites. Dans la page aussi : la licence des images de l'après-midi est encore dite « à confirmer » alors qu'elle est réglée | Commencer par la page : `jumeau_couches.py` (vers la ligne 659) et `couches/sources.json`, puis `JUMEAU_BIEN_VIVRE.md` (ligne 29). La mention « à confirmer » reste pour les températures de nuit (MODIS) | Chacune des erreurs citées ici est corrigée, et chaque nombre de lampadaires, de carrés et de communes est le même partout |
-| F14 | Ne plus envoyer sur le site les 14 intérieurs non terminés | Rien de visible ; 0,5 Mo de moins en ligne | Ils ne sont pas dans le menu, mais ils sont dans le dossier publié. On ne les efface pas | Les ajouter à la liste des fichiers non publiés (`firebase.json`) | Absents du site, toujours sur le Mac |
+| F11 | Demander à chaque source si elle a publié plus récent, puis mettre à jour les adresses | Les nouvelles adresses se trouvent dans la recherche | **En partie.** Contrôle du 30 décembre 2026 : 34 sources à jour, 5 plus récentes. La carte des bâtiments est à jour. Plus récents : adresses (23,6 Mo), monuments historiques (0,6 Mo), prix de vente (51,7 Mo, avec M10), pluie (0,3 Mo), débits (environ 11 Mo) | **Ton accord** pour les adresses et les monuments, environ 24 Mo gratuits | La fenêtre « Sources » montre les nouvelles dates |
+| F12 | Compléter la fiche des œuvres et monuments | Une date, un auteur, une matière au clic | 172 lieux et œuvres restent à chercher, et non 156 : des lieux ont été ajoutés. Wikidata a refusé le 30 décembre 2026 (erreur 403). Cause probable, non prouvée : un en-tête changé, remis depuis comme avant | Décider si nos demandes peuvent porter le nom du projet, puis relancer une seule fois, un autre jour | Chaque œuvre est cherchée ; les fiches sans réponse n'inventent rien |
+| F13 | Corriger les textes périmés de la documentation et de la page | Un professionnel qui lit ne tombe pas sur une erreur | **Fait.** Page, `JUMEAU.md` et `JUMEAU_BIEN_VIVRE.md` corrigés. La fenêtre « Sources » dit quelles villes sont détaillées, et ce que le formulaire envoie. Beaucoup de lieux des deux listes de 100 restent notés « à faire » sans avoir été revus un par un | Rien | Chacune des erreurs citées ici est corrigée, et chaque nombre de lampadaires, de carrés et de communes est le même partout |
+| F14 | Ne plus envoyer sur le site les 14 intérieurs non terminés | Rien de visible ; 0,5 Mo de moins en ligne | **Fait.** Les 14 fichiers sont exclus de l'envoi (`firebase.json`) et toujours sur le Mac | Effet à la prochaine mise en ligne | Absents du site, toujours sur le Mac |
+
+### Trouvés en faisant les autres
+
+| N° | Travail | Ce que le visiteur y gagne | Où en est-on | Pour commencer | Réussi quand |
+|---|---|---|---|---|---|
+| F15 | Corriger l'heure des marées basses calculées | Une heure juste pour les jours à venir | Après la prévision de Vigicrues, la page calcule la marée. Sur 54 marées basses de décembre 2026, le calcul est le plus souvent 40 minutes trop tôt, 80 au pire. La page le dit et écrit « à une heure près » | Le retard semble grandir avec le débit : au débit le plus fort du mois, 50 à 80 minutes. Il faut des mesures à d'autres débits : relire Hub'Eau pendant un mois de plus, puis corriger `loire_modele.py` | Sur un mois qui n'a pas servi au réglage, neuf marées basses sur dix à 30 minutes près |
+| F16 | Recalculer les figurants assis et debout | Des gens posés sur le sol d'aujourd'hui, aussi dans les nouveaux quartiers | Les figurants datent du 24 décembre ; le sol et le mobilier ont changé depuis. Un essai change presque toutes les places (1 470 figurants au lieu de 1 312) : il n'a pas été gardé | Lancer `ajouts/gens.py`, puis regarder vingt lieux avant de garder le résultat | Vingt lieux regardés à pied : personne dans un mur, sur la chaussée ou en l'air |
 
 ## Moyens
 
@@ -83,7 +94,7 @@ Fichiers : données des adresses et des œuvres, documentation, réglage de la m
 | M4 | La gare : quais ouverts, hall sud, parvis | On voit les trains à quai, et une gare qu'on reconnaît | Les abris de quai sont pleins, comme des hangars, et cachent les trains. L'ancien hall sud a des fenêtres d'immeuble | Des photos de rue à consulter ; Blender | Un train à quai se voit depuis le parvis ; la gare ressemble aux photos |
 | M5 | Sortir de la chaussée les lampadaires, les panneaux et les arbres | Plus de poteau au milieu de la rue | 2 773 lampadaires sur 38 008 et 186 panneaux sur 2 541 tombent sur une chaussée dessinée ; 598 de ces lampadaires sont à moins de 2 km du centre. On sait qu'ils se chevauchent, pas toujours lequel est mal placé : la rue ou le poteau. Environ 1 700 arbres sont dans le même cas | Comparer d'abord dix places du centre à une photo, pour savoir qui a tort. Puis une règle : pousser l'objet au bord, jamais plus de 2 m | Aucun poteau à moins de 1,5 m du milieu d'une file ; vingt lieux comparés à une photo |
 | M6 | Les grandes places du centre, par lots de dix | Royale, Graslin, Commerce, Bouffay, cours Cambronne et Saint-Pierre se reconnaissent d'un coup d'œil | Le sol est déjà redessiné, et plusieurs statues, la fontaine de la place Royale et le miroir d'eau sont faits. Restent les autres fontaines, les grilles, les motifs au sol | Regarder d'abord chaque place dans la page : certaines sont peut-être déjà bonnes | Chaque place est comparée à une photo, vue à pied |
-| M7 | Deux bâtiments absents dehors : le Cinématographe et la serre des Canaries | On entre dans un bâtiment qui existe dans la rue | Les visites existent. Dehors, le premier manque et la seconde est absente de la carte de l'IGN | Des photos de rue à consulter ; Blender | On voit le bâtiment avant d'y entrer |
+| M7 | Trois entrées à dessiner dehors : le Cinématographe, la serre des Canaries et la porte vitrée de Pôle Sud | On entre dans un bâtiment qui existe dans la rue | Les visites existent. Dehors, le premier manque et la seconde est absente de la carte de l'IGN. À Pôle Sud, la porte s'ouvre dans un mur à fenêtres | Des photos de rue à consulter ; Blender | On voit le bâtiment avant d'y entrer |
 | M8 | Rejouer n'importe quel jour | Revoir le jour de son choix : sa météo, la Loire, la lumière | Huit journées et treize crues passées sont déjà choisies pour lui. La météo passée est gratuite, heure par heure ; le débit de la Loire est connu depuis 1900 | Un choix de date. Écrire à l'écran ce qui est mesuré et ce qui est estimé | Trois dates connues donnent la météo publiée ce jour-là |
 | M9 | La fiche des bâtiments dans les 24 communes | Prix, énergie et matériaux aussi hors de Nantes | Fait sur les 9 km du centre. Les ventes des 24 communes et la base des bâtiments sont déjà sur le Mac | Rien à télécharger. Garder les règles de vie privée | Vingt bâtiments de communes différentes comparés à la source |
 | M10 | Le prix des logements, année par année | On voit s'il monte ou s'il baisse dans un quartier | Prix actuels faits. Les données ouvertes utilisées vont de 2021 à 2025 : cinq ans, jamais cinquante | Corriger le programme de mise à jour, puis prendre les ventes du premier semestre 2026 | Une courbe par quartier, muette quand il y a trop peu de ventes |
@@ -168,7 +179,7 @@ Colonne « Pour commencer » : ce que l'on attend, et de qui.
 
 ## Écrit « à faire » ailleurs, mais déjà fait
 
-Massifs et potagers, garde-corps et candélabres des ponts (n° 163 à 168), rails et fils du tram, pistes cyclables, couloirs de bus, voitures garées, mâts des stades, grues, modules des skateparks, Maison de l'Erdre, manoir de la Hautière, Chronographe, façades de La Cigale et du Zénith, avions et hélicoptère, lampadaires partout, sol dessiné sur les 348 carrés, licence des images satellite de l'après-midi. Le travail F13 corrigera ces lignes dans `JUMEAU.md`.
+Massifs et potagers, garde-corps et candélabres des ponts (n° 163 à 168), rails et fils du tram, pistes cyclables, couloirs de bus, voitures garées, mâts des stades, grues, modules des skateparks, Maison de l'Erdre, manoir de la Hautière, Chronographe, façades de La Cigale et du Zénith, avions et hélicoptère, lampadaires partout, sol dessiné sur les 348 carrés, licence des images satellite de l'après-midi.
 
 ## Avant chaque mise en ligne
 

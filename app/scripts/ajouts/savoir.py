@@ -46,12 +46,12 @@ def demande(prefixe, **p):
     try:
         with urllib.request.urlopen(urllib.request.Request(API + "?" + urllib.parse.urlencode(p), headers={"User-Agent": AGENT}), timeout=40) as r: brut = r.read()
     except (urllib.error.URLError, TimeoutError, OSError) as e: refus = f"pas de réponse, ou refus : {e}"
-    _dernier[0] = time.time(); vol["octets"] += len(brut); vol["requetes"] += 1; vol["lu"] = datetime.date.today().isoformat(); d = None
+    _dernier[0] = time.time(); vol["octets"] += len(brut); vol["requetes"] += 1; jour = datetime.date.today().isoformat(); d = None
     if refus is None:
         d = json.loads(brut)
         if "error" in d: refus = f"{d['error'].get('code')} : {d['error'].get('info', '')[:120]}"; d = None
-        else: open(f, "wb").write(brut)
-    if refus: vol["refus"][p["action"]] = f"{refus} (le {vol['lu']}, à la requête n° {vol['requetes']})"
+        else: open(f, "wb").write(brut); vol["lu"] = jour      # la date de lecture ne change que si Wikidata a vraiment répondu
+    if refus: vol["refus"][p["action"]] = f"{refus} (le {jour}, à la requête n° {vol['requetes']})"
     json.dump(vol, open(VOL, "w")); return d
 
 

@@ -4,7 +4,21 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "jumeau/donnees/**"
+      "jumeau/donnees/**",
+      "jumeau/interieurs/lieux/bias2.js",
+      "jumeau/interieurs/lieux/bivouac.js",
+      "jumeau/interieurs/lieux/bonne_garde_chapelle.js",
+      "jumeau/interieurs/lieux/colors_club.js",
+      "jumeau/interieurs/lieux/heb_ken.js",
+      "jumeau/interieurs/lieux/mairie_saint_herblain.js",
+      "jumeau/interieurs/lieux/mediacampus.js",
+      "jumeau/interieurs/lieux/mediatheque_centrale.js",
+      "jumeau/interieurs/lieux/polaris.js",
+      "jumeau/interieurs/lieux/saint_francois.js",
+      "jumeau/interieurs/lieux/saint_jacques.js",
+      "jumeau/interieurs/lieux/saint_sebastien_eglise.js",
+      "jumeau/interieurs/lieux/sainte_bernadette.js",
+      "jumeau/interieurs/lieux/sainte_catherine.js"
     ],
     "headers": [
       {

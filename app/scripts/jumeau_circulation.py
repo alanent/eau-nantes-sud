@@ -11,6 +11,8 @@
   horaires   horaires.bin : chaque passage du GTFS Naolib dans l'emprise, et le tracé suivi d'un arrêt au suivant (rues, du côté droit ; trams : la voie de leur sens dans
              OpenStreetMap, celle que dessine ajouts/rail.py ; hors de ce relevé, l'axe des rails de la BD TOPO, du côté droit)
   sous_ponts ne change que l'altitude dans les trois fichiers, sans rien recalculer d'autre ni rien télécharger : à lancer seul quand un pont ou le terrain dessous a changé
+  compteurs  ajoute à reseau.bin les stations de la DIR restées sans place ; ne change que la liste des stations et la colonne « dir »
+  attente    ajoute à horaires.bin des places aux arrêts qui n'en ont pas ; ne change que les places d'attente
 
 Emprise : les trams, les bus et les grands axes couvrent la métropole ; les piétons, les carrés détaillés. Repère : celui de la maquette. Origine Lambert 93 (354500, 6688350), x vers l'est, y vers le nord, longueurs en décimètres.
 Un fichier = du gzip : longueur de l'en-tête (4 octets), en-tête JSON, puis les colonnes citées dans « cols », alignées sur 4 octets. La page le relit dans circulation.js.
@@ -262,8 +264,9 @@ def comptes(R):
         c = l.strip().split(";")
         if len(c) < 9 or c[1] != "DIRO" or "44." not in c[0] or not c[3]: continue
         n, k, ab, sens = court(c[3]), int(c[4] or -1), float(c[5] or 0), c[8]; b = B.get(n, {})
-        if k not in b or not (k + 1 in b or k - 1 in b) or sens not in "12" or not par.get(n): sans.append((c[0], n, k)); continue
-        u = b[k + 1] - b[k] if k + 1 in b else b[k] - b[k - 1]; u = u / max(np.hypot(*u), 1); p = b[k] + u * ab; ST.append({"id": c[0], "route": n, "sens": int(sens), "p": p, "u": u, "lieu": f"{n}, borne {k}"})
+        j = next((j for j in (k + 1, k - 1, k + 2) if j in b), None)      # la N249 n'a pas de borne 1 : la direction se lit alors sur la borne 2
+        if k not in b or j is None or sens not in "12" or not par.get(n): sans.append((c[0], n, k)); continue
+        u = (b[j] - b[k]) * (1 if j > k else -1); u = u / max(np.hypot(*u), 1); p = b[k] + u * ab; ST.append({"id": c[0], "route": n, "sens": int(sens), "p": p, "u": u, "lieu": f"{n}, borne {k}"})
     dirs = np.array([(q := r["p"][:, :2])[-1] - q[0] for r in R]); st = np.zeros(len(R), int); dst = np.full(len(R), 4000.); bon = []
     for s in ST:
         l = [i for i in par[s["route"]] if R[i]["sens"]]; k = [i for i in l if np.hypot(*(mi[i] - s["p"])) < 900 and (dirs[i] @ s["u"] > 0) == (s["sens"] == 1)]
@@ -726,12 +729,14 @@ def places(AR, XY, pat, Q, LI, rt, TB, TR):
 
 def secours(L, vus, XY, Q, TB, genes):
     """Les arrêts restés sans place. Si OpenStreetMap trace un quai à moins de 10 m (Pirmil : la carte prend l'auvent de la station pour un bâtiment et la maquette le dessine plein), on attend sur ce quai, à découvert, à moins de 35 m.
-    Sinon au plus près de l'arrêt, entre la chaussée et les murs, là où le LiDAR voit le sol monter d'une bordure (pour un tram : au-dessus du rail) ; hors du relevé du LiDAR, rien ne le vérifie. Jamais à moins de 1,7 m du passage d'un bus, de 1,5 m de celui d'un tram, ni dans une haie ou un muret. Rien de libre à moins de 9 m : personne."""
+    Sinon au plus près de l'arrêt, entre la chaussée et les murs, là où le LiDAR voit le sol monter d'une bordure (pour un tram : au-dessus du rail) ; hors du relevé du LiDAR, rien ne le vérifie. Jamais à moins de 1,7 m du passage d'un bus, de 1,5 m de celui d'un tram, ni dans une haie ou un muret. Rien de libre à moins de 9 m : personne.
+    Un quai qu'OpenStreetMap dit couvert, là où le LiDAR ne voit rien de debout (Haluchère) : la maquette n'y dessine pas l'auvent, l'emprise de la carte n'est donc pas un mur et on attend sur le quai."""
     V = {m: STRtree([shapely.LineString(q[0]) for k, q in Q.items() if k[0] == m]) for m in "bt"}; mns = rasterio.open(ILE + "MNS_nantes.tif"); rng = np.random.default_rng(8); pris = []; sans = []
-    quais = STRtree([shapely.LineString(np.array(J.L93.transform([q["lon"] for q in e["geometry"]], [q["lat"] for q in e["geometry"]])).T) for e in json.load(open(J.B + "mobilier/osm_vie.json"))["elements"] if (e.get("tags") or {}).get("railway") == "platform" and len(e.get("geometry") or []) > 1])
-    def libre(c):
-        P = shapely.points(c); ok = ~shapely.contains(TB.eau, P)
-        for A in genes: ok[A.query(P, predicate="intersects")[0]] = False
+    QU = [e for e in json.load(open(J.B + "mobilier/osm_vie.json"))["elements"] if (e.get("tags") or {}).get("railway") == "platform" and len(e.get("geometry") or []) > 1]
+    quais = STRtree([shapely.LineString(np.array(J.L93.transform([q["lon"] for q in e["geometry"]], [q["lat"] for q in e["geometry"]])).T) for e in QU])
+    def libre(c, couvert=False):
+        P = shapely.points(c); ok = ~shapely.contains(TB.eau, P); vide = np.array([v[0] for v in mns.sample(c)], float) - TB.sol(c) < .35
+        for A in genes: m = np.zeros(len(P), bool); m[A.query(P, predicate="intersects")[0]] = True; ok &= ~(m & ~vide if couvert and A is genes[0] else m)
         for m, d in (("b", 1.7), ("t", 1.5)): ok[V[m].query(P, predicate="dwithin", distance=d)[0]] = False
         h = np.array([v[0] for v in mns.sample(c)], float) - TB.sol(c); return ok & ~((h > .35) & (h < 2.3))
     def garde(c, note, n=9):                                       # les mieux notées, à 75 cm au moins les unes des autres
@@ -743,10 +748,47 @@ def secours(L, vus, XY, Q, TB, genes):
         a = np.array(XY[s]); k = quais.query_nearest(shapely.Point(a), max_distance=10, all_matches=False)
         if len(k):
             q = quais.geometries[k[0]]; b = np.concatenate([shapely.get_coordinates(q.interpolate(x)) for x in np.arange(0, q.length, .8)]); v = b[-1] - b[0]; v = np.array([-v[1], v[0]]) / np.hypot(*v); c = np.concatenate([b + v * e for e in (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1)]) + rng.uniform(-.1, .1, (9 * len(b), 2)); r = np.hypot(*(c - a).T); vus[s] = garde(c, np.where(libre(c) & (r < 35), r, np.inf))
+            if not vus[s] and QU[k[0]]["tags"].get("covered") == "yes": vus[s] = garde(c, np.where(libre(c, True) & (r < 35), r, np.inf))
         elif abs(cote) < 9:                                        # du côté des portes, ou du côté de l'arrêt s'il est franchement à gauche du trajet dessiné
             g = -1 if m == "b" and cote < -.5 else 1; x, e = (q.ravel() for q in np.meshgrid(np.arange(-14, 14.1, .8), np.arange(1.5, 12.1, .25))); x, e = x + rng.uniform(-.3, .3, len(x)) + (a - p) @ u, e + rng.uniform(-.1, .1, len(e)); c = p + u * x[:, None] + d * g * e[:, None]; r = np.hypot(*(c - a).T); zs = np.stack([TB.sol(c - d * g * (e * t)[:, None]) for t in ((0, 1) if m == "t" else np.linspace(0, 1, 13))] + ([TB.sol(c - d * g * (e + y)[:, None]) for y in (1, 2, 3)] if m == "b" else [])); h = zs[0] - (zs[1] if m == "t" else zs.min(0)); vus[s] = garde(c, np.where(libre(c) & (r < 9) & ~((h < .045) | (h > .6)), r, np.inf))
         if not vus[s]: sans.append(s)
-    print("  arrêts sans place au premier essai :", len(L), "· servis au second :", {s.split(":")[-1]: len(vus[s]) for s in L if vus[s]}, "· toujours sans :", [s.split(":")[-1] for s in sans])
+    print("  arrêts sans place au premier essai :", len(L), "· servis au second :", {str(s).split(":")[-1]: len(vus[s]) for s in L if vus[s]}, "· toujours sans :", [str(s).split(":")[-1] for s in sans])
+
+
+# ------------------------------------------------------------------ compteurs et quais oubliés, sans refaire le réseau ni les horaires
+def lignes_de(C):
+    """Les tracés d'un fichier déjà écrit : liste de points (n, 2) en Lambert 93."""
+    n = C["n"].astype(int); k = np.cumsum(n) - n; q = np.stack([C["x"], C["y"]], 1).astype(int); q[k] = np.cumsum(np.stack([C["x0"], C["y0"]], 1).astype(int), axis=0); P = np.cumsum(q, axis=0); P -= np.repeat(P[k] - q[k], n, axis=0); P = P / 10. + O; return [P[a:a + m] for a, m in zip(k, n)]
+
+
+def remplace(nom, h, C, neuf):
+    """Réécrit un fichier en ne changeant que les colonnes de « neuf », et le vérifie."""
+    ecrit(nom, {c: a for c, a in h.items() if c != "cols"}, [(c, neuf.get(c, C[c]), t) for c, t, _ in h["cols"]]); h2, C2 = relit(nom); assert all(C2[c].tobytes() == C[c].tobytes() for c in C if c not in neuf) and {**h2, "cols": 0} == {**h, "cols": 0}, nom
+
+
+def compteurs():
+    """reseau.bin : ajoute les stations de la DIR que « reseau » n'avait pas su poser, sans toucher aux autres. Seules la liste des stations et la colonne « dir » changent ; le nombre et l'ordre des rues ne bougent pas : la simulation des bouchons s'y réfère. Relancer ne change plus rien."""
+    h, C = relit("reseau.bin"); R = [{"p": p, "imp": int(i), "cl": int(g) & 7, "sens": bool(g & 8), "br": bool(g & 16), "a": int(a), "b": int(b)} for p, i, g, a, b in zip(lignes_de(C), C["imp"], C["genre"], C["a"], C["b"])]
+    _, st, STA, _ = comptes(R); la = [s[0] for s in h["stations"]]; ids = [s["id"] for s in STA]; assert set(la) <= set(ids); L = h["stations"] + [[s["id"], s["lieu"], int(s["e"])] for s in STA if s["id"] not in la]; rang = {s[0]: i + 1 for i, s in enumerate(L)}; d = np.array([0] + [rang[i] for i in ids])[st]
+    autre = (d != C["dir"]) & (d <= len(la)); assert not autre.any(), autre.sum()      # les stations déjà posées décrivent les mêmes rues qu'avant
+    if len(L) > len(la): h["stations"] = L; remplace("reseau.bin", h, C, {"dir": d})
+    print("  stations ajoutées :", L[len(la):], "· rues décrites en plus :", int((d != C["dir"]).sum()))
+
+
+def attente():
+    """horaires.bin : repasse par secours() les arrêts de l'emprise restés sans place d'attente. Seules les places (« sx », « sy », « sa ») changent, et celles des autres arrêts sont recopiées. Relancer ne change plus rien."""
+    h, C = relit("horaires.bin"); T_ = lignes_de(C); XY = np.stack([C["ax"], C["ay"]], 1) / 10. + O; deja = set(C["sa"].tolist()); ou, Q = {}, {}; i = j = 0; TB = Tabliers(); TR = Tram()
+    for l, m in zip(C["pl"].tolist(), C["pn"].tolist()):
+        A, P = C["pa"][i:i + m].tolist(), C["pp"][j:j + m - 1].tolist(); i += m; j += m - 1
+        if h["lignes"][l][3] == 4: continue
+        g = "t" if h["lignes"][l][3] == 0 else "b"; Q.update({(g, k): (T_[k],) for k in P if len(T_[k]) > 1})
+        for r, s in enumerate(A):
+            if s in deja or s in ou or not BOITE.contains(shapely.Point(XY[s])): continue
+            p = T_[P[r]] if r < m - 1 else T_[P[r - 1]][::-1]; L = shapely.LineString(p); u = shapely.get_coordinates(L.interpolate(min(8, L.length)))[0] - p[0]; u = u / max(np.hypot(*u), 1e-6) * (1 if r < m - 1 else -1); d = np.array([u[1], -u[0]]); ou[s] = (g, p[0], u, d, float((XY[s] - p[0]) @ d))
+    R = [r for r in rues() if r["v"] > 0]; vus = {s: [] for s in ou}; secours(ou, vus, {s: XY[s] for s in ou}, Q, TB, (STRtree(shapely.buffer(batiments(), .5)), STRtree([shapely.LineString(r["p"][:, :2]).buffer(r["w"] / 2 + .1, cap_style="flat") for r in R]), STRtree(TR.emprises())))
+    l = sorted([*zip(C["sa"].tolist(), range(len(C["sa"])), C["sx"].tolist(), C["sy"].tolist()), *((s, k, *np.round((q - O) * 10).astype(int).tolist()) for s in vus for k, q in enumerate(vus[s]))])
+    if len(l) > len(C["sa"]): remplace("horaires.bin", h, C, {"sx": [q[2] for q in l], "sy": [q[3] for q in l], "sa": [q[0] for q in l]})
+    print("  arrêts servis :", {h["noms"][C["anom"][s]] + " " + str(s): len(v) for s, v in vus.items()})
 
 
 # ------------------------------------------------------------------ sous les ponts, sans refaire le réseau
@@ -850,7 +892,7 @@ def verifier():
     print("  poids total : %.0f Ko" % (sum(os.path.getsize(T + f) for f in os.listdir(T)) / 1024))
 
 
-ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("sous_ponts", sous_ponts), ("verifier", verifier)]
+ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("sous_ponts", sous_ponts), ("compteurs", compteurs), ("attente", attente), ("verifier", verifier)]
 if __name__ == "__main__":
     for n, f in ETAPES:
         if n in sys.argv[1:] or len(sys.argv) == 1: print(n, flush=True); f()

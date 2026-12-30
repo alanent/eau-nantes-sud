@@ -26,7 +26,7 @@ Critères, dates et blocs de ville mis de côté : `tests/simulation/canicule.js
 | Les ombres | une carte au soleil retourné passe le même contrôle | pas prouvées |
 
 - **À dire toujours :** une régression simple sur les couleurs vues par satellite fait à peu près aussi bien que notre calcul. La nuit, recopier la moyenne des 15 nuits du réglage place même mieux la chaleur (0,81 contre 0,68).
-- **Ce qui reste :** comparer les ombres à 30 photos de rue ; obtenir les relevés d'air ONEVU ; confirmer les licences de Landsat et de MODIS ; population et lieux frais ; « et si on plantait ici ? ».
+- **Ce qui reste :** comparer les ombres à 30 photos de rue ; obtenir les relevés d'air ONEVU ; confirmer la licence des températures de nuit (MODIS, NASA) ; celle des images de l'après-midi (Landsat) est réglée : domaine public, d'après l'USGS ; population et lieux frais ; « et si on plantait ici ? ».
 - **Deux cartes, au départ.** L'après-midi, les surfaces, puis la chaleur ressentie. La nuit, l'air qui reste chaud en ville. La chaleur ressentie n'est mesurée nulle part et l'air a raté son contrôle : la page ne montre que des surfaces.
 - **Déjà sur le disque :** relief et hauteurs sur 99,8 % de la commune, occupation du sol à 4 m, météo horaire 2020-2026.
 

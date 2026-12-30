@@ -1,7 +1,7 @@
 // La couche « Qualité de l'air » : ce que les stations mesurent depuis 2000, et la carte que leur producteur a calculée pour 2025. Chargée au premier appui par couches.js.
 // Les données (simulation/air.json, couches/air_no2.png et air_pm25.png) viennent de app/scripts/jumeau_air.py. Règles : mesuré et calculé toujours séparés, un trait par station, jamais deux cartes d'années différentes, jamais « l'air de votre rue », une année non valide reste pâle et hors du trait, un contrôle raté se voit.
 import * as THREE from "three";
-import {$, VER, clip, el, fmt, json} from "./outils.js";
+import {$, VER, clip, el, fmt, json, listeOuverte} from "./outils.js";
 import {U, noir} from "./matieres.js";
 import {altitude} from "./carres.js";
 import {bascule, choisit, etatCouches, panneau} from "./couches.js";
@@ -138,7 +138,7 @@ export function air({etat, demande, V, dmax, auCiel, auSol, enMesure}) {
     for (const [id, clic] of caches) if (!etatCouches.parClic.has(id)) { bascule(id, true, false); if (clic) etatCouches.parClic.add(id); } caches = []; U.uFixe.value.set(0, 0); U.uPlat.value = 0; U.uCarte.value = noir; rt.dispose(); mat.dispose(); scene.children[0].geometry.dispose(); rt = null; for (const q of CARTES.values()) q.then(x => x.dispose(), () => {}); CARTES.clear();
     if (v && !reste && !etat.simu && !si) { if (v.mode === "sol") auSol(v.px, v.pz, v.ry, v.rp); else { const {x, z, d, yaw, pitch} = v; auCiel({x, z, d, yaw, pitch}); } } retour = vue = null; demande(); }      // la vue d'avant revient, sauf si le visiteur a bougé entre-temps
   const ferme_ = () => { if (ouvert) choisit(couche.id); };
-  A.addEventListener("keydown", e => { if (e.key === "Escape" && !e.target.closest("select")) { e.stopPropagation(); ferme_(); } }); new ResizeObserver(() => { refaire = true; if (ouvert) { if (large()) { trace(); laStation(); } demande(); } }).observe(A); addEventListener("resize", () => { refaire = true; }); new MutationObserver(() => { refaire = true; if (ouvert) demande(); }).observe($("fiche"), {attributes: true, attributeFilter: ["hidden"]});
+  A.addEventListener("keydown", e => { if (e.key === "Escape" && !listeOuverte(e.target)) { e.stopPropagation(); ferme_(); } }); new ResizeObserver(() => { refaire = true; if (ouvert) { if (large()) { trace(); laStation(); } demande(); } }).observe(A); addEventListener("resize", () => { refaire = true; }); new MutationObserver(() => { refaire = true; if (ouvert) demande(); }).observe($("fiche"), {attributes: true, attributeFilter: ["hidden"]});
   const menu = () => D.cartes[pol] ? [el("p", {class: "note"}, `${maj(POL[pol].long)} en 2025, en µg/m³. Carte calculée, pas une mesure.`), pastilles(), ...[seuils(), ...reserves()].map(t => el("p", {class: "note"}, t))] : [el("p", {class: "note"}, `${maj(POL[pol].long)} : pas de carte, seulement les stations.`)];
   return {pret, ouvre, ferme,
     /** La page s'ouvre sur un lien vers cette couche : les lignes et les points de l'ouverture attendent sa fermeture. */

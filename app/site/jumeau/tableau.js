@@ -73,9 +73,9 @@ export function tableau({etat, demande, fiche, alt}) {
   // ------------------------------------------------------------------ le tableau
   const sous = (...t) => el("small", {}, t.filter(Boolean).join(" · ")), ligne = (t, v, ...s) => [el("dt", {}, t), el("dd", {}, v, sous(...s))], muet = (E, t, k, src) => ligne(t, E.brut ? "ne répondait pas à ce moment" : E.lu[k] ? "ne répond plus" : E.fait && E.rate.has(k) ? "ne répond pas" : "chargement…", src);
   function lignes() {
-    const tp = moment(), n = tp ?? Date.now(), E = source(), L = [], me = FIL.meteo(n), lo = FIL.loire(n), d = FIL.D.obs.at(-1);
+    const tp = moment(), n = tp ?? Date.now(), E = source(), L = [], me = FIL.meteo(n), lo = FIL.loire(n);
     L.push(...(me ? ligne("Météo", me.texte, tp ? "heure recalculée par le modèle" : "prévision de l'heure", "Open-Meteo") : ligne("Météo", tp ? "pas de donnée pour ce moment" : "ne répond pas", "Open-Meteo")));
-    L.push(...(lo ? ligne("Loire à Nantes", `${fmt(lo.h, 2)} m à l'échelle, ${lo.genre}`, !tp && d ? `dernière mesure ${FIL.quand(d[0], true)}` : null, lo.genre === "mesurée" ? "Hub'Eau" : "Vigicrues") : ligne("Loire à Nantes", "pas de donnée", "Hub'Eau")));
+    const O = FIL.ordinaire(), dit = FIL.phrase(n).long; L.push(...(lo ? ligne("Loire à Nantes", dit[0].toUpperCase() + dit.slice(1), (!tp && FIL.derniere()) || FIL.hauteurDite(n), O ? `marée haute ordinaire : ${FIL.alti(O.haute)}` : null, ...FIL.sources()) : ligne("Loire à Nantes", "pas de donnée", "Hub'Eau")));
     if (!E) { L.push(...ligne("Trafic, parkings, air et pollens", P.vu && !P.cache.get(P.noms.find((x, i) => Math.abs(P.t[i] - n) < ECART))?.cours ? "pas de relevé gardé autour de ce moment" : "chargement…", P.vu && P.t.length ? P.t.length > 1 ? `${P.t.length} relevés gardés, du ${FIL.quand(P.t[0])} au ${FIL.quand(P.t.at(-1))}` : `un seul relevé gardé, ${FIL.quand(P.t[0])}` : null, "mémoire du projet")); return L; }
     if (E.trafic && !E.rate.has("trafic")) { const T = Object.fromEntries(E.trafic.map(r => [r.etat_trafic, r.n])), f = T["Fluide"] || 0, de = T["Dense"] || 0, sa = (T["Saturé"] || 0) + (T["Bloqué"] || 0), m = f + de + sa, h = Math.max(...E.trafic.map(r => Date.parse(r.h) || 0));
       L.push(...ligne("Trafic routier", m ? `${fmt(f)} axes fluides, ${fmt(de)} denses, ${fmt(sa)} saturés ou bloqués` : "aucun axe mesuré en ce moment", m ? `${fmt(T["Indéterminé"] || 0)} axes sans mesure` : null, h ? FIL.quand(h, true) : null, "Nantes Métropole")); } else L.push(...muet(E, "Trafic routier", "trafic", "Nantes Métropole"));
@@ -98,6 +98,8 @@ export function tableau({etat, demande, fiche, alt}) {
   const rayon = new THREE.Raycaster(), pt = new THREE.Vector2();
   const api = {
     get visible() { return voir; }, ouvre,
+    /** Les places libres du moment montré, pour la visite des équipements : {centre, relais}, chacun {n, libres, places, t} ou null. */
+    places() { const S = source(); return {centre: S && total(S, "parkings"), relais: S && total(S, "relais")}; },
     async montre(v) { voir = v; G.visible = v; if (v) { await suis(); pose(); } demande(); },
     legende() { const S = source(), t = moment(); if (!S) return [el("p", {class: "note"}, "Pas de relevé gardé autour du moment montré : les panneaux sont retirés.")]; const p = total(S, "parkings"), r = total(S, "relais"); return [el("p", {class: "note"}, p || r ? `Places libres ${t == null ? "en ce moment" : "au relevé gardé (" + FIL.quand(S.t, true) + ")"} : ${p ? fmt(p.libres) + " dans les parkings du centre" : ""}${p && r ? ", " : ""}${r ? fmt(r.libres) + " dans les parcs-relais" : ""}. Le chiffre du panneau est le nombre de places libres ; la barre, la part libre. Source : Nantes Métropole.` : E.rate.has("parkings") ? "Les parkings ne répondent pas pour le moment." : "Chargement…")]; },
     anime() { return false; },

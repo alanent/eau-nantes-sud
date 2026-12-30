@@ -8,6 +8,7 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py cimetieres   télécharge le contour des cimetières (BD TOPO de l'IGN, 44 Ko) dans data/jumeau/brut/cimetieres.geojson
     .venv/bin/python -I app/scripts/jumeau_objets.py tombes       app/site/jumeau/couches/tombes.bin : chapelles, stèles et tombes hautes des cimetières (contours : BD TOPO, data/jumeau/brut/cimetieres.geojson)
     .venv/bin/python -I app/scripts/jumeau_objets.py terrains     terrains de sport, pistes, gradins et bassins de plein air d'OpenStreetMap (data/jumeau/brut/mobilier/osm_plat.json), posés sur le sol du LiDAR
+    .venv/bin/python -I app/scripts/jumeau_objets.py repose       deux terrains de football qui s'enfonçaient, sans refaire les autres (« terrains » le fait aussi) ; puis « ecrit »
     .venv/bin/python -I app/scripts/jumeau_objets.py pontons      pontons et passerelles d'OpenStreetMap que « bateaux » a écartés parce qu'ils sont minces ou collés à la rive
     .venv/bin/python -I app/scripts/jumeau_objets.py clos         app/site/jumeau/couches/clos.bin : murs, grilles, clôtures et haies d'OpenStreetMap (data/jumeau/brut/mobilier/osm_clos.json), à la hauteur du LiDAR quand il les voit
     .venv/bin/python -I app/scripts/jumeau_objets.py clos_ponts   à la suite : ôte de clos.bin ce qui ressort d'un pont
@@ -370,6 +371,8 @@ def tombes():
 SPORTS = ["", "soccer", "tennis", "basketball", "multi", "handball", "rugby_union", "boules", "table_tennis", "skateboard", "american_football", "athletics", "gymnastics"]
 SOLS = {"grass": (78, 112, 56), "artificial_turf": (52, 118, 62), "asphalt": (98, 98, 100), "concrete": (150, 148, 142), "tartan": (160, 72, 58), "clay": (188, 98, 58), "acrylic": (62, 110, 92), "compacted": (196, 178, 140), "gravel": (176, 168, 150), "fine_gravel": (196, 178, 140), "sand": (214, 196, 150), "dirt": (150, 120, 88), "paving_stones": (150, 148, 142), "wood": (150, 112, 76), "metal": (120, 122, 124)}
 DEJA_TERRAINS = {107666536}                                        # le terrain du stade Marcel-Saupin, modelé à part (cartes/jumeau/blender_ville.py)
+BATIS = {143360664}                                                 # un terrain que trois bâtiments de la BD TOPO, créés en septembre 2025, occupent maintenant (vus aussi sur la photo aérienne) : le relevé laser de mars 2024 montre encore un sol nu, et OpenStreetMap garde le terrain
+AU_DESSUS = {1022872599: 2.}                                        # {terrain: mètres retirés à son bout sud} : posé au-dessus de tout le sol de la page, voir reposes()
 
 
 NOMS_TERRAIN = {"soccer": "Terrain de football", "tennis": "Court de tennis", "basketball": "Terrain de basket", "multi": "Terrain multisports", "handball": "Terrain de handball", "rugby_union": "Terrain de rugby", "american_football": "Terrain de football américain", "boules": "Terrain de boules", "table_tennis": "Aire de ping-pong"}
@@ -453,6 +456,27 @@ def penche(pol, c, z, mnt, trace_):
             if mieux is None or (proche(e) >= seuil, note(e)) > (proche(mieux[1]) >= seuil, mieux[0] + .02): mieux = (note(e), e, {"z": round(float(t[0]) + d - .06, 2), "px": round(float(t[1]) / 30, 5), "py": round(float(t[2]) / 30, 5), **({"pc": [round(float(v) / 900, 7) for v in t[3:]]} if bombe else {})})
         F.append(mieux)
     F = [q for q in F if proche(q[1]) >= seuil]; return next(q[2] for q in F if q[0] >= max(q[0] for q in F) - SIMPLE) if F else None
+
+
+def reposes(T):
+    """Deux terrains de football qui s'enfonçaient dans le sol. L'un n'existe plus (BATIS) : il est retiré. L'autre (AU_DESSUS) garde ses mesures, sauf les deux mètres de son bout sud, où le relevé laser montre un talus au pied d'un mur ;
+    sa dalle est le plan incliné le plus bas qui passe partout 2 cm au moins au-dessus du sol que la page dessine. Les autres terrains ne changent pas. Relancer ne change plus rien."""
+    from scipy.optimize import linprog
+    out = []
+    for q in T:
+        o = int(q["o"].split("/")[1])
+        if o in BATIS: print("    retiré, bâti depuis :", q["o"]); continue
+        if o in AU_DESSUS and not q.get("pose"):
+            r = AU_DESSUS[o]; u = np.array([np.cos(q["a"]), np.sin(q["a"])]); s_ = 1 if u[1] > 0 else -1; c = np.round(np.array([q["x"], q["y"]]) + u * s_ * r / 2, 1); L = round(q["L"] - r, 1); v = np.array([-u[1], u[0]])
+            a, b = np.meshgrid(np.r_[np.arange(-L / 2, L / 2, .5), L / 2], np.r_[np.arange(-q["l"] / 2, q["l"] / 2, .5), q["l"] / 2]); P = np.c_[a.ravel(), b.ravel()] @ np.array([u, v]); z = sol_page(P + c); k = z > -50; P, z = P[k], z[k]
+            A = np.c_[np.ones(len(P)), P]; t = linprog(A.mean(0), A_ub=-A, b_ub=-(z + .025), bounds=[(None, None)] * 3).x; e = A @ t - z      # le dessus de la dalle est 6 cm au-dessus du niveau écrit (objets.js)
+            q = {**{k_: w for k_, w in q.items() if k_ != "pc"}, "x": float(c[0]), "y": float(c[1]), "z": round(float(t[0]) - .06, 2), "px": round(float(t[1]), 5), "py": round(float(t[2]), 5), "L": L, "pose": 1}; print("    reposé :", q["o"], "au-dessus du sol de %.2f m en moyenne, %.2f au plus bas, %.2f au plus haut" % (e.mean(), e.min(), e.max()))
+        out.append(q)
+    return out
+
+
+def repose():                                                       # terrains.json, sans refaire les autres terrains ; puis « ecrit »
+    T = json.load(open(W + "terrains.json")); json.dump(reposes(T), open(W + "terrains.json", "w"), ensure_ascii=False)
 
 
 def pistes_sous_terrains(T):
@@ -543,7 +567,7 @@ def terrains():
             note("découpés en terrasses"); bilan["morceaux"] = bilan.get("morceaux", 0) + len(pieces)
         else: out.append({k: v for k, v in d.items() if v is not None}); note("bombés" if "pc" in d else "en plan incliné" if "px" in d else "à plat")
         note(genre + (" " + sport if sport else ""))
-    out = pistes_sous_terrains(out)
+    out = reposes(pistes_sous_terrains(out))
     json.dump(out, open(W + "terrains.json", "w"), ensure_ascii=False); print("  %d terrains, pistes, gradins et bassins · %s" % (len(out), dict(sorted(bilan.items(), key=lambda q: -q[1]))))
 
 
@@ -794,6 +818,6 @@ def ecrit():
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "pontons": pontons, "clos": clos, "clos_ponts": clos_ponts, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "repose": repose, "pontons": pontons, "clos": clos, "clos_ponts": clos_ponts, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()

@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Les données en direct](JUMEAU_DIRECT.md)
 
-Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naoned), où l'on se déplace dans le cœur de Nantes, à Rezé et à Saint-Sébastien-sur-Loire, du ciel jusqu'à la rue. Ce qui se mesure est mesuré ; ce qui est dessiné est dit.
+Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naoned), où l'on se déplace dans Nantes, Rezé et Saint-Sébastien-sur-Loire, du ciel jusqu'à la rue. Les 21 autres communes de Nantes Métropole y sont en version légère. Ce qui se mesure est mesuré ; ce qui est dessiné est dit.
 
 ## Ce qui est réel, ce qui est dessiné
 
@@ -16,7 +16,7 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Arbres | un par houppier vu par le LiDAR : place, hauteur et largeur mesurées. Quand la cime dépasse un quai, le pied est ramené sur la berge. Essence tirée de l'inventaire de la ville quand un arbre y est noté tout près, sinon déduite de la forme |
 | Façades | photo de rue Panoramax quand elle est nette et bien calée ; sinon façade composée d'après l'usage, l'époque et la hauteur |
 | Ponts | tabliers au LiDAR, chaussée sur la photo aérienne, piles et dessous d'après des photos ; certaines piles et l'espacement des poteaux du viaduc sont supposés |
-| Éclairage public | position, hauteur et modèle des mâts : inventaire de Nantes Métropole : 10 289 mâts hors ponts et hors Nefs. Jusqu'à la v67, la maquette n'en dessinait que 5 428 : ceux de Rezé et des quartiers nord n'avaient que leur lumière. Leur forme est simplifiée. Rangés par carrés de 500 m, ils ne sont dessinés qu'à moins de 900 m (450 m en rendu léger ou au téléphone) |
+| Éclairage public | position, hauteur et modèle des mâts : inventaire de Nantes Métropole : 38 008 mâts dans les 24 communes, hors ponts et hors Nefs (v87, détail plus bas). Une hauteur sur cinq environ manque à l'inventaire : elle est supposée, et la fiche le dit. Leur forme est simplifiée. Rangés par carrés de 500 m, ils ne sont dessinés qu'à moins de 900 m (450 m en rendu léger ou au téléphone) |
 | Éléphant, Carrousel, grues, Anneaux, Palais de justice, bateaux | modelés dans Blender d'après leurs dimensions au LiDAR et la photo aérienne |
 | Maison Radieuse, mairie, églises Saint-Pierre et Saint-Paul de Rezé | modelées dans Blender (`blender_reze.py`) : volumes au LiDAR. Aucune photo libre ne montre la Maison Radieuse ni la mairie : la répartition des couleurs, les pilotis, les fenêtres et les portes sont supposés |
 | Églises et monuments du centre et de l'anneau, gare, palais Dobrée | modelés dans Blender (`blender_*.py`) : volumes au LiDAR, dessin d'après les photos de rue. La façade de Saint-Clément, en travaux sur les photos, et une partie des fenêtres de Dobrée sont supposées |
@@ -40,8 +40,6 @@ Une page web, [rezeau.web.app/jumeau-naoned](https://rezeau.web.app/jumeau-naone
 | Troisième lot de dix (v62) : église Saint-Marc, chapelle Notre-Dame-de-Bonsecours, monastère Sainte-Claire, ancienne chapelle du Martray, La Psalette, cinéma Katorza, Centre chorégraphique national, théâtre Beaulieu, gymnases Gaston-Turpin et Sully | même habillage, sans photo de rue relue : volumes et toits du relevé, matières, baies et fenêtres supposées ; six églises de la liste sont hors des carrés livrés et attendent l'extension |
 | Deuxième lot de dix (v61) : Grue noire de Chantenay, 13 mâts et pylônes, un château d'eau, 53 bassins des parcs, 555 escaliers marche par marche, 180 m de remparts, monument aux morts de 1870, Orangerie du Jardin des plantes, château de la Persagotière, Ateliers de Bitche | places et tracés d'OpenStreetMap (2,8 Mo téléchargés), hauteurs et sols du LiDAR ; formes types ; le faux « bateau » que le relevé voyait sous la grue est retiré ; cheminées et mâts pris dans un bâtiment non dessinés |
 | Premier lot de dix (v60) : Halle 6, Trempo, sucrerie Béghin-Say, manoir de la Touche, piscines Léo-Lagrange et de la Petite-Amazonie, temple protestant, église Sainte-Madeleine, gare de Rezé Pont-Rousseau, Auditorium de Rezé | même habillage, sans photo de rue relue : volumes et toits du relevé ; brique, bardages, bandes vitrées, fenêtres et baies supposés, le bleu de Béghin-Say repris de mémoire |
-
-**Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 | Couleurs des maisons de Trentemoult | la vraie quand une photo montre la maison. Sinon, sept fois sur dix, une teinte tirée au sort parmi douze vues sur les photos du village ; les autres gardent une couleur ordinaire |
 | Trottoirs | aucun relevé public n'en donne le contour : bande calculée le long des chaussées de la BD TOPO, jusqu'aux façades proches ; largeur approchée, bordure de 12 cm |
 | Sol redessiné (les 348 carrés de la partie détaillée) | terrain du LiDAR, bosses de moins de 40 m² effacées et murs de soutènement redressés ; chaussées : axes et largeurs de la BD TOPO ; places et nature du revêtement : OpenStreetMap ; teintes, taille et sens des dalles : types ; limite de l'espace piéton supposée hors des places dessinées ; jardins familiaux, cimetières, vergers et vignes (OpenStreetMap) laissés à la photo, sauf leurs allées |
@@ -113,9 +111,9 @@ Tout est dans le registre `app/scripts/jumeau_sources.json`. Une date que nous n
 
 | Mise à jour | Sources |
 |---|---|
-| Simple, avec `maj` | adresses, lieux nommés, monuments historiques, horaires, comptages de vélos, énergie, PLUm, arbres, bois, haies, zones humides, sites naturels, lieux frais, argiles, nappes, sites classés |
+| Simple, avec `maj` | adresses, lieux nommés, monuments historiques, horaires des trams et des bus, comptages de vélos, énergie, PLUm, arbres, bois, haies, zones humides, sites naturels, lieux frais, argiles, nappes, installations classées, plans de prévention des inondations, repères de crue |
 | À la main, un script est à corriger d'abord | BDNB, recensement, revenus, prix de vente, contours des quartiers, équipements, zones climatiques, îlot de chaleur, bruit, crues passées |
-| Lourde, jamais lancée toute seule | LiDAR, relief, photo aérienne, occupation du sol, bâtiments, rues et rails, eau, lampadaires, photos de rue |
+| Lourde, jamais lancée toute seule | LiDAR, relief, photo aérienne, occupation du sol, bâtiments, rues et rails, eau, lampadaires, photos de rue, horaires des trains |
 
 Pour les deux dernières lignes, `plan <source>` donne la marche à suivre.
 
@@ -125,7 +123,9 @@ Pour les deux dernières lignes, `plan <source>` donne la marche à suivre.
 .venv/bin/python -I app/scripts/jumeau_maj.py carres
 ```
 
-Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Quatre sources avaient une version plus récente : les adresses, les prix de vente (premier semestre 2026), et les débits et la pluie des crues passées.
+Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition.
+
+**Contrôle du 30 décembre 2026.** 34 sources sont à jour, 5 ont une version plus récente, 54 sont en direct ou ne se vérifient pas en ligne. Les cinq : les adresses, les monuments historiques, les prix de vente (premier semestre 2026), les débits et la pluie des crues passées. La carte des bâtiments est toujours celle du 15 septembre. Rien n'a été téléchargé.
 
 ## Comment la page charge la ville
 
@@ -134,8 +134,8 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 ## Ce qui reste imparfait
 
 - Le sol est redessiné sur les 348 carrés de la partie détaillée. Autour, c'est encore la photo aérienne sur le relevé laser : floue et un peu bosselée quand on marche. Voir « Le sol redessiné ».
-- 488 toits sur 40 337 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Leur fiche le dit.
-- 767 bâtiments sont de simples volumes : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
+- 1 791 toits sur 124 759 s'écartent de plus d'un mètre du LiDAR : bâtiments à plusieurs niveaux, ou changés depuis. Dans les 108 carrés du niveau complet, c'est 488 sur 40 337. Leur fiche le dit.
+- 2 594 bâtiments sont de simples volumes, dont 767 dans les 108 carrés du niveau complet : plus récents que le vol, ou trop mal vus pour en refaire le toit. Il manque encore environ 160 petits abris.
 - Les vraies photos couvrent environ 1 % de la surface des façades (2 à 3 % dans le centre et sur l'île) : environ 2 100 murs. Le reste est composé ou dessiné : l'allure est plausible, ce n'est pas le vrai mur. Quelques photos restent molles et quelques murs voisins n'ont pas la même teinte.
 - Aux raccords entre carrés, les deux côtés diffèrent de plus de 10 cm sur 194 m, pour 91,6 km mesurés : l'écluse du canal Saint-Félix, où l'eau change de niveau, et quelques mètres de berge ou de rue.
 - À Rezé, les vraies photos ne couvrent que 0,1 % des façades : 27 murs. Presque toutes les photos libres y viennent de caméras embarquées, dont l'orientation n'est pas fiable. Le reste est dessiné.
@@ -145,9 +145,9 @@ Le 23 décembre 2026, aucun bâtiment n'avait changé depuis notre édition. Qua
 - Hors de l'île, les murs ont une couleur supposée et les petites annexes sont omises.
 - Les modèles 3D se chargent compressés (`.glb.bin`, du gzip lu par la page).
 
-## Deux rendus
+## Trois rendus
 
-Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en direct, avec tout ce qui fait vivre la ville : « Circulation » (trams, bus, voitures, vélos, piétons), « Tram et bus », « Services et équipements », trottoirs et mobilier. Elle s'ouvre en rendu détaillé sur un ordinateur, et en rendu léger au téléphone et sur une petite machine (quatre cœurs ou moins, ou 4 Go de mémoire ou moins, quand le navigateur le dit), pour ne pas ramer. Le bouton « Détaillé » change de rendu sans recharger la page ; ce choix, et celui de retirer une de ces couches, sont gardés dans le navigateur pour la fois suivante. `/jumeau/?rendu=detaille` ou `?rendu=leger` l'emporte.
+Au premier usage, la page s'ouvre sur l'île Feydeau et Commerce, vus du sud, en direct, avec tout ce qui fait vivre la ville : « Circulation » (trams, bus, voitures, vélos, piétons), « Tram et bus », « Services et équipements », trottoirs et mobilier. Elle s'ouvre en rendu détaillé sur un ordinateur, en rendu normal (« léger » dans le code) sur une petite machine (quatre cœurs ou moins, ou 4 Go de mémoire ou moins, quand le navigateur le dit), et en rendu économe au téléphone, pour ne pas ramer. Un choix dans la barre change de rendu sans recharger la page ; ce choix, et celui de retirer une de ces couches, sont gardés dans le navigateur pour la fois suivante. `/jumeau/?rendu=detaille`, `?rendu=leger` ou `?rendu=econome` l'emporte. Ce que l'économe retire est dit plus bas (« Trois rendus (v64) »).
 
 | | Détaillé | Léger |
 |---|---|---|
@@ -164,7 +164,7 @@ Le réglage est dans `rendu.js` ; `carres.js`, `scene.js` et `circulation.js` le
 
 ## La métropole entière
 
-Autour de la maquette détaillée (9 km de côté), la page montre les 24 communes de Nantes Métropole en version légère : le relief, la photo aérienne, les cours d'eau, les bâtiments en volumes simples, les arbres, quinze grands ponts, les limites et les noms des communes. « Aller à… », « Toute la métropole » montre tout d'un coup. Le menu des couches permet de retirer les communes, ou seulement leurs limites et leurs noms. Au-delà des 24 communes, le sol est grisé et reste sans bâtiments ni arbres.
+Autour de la maquette détaillée (9 km de côté), la page montre les 24 communes de Nantes Métropole en version légère : le relief, la photo aérienne, les cours d'eau, les bâtiments en volumes simples, les arbres, quinze grands ponts, les limites et les noms des communes. « Aller à… », « Toute la métropole » montre tout d'un coup. Tout cela est toujours affiché : le menu ne permet plus de retirer les communes depuis la v85. Au-delà des 24 communes, le sol est grisé et reste sans bâtiments ni arbres.
 
 ### Ce qui est mesuré, supposé, imaginé
 
@@ -209,17 +209,17 @@ Le raccord avec la maquette détaillée est à moins de 6 cm sur 95 % de son tou
 
 - De près, la photo du sol est floue et les murs sont tous du même dessin : ces communes sont faites pour être vues du ciel. Les églises, châteaux et silos sont de simples blocs.
 - Sur un terrain très en pente, 511 bâtiments ont un côté du toit au ras du sol ou dessous. Leur hauteur est mesurée d'un autre côté : elle n'a pas été changée.
-- Les couches d'information (bruit, sols, crues…) s'arrêtent au bord de la maquette détaillée. Leur légende le dit.
+- Les couches d'information (bruit, sols, crues…) s'arrêtent au bord du carré de 9 km. Leur légende le dit. « Délinquance enregistrée » et « Moustique tigre » couvrent les 24 communes.
 - L'extrémité sud du pont de la Beaujoire dépasse du sol d'environ un mètre : le relief est plus grossier de ce côté du raccord.
 - Les ruisseaux étroits (la Chézine, le Cens) ne sont visibles que sur la photo. Dans la bande nord de la maquette détaillée, le lit de l'Erdre n'est pas creusé.
 - Au fond d'une carrière plus basse que la Loire, le visiteur à pied reste à la hauteur du fleuve.
 - Les parois de la carrière de Bouguenais gardent de fines rayures. La nuit, les limites des communes restent très blanches au loin.
 - En rendu économe, les arbres s'arrêtent net à 1,1 km : la limite se voit au-dessus d'un bois. En rendu léger, à 1,8 km.
-- Rien ne bouge dans ces communes : ni trafic, ni trams, ni bateaux.
+- Peu de vie de près : voitures, vélos, trams, bus, trains et bateaux y circulent depuis les v80 et v81, mais ni voitures garées ni figurants.
 
 ## Étendre à la métropole : note de reprise
 
-Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où l'on habite, le niveau complet restant pour les centres et les lieux connus. Essai fait à Rezé le 24 décembre 2026 (v74), première commune terminée le même jour (v75), puis Saint-Sébastien-sur-Loire (v76). Nantes se fait par lots depuis la v77.
+Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où l'on habite, le niveau complet restant pour les centres et les lieux connus. Essai fait à Rezé le 24 décembre 2026 (v74), première commune terminée le même jour (v75), puis Saint-Sébastien-sur-Loire (v76) et Nantes, en quatre lots, de la v77 à la v82. Il reste 21 communes.
 
 ### Où l'on en est
 
@@ -230,8 +230,9 @@ Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où
 - **Ce qui change par rapport au niveau complet** (`LEGERS`, dans `preparer.py`) : pas de photos de rue ni de relecture, façades à 9 cm par point sur une seule page, images du sol et des toits à 2048 points au plus.
 - **Premier lot de Nantes :** 41 carrés autour du centre (Zola, Procé, Longchamp, Petit-Port, Doulon), dont un petit carré de Rezé au bord de la Loire ; 18 313 bâtiments (v77).
 - **Deuxième lot de Nantes :** 40 carrés (le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud), 16 064 bâtiments (v78).
-- **Troisième lot de Nantes :** 40 carrés (la Beaujoire et des quartiers du nord, de l'est et de l'ouest), 10 640 bâtiments (v79). Il reste 39 carrés à Nantes, soit un lot.
-- **Manquent dans ces 201 carrés :** les visites d'intérieurs, les objets que le LiDAR relève (statues, abris, jeux, terrains de sport), les voitures garées. Pas essayé sur un vrai téléphone.
+- **Troisième lot de Nantes :** 40 carrés (la Beaujoire et des quartiers du nord, de l'est et de l'ouest), 10 640 bâtiments (v79).
+- **Quatrième lot de Nantes :** les 39 derniers carrés, 6 769 bâtiments (v82). Nantes est terminée : 160 carrés dans ces quatre lots.
+- **Manquent dans ces 240 carrés du niveau intermédiaire :** les intérieurs imaginés, les objets que le LiDAR relève (bateaux, statues, jeux), les terrains de sport, les voitures garées. Lampadaires, bancs, murs et sols dessinés y sont. Pas essayé sur un vrai téléphone.
 
 ### Poids et temps mesurés
 
@@ -241,7 +242,7 @@ Objectif : les 24 communes modélisées, à un niveau intermédiaire partout où
 | Calcul | environ 1 h 35 après les toits et les façades : 68 min pour le sol, 14 de paysage lointain, 13 d'assemblage, de rues, de mobilier et de fiches | bien plus, avec la relecture des photos |
 | Fichiers de travail sur le Mac | 0,3 Go par carré, presque tout recréable (`.las`) | |
 
-Reste à faire si l'on vise les carrés qui ont au moins 100 bâtiments : 416 carrés, soit **environ 1,4 Go à publier** à ce poids. Le site entier pèse 1,6 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter 29 heures de calcul. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
+Reste à faire, compté le 30 décembre 2026 dans les 21 autres communes : 392 carrés d'au moins 100 bâtiments, soit **environ 1,4 Go à publier** à ce poids ; 1 007 carrés à partir de 20 bâtiments. Le site entier pèse 1,8 Go aujourd'hui. L'hébergement gratuit de Firebase garde 10 Go, anciennes versions comprises : supprimer les anciennes versions dans la console au fil des lots. À ce rythme, compter environ 26 heures de calcul pour les 392 carrés. Le LiDAR à télécharger est de l'ordre de 25 à 35 Go (estimation : 105 Mo par dalle de 1 km), à effacer après chaque lot.
 
 ### Ajouter une commune
 
@@ -275,12 +276,29 @@ Ensuite, regarder du ciel et à pied, en rendu détaillé et économe, avant de 
 
 ### La suite, dans l'ordre
 
-1. Le reste de Nantes, par lots de 40 carrés (`choisit nantes 40`), puis les communes qui touchent la ville (Saint-Herblain, Orvault, Bouguenais, Vertou, Les Sorinières, Basse-Goulaine, Sainte-Luce), puis les bourgs plus lointains.
+1. ~~Le reste de Nantes~~, fait le 28 décembre 2026 (v82). Ensuite, les communes qui touchent la ville (Saint-Herblain, Orvault, Bouguenais, Vertou, Les Sorinières, Basse-Goulaine, Sainte-Luce), puis les bourgs plus lointains.
 2. ~~Le sol redessiné des 74 carrés complets qui ne l'avaient pas encore~~, fait le 28 décembre 2026 (v87).
 
 ## Mettre en ligne
 
 La page est publiée avec le reste du site par `firebase deploy --only hosting`. Elle s'ouvre à `/jumeau-naoned` (réglé dans `firebase.json`) ; ses fichiers restent dans `/jumeau/`. Quand un fichier change, augmenter `?v=` dans `index.html`, et là seulement.
+
+**Le volume gratuit (30 décembre 2026).** Le site est hébergé sans payer, avec deux limites de 10 Go qu'il ne faut pas confondre.
+
+- **La place gardée : 10 Go**, anciennes versions comprises. Le site pèse 1,8 Go par version : garder trois versions au plus.
+- **Le transfert : 10 Go par mois**, soit 360 Mo par jour. C'est tout ce que le site envoie, aux visiteurs comme à nos contrôles. Quand il est dépassé, le site ferme jusqu'au début du mois suivant (réponse 509). C'est arrivé en décembre 2026.
+
+| Ce qui consomme le transfert | Poids | Avec 10 Go |
+|---|---|---|
+| Une première visite | environ 43 Mo (mesuré le 28 décembre 2026) | environ 230 dans le mois, 8 par jour |
+| Relire tout le site après un envoi | 1,8 Go | 5 fois, et le mois est fini |
+| Filmer ou photographier la page en ligne avec un navigateur vide | au moins une première visite à chaque lancement | à faire sur le Mac |
+
+Nous n'avons pas le détail de ce qui a rempli le mois de décembre.
+
+**La règle :** contrôler sur le Mac avant l'envoi ; en ligne, ne relire que quelques petits fichiers. Les films et les photos se font toujours sur le serveur local.
+
+**Mises en ligne du 23 décembre 2026.** Firebase a refusé les déploiements à partir de la version 58 : le quota de stockage de l'hébergement gratuit (10 Go de versions gardées) était atteint. Une fois la place libérée dans la console Firebase, les versions 58 et 59 sont parties ensemble (43 fichiers comparés en ligne, tous identiques). Depuis, les travaux de dessin sont livrés par lots de dix : un commit, un push et un déploiement par lot.
 
 La page s'installe sur l'écran d'accueil d'un téléphone (`jumeau.webmanifest`). Elle garde besoin du réseau : rien n'est mis de côté pour l'usage hors connexion. L'icône et la favicon, dans `icones/`, sont dessinées par `app/scripts/jumeau_icones.py`.
 
@@ -357,18 +375,18 @@ Le champ en haut de la page trouve les adresses, les rues et les lieux, puis y p
 
 ## Bateaux, trains, œuvres d'art et cimetières
 
-Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les ponts. `app/scripts/jumeau_objets.py` relit les 108 nuages de points pour y retrouver le reste, sans nouveau téléchargement (sauf le contour des cimetières, 44 Ko). `objets.js` le dessine, et le bouton « Bateaux, trains, œuvres et cimetières », dans Couches, le masque.
+Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les ponts. `app/scripts/jumeau_objets.py` relit les 108 nuages de points pour y retrouver le reste, sans nouveau téléchargement (sauf le contour des cimetières, 44 Ko). `objets.js` le dessine. Ces objets font partie de la maquette : ils sont toujours affichés.
 
 - **Sur l'eau :** 202 bateaux, dont 52 de plus de 15 m, et 127 pontons (tronçons d'OpenStreetMap compris) : les péniches de l'Erdre et du canal Saint-Félix, les ports de l'Erdre et de Trentemoult. Chaque bateau garde son contour, sa hauteur par tranche de 1,25 m (coque, cabine, mât) et les teintes de la photo aérienne. Ceux de la Loire montent avec la marée, ceux de la Sèvre suivent sa retenue. Depuis la v68, 119 amas du LiDAR pris à tort pour des bateaux (bords de quai, tabliers, arbres, tours du château) sont écartés, après examen de chacun sur la photo aérienne et la coupe du nuage ; un petit bateau réel est perdu vers (1489, -1180) et une vingtaine d'amas douteux sont gardés.
 - **Sur les voies ferrées :** 10 trains (711 m en tout), 364 poteaux et 78 portiques de caténaires.
 - **Statues, œuvres d'art et lieux connus :** 153 œuvres et monuments nommés d'OpenStreetMap, dont 43 à la hauteur mesurée. Depuis le 23 décembre 2026, ceux qu'OpenStreetMap relève en surface et non en point y sont aussi (statue de Cambronne, les deux « Éloges » de Philippe Ramette, L'absence…), avec la colonne Louis XVI, le miroir d'eau et le Dragon (`osm_lieux.json`, 0,1 Mo). Douze ont un dessin à eux, simplifié : Lunar Tree, Résolution des forces en présence, Le Pendule, On va marcher sur la lune, la fontaine de la place Royale (La Loire et ses Affluents), la colonne Louis XVI, le monument aux Cinquante Otages, Éloge du pas de côté, Éloge de la transgression, le miroir d'eau, le Dragon, L'absence. Leur place, et leur contour quand il est relevé, sont réels ; les proportions viennent de la hauteur mesurée (ou des 28 m qu'OpenStreetMap donne pour la colonne) ; le détail des figures est supposé.
-- **Terrains de sport :** 175 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 19 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR. Depuis la v68, la dalle suit la pente : plan incliné, ou bombé pour les grands terrains (clés `px`, `py`, `pc`) ; seuls neuf sols, dont les six skateparks, restent en terrasses, et les pistes s'arrêtent au bord du terrain qu'elles entourent. 97 % de la surface est à moins de 20 cm du sol dessiné. Restent imparfaits : le football de (903, 2804), enfoui à 29 %, celui de (363, -2563), où le sol perce sur 150 m², et le handball de (2751, 740), qui a deux niveaux en réalité ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
+- **Terrains de sport :** 174 terrains, pistes, gradins et pataugeoires de plein air d'OpenStreetMap (`osm_plat.json`, étape `terrains`) : 32 tables de ping-pong, 28 terrains de boules, 21 courts de tennis, 18 terrains de football, 18 terrains multisports, 13 de basket, 4 de rugby, 3 de handball, 12 pistes, 8 gradins, 6 skateparks, 4 pataugeoires. L'emprise est relevée et le sol vient du LiDAR. Depuis la v68, la dalle suit la pente : plan incliné, ou bombé pour les grands terrains (clés `px`, `py`, `pc`) ; seuls neuf sols, dont les six skateparks, restent en terrasses, et les pistes s'arrêtent au bord du terrain qu'elles entourent. 97 % de la surface est à moins de 20 cm du sol dessiné. Le 30 décembre 2026, le football de (363, -2563) a été reposé, entier, et celui de (903, 2804) retiré : trois bâtiments l'ont remplacé en 2025. Reste imparfait : le handball de (2751, 740), qui a deux niveaux en réalité ; la dalle prend la teinte du revêtement, ou celle de la photo aérienne pour un sol peint. Lignes, buts, filets, paniers, poteaux de rugby et marches des gradins sont un dessin type aux dimensions réglementaires, et la fiche le dit. Écartés : 2 terrains sous un toit, 3 en pente de plus de 1,5 m (dont la pataugeoire du Jardin extraordinaire), 5 dessinés deux fois, les 247 bassins de jardins privés. Les modules des skateparks et le sens des tables de ping-pong ne sont pas connus.
 - **Pontons d'OpenStreetMap :** « bateaux » écarte ce qui est mince ou collé à la rive, donc les passerelles et les catways. L'étape `pontons` ajoute 71 tronçons de 40 m au plus (1 642 m) tracés dans OpenStreetMap et posés sur une nappe de la maquette : pontons A, B et C du port Saint-Félix, quais de l'Erdre, Trentemoult. La hauteur au-dessus de l'eau est celle du LiDAR (quart bas de MNS − MNT) ; à moins de 1,5 m le ponton flotte et suit sa nappe (62), plus haut c'est une estacade fixe (9). La largeur vient d'OpenStreetMap quand elle y est écrite ; sinon elle est supposée de 2 m, et la fiche le dit. Écartés : 22 tronçons à terre, 11 surfaces sans axe, 4 tronçons de moins de 3,2 m, 3 barges ou plates-formes bâties.
 - **Jeux d'enfants :** 89 jeux dans 40 des 88 aires de jeux d'OpenStreetMap (étape `jeux`) : chaque volume de 0,8 à 6 m que le LiDAR voit hors sol dans une aire devient un jeu, à sa place, avec son emprise, sa hauteur et la teinte de la photo aérienne. La forme est un modèle type choisi d'après ses dimensions (tour à toboggan, balançoire, petit jeu). Les 48 autres aires n'ont rien de visible : jeux bas, ou cachés sous les arbres. Mâts (6) et clôtures (3) écartés.
 - **Au téléphone (v64) :** la maquette d'abord. Le titre tient sur une ligne, la recherche est un bouton qui s'ouvre au toucher, les couches allumées défilent sur une ligne, la barre du bas ne montre que les points de vue, « Couches » et « ⋯ » (qui déplie l'heure, la météo, le rendu, la mesure et les sources) ; les boutons de zoom sont retirés (on pince). Vérifié dans l'aperçu en 375 × 812, pas sur un vrai téléphone.
 - **Au téléphone (v65) :** la barre du bas ne garde que les trois points de vue et « ⋯ », qui ouvre une feuille de réglages (Couches, Mesurer, Sources, lieu, heure, météo, rendu) ; un choix ou un toucher sur la maquette la referme. La fiche est resserrée (note sur deux lignes, un toucher la déplie), les couches allumées sont de petites pastilles de 26 px, les étiquettes de la carte sont plus petites. Vérifié dans l'aperçu en 375 × 812.
 - **Design d'ensemble (v67) :** audit à trois regards (téléphone, ordinateur, cohérence), puis une proposition relue et appliquée. Sur ordinateur, trois colonnes calées sur la hauteur mesurée du titre et de la barre (`--titre`, `--barre`) : le panneau « Couches » s'ouvre sous le titre, la fiche en haut à droite. Dans « Couches », la liste vient d'abord et chaque légende se replie sous sa couche. Au téléphone : trois rangs serrés en haut, un seul panneau en bas à la fois, fiche en lignes suivies avec « Lire la suite ». Les étiquettes de la carte évitent le titre et les commandes. Contrôlé dans l'aperçu à 375 × 667, 375 × 812, 768 × 1024, 1280 × 800 et 1440 × 900, sans chevauchement ; pas essayé sur un vrai téléphone, ni dans Safari ou Firefox.
-- **Lampadaires (v68) :** l'inventaire complet est enfin dessiné : 10 289 mâts au lieu de 5 428, dont ceux de Rezé et des quartiers nord. Comme la page n'affiche plus que les plus proches, une vue large demande environ 1,4 million de triangles de moins qu'en les dessinant tous (mesuré en rendu économe).
+- **Lampadaires (v68) :** l'inventaire complet est enfin dessiné : 10 289 mâts au lieu de 5 428, dont ceux de Rezé et des quartiers nord. C'était alors la seule partie détaillée ; depuis la v87, ils sont 38 008, dans toute la métropole. Comme la page n'affiche plus que les plus proches, une vue large demande environ 1,4 million de triangles de moins qu'en les dessinant tous (mesuré en rendu économe).
 - **Film et images (v68) :** `filmer.mjs` photographie et filme la page image par image dans Chrome, `monter_film.sh` monte les plans de `film_presentation.json` ; mode d'emploi en tête des deux fichiers. Images du README : `film_images.json`.
 - **Le film (29 décembre 2026, quatrième version) :** une minute, `docs/video/jumeau_teaser.mp4`. Tout ce que l'on voit vient de la page, sauf les titres, la liste des données, les transitions, le QR code et l'étalonnage des couleurs. Les scénarios défilent en images, avec la mention « Simulation, pas une alerte officielle ». La marée est celle du 26 décembre 2026, mesurée toutes les dix minutes par Hub'Eau au pont Anne-de-Bretagne (`teaser_maree.json`). Le ciel est choisi (il était couvert ce jour-là) et la pente des berges est imaginée.
   1. Les points : `teaser_nuage.py nuage.bin` (2,6 millions de vrais points sur plus de 800 millions).
@@ -384,9 +402,9 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
   2. **Le son :** `film_vivre_son.py cartes/jumeau/film_vivre_voix son.wav`. La voix est décrite dans `film_vivre_voix/LISEZMOI.md`.
   3. **Le montage :** `film_vivre_montage.py <dossier> son.wav docs/video/jumeau_bien_vivre.mp4`. Il relit les principaux chiffres affichés dans les fichiers de la page et s'arrête si l'un a changé. Les instants où la lueur du soleil disparaît (`LUEURS`) et les deux éclats d'un feu de bateau effacés à la main (`SOINS`) sont à relire si une prise change.
   4. **Les sous-titres** sont dans le fichier, éteints au départ : en bas de l'image, ils passeraient sur les légendes.
-- **Circulation (v68) :** les caisses de queue des trams et des bus articulés sont en place dès le départ ; les bus ne font plus de bond au bord des ponts (59 marches avant, 0 après ; sous deux ponts, vers (1590, 1012) et (2433, -716), le relief fait une fausse butte jusqu'au tablier et le niveau de la rue y est supposé ; la première butte a été enlevée depuis, voir « Pont de la Rotonde ») ; 18 des 24 arrêts sans place d'attente en ont une. Restent quatre marches de tram de 0,8 à 1 m près de ponts et six arrêts sans place.
+- **Circulation (v68) :** les caisses de queue des trams et des bus articulés sont en place dès le départ ; les bus ne font plus de bond au bord des ponts (59 marches avant, 0 après ; sous deux ponts, vers (1590, 1012) et (2433, -716), le relief fait une fausse butte jusqu'au tablier et le niveau de la rue y est supposé ; la première butte a été enlevée depuis, voir « Pont de la Rotonde ») ; 18 des 24 arrêts sans place d'attente en ont une. Restent quatre marches de tram de 0,8 à 1 m près de ponts. Il restait sept arrêts sans place ; depuis le 30 décembre, on attend sur les deux quais du tram 1 à Haluchère. Cinq arrêts restent vides, faute de trottoir sûr : Neustrie (auvent dessiné comme un bâtiment), Mondésir (aucun trottoir dans la donnée) et les trois de Beauséjour (posés dans un bâtiment).
 - **Circulation sur toute la métropole (v80, 28 décembre 2026) :** les voitures roulent sur 3 141 km de rues, dans les 24 communes et à leurs abords, rocade et voies rapides comprises, et 2 486 arrêts de tram et de bus sont desservis.
-  - **Nombre de voitures, du plus sûr au moins sûr :** les 889 axes mesurés en direct par la métropole ; les 42 stations de la DIR Ouest sur la rocade et les voies rapides, notées par le robot (40 sont placées ; les deux de la N249 ne le sont pas) ; le trafic moyen publié (État 2019 ou 2024, Département), sur 370 km de rues ; sinon un débit supposé d'après l'importance de la rue. Contrôle de cette supposition sur les relevés du 25 au 27 décembre : sur les boulevards, médiane mesurée de 317 à 333 véhicules par heure et par sens un week-end de fêtes, pour 420 supposés à la pointe d'un jour de semaine.
+  - **Nombre de voitures, du plus sûr au moins sûr :** les 889 axes mesurés en direct par la métropole ; les 42 stations de la DIR Ouest sur la rocade et les voies rapides, notées par le robot (toutes placées depuis le 30 décembre 2026, les deux de la N249 comprises) ; le trafic moyen publié (État 2019 ou 2024, Département), sur 370 km de rues ; sinon un débit supposé d'après l'importance de la rue. Contrôle de cette supposition sur les relevés du 25 au 27 décembre : sur les boulevards, médiane mesurée de 317 à 333 véhicules par heure et par sens un week-end de fêtes, pour 420 supposés à la pointe d'un jour de semaine.
   - **Au loin :** au-delà de 1,5 km, seuls la rocade, les grandes routes et les boulevards portent des voitures (jusqu'à 7 km en rendu détaillé, 3 km en rendu léger, aucune en rendu économe). Elles sont dessinées plus grosses que nature, jusqu'à 4,5 fois, sinon on ne les verrait pas. Coût mesuré : 0,6 ms par image.
   - **Ponts :** 164 ponts routiers absents de la maquette sont franchis tout droit au lieu de plonger dans la tranchée.
   - **Vélos :** 1 124 pistes et voies vertes hors chaussée (130 km). Une piste qui longe une rue prend les quatre cinquièmes de ses vélos, au prorata de la longueur longée (supposé). Loin des 64 compteurs, leur nombre baisse, faute de mesure.
@@ -414,7 +432,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 - **Téléphone couché (v68) :** sous 500 px de haut, la barre courte et la feuille « ⋯ » du téléphone debout remplacent la barre complète, qui prenait deux rangs. Contrôlé à 844 × 390, sans chevauchement.
 - **Objets permanents (v67) :** trottoirs et mobilier, bateaux, trains, œuvres, cimetières et objets de chantier font partie de la maquette : toujours affichés à l'ouverture, dans tous les rendus pour les tombes et les grues. Depuis la v85, le menu ne permet plus de les enlever.
 - **Circulation à la carte (v83, 28 décembre 2026) :**
-  - **Cases à cocher** dans la légende de « Circulation » : voitures, vélos, piétons, bus, trams, trains, Navibus, carte de chaleur (`MODES` dans `circulation.js`). Le choix est gardé dans le navigateur (`jumeau-modes`). Les avions auront leur case quand ils seront dans la maquette.
+  - **Cases à cocher** dans la légende de « Circulation » : voitures, vélos, piétons, bus, trams, trains, Navibus, carte de chaleur (`MODES` dans `circulation.js`). Le choix est gardé dans le navigateur (`jumeau-modes`). Les avions et les hélicoptères ont la leur depuis la v90.
   - **Carte de chaleur** (`chaleur.js`) : au-dessus de 700 m environ, chaque rue prend la couleur de son débit, de 50 à 4 000 véhicules par heure, sur une échelle logarithmique. Les deux sens s'ajoutent, sauf sur les routes à chaussées séparées. Les débits sont ceux des voitures simulées : mesurés sur les axes équipés, moyens publiés sur les grandes routes, estimés ailleurs. Les petites rues sans mesure n'y sont pas.
   - **Navibus :** ils avancent au temps vrai même quand l'affichage est lent (avant, ils prenaient du retard dès que les images s'espaçaient de plus d'un dixième de seconde) ; un retard annoncé en pleine traversée les ralentit au lieu de les arrêter.
   - **Voies rapides :** l'axe de la carte a de petits crochets, et la largeur change d'un tronçon à l'autre ; les voitures braquaient d'un coup, jusqu'à 20° sur le pont de Cheviré. L'axe est adouci (`assouplit`) et l'écart à l'axe change sur 70 m (`auNoeud`). On entre et on sort par la file de droite.
@@ -469,18 +487,18 @@ Deux familles de couches calculées, dans Couches, « Soleil et sols ».
 
 - **Mesurer** (bouton de la barre, `mesure.js`). Un clic donne l'altitude du point touché, celle du sol dessous et la hauteur entre les deux : c'est la hauteur d'un toit ou d'un pont. Un second clic donne la distance à plat et en ligne droite, le dénivelé, la pente moyenne et la coupe du relief, un point par mètre. La coupe suit le sol du LiDAR, sans les bâtiments. Là où la ville n'est dessinée qu'en léger, la mesure se fait sur le sol, et la fiche le dit.
 - **Par rapport à la Loire.** La fiche de chaque bâtiment donne l'altitude du sol à cet endroit et son écart au niveau de la Loire du moment (mesuré ou prévu, avec sa pente). C'est une comparaison de niveaux, pas un risque : ni les quais ni les digues ne sont comptés. Pour le risque, voir les couches de crue.
-- **Lien partageable.** L'adresse de la page garde la vue, la couche affichée, et l'heure et le temps choisis quand on a quitté le direct : `#v=x,z,distance,cap,inclinaison;c=couche;h=heure;m=temps` (ou `v=x,z,sol,cap,regard` au sol). Copier l'adresse suffit pour envoyer exactement ce qu'on regarde. Les couches « Ajouter par-dessus » et « La ville en mouvement » ne sont pas dans le lien.
-- **Visites guidées** (menu « Aller à… », `visites.js`). Une suite de vues, chacune avec sa couche et quelques phrases : « La crue de 1910 en six vues » et « Six lieux de Nantes ». Les chiffres affichés sont lus dans les fichiers de la maquette (`crues.json`, les fiches des monuments), pas écrits dans le texte. Ajouter une visite : une entrée de plus dans `VISITES`.
+- **Lien partageable.** L'adresse de la page garde la vue, la couche affichée, et l'heure et le temps choisis quand on a quitté le direct : `#v=x,z,distance,cap,inclinaison;c=couche;h=heure;m=temps` (ou `v=x,z,sol,cap,regard` au sol). Depuis le 30 décembre 2026, elle garde aussi ce qui est posé par-dessus (`a`), les genres retirés de la circulation (`sans`), la crue et son heure (`s`) et un moment passé ou à venir du direct (`t`). Copier l'adresse suffit pour envoyer ce qu'on regarde. Un ancien lien s'ouvre comme avant.
+- **Visites guidées** (menu « Aller à… », `visites.js`). Une suite de vues, chacune avec sa couche et quelques phrases : « La crue de 1910 en six vues », « Six lieux de Nantes » et, depuis le 30 décembre 2026, « Bien vivre à Nantes en cinq cartes » et « Les équipements publics en six vues ». Presque tous les chiffres sont lus dans les fichiers de la maquette ou en direct ; la fin de la visite de 1910 garde les siens écrits dans le texte. Une visite ferme « Et si… ? », et remet à la fin l'heure et les couches posées par-dessus. Ajouter une visite : une entrée de plus dans `VISITES`.
 
 ## Trottoirs et mobilier de rue
 
-`telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Le bouton « Trottoirs et mobilier », dans Couches, masque le tout.
+`telechargement/mobilier.py` télécharge les relevés (16 Mo), `app/scripts/jumeau_mobilier.py` écrit un fichier par carré dans `app/site/jumeau/mobilier/`, et `mobilier.js` ne montre que ce qui est près de la caméra. Ce qui vient d'OpenStreetMap est dans des fichiers à part (`_osm.bin`), sous licence ODbL. Trottoirs et mobilier sont toujours affichés.
 
 Depuis le 23 décembre 2026, un second relevé d'OpenStreetMap (`osm_vie.json`, 0,3 Mo) ajoute les terrasses de café déclarées (165), les quais de tram avec leurs abris, les manèges et les kiosques. Les quais de la gare n'en font pas partie : ils ont leur propre dessin. Beaucoup de terrasses réelles manquent au relevé : la maquette n'en invente pas.
 
 ## Le sol redessiné
 
-Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 28 décembre 2026, les 348 carrés de la partie détaillée (87 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76), les quatre lots de Nantes (160 carrés `m`, v77 à v82) et les 74 derniers carrés (Rezé, Pirmil, butte Sainte-Anne, est de Nantes, v87). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
+Autour de la partie détaillée, le sol est la photo aérienne posée sur le relevé laser : de près, elle est floue, tachée là où des arbres et des ombres ont été effacés, et le terrain garde les bosses du relevé. Depuis le 28 décembre 2026, les 348 carrés de la partie détaillée (87 km²) ont un sol dessiné : le centre, l'île de Nantes, le sud de Rezé (`s1015` à `s1715`, v74, puis 29 carrés `m`, v75), Saint-Sébastien-sur-Loire (43 carrés `m`, v76), les quatre lots de Nantes (160 carrés `m`, v77 à v82) et les 74 derniers carrés (Rezé, Pirmil, butte Sainte-Anne, est de Nantes, v87). L'île (v73) : tous les carrés `c` et `essai`. Le centre : `v23`, `v24`, `v33`, `v34` autour de la tour Bretagne (v71), puis `v12`, `v13`, `v14`, `c22`, `v32`, `v42`, `v43`, `v44` (v72), avec Commerce, Feydeau, Bouffay, Graslin, le château et la cathédrale. On y trouve : enrobé, trottoirs, dalles, pavés, béton, plateforme du tram, pelouses.
 
 - **Terrain.** `cartes/jumeau/revetement.py` lisse la chaussée et l'espace piéton chacun de son côté, efface les bosses isolées et rend francs les murs de soutènement. Neuf points sur dix bougent de moins de 7 cm. Les escaliers et les vraies pentes restent. L'original est gardé dans `data/jumeau/ile/<carré>/sol_brut.npz`.
 - **Revêtements.** `tuiles/<carré>/revet.webp` (140 à 220 Ko par carré ; `revet_1024.webp`, deux fois moins fine, pour le téléphone et le rendu économe) dit en chaque point : chaussée, espace piéton, nature, sens de pose, planté ou non. `matieres.js` dessine le reste dans la carte graphique, dans tous les rendus. Ces fichiers contiennent des données d'OpenStreetMap : ils sont sous licence ODbL.
@@ -490,16 +508,16 @@ Partout ailleurs, le sol est la photo aérienne posée sur le relevé laser : de
 
 **Refaire ou étendre :** `telechargement/mobilier.py sols <carrés>`, puis `cartes/jumeau/revetement.py <carrés>`, puis `app/scripts/jumeau_mobilier.py <carrés>`, enfin `assembler_ile.py` pour déclarer les carrés. Donner ensemble les carrés voisins : le terrain se raccorde à l'ancien sur les 6 derniers mètres du groupe. `sol.py maillage` efface lui-même le `sol_brut.npz` devenu périmé.
 
-### La suite, quartier par quartier
+### L'ordre suivi, quartier par quartier
 
-Ordre proposé, à revoir avec ce que l'on voit à pied :
+Tout est fait depuis la v87 :
 
 1. ~~le centre : Commerce, île Feydeau, Bouffay, Graslin, cours des 50-Otages~~, fait le 24 décembre 2026 (v72), château et cathédrale compris ;
-2. ~~l'île de Nantes~~, faite le 24 décembre 2026 (v73) ; puis la gare ;
-3. Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff ;
-4. Pirmil, la butte Sainte-Anne et le nord de Rezé, où les jardins privés demandent une vraie limite entre rue et parcelle (cadastre).
+2. ~~l'île de Nantes~~, faite le 24 décembre 2026 (v73) ;
+3. ~~Saint-Sébastien-sur-Loire, le sud de Rezé et les quatre lots de Nantes~~, faits de la v74 à la v82 ;
+4. ~~les 74 derniers carrés : nord de Rezé, Pirmil, butte Sainte-Anne, est de Nantes~~, faits en v87, avec la limite entre rue et parcelle du cadastre.
 
-Les 74 derniers carrés sont faits en v87. Pas encore essayé sur un vrai téléphone.
+Pas encore essayé sur un vrai téléphone.
 
 ### Les couches techniques que ce travail rend possibles
 
@@ -585,8 +603,8 @@ Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les donnée
 - **L'ombre vue de loin.** `reduit` fait la moyenne des heures à chaque taille d'image, puis choisit la teinte. Mélanger les teintes montrait trop peu d'ombre (1,4 h lues pour 2,3 h ; 2,2 h depuis la correction). La nuit, les bâtiments passent au gris, sinon leurs toits se lisent comme de l'ombre.
 - **Teintes.** Du bleu clair au brun foncé, sept repères, dégradé continu. Vues de haut, elles sont proches de celles de la légende (contrôle du 29 décembre 2026, écart médian : 17 à 18 niveaux sur 255 à 13 h, 3 à 23 h ; pas d'autre heure contrôlée à l'écran). De près, la lumière du soleil redonne du relief et les éclaircit. Les plus foncées proposées au départ tournaient au violet de jour : elles ont été éclaircies dans `chaleur_page.py`.
 - **À la fermeture**, les lignes, les points, les arbres et la vue d'avant reviennent.
-- **Échap** sur une liste : `listeOuverte` (`outils.js`) distingue une liste dépliée, qu'il replie, d'une liste fermée, où il ferme la couche. « Délinquance enregistrée » s'en sert aussi ; « Qualité de l'air » pas encore.
-- **À confirmer avant la mise en ligne :** les licences de Landsat et de MODIS.
+- **Échap** sur une liste : `listeOuverte` (`outils.js`) distingue une liste dépliée, qu'il replie, d'une liste fermée, où il ferme la couche. « Délinquance enregistrée » s'en sert aussi ; « Qualité de l'air » aussi, depuis le 30 décembre 2026.
+- **Licences.** Images de l'après-midi (Landsat) : domaine public, d'après l'USGS (page lue le 29 décembre 2026). Températures de nuit (MODIS, NASA) : à confirmer, la page des conditions ne répondait pas ce jour-là.
 
 ## La couche « Moustique tigre » (29 décembre 2026)
 
@@ -601,7 +619,7 @@ Dans Couches, thème « Bien vivre à Nantes ». Deux onglets : « La carte », 
 - **Coloriage partagé.** `communes_teintes.js` contient ce que cette couche et « Délinquance enregistrée » ont en commun : contours, teintes justes, fondu, vue d'ensemble, clic, fermeture. L'affichage de la délinquance n'a pas changé (captures avant et après comparées).
 - **Le jardin**, dans une fenêtre basse (700 px ou moins), monte sous la recherche : le dessin entier à gauche, le geste à droite.
 - **Le jardin** marche à la souris, au toucher, au clavier, et par une rangée de boutons. Les gestes faits restent tant que la page est ouverte. Au septième : des fleurs, un papillon, un cœur au chat. Rien ne bouge si le visiteur a demandé moins d'animations.
-- **À confirmer avant la mise en ligne :** aucune licence n'est affichée sur le site de l'ARS.
+- **À confirmer :** aucune licence n'est affichée sur le site de l'ARS. La couche est déjà dans la page.
 
 ## La couche « Eau avant le robinet » (29 décembre 2026)
 
@@ -619,6 +637,17 @@ Dans Couches, thème « Bien vivre à Nantes ». L'eau brute de la rivière aux 
 - **Les trois repères sont des lieux approchés**, écrits comme tels. Hub'Eau place Mauves à la mairie, et donne un seul point pour la Roche et l'Erdre. Ils sont donc posés d'après la carte du projet : au milieu de la Loire près du pont de Mauves, devant l'usine de la Roche, dans le canal Saint-Félix. Leur tête prend la teinte de l'analyse du jour même ; blanche, il n'y en a pas.
 - **L'eau de la maquette garde sa couleur.** Une analyse vaut pour un point et une heure. Teinter la rivière dessinerait une étendue, donc une position que personne n'a mesurée.
 - **Quand les analyses de 2026 paraîtront :** les télécharger, puis `jumeau_bouchon.py juger`, une seule fois, et corriger les phrases qui disent « pas encore publiées ».
+
+## Les travaux faciles (30 décembre 2026, pas encore en ligne)
+
+Onze des quatorze travaux faciles de [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md) sont faits, dont le premier dans la v100. Relus par deux contrôleurs, puis corrigés.
+
+- **La Loire en une phrase.** Le haut de la page dit si l'eau est haute, à mi-hauteur ou basse, si elle monte ou descend, et l'heure de la prochaine marée. Quand elle dépasse d'un mètre une marée haute ordinaire (2,8 m, calculée), la phrase le dit, en mètres. Ce seuil vient des plus hautes eaux de chaque jour mesurées de 1999 à 2026 : il est dépassé environ 23 jours par an. La crue de février 2026, rejouée dans la page, donne « 2,2 m au-dessus d'une marée haute ordinaire ».
+- **Un seul point de départ : l'altitude.** 0 m est à peu près le niveau moyen de la mer. L'échelle du pont, 3,21 m plus bas, n'est plus que dans la fiche. Pour Xynthia (2010), la page montre les deux nombres : 4,67 m mesurés, 4,5 m dans notre calcul heure par heure.
+- **L'heure des marées calculées** (après la prévision de Vigicrues, ou quand elle manque). Comparée à 54 marées hautes et 54 marées basses mesurées du 2 au 30 décembre 2026 : les hautes sont à 30 minutes près neuf fois sur dix, 50 au pire ; les basses arrivent le plus souvent 40 minutes plus tard que calculé, 80 au pire. La page arrondit donc à la demi-heure et écrit « à une heure près ».
+- **Chaque lieu à sa place.** La visite de Pôle Sud, la porte de l'aérogare et un terrain de football sont corrigés ; un terrain disparu et ses quatre joueurs sont retirés.
+- **Visiter et partager.** Deux visites guidées de plus, et un lien qui garde les couches posées par-dessus.
+- **Restent :** cinq arrêts sans personne (F4), les adresses à mettre à jour (F11, ton accord), les œuvres à chercher dans Wikidata, qui a refusé (F12), le retard des marées basses calculées (F15) et les figurants à recalculer (F16). Rien n'a été essayé sur un vrai téléphone, ni dans Safari ou Firefox.
 
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
@@ -711,8 +740,8 @@ Le Zénith, l'aérogare, Mixt, La Cigale et une halle de Basse-Goulaine étaient
 - **Zénith** : tracé de la BD TOPO, hauteurs mesurées sur les photos recalées (coque à 70,5 m NGF, écran du nom à 78 m).
 - **Mixt** : salle et cage de scène au LiDAR, qui date d'avant les travaux ; charpente de bois mesurée sur les photos de 2026. Son contrôle a été interrompu à la demande de l'utilisateur.
 - **La Cigale** : volume et toits du LiDAR ; façade blanche mesurée travée par travée.
-- **Aérogare** : une seule photo, de 2019. La porte par laquelle on visite l'intérieur tombe sur un mur nu, à une quarantaine de mètres de l'entrée dessinée.
-- **À corriger : Pôle Sud.** Le bâtiment 303769344, pris jusqu'ici pour le centre commercial, porte sur les photos l'enseigne d'un magasin de bricolage ; la pharmacie Pôle Sud est dans le bâtiment 302790130, 600 m au nord-ouest. Le modèle s'appelle donc « Halle de commerces », et l'intérieur « Pôle Sud » est sans doute à déplacer.
+- **Aérogare** : une seule photo, de 2019. La porte par laquelle on visite l'intérieur est dans l'entrée vitrée depuis le 30 décembre 2026 ; elle tombait avant sur un mur nu, 46 m plus loin.
+- **Pôle Sud : déplacé le 30 décembre 2026.** Le bâtiment 303769344, pris d'abord pour le centre commercial, porte sur les photos l'enseigne d'un magasin de bricolage : son modèle s'appelle « Halle de commerces ». La visite est maintenant dans le bâtiment 302790130, 600 m au nord-ouest, derrière sa porte sud. L'identité vient d'OpenStreetMap et des magasins situés dedans, pas d'une enseigne vue en photo. Dehors, l'entrée vitrée n'est pas dessinée : la porte s'ouvre dans un mur à fenêtres.
 - Dans la version légère, `metropole.py bati` retire désormais les bâtiments remplacés par un modèle (`remplaces()`).
 
 **Refaire un lieu** : `EXT_LIVRE=1 Blender -b --factory-startup --python cartes/jumeau/blender_exterieurs.py -- zenith`, puis `assembler.py` pour son carré (Mixt `n1516`, La Cigale `v23`) ou `metropole.py bati` pour les autres, enfin `assembler_ile.py`.
@@ -829,7 +858,7 @@ Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](
 - Contrôlé dans la page : l'entrée de chaque lieu, le seuil côté rue, la ville vue des fenêtres du Nid, de la gare, de la tour LU et de La Cigale. Pas essayé sur un vrai téléphone.
 - **Fiches corrigées :** l'ancien palais de justice et le château de la Persagotière ouvraient la visite d'un autre bâtiment.
 - **Radios :** quand une station ne répond pas, un message nomme la cause probable (réseau d'entreprise ou d'école) et donne le lien de son site.
-- **À corriger dehors :** l'ancien hall au toit de toile de la gare sud est habillé en immeuble à fenêtres ; la façade de La Cigale est nue ; le nouveau bâtiment du Cinématographe manque.
+- **À corriger dehors :** l'ancien hall au toit de toile de la gare sud est habillé en immeuble à fenêtres ; le nouveau bâtiment du Cinématographe manque.
 - **Mise en ligne :** refusée d'abord par Firebase le 28 décembre 2026 (quota de 10 Go de versions gardées atteint, comme le 23 décembre), puis faite le même jour une fois la place libérée dans la console. 16 fichiers comparés en ligne, tous identiques. Si le refus revient : réduire le nombre de versions gardées dans la console, puis relancer.
 - **Suite :** les 148 lieux qui ont des photos, puis des photos à chercher pour 225 autres ; un intérieur type, signalé comme imaginé, pour ceux qui n'en ont pas. Prochaine liste : [vague 1](INTERIEURS_VAGUE_1.md).
 
@@ -886,29 +915,29 @@ L'encart lit en direct les alertes et l'agenda de Nantes Métropole : titre, dat
 
 Devant une porte, ou depuis la fiche d'un bâtiment, un bouton « Entrer » (touche E) ouvre une visite. `app/site/jumeau/interieurs.js` gère l'invitation, le bandeau et la sortie ; `interieurs/` fabrique les pièces dans le navigateur ; `cartes/jumeau/interieurs.py` prépare l'emprise, les étages et la porte de chaque bâtiment.
 
-- **89 % des bâtiments** des carrés assemblés se visitent (35 876 sur 40 337). Les autres sont trop petits ou n'ont pas de données.
+- **89 % des bâtiments** des 108 carrés du niveau complet se visitent (35 876 sur 40 337) ; les autres sont trop petits ou n'ont pas de données. Dans les 240 carrés du niveau intermédiaire, seuls les lieux modelés s'ouvrent.
 - **Mesuré ou repris de la maquette :** emprise, hauteur, façades et fenêtres.
 - **Imaginé :** pièces, cloisons, meubles et place exacte des portes. Le bandeau de la visite le dit toujours.
-- **Vingt et un lieux ont un intérieur modelé, simplifié :** passage Pommeraye, cathédrale, théâtre Graslin, palais de justice, Nefs, musée d'Arts, Saint-Nicolas, Sainte-Croix, château, Mémorial, et les onze de la v88 (voir « v88 : dix lieux de plus à visiter »).
+- **126 lieux ont un intérieur modelé, simplifié :** passage Pommeraye, cathédrale, théâtre Graslin, palais de justice, Nefs, musée d'Arts, Saint-Nicolas, Sainte-Croix, château, Mémorial, les onze de la v88 et les 105 de la v89. La galerie (v91) les montre tous.
 - Après chaque réassemblage d'un carré, relancer `cartes/jumeau/interieurs.py <carré>` : le rang des bâtiments doit rester le même.
 
-## Où en est la maquette (23 décembre 2026)
+## Où en est la maquette (30 décembre 2026)
 
 - **Couverture détaillée (v82, 28 décembre 2026) :** 348 carrés de 500 m, soit l'île de Nantes, le centre-ville et les quartiers qui l'entourent (Hauts-Pavés, Saint-Félix, Saint-Donatien, Malakoff), Pirmil, la butte Sainte-Anne, Rezé (Trentemoult, Pont-Rousseau, le centre, la Trocardière, la Blordière, Ragon), Saint-Sébastien-sur-Loire et les autres quartiers de Nantes (Zola, Procé, Longchamp, Petit-Port, Doulon, le Breil, Chantenay, le Pont-du-Cens, le Landreau, Nantes Sud, la Beaujoire et des quartiers du nord, de l'est et de l'ouest) ; 124 759 bâtiments, dont 21 921 dans les carrés de Rezé, 19 737 dans ceux de Saint-Sébastien et 51 786 dans les quatre lots de Nantes. Autour, la ville reste en volumes simples.
 - **Fluidité sur un Mac M4 au calme, fenêtre de 1211 × 908 :** 15 à 19 ms par image en rendu détaillé, 5 à 6 ms en rendu léger. À Rezé, fenêtre de 1024 × 768 : 21 à 24 ms en détaillé, 8 ms en léger. Avec les 108 carrés, fenêtre de 1280 × 800 : 7 à 11 ms en léger.
-- **Première vue :** 26 Mo en rendu léger (mesuré en local), pour un objectif de 25 Mo. Le reste arrive en se déplaçant.
+- **Première visite :** environ 43 Mo, mesurés le 28 décembre 2026. À alléger : voir « Le volume gratuit », plus haut. Le reste arrive en se déplaçant.
 - **Photos de façades :** `assembler.py` refuse un carré dont les photos n'ont pas été relues (visages, plaques, défauts), puis recalculées. Voir `cartes/jumeau/relecture.py`.
 
-### Ce qui reste, et en combien de temps (28 décembre 2026)
+### Ce qui reste (listé le 28 décembre 2026, relu le 30)
 
-Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h 45 pour 40 carrés, Mac allumé et branché. Les durées de développement sont des estimations, contrôles et mise en ligne compris.
+La liste à jour des travaux ouverts est dans [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md). Les heures de calcul sont mesurées sur les trois lots de Nantes : 2 h 30 à 2 h 45 pour 40 carrés, Mac allumé et branché. Les durées de développement sont des estimations, contrôles et mise en ligne compris.
 
 | Chantier | Contenu | Durée |
 |---|---|---|
-| Le reste de la métropole | 377 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 658 à partir de 50 ; 1 040 à partir de 20 | 26 h, 42 h ou 69 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
-| Hélicoptère de secours « Dragon » | demandé le 28 décembre 2026, à faire avec les avions : vols simulés, signalés comme tels, qui entrent et sortent de la carte et se posent à l'hôpital. Vérifier d'abord le nom, les couleurs et l'hélistation (Dragon est l'indicatif de la Sécurité civile, le Samu a son propre appareil) | 1 h |
-| Machine à remonter le temps | rejouer la météo (heure par heure depuis 1940, Open-Meteo) et la Loire (débit de chaque jour à Montjean depuis 1900, Hub'Eau) ; crues de 1910 (6 300 m³/s), 1982 (6 100) et 1995 (5 267) ; tempêtes | 3 à 4 h |
-| Films | parcours de caméra et export vidéo d'un évènement rejoué | 1 h 30 à 2 h |
+| Le reste de la métropole | 392 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 620 à partir de 50 ; 1 007 à partir de 20 | 26 h, 41 h ou 67 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
+| Hélicoptère de secours « Dragon » | en vol simulé depuis la v90, avec les avions | fait |
+| Machine à remonter le temps | en partie : treize crues passées, deux tempêtes et huit journées se rejouent (v94 à v96). Reste à choisir n'importe quel jour : météo heure par heure depuis 1940 (Open-Meteo), débit de chaque jour à Montjean depuis 1900 (Hub'Eau) | 3 à 4 h |
+| Films | l'outil est fait (`filmer.mjs`) et deux films sont montés. Restent ceux des crues et des tempêtes | 1 h 30 à 2 h |
 | Prix de l'immobilier | évolution des prix (les ventes par bâtiment sont faites en v86). Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
 | Fiche de chaque bâtiment | faite en v86 sur les 9 km du centre ; à étendre aux communes | 1 à 2 h |
 | Risques et bruit | Géorisques, bruit de l'aéroport | 1 h |
@@ -922,16 +951,16 @@ Les relevés `.las` des carrés du centre ont été effacés pour libérer 13 Go
 | Lot | Livré | Reste |
 |---|---|---|
 | 1. L'eau | bâtiments touchés, mer de 2100, repères de crue, PPRI, Loire en pente, Sèvre retenue, berges | recalculer les 21 crues avec la pente mesurée (remis à plus tard) |
-| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières, 3 399 constructions absentes de la carte ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; rails en relief, fils des caténaires ; bâtiments du nord de l'îlot de l'hôtel de ville |
-| 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (environ 1 % des façades), nouveau pont Anne-de-Bretagne et CHU, toits des 767 volumes simples |
-| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | avions, par un relais |
+| La 3D | bateaux, trains, caténaires, œuvres d'art, cimetières ; les 3 399 constructions absentes de la carte ne sont plus dessinées (v95) ; façades de Feydeau et Commerce, terrasses, quais de tram ; douze œuvres et lieux connus au dessin propre ; hôtel de ville, marché de Talensac, préfecture, Cité des Congrès et palais de la Bourse modelés dans Blender ; quais de la gare et leurs abris, Hangar à bananes, Mémorial de l'abolition de l'esclavage, CHU Hôtel-Dieu, Muséum d'histoire naturelle, serres du Jardin des plantes, Manufacture des tabacs, Lieu Unique, lycée Clemenceau | à modeler ensuite : la liste des 100 lieux, plus bas ; fils des caténaires du chemin de fer (rails et fil du tram : faits, v66) ; bâtiments du nord de l'îlot de l'hôtel de ville |
+| 2. Le réalisme | saisons, vent qui penche les arbres, arrivée au sol dégagée | photos de façades (environ 1 % des façades), nouveau pont Anne-de-Bretagne, toits des 2 594 volumes simples (nouvel hôpital : fait, v84) |
+| 3. Le direct | tableau des mesures, parkings et parcs-relais, air, pollens, rejouer les 48 dernières heures (robot GitHub, voir JUMEAU_DIRECT.md) | rien : les avions sont simulés (v90), les vols réels sont écartés |
 | 4. Couches calculées | hauteur du sol sur la Loire dans les fiches, outil de mesure et coupe du relief, heures de soleil en hiver et en été, sols imperméables | potentiel solaire des toits selon leur pente |
-| 5. L'usage | lien partageable, deux visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
+| 5. L'usage | lien partageable, quatre visites guidées, fiches et panneaux posés au-dessus de la barre au téléphone | curseur avant / après |
 | 6. L'étendue | les 24 communes en version légère (24 décembre 2026, voir « La métropole entière ») | textures allégées, reste de la métropole au niveau intermédiaire (voir « Étendre à la métropole : note de reprise »), serious game |
 
 ### Les 100 lieux à remodeler
 
-Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des bâtiments, des places, des jardins, et tout ce qui n'est aujourd'hui qu'une surface plane dans la maquette (terrains de sport, aires de jeux, pontons, quais de tramway, parvis, cimetières). Deux lieux par mise en ligne jusqu'à la version 59 ; ensuite, à la demande du 23 décembre au soir, dix travaux terminés par commit et par mise en ligne. Ordre de travail : les bâtiments 5 à 9 déjà relevés, puis ce qui est plat aujourd'hui (10 à 37 et 51 à 90), enfin les autres bâtiments (38 à 50 et 91 à 100). La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés.
+Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des bâtiments, des places, des jardins, et tout ce qui n'est aujourd'hui qu'une surface plane dans la maquette (terrains de sport, aires de jeux, pontons, quais de tramway, parvis, cimetières). Deux lieux par mise en ligne jusqu'à la version 59 ; ensuite, à la demande du 23 décembre au soir, dix travaux terminés par commit et par mise en ligne. Ordre de travail : les bâtiments 5 à 9 déjà relevés, puis ce qui est plat aujourd'hui (10 à 37 et 51 à 90), enfin les autres bâtiments (38 à 50 et 91 à 100). La place de chacun (x vers l'est, y vers le nord, repère « île ») vient d'OpenStreetMap (ODbL), relevée le 23 décembre 2026 ; tous sont dans des carrés déjà livrés. Depuis la v87, le sol de tous ces lieux est redessiné : « à faire » désigne ce qui manque encore dessus (fontaines, grilles, mobilier), à vérifier d'abord dans la page.
 
 - **Un bâtiment** garde son volume et ses toits du LiDAR ; ses murs sont recomposés (`blender_ville.py`).
 - **Une place** reçoit ses monuments (fontaine, statue, colonne), et les façades qui l'entourent quand elles forment un ensemble.
@@ -950,22 +979,22 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 8 | Palais des sports de Beaulieu | bâtiment | 2294, 321 | en ligne (v53) |
 | 9 | Ancien palais de justice et place Aristide-Briand | bâtiment | 333, 1349 | bâtiment en ligne (v54) ; reste la place |
 | 10 | Colonne Louis XVI et place Maréchal-Foch | place | 1369, 1478 | colonne déjà dessinée ; reste la place |
-| 11 | Place Royale et sa fontaine | place | 704, 997 | à faire |
+| 11 | Place Royale et sa fontaine | place | 704, 997 | fontaine dessinée ; reste à comparer la place à une photo |
 | 12 | Place Graslin et sa fontaine | place | 372, 830 | à faire |
 | 13 | Cours Cambronne | place | 313, 700 | à faire |
 | 14 | Place du Commerce | place | 700, 838 | à faire |
 | 15 | Place du Bouffay | place | 1082, 970 | à faire |
 | 16 | Place Saint-Pierre et porte Saint-Pierre | place | 1257, 1337 | porte en ligne (v54) ; reste la place |
-| 17 | Cours Saint-Pierre et Saint-André, statues | place | 1432, 1333 | à faire |
+| 17 | Cours Saint-Pierre et Saint-André, statues | place | 1432, 1333 | statues dessinées (v63) ; reste les cours |
 | 18 | Place Mellinet et ses huit hôtels | place | -688, 691 | à faire |
 | 19 | Place Viarme | place | 420, 1693 | à faire |
 | 20 | Place de Bretagne | place | 670, 1305 | à faire |
 | 21 | Place du Pilori et place du Change | place | 1101, 1123 | à faire |
-| 22 | Cours des 50-Otages et son monument | place | 1021, 1614 | à faire |
+| 22 | Cours des 50-Otages et son monument | place | 1021, 1614 | monument dessiné ; reste le cours |
 | 23 | Île Feydeau : Temple du Goût et hôtels d'armateurs | place | 798, 741 | à faire |
 | 24 | Trentemoult, place des Filets | place | -1374, -1178 | à faire |
 | 25 | Jardin des plantes : bassins, kiosque, statues | jardin | 1892, 1475 | à faire |
-| 26 | Île de Versailles : jardin japonais, Maison de l'Erdre | jardin | 1066, 2214 | à faire |
+| 26 | Île de Versailles : jardin japonais, Maison de l'Erdre | jardin | 1066, 2214 | Maison de l'Erdre en ligne (v65) ; reste le jardin |
 | 27 | Jardin extraordinaire | jardin | -1045, -477 | à faire |
 | 28 | Parc de Procé | jardin | -992, 2142 | à faire |
 | 29 | Parc des Oblates | jardin | -1443, -540 | à faire |
@@ -976,7 +1005,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 34 | La Psalette et son jardin | jardin | 1361, 1295 | bâtiment en ligne (v62) ; reste le jardin |
 | 35 | Jardins du musée Dobrée, jardin Say | jardin | 65, 811 | à faire |
 | 36 | Parc des Chantiers, jardins de l'Estuaire | jardin | 10, -266 | à faire |
-| 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | à faire |
+| 37 | Square du Maquis-de-Saffré, statue de la Délivrance | jardin | 1229, 1770 | statue de la Délivrance dessinée (v63) ; reste le square |
 | 38 | Musée Jules-Verne et belvédère Sainte-Anne | bâtiment | -825, -383 | en ligne (v58) |
 | 39 | Planétarium | bâtiment | -834, -315 | à faire : essai écarté le 23 décembre 2026, le relevé de la coupole ne donne pas un volume propre |
 | 40 | Église Sainte-Anne | bâtiment | -998, -223 | en ligne (v58) |
@@ -991,11 +1020,11 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 49 | Église Saint-Jacques de Pirmil | bâtiment | 2102, -1126 | en ligne (v59) |
 | 50 | Grue noire de Chantenay | bâtiment | -1644, -957 | en ligne (v61) : portique, cabine et flèche, d'après le LiDAR (direction et portée du jour du vol) |
 | 51 | Terrains de football de quartier (20) : buts, lignes | surface | partout | en ligne (v55) |
-| 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55), sans les grillages |
-| 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | en ligne (v55), sans les pare-ballons |
+| 52 | Courts de tennis (21) : filets, grillages | surface | partout | en ligne (v55) ; seuls 4 morceaux de grillage sont vus au LiDAR (v66) |
+| 53 | Terrains de basket et multisports (35) : paniers, pare-ballons | surface | partout | en ligne (v55) ; pare-ballons : voir le n° 160 |
 | 54 | Stades de Procé et Pascal-Laporte : pistes, tribunes | surface | -1062, 1818 | pistes et terrains en ligne (v55) ; restent les tribunes |
 | 55 | Plaine de jeux de Beaulieu : piste d'athlétisme, rugby | surface | 2595, 312 | en ligne (v55) |
-| 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | dalles en ligne (v55) ; restent les modules |
+| 56 | Skateparks Ricordeau et Vincent-Gâche, pump track | surface | 1046, 696 | dalles (v55) et 18 modules (v66) en ligne |
 | 57 | Aires de jeux (130) : structures types | surface | partout | 89 jeux relevés au LiDAR en ligne (v56) ; rien sous les arbres |
 | 58 | Aire de jeux du château et Feydball | surface | 1260, 895 | à faire |
 | 59 | Ping-Pong Park et terrains de boules (33) | surface | 540, 230 | en ligne (v55) |
@@ -1014,7 +1043,7 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 72 | Place de la Petite-Hollande et son marché | surface | 549, 594 | à faire |
 | 73 | Cours du Champ-de-Mars | surface | 1711, 891 | à faire |
 | 74 | Jardin des Fonderies | surface | 1664, -80 | à faire |
-| 75 | Parkings de surface (59) : marquage | surface | partout | à faire |
+| 75 | Parkings de surface (59) : marquage | surface | partout | véhicules garés et places relevées par OpenStreetMap en ligne (v66) |
 | 76 | Marchés de plein air (20) : étals | surface | partout | à faire |
 | 77 | Parvis Neptune et cours Franklin-Roosevelt | surface | 1148, 859 | à faire |
 | 78 | Cimetière Miséricorde | surface | 42, 1973 | tombes en volumes du LiDAR ; murs et haies d'enceinte en ligne (v57) |
@@ -1028,8 +1057,8 @@ Liste demandée le 23 décembre 2026, portée de 50 à 100 le même jour : des b
 | 86 | Monuments aux morts de 1870 et de 1914-1918 | surface | 1265, 1693 | monument de 1870 dessiné (v61) ; celui de 1914-1918 n'est pas dans les données |
 | 87 | Œuvres du Voyage à Nantes encore absentes | surface | partout | 153 œuvres déjà placées, 12 dessinées ; reste les œuvres en plusieurs morceaux |
 | 88 | Cheminées d'usine (6), dont Béghin-Say | surface | 1071, -642 | rien à ajouter : les cheminées d'OpenStreetMap sont déjà modelées (Manufacture), prises dans un bâtiment ou hors des carrés livrés |
-| 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | à faire |
-| 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | à faire |
+| 89 | Site gallo-romain Saint-Lupien et Chronographe | surface | 32, -1532 | Chronographe en ligne (v65) ; reste le site |
+| 90 | Mobilier des quais : bittes, garde-corps, échelles | surface | partout | en partie : 95 objets relevés en ligne (v66) ; aucune bitte d'amarrage dans les relevés |
 | 91 | Sucrerie Béghin-Say | bâtiment | 1000, -630 | en ligne (v84) : refaite sur le bon bâtiment |
 | 92 | Orangerie du Jardin des plantes | bâtiment | 1843, 1643 | en ligne (v61) |
 | 93 | Manoir de la Touche | bâtiment | 85, 745 | en ligne (v60) |
@@ -1054,12 +1083,12 @@ Relevé de plus : `osm_ajouts.json` (OpenStreetMap, liste `AJOUTS` de `telecharg
 | `drapeaux` | 174 mâts de drapeau | OpenStreetMap, hauteur au LiDAR (65) ou supposée (109) | en ligne (v65) ; vu dans la page, fiche au clic vérifiée |
 | `massifs` | 423 objets : massifs fleuris, 11 jardinières, jardins potagers et familiaux (772 planches imaginées), vergers (51 jeunes fruitiers imaginés), 1 vigne, arbustes (n° 172) | OpenStreetMap ; plantes, planches et la plupart des hauteurs supposées, dit en première phrase de la fiche | en ligne (v65), corrigé en v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page au Jardin des plantes. Deux massifs en creux retirés faute de sol exploitable |
 | `rue` | 4 101 objets en 31 genres : portails (en grille), armoires de rue, horodateurs, bornes et bouches d'incendie, panneaux d'information et d'affichage (sans lettrage), barrières, distributeurs, plans, horloges, toilettes, boîtes à livres… | OpenStreetMap ; formes types, sens supposé pour beaucoup | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page, objets non regardés un à un. En rendu détaillé seulement. Une vingtaine d'objets tombent sur la chaussée de la BD TOPO |
-| `signaux` | 1 886 objets : 714 stops, 613 cédez-le-passage, autres panneaux, ralentisseurs, 283 poteaux électriques et de téléphone, 14 armoires et postes | OpenStreetMap, BD TOPO, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page. La place des panneaux suit la chaussée de la BD TOPO : sur 16 comparés à la photo, la moitié tombent sur l'enrobé ; sens supposé pour 475 (environ 35 sans doute à l'envers). OpenStreetMap relève la règle, pas le mât : la fiche le dit. Portique retiré (aucune preuve) |
+| `signaux` | 3 226 objets : 2 541 panneaux, dont 1 432 stops et 1 022 cédez-le-passage, 376 ralentisseurs, 285 poteaux électriques et de téléphone, 24 armoires et postes | OpenStreetMap, BD TOPO, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page. La place des panneaux suit la chaussée de la BD TOPO : sur 16 comparés à la photo, la moitié tombent sur l'enrobé ; sens supposé pour 1 187. OpenStreetMap relève la règle, pas le mât : la fiche le dit. Portique retiré (aucune preuve) |
 | `sport` | 90 objets : 47 mâts d'éclairage des terrains, 4 morceaux de grillage et pare-ballons, 18 modules de skatepark, 21 agrès (n° 159, 160) | LiDAR, OpenStreetMap | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page. Les skateparks sont en terrasses depuis la v68 : leur dalle ne flotte plus et les modules y sont posés ; 11 agrès entièrement supposés |
 | `quais` et `balises` | 95 objets à quai (panneaux de navigation, bouées de sauvetage, cales, feux, porte levante de l'écluse Saint-Félix mesurée au LiDAR, canon) et 18 flottants (bouées de chenal, totems d'embarcadère) | OpenStreetMap (étiquettes seamark), LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page. Aucune bitte d'amarrage n'est relevée : rien d'inventé. Les faux bateaux de l'écluse (portique amont, bout de passerelle, buisson) sont retirés depuis la v68. 3 bouées du canal flottent au niveau de la Loire (carte des eaux à corriger) |
-| `rail` | 2 081 objets : rails du tramway (39 km), fil de contact, 566 poteaux du tramway, 64 du chemin de fer, signaux, heurtoirs, 8 barrières de passage à niveau vues au LiDAR (n° 169, 170) | OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; poteaux vus dans la page à Duchesse-Anne. Hauteur supposée pour 510 poteaux de tram, fil à 6 m supposé. Depuis la v68, les trams animés et le tracé des lignes suivent les voies d'OpenStreetMap, comme les rails, et la BD TOPO au-delà de ce relevé. Environ 1,35 km de voies sur ou sous un pont n'ont pas de rails |
-| `cimetieres` | 5 566 dalles de tombes vues sur la photo aérienne dans six cimetières, 21 croix, oratoires et statues | photo aérienne de l'IGN, OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page à Miséricorde. Relevé très partiel (dalles claires et dégagées) ; il reste environ une dalle fausse sur huit ; Saint-Paul de Rezé retiré (photo trop floue). Affiché dans tous les rendus depuis la v67 |
-| `gens` | 1 316 figurants imaginés, de 7 h à 22 h : sur les bancs, aux arrêts, aux terrasses, sur les terrains, aux aires de jeux, sur les marchés | places du mobilier et d'OpenStreetMap ; personnages imaginés, dits tels dans chaque fiche | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page, figurants non regardés un à un. En rendu détaillé seulement. Les marchés ont des figurants tous les jours |
+| `rail` | rails du tramway (51,5 km, v87), fil de contact, 806 poteaux du tramway et du chemin de fer, 82 signaux, 45 heurtoirs, 9 barrières de passage à niveau vues au LiDAR (n° 169, 170) | OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; poteaux vus dans la page à Duchesse-Anne. Hauteur supposée pour 644 des 806 poteaux, fil à 6 m supposé. Depuis la v68, les trams animés et le tracé des lignes suivent les voies d'OpenStreetMap, comme les rails, et la BD TOPO au-delà de ce relevé. Environ 1,35 km de voies sur ou sous un pont n'ont pas de rails |
+| `cimetieres` | 7 400 dalles de tombes vues sur la photo aérienne dans 18 cimetières, 29 croix, oratoires et statues | photo aérienne de l'IGN, OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page à Miséricorde. Relevé très partiel (dalles claires et dégagées) ; il reste environ une dalle fausse sur huit ; Saint-Paul de Rezé retiré (photo trop floue). Affiché dans tous les rendus depuis la v67 |
+| `gens` | 1 312 figurants imaginés, de 7 h à 22 h : sur les bancs, aux arrêts, aux terrasses, sur les terrains, aux aires de jeux, sur les marchés | places du mobilier et d'OpenStreetMap ; personnages imaginés, dits tels dans chaque fiche | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page, figurants non regardés un à un. En rendu détaillé seulement. Les marchés ont des figurants tous les jours |
 | `parkings` | 3 613 objets : véhicules garés le jour du vol (voitures, fourgons, camions) et places tracées | LiDAR HD (points non classés), photo aérienne pour la teinte, OpenStreetMap | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page au parking Gloriette. Beaucoup de voitures réelles manquent (vues à moitié ou sous les arbres) ; teinte lue sur une photo d'un autre jour. En rendu détaillé seulement |
 | `grues` | 23 grues de chantier : celles du jour du vol (n° 193), moins 13 de l'hôpital (v84) | LiDAR HD | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page sur le chantier du CHU. Teinte supposée ; elles ont pu être démontées depuis, la fiche le dit |
 | `marquage` | 1 891 rubans : bandes et pistes cyclables, couloirs de bus (n° 181, 182) | OpenStreetMap pour le tracé, BD TOPO pour la largeur de chaussée | v66 ; contre-vérifié et corrigé par un second agent ; vu dans la page. La place en travers de la rue est supposée : sur 12 bandes comparées à la photo, 3 ou 4 sont à 2 m ou plus du vrai marquage |
@@ -1067,7 +1096,7 @@ Relevé de plus : `osm_ajouts.json` (OpenStreetMap, liste `AJOUTS` de `telecharg
 | `aires` | 109 jeux et sols des aires de jeux | OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiches lues dans la page |
 | `voirie` | 257 objets : entrées de parking, stations d'autopartage, capteurs | OpenStreetMap, LiDAR | v66 ; contre-vérifié et corrigé par un second agent ; fiche au clic vérifiée. 17 entrées de parking gardent un sens supposé |
 | `ponts` | rien : garde-corps et candélabres sont déjà dans le modèle des ponts (n° 163 à 168) | LiDAR | abandonné après contrôle. Depuis la v68, 19 mâts de 8 ponts sont calés sur les têtes que voit le LiDAR (`TETES` dans `cartes/jumeau/blender_ponts.py`) ; les mâts sans tête visible gardent la place de l'inventaire, à quelques mètres près |
-| `savoir` | dates, auteurs, matières, protections et liens de 19 lieux et de 56 œuvres, dans leur fiche | Wikidata (CC0), étiquettes d'OpenStreetMap | en ligne (v65), partiel : la recherche par nom a été refusée deux fois par Wikidata (surcharge), 156 objets restent à chercher (`savoir.py --reprendre`) |
+| `savoir` | dates, auteurs, matières, protections et liens de 19 lieux et de 56 œuvres, dans leur fiche | Wikidata (CC0), étiquettes d'OpenStreetMap | en ligne (v65), partiel : la recherche par nom refusée par Wikidata deux fois le 23 décembre (surcharge), puis le 30 (erreur 403, dès la première demande) ; 172 lieux et œuvres restent à chercher (`savoir.py --reprendre`) |
 | bâtiments (chaîne Blender) | Maison de l'Erdre, manoir de la Hautière, Le Chronographe, La Maison des Isles, cinéma Saint-Paul, gymnases des Cités-Unies, Gaston-Serpette, du Coudray, du lycée de Rezé, du lycée Notre-Dame | LiDAR, BD TOPO, OpenStreetMap ; matières et fenêtres supposées | en ligne (v65) ; dix présents dans la page, deux regardés (cinéma Saint-Paul, Chronographe). Écartés : bibliothèque de Chantenay (relevé cassé), La Fabrique, Hangar 24 et Cercle de l'Aviron (déjà bien rendus), tribunes Pascal-Laporte, Visitation, observatoire de la Marine (emprises douteuses) |
 
 ### Les 100 travaux suivants (101 à 200)
@@ -1076,16 +1105,16 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 
 | N° | Travail | Lot | Genre | Place (x, y) | État |
 |---|---|---|---|---|---|
-| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | hors des carrés livrés ; remplacé par le gymnase Pré-Gauchet, en ligne (v64) |
+| 101 | Église Saint-Clair | Lot 11 | bâtiment | -1223, 882 | hors des carrés livrés à l'époque, dans un carré du niveau intermédiaire depuis ; remplacé par le gymnase Pré-Gauchet, en ligne (v64) |
 | 102 | Église Saint-Marc de Malakoff | Lot 11 | bâtiment | 2992, 775 | en ligne (v62) |
-| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | hors des carrés livrés ; remplacé par le gymnase du Port-au-Blé, en ligne (v64) |
-| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | hors des carrés livrés ; remplacé par le gymnase Julien-Douillard, en ligne (v64) |
-| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | hors des carrés livrés ; remplacé par la piscine Victor-Jara, en ligne (v64) |
+| 103 | Église Saint-Augustin | Lot 11 | bâtiment | 1841, 3552 | hors des carrés livrés à l'époque, dans un carré du niveau intermédiaire depuis ; remplacé par le gymnase du Port-au-Blé, en ligne (v64) |
+| 104 | Église Saint-Martin de Chantenay | Lot 11 | bâtiment | -2002, -571 | hors des carrés livrés à l'époque, dans un carré du niveau intermédiaire depuis ; remplacé par le gymnase Julien-Douillard, en ligne (v64) |
+| 105 | Église Saint-Jean-l'Évangéliste | Lot 11 | bâtiment | 3146, -1684 | hors des carrés livrés à l'époque, dans un carré du niveau intermédiaire depuis ; remplacé par la piscine Victor-Jara, en ligne (v64) |
 | 106 | Chapelle Notre-Dame-de-Bonsecours | Lot 11 | bâtiment | 1047, 808 | en ligne (v62) |
 | 107 | Monastère Sainte-Claire | Lot 11 | bâtiment | 552, 2189 | en ligne (v62) |
 | 108 | Ancienne chapelle du Martray | Lot 11 | bâtiment | 563, 1532 | en ligne (v62) |
-| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | hors des carrés livrés ; remplacé par la médiathèque Diderot de Rezé, en ligne (v64) |
-| 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | infaisable pour l'instant : hors des carrés livrés |
+| 109 | Église Saint-Michel | Lot 11 | bâtiment | -2109, 546 | hors des carrés livrés à l'époque, dans un carré du niveau intermédiaire depuis ; remplacé par la médiathèque Diderot de Rezé, en ligne (v64) |
+| 110 | Église Saint-Louis-de-Montfort | Lot 11 | bâtiment | -1941, 3669 | à revoir : la place notée tombe hors des carrés détaillés ; intérieur à visiter (v89) |
 | 111 | Hôtel de La Villestreux | Lot 12 | bâtiment | 791, 698 | écarté le 23 décembre 2026 : déjà bien rendu par les façades de l'île Feydeau, rien à remodeler sans photo relue |
 | 112 | Maison Charron | Lot 12 | bâtiment | 771, 737 | à faire |
 | 113 | Hôtel Grou | Lot 12 | bâtiment | 779, 720 | à faire |
@@ -1096,15 +1125,15 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 118 | Maison du Chapitre | Lot 12 | bâtiment | 1381, 1558 | à faire |
 | 119 | Hôtel Saint-Aignan | Lot 12 | bâtiment | 1120, 1395 | à faire |
 | 120 | Hôtel Scheult | Lot 12 | bâtiment | 389, 709 | à faire |
-| 121 | Musée de l'Imprimerie | Lot 13 | bâtiment | 389, 587 | à faire |
-| 122 | Maison des Hommes et des techniques | Lot 13 | bâtiment | 62, 17 | à faire |
-| 123 | Manoir de la Hautière | Lot 13 | bâtiment | -1228, -218 | à faire |
+| 121 | Musée de l'Imprimerie | Lot 13 | bâtiment | 389, 587 | intérieur à visiter (v89) ; dehors à voir |
+| 122 | Maison des Hommes et des techniques | Lot 13 | bâtiment | 62, 17 | intérieur à visiter (v89) ; dehors à voir |
+| 123 | Manoir de la Hautière | Lot 13 | bâtiment | -1228, -218 | en ligne (v65) |
 | 124 | Cinéma Katorza | Lot 13 | bâtiment | 362, 897 | en ligne (v62) |
 | 125 | Centre chorégraphique national | Lot 13 | bâtiment | 444, 2252 | en ligne (v62) |
 | 126 | Théâtre Beaulieu | Lot 13 | bâtiment | 2470, -312 | en ligne (v62) |
 | 127 | Théâtre municipal de Rezé | Lot 13 | bâtiment | 1504, -2187 | en ligne (v64) |
-| 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | à faire |
-| 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | à faire |
+| 128 | Maison de l'Erdre | Lot 13 | bâtiment | 1073, 2238 | en ligne (v65) |
+| 129 | Ancien observatoire de la Marine | Lot 13 | bâtiment | 98, 670 | essai écarté (v65) : emprise douteuse |
 | 130 | Ateliers de Bitche | Lot 13 | bâtiment | 1908, 588 | en ligne (v61) |
 | 131 | Hôtel Vauloup | Lot 14 | bâtiment | -684, 748 | à faire |
 | 132 | Hôtel Philippe | Lot 14 | bâtiment | -689, 638 | à faire |
@@ -1112,7 +1141,7 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 134 | Hôtel Blon-et-Amouroux | Lot 14 | bâtiment | -741, 692 | à faire |
 | 135 | Hôtel Allard | Lot 14 | bâtiment | -634, 693 | à faire |
 | 136 | Gare de Chantenay | Lot 14 | bâtiment | -2134, -794 | à faire |
-| 137 | Bibliothèque de Chantenay | Lot 14 | bâtiment | -1725, 213 | à faire |
+| 137 | Bibliothèque de Chantenay | Lot 14 | bâtiment | -1725, 213 | essai écarté (v65) : relevé inexploitable |
 | 138 | La Fabrique Bellevue-Chantenay | Lot 14 | bâtiment | -1703, -551 | à faire |
 | 139 | Hôtel Durbé | Lot 14 | bâtiment | -161, 374 | à faire |
 | 140 | Hôtel O'Riordan | Lot 14 | bâtiment | 72, 460 | à faire |
@@ -1133,21 +1162,21 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 155 | Gymnase Sully | Lot 16 | bâtiment | 1397, 1882 | en ligne (v62) |
 | 156 | Salle Christiane-Moreau | Lot 16 | bâtiment | -941, 1008 | à faire |
 | 157 | Gymnase La Similienne | Lot 16 | bâtiment | 413, 2029 | en ligne (v64) |
-| 158 | Tribunes du stade Pascal-Laporte | Lot 16 | bâtiment | -987, 2737 | à faire |
-| 159 | Mâts d'éclairage des stades (LiDAR) | Lot 16 | objet | partout | à faire |
-| 160 | Grillages des courts de tennis et pare-ballons | Lot 16 | objet | partout | à faire |
+| 158 | Tribunes du stade Pascal-Laporte | Lot 16 | bâtiment | -987, 2737 | essai écarté (v65) : emprise douteuse |
+| 159 | Mâts d'éclairage des stades (LiDAR) | Lot 16 | objet | partout | 47 mâts en ligne (v66) |
+| 160 | Grillages des courts de tennis et pare-ballons | Lot 16 | objet | partout | en partie : 4 morceaux vus au LiDAR en ligne (v66) |
 | 161 | Gare Nord | Lot 17 | ouvrage | 1941, 1229 | à faire |
 | 162 | Gare Sud | Lot 17 | ouvrage | 1924, 1090 | à faire |
-| 163 | Pont Anne-de-Bretagne : garde-corps et candélabres | Lot 17 | ouvrage | 73, 288 | à faire |
-| 164 | Pont Haudaudine | Lot 17 | ouvrage | 882, 262 | à faire |
-| 165 | Pont Aristide-Briand | Lot 17 | ouvrage | 1892, 403 | à faire |
-| 166 | Pont Willy-Brandt | Lot 17 | ouvrage | 2370, 549 | à faire |
-| 167 | Pont de Pirmil | Lot 17 | ouvrage | 1243, -881 | à faire |
-| 168 | Passerelle Victor-Schoelcher | Lot 17 | ouvrage | 417, 377 | à faire |
-| 169 | Rails du tramway en relief et plate-forme engazonnée | Lot 17 | ouvrage | partout | à faire |
-| 170 | Mâts et fils des caténaires du tramway | Lot 17 | ouvrage | partout | à faire |
-| 171 | Allées des parcs en stabilisé | Lot 18 | surface | partout | à faire |
-| 172 | Massifs, pelouses nettes et potagers | Lot 18 | surface | partout | à faire |
+| 163 | Pont Anne-de-Bretagne : garde-corps et candélabres | Lot 17 | ouvrage | 73, 288 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 164 | Pont Haudaudine | Lot 17 | ouvrage | 882, 262 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 165 | Pont Aristide-Briand | Lot 17 | ouvrage | 1892, 403 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 166 | Pont Willy-Brandt | Lot 17 | ouvrage | 2370, 549 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 167 | Pont de Pirmil | Lot 17 | ouvrage | 1243, -881 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 168 | Passerelle Victor-Schoelcher | Lot 17 | ouvrage | 417, 377 | garde-corps et candélabres déjà dans le modèle du pont (vérifié en v66) |
+| 169 | Rails du tramway en relief et plate-forme engazonnée | Lot 17 | ouvrage | partout | en ligne (v66, étendu en v87) |
+| 170 | Mâts et fils des caténaires du tramway | Lot 17 | ouvrage | partout | en ligne (v66) |
+| 171 | Allées des parcs en stabilisé | Lot 18 | surface | partout | fait avec le sol redessiné (v71 à v87) |
+| 172 | Massifs, pelouses nettes et potagers | Lot 18 | surface | partout | en ligne (v65) |
 | 173 | Bassins et mares des parcs, avec leur margelle | Lot 18 | surface | partout | 53 bassins en ligne (v61), 6 400 m² ; niveau de l'eau non mesuré |
 | 174 | Escaliers dessinés marche par marche | Lot 18 | surface | partout | 555 escaliers en ligne (v61), 6 767 marches |
 | 175 | Parc des Capucins | Lot 18 | surface | 453, 2114 | à faire |
@@ -1156,9 +1185,9 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 178 | Parc de la Balinière | Lot 18 | surface | 916, -2550 | à faire |
 | 179 | Parc Paul-Allain | Lot 18 | surface | 229, -2472 | à faire |
 | 180 | Parc du Grand Blottereau | Lot 18 | surface | 4559, 2192 | à faire |
-| 181 | Pistes cyclables peintes | Lot 19 | surface | partout | à faire |
-| 182 | Couloirs de bus | Lot 19 | surface | partout | à faire |
-| 183 | Marquage des places de stationnement | Lot 19 | surface | partout | à faire |
+| 181 | Pistes cyclables peintes | Lot 19 | surface | partout | en ligne (v66) |
+| 182 | Couloirs de bus | Lot 19 | surface | partout | en ligne (v66) |
+| 183 | Marquage des places de stationnement | Lot 19 | surface | partout | places relevées par OpenStreetMap en ligne (v66) |
 | 184 | Place Sainte-Croix | Lot 19 | surface | 1001, 1037 | à faire |
 | 185 | Place Félix-Fournier | Lot 19 | surface | 748, 1009 | à faire |
 | 186 | Cours Désiré-Colombe et Mauduit | Lot 19 | surface | -96, 740 | à faire |
@@ -1168,9 +1197,9 @@ Liste demandée le 23 décembre 2026 au soir, à faire après la première. Dix 
 | 190 | Place Saint-Félix | Lot 19 | surface | 985, 2785 | à faire |
 | 191 | Châteaux d'eau et réservoirs | Lot 20 | divers | partout | 1 château d'eau en ligne (v61) ; l'autre est hors des carrés livrés |
 | 192 | Pylônes et antennes (LiDAR) | Lot 20 | divers | partout | 13 mâts en ligne (v61) ; ceux des toits ne sont pas dessinés |
-| 193 | Grues de chantier présentes le jour du vol (LiDAR) | Lot 20 | divers | partout | à faire |
+| 193 | Grues de chantier présentes le jour du vol (LiDAR) | Lot 20 | divers | partout | 23 grues en ligne (v66, corrigé en v84) |
 | 194 | Verrières et lanterneaux des grands toits | Lot 20 | divers | partout | à faire |
-| 195 | Ancien couvent de la Visitation | Lot 20 | divers | 1532, 1559 | à faire |
+| 195 | Ancien couvent de la Visitation | Lot 20 | divers | 1532, 1559 | essai écarté (v65) : emprise douteuse |
 | 196 | Hôtel Urvoy de Saint-Bedan | Lot 20 | divers | 1233, 1649 | à faire |
 | 197 | Hôtel Mellient | Lot 20 | divers | 1221, 1667 | à faire |
 | 198 | Hôtel Leglas-Maurice | Lot 20 | divers | 557, 2522 | à faire |

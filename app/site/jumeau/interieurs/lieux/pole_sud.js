@@ -1,8 +1,10 @@
 // Le centre commercial Pôle Sud, à Basse-Goulaine : la galerie et trois voitures anciennes exposées.
-// Mesuré (BD TOPO, LiDAR) : l'avancée au sud où est placée la porte, les murs que l'intérieur ne dépasse pas, l'altitude du parvis et du toit.
+// Le bâtiment : le n° 302790130 de la BD TOPO, nommé « Centre commercial Pôle Sud » dans OpenStreetMap ; la pharmacie du centre y est aussi.
+// Mesuré (BD TOPO, LiDAR) : l'avancée au sud où est placée la porte, les murs que l'intérieur ne dépasse pas, l'altitude du sol dehors (31,7 m).
+// Vu sur des photos de rue Panoramax de 2019 : la porte sud vitrée, sous l'auvent. La maquette dessine cet auvent comme un mur plein : la visite s'ouvre donc à son bord.
 // Vu sur trois photos prises pendant une exposition de voitures anciennes (début septembre, année illisible) : les voitures, leurs tapis et cordons, les dalles blanches à petits carrés bleus,
 // les colonnes habillées de tasseaux, la vitrine de chaussures à pans coupés, celle des bijoux sur socle sombre, les caisses au fond. La place des uns par rapport aux autres est tirée des trois vues.
-// Supposé : la porte par laquelle on entre, la forme et la taille de la place, la hauteur (4,20 m), les autres vitrines, le plafond. Ni enseigne, ni marque, ni plaque.
+// Supposé : que la place photographiée soit derrière cette porte-là, la forme et la taille de la place, la hauteur (4,20 m), les autres vitrines, le plafond. Ni enseigne, ni marque, ni plaque.
 import * as THREE from "three";
 import {Marche, matiere} from "../moteur.js";
 import {garde, hasard, jour, lieuDe, meuble, mur, nappe, pris, salle} from "./outils.js";
@@ -155,7 +157,7 @@ export default l => {
   return lieuDe(l, {M, L, top: H, rayon: 45, vues: ["b"], sonde: () => [0, -2], porte: {x: 0, w: 3.4, h: 2.6, v: 0}, boite: {x0: -19.5, x1: 14, v0: 0, v1: FOND}, debuts: [[0, 2.2, 0]],
     mots: [[-.6, 1.5, 20.6, 24.8, .05, 1.8, "La petite berline bleue", "Une voiture populaire de 1975, avec sa capote de toile et ses phares sur pattes. Forme simplifiée, sans marque ni plaque."], [-.6, 1.5, 15.2, 20, .05, 1.5, "Le coupé bleu pâle", "Un coupé français des années 1960, à toit blanc et à phares sous verre. Forme simplifiée, sans marque ni plaque."], [-11.7, -7.2, 21.4, 23.4, .05, 1.5, "Le coupé bleu nuit", "Un coupé anglais à hayon, sur roues à rayons. Forme simplifiée, sans marque ni plaque."],
       [4.8, 11.5, 10, 25.4, .2, 3.4, "La vitrine de chaussures", "Ses pans coupés et son socle de bois clair sont sur les photos. Aucune enseigne n'est reprise."], [-14, 14, GV1 - .8, FOND + 1, -1, 5, "Les caisses", "Au bout de la galerie s'ouvre un grand magasin. On n'y entre pas ici : caisses et rayons sont à peine esquissés."],
-      [-20, 12, GV0 - 2, GV1, -.2, .04, "Les dalles blanches", "De petits carrés bleus marquent le croisement des joints, toutes les quatre dalles environ."], [-20, 12, -1, GV1, -1, 5, "La galerie", "Version simplifiée, d'après trois photos d'une exposition de voitures anciennes. La porte, la forme de la place et les autres vitrines sont supposées."]],
+      [-20, 12, GV0 - 2, GV1, -.2, .04, "Les dalles blanches", "De petits carrés bleus marquent le croisement des joints, toutes les quatre dalles environ."], [-20, 12, -1, GV1, -1, 5, "La galerie", "Version simplifiée, d'après trois photos d'une exposition de voitures anciennes. La porte sud est à sa vraie place. Que cette place soit juste derrière, sa forme et les autres vitrines sont supposés."]],
     dessine(t, vitres) {
       const r = hasard(1975); reflete(t, matieres());
       const dalles = (x0, x1, v0, v1) => t.pan("sol_galerie", [x0, 0, v0], [x1 - x0, 0, 0], [0, 0, v1 - v0], HA, [.80, .785, .745], 1.7);
