@@ -42,7 +42,7 @@ def hauteur(p): h = p["hauteur_support"] or 0; return h / 1000 if h >= 1000 else
 
 def sans_mat(S):
     """Les supports sans aucune description (ni hauteur, ni forme, ni matière, ni couleur) dont le modèle de lampe n'est presque jamais sur un mât connu et se répète de près : projecteurs de façade, réglettes, spots.
-    Exemple : les 22 projecteurs du théâtre Graslin, tous les trois mètres, devenaient des mâts de 8 m sur les marches."""
+    Exemple : 13 des 22 projecteurs du théâtre Graslin, tous les trois mètres, devenaient des mâts de 8 m, sur les marches et le long des murs."""
     nom = lambda p: " ".join((p["type_foyer"] or "-").split()); T, M, G = collections.Counter(), collections.Counter(), collections.defaultdict(list)
     for k, l in S.items():
         connu = max(hauteur(p) for _, p in l) >= 2.5 or any(p["forme_support"] or p["nature_support"] or p["couleur_support"] for _, p in l)
