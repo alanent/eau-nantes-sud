@@ -58,7 +58,7 @@ Un essai sur le Mac peut réussir là où le site en ligne échouera : Vigicrues
 
 ## Mettre en ligne
 
-1. Envoyer d'abord le robot (`memoire.yml` et `jumeau_vigilances.py`) sur `main`. Un passage déjà lancé garde l'ancienne version, jusqu'à trois heures.
+1. Envoyer d'abord le robot (`memoire.yml` et `jumeau_vigilances.py`) sur `main`. Un passage déjà lancé garde l'ancienne version, jusqu'à cinq heures.
 2. Attendre que `vigilances.json` existe sur la branche `memoire`.
 3. Publier ensuite la page. Sinon, la couleur de la Loire reste « on ne sait pas » pour tout le monde.
 

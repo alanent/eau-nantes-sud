@@ -39,6 +39,8 @@ function suitCarres() { let s = ""; for (const c of VILLE.carres.values()) if (c
 function relief(x, z) { const r = VILLE.relief; if (!r) return 6; if (VILLE.metropole && (x < r.x0 || z < r.z0 || x > r.x0 + r.l * r.pas || z > r.z0 + r.h * r.pas)) { const h = VILLE.metropole.altitude(x, z); if (h !== null) return h; } const u = clip((x - r.x0) / r.pas - .5, 0, r.l - 1.001), v = clip((z - r.z0) / r.pas - .5, 0, r.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * r.l + i; return ((r.d[k] * (1 - a) + r.d[k + 1] * a) * (1 - b) + (r.d[k + r.l] * (1 - a) + r.d[k + r.l + 1] * a) * b) * r.dz + r.z; }
 function sol(x, z) { const c = carte.get(Math.round(x / 500) * 1000 + Math.round(z / 500)); if (!c || c.etat !== 2) return relief(x, z); if (!c.alt) { if (budget < 1) { retard = true; return relief(x, z); } budget--; } return c.altitude(x, z); }
 
+/** Altitude d'un point de tracé : celle qu'il porte ; sinon le grand pont qu'il suit ; sinon le sol. Les bouts des grands ponts plongent jusqu'à 4 m sous la route : là, on roule sur le sol. */
+function appui(T, i) { if (T.h[i]) return T.h[i] / 10; const x = T.x[i], z = T.z[i], a = Math.max(i - 1, 0), b = Math.min(i + 1, T.n - 1), h = VILLE.metropole?.ponts?.porte(x, z, T.x[b] - T.x[a], T.z[b] - T.z[a]) ?? null, y = sol(x, z); return h === null || y > h && y < h + 5 ? y : h; }
 /** Un tracé dans la ville : on demande un point à une distance du début, le résultat est dans P. L'altitude n'est lue qu'au premier passage. */
 const P = {x: 0, y: 0, z: 0, dx: 1, dz: 0, i: 0};
 class Trace {
@@ -48,7 +50,7 @@ class Trace {
   }
   haut(i) { // lie : un virage de voie rapide va droit d'une altitude à l'autre ; doux : la route n'a pas de marche, l'altitude est la moyenne sur une trentaine de mètres
     if (this.lie) { const [a, b] = this.lie, h = a.haut(a.n - 1); return h + (b.haut(0) - h) * (this.L ? this.s[i] / this.L : 0); } const k = this.doux ? Math.min(3, i, this.n - 1 - i) : 0; if (!k) return this.brut(i); let t = 0; for (let j = i - k; j <= i + k; j++) t += this.brut(j); return t / (2 * k + 1); }
-  brut(i) { if (this.eau) return surEau(this.eau); if (this.v[i] !== (vers & 65535)) { this.v[i] = vers; const a = Math.max(i - 1, 0), b = Math.min(i + 1, this.n - 1); this.y[i] = this.h[i] ? this.h[i] / 10 : VILLE.metropole?.ponts?.porte(this.x[i], this.z[i], this.x[b] - this.x[a], this.z[b] - this.z[a]) ?? sol(this.x[i], this.z[i]); } return this.y[i]; }
+  brut(i) { if (this.eau) return surEau(this.eau); if (this.v[i] !== (vers & 65535)) { this.v[i] = vers; this.y[i] = appui(this, i); } return this.y[i]; }
   a(s, i = 0) { // i : dernier segment connu, pour ne pas chercher
     const S = this.s, m = this.n - 2; if (m < 0) { P.x = this.x[0]; P.z = this.z[0]; P.y = this.haut(0); P.i = 0; return P; } if (i > m) i = m; while (i < m && S[i + 1] < s) i++; while (i > 0 && S[i] > s) i--;
     const l = S[i + 1] - S[i] || 1e-3, t = (s - S[i]) / l, c = t < 0 ? 0 : t > 1 ? 1 : t, ax = this.x[i], az = this.z[i], ya = this.haut(i); P.dx = (this.x[i + 1] - ax) / l; P.dz = (this.z[i + 1] - az) / l; P.x = ax + P.dx * t * l; P.z = az + P.dz * t * l; P.y = ya + (this.haut(i + 1) - ya) * c; P.i = i; return P;
@@ -330,7 +332,7 @@ function placeAuto(c, velo, dt) { const e = velo ? .35 : .75; point(c, c.s - c.l
 
 // ------------------------------------------------------------------ au loin : les grands axes, au-delà des voitures simulées une à une
 /** Chaque voiture suit sa rue à l'allure du moment, sans rien calculer d'autre : à plus d'un kilomètre, on ne voit ni qui double ni qui freine. Leur espacement donne le débit de la rue. */
-const LOIN = {l: [], t: -1e9, z: null, r: 0}; class TraceLoin extends Trace { brut(i) { if (this.v[i] === 0 || this.v[i] !== (vers & 65535) && Math.random() < .03) { const v = vers & 65535; this.v[i] = v || 1; const a = Math.max(i - 1, 0), b = Math.min(i + 1, this.n - 1); this.y[i] = this.h[i] ? this.h[i] / 10 : VILLE.metropole?.ponts?.porte(this.x[i], this.z[i], this.x[b] - this.x[a], this.z[b] - this.z[a]) ?? sol(this.x[i], this.z[i]); } return this.y[i]; } }
+const LOIN = {l: [], t: -1e9, z: null, r: 0}; class TraceLoin extends Trace { brut(i) { if (this.v[i] === 0 || this.v[i] !== (vers & 65535) && Math.random() < .03) { const v = vers & 65535; this.v[i] = v || 1; this.y[i] = appui(this, i); } return this.y[i]; } }
 const traceLoin = e => (N.tl ||= new Map()).get(e) || (() => { const a = N.D.deb[e], b = N.D.deb[e + 1], T = new TraceLoin(...(genreDe(e) === 3 ? assouplit : (...l) => l)(N.D.X.subarray(a, b), N.D.Z.subarray(a, b), N.C.z.subarray(a, b), N.C.v[e]), 22); N.tl.set(e, T); return T; })();
 function axesLoin(m) { // une fois par seconde : les rues à peupler autour de ce qu'on voit, de la plus proche à la plus lointaine ; les boulevards moins loin que la rocade
   const z = AUTO.zone, R = prof().rLoin * Math.min(cam.zoom, 2), l = []; LOIN.t = m; if (!z || !R) { LOIN.l = l; return; } const r = prof().rAuto; let n = 0;

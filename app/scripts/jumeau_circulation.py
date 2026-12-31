@@ -11,6 +11,7 @@
   horaires   horaires.bin : chaque passage du GTFS Naolib dans l'emprise, et le tracé suivi d'un arrêt au suivant (rues, du côté droit ; trams : la voie de leur sens dans
              OpenStreetMap, celle que dessine ajouts/rail.py ; hors de ce relevé, l'axe des rails de la BD TOPO, du côté droit)
   sous_ponts ne change que l'altitude dans les trois fichiers, sans rien recalculer d'autre ni rien télécharger : à lancer seul quand un pont ou le terrain dessous a changé
+  bouts      raccorde au tablier tout ce qui monte sur un pont ou en descend, sans marche (jumeau_bouts.py, 2 min 30) ; à relancer après sous_ponts, puis jumeau_ranger.py
   compteurs  ajoute à reseau.bin les stations de la DIR restées sans place ; ne change que la liste des stations et la colonne « dir »
   attente    ajoute à horaires.bin des places aux arrêts qui n'en ont pas ; ne change que les places d'attente
 
@@ -577,6 +578,24 @@ class Tram:
         return R
 
 
+def trace(TB, m, p, A):                                             # le tracé d'un arrêt au suivant, avec son altitude ; chaque pas de A : pour un bus, (largeur, sens unique, pont, genre de rue) ; pour un tram, voir la classe Tram
+    zz = []; PP = []; W = []; V = []
+    for j, q in enumerate(A):
+        pp, zp, _ = TB.pose(p[j:j + 2], q[2]); dr = q[0] if m == "t" else 0 if q[1] and (q[0] < 6.4 or q[3] == 1) else q[0] / 2 - 1.9 if q[1] else max(1.25, q[0] / 4); PP += list(pp[:-1]); zz += list(zp[:-1]); W += [dr] * (len(pp) - 1); V += [m == "t" and q[1]] * (len(pp) - 1)
+    PP.append(pp[-1]); zz.append(zp[-1]); W.append(q[3] if m == "t" else W[-1]); V.append(m == "t" and q[4]); PP, zz, W, V = np.array(PP), np.array(zz), np.array(W, float), np.array(V); zz = TB.prolonge(PP, zz); s_ = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(PP, axis=0).T))]); W = np.array([0 if v else np.mean(W[(s_ > x - 9) & (s_ < x + 9) & ~V]) for x, v in zip(s_, V)])      # le trait d'OpenStreetMap est la voie elle-même : pas de décalage
+    PP = decale_dur(PP, W); PP = TB.dedans(PP, zz) if m == "b" else PP; zz = TB.raccorde(PP, TB.dessous(PP, TB.aplanit(PP, zz))) if m == "b" else zz; garde_ = simplifie(PP, zz, .08 if m == "t" else .12); return PP[garde_], zz[garde_]
+
+
+PDS = {1: 3, 2: 1.3, 3: 1.1, 4: 1, 5: 1, 6: 1.6}      # ce que coûte un mètre de rue à un bus, selon son importance
+
+
+def reseau_bus(XY):
+    """Les rues pour les bus : sommets, coûts, attributs, et le sommet le plus proche de chaque arrêt de XY. Un arrêt n'est jamais sur une voie rapide en l'air (Koenig, sous le pont de Cheviré, y était accroché) : on prend la rue suivante."""
+    pts, GG, at = graphe([(r["p"], r["sens"], PDS[r["imp"]] * (1.15 if r["cl"] == 4 else 1), (r["w"], r["sens"], r["pos"], r["cl"])) for r in rues(14000) if r["cl"] < 5]); bas = np.zeros(len(pts), bool)
+    for (i, _), a in at.items(): bas[i] |= a[3] != 3 or a[2] <= 0
+    ou = np.flatnonzero(bas); KD = cKDTree(pts[ou, :2]); return pts, GG, at, {s: (d, int(ou[i])) for s, (d, i) in ((s, KD.query(p)) for s, p in XY.items())}
+
+
 def horaires():
     z = zipfile.ZipFile(J.B + "gtfs.zip"); version = max(i.date_time for i in z.infolist())[:3]; lit = lambda n, **k: pd.read_csv(z.open(n + ".txt"), dtype=str, keep_default_na=False, **k); jour = lambda s: datetime.datetime.strptime(s, "%Y%m%d").date()
     st, ro, tr, cal, exc = lit("stops"), lit("routes"), lit("trips", usecols=["route_id", "service_id", "trip_id", "trip_headsign"]), lit("calendar"), lit("calendar_dates"); MODE = lambda r: {"0": "t", "4": "n"}.get(rt[r], "b")      # tram, navette fluviale ou bus
@@ -604,24 +623,18 @@ def horaires():
     # les tracés d'un arrêt au suivant : rails pour les trams, rues pour les bus et décalage vers la voie de droite
     paires = collections.defaultdict(set)
     for k in V: paires[MODE(k[0])] |= set(zip(k[2], k[2][1:]))
-    TB = Tabliers(); PDS = {1: 3, 2: 1.3, 3: 1.1, 4: 1, 5: 1, 6: 1.6}; Q, droits = {}, []
-    def trace(m, a, b, p, A):                                      # chaque pas de A : pour un bus, (largeur, sens unique, pont, genre de rue) ; pour un tram, voir la classe Tram
-        zz = []; PP = []; W = []; V = []
-        for j, q in enumerate(A):
-            pp, zp, _ = TB.pose(p[j:j + 2], q[2]); dr = q[0] if m == "t" else 0 if q[1] and (q[0] < 6.4 or q[3] == 1) else q[0] / 2 - 1.9 if q[1] else max(1.25, q[0] / 4); PP += list(pp[:-1]); zz += list(zp[:-1]); W += [dr] * (len(pp) - 1); V += [m == "t" and q[1]] * (len(pp) - 1)
-        PP.append(pp[-1]); zz.append(zp[-1]); W.append(q[3] if m == "t" else W[-1]); V.append(m == "t" and q[4]); PP, zz, W, V = np.array(PP), np.array(zz), np.array(W, float), np.array(V); zz = TB.prolonge(PP, zz); s_ = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(PP, axis=0).T))]); W = np.array([0 if v else np.mean(W[(s_ > x - 9) & (s_ < x + 9) & ~V]) for x, v in zip(s_, V)])      # le trait d'OpenStreetMap est la voie elle-même : pas de décalage
-        PP = decale_dur(PP, W); PP = TB.dedans(PP, zz) if m == "b" else PP; zz = TB.raccorde(PP, TB.dessous(PP, TB.aplanit(PP, zz))) if m == "b" else zz; garde_ = simplifie(PP, zz, .08 if m == "t" else .12); Q[m, a, b] = (PP[garde_], zz[garde_])
+    TB = Tabliers(); Q, droits = {}, []
     def droit(m, a, b): droits.append((nom[a], nom[b], round(math.dist(XY[a], XY[b])))); Q[m, a, b] = (np.array([XY[a], XY[b]]), np.zeros(2, int))
     trop = lambda p, vol: np.hypot(*np.diff(p[:, :2], axis=0).T).sum() > (2.5 if vol < 500 else 10) * vol + 300      # deux arrêts proches peuvent être séparés par la Loire
     TR = Tram(); R = TR.chemins(paires["t"], XY)
     for a, b in sorted(paires["t"]):
-        if (a, b) in R and not trop(R[a, b][0], math.dist(XY[a], XY[b])): trace("t", a, b, *R[a, b])
+        if (a, b) in R and not trop(R[a, b][0], math.dist(XY[a], XY[b])): Q["t", a, b] = trace(TB, "t", *R[a, b])
         else: droit("t", a, b)
     print("  tram : raccords entre les deux relevés de voies", TR.raccords, "· arrêts posés sur une autre voie que la plus proche, pour rouler dans le bon sens :", sorted({nom[s] for s in TR.autre}), "· virages impossibles :", [(nom[a], nom[b], k) for a, b, k in TR.vire])
     quais = {}
     for (a, b), (p, qa, qb) in navettes(paires["n"], {s: (nom[s], next(rl for rl in V if s in rl[2])[0].split(":")[-1]) for q in paires["n"] for s in q}, TB).items(): Q["n", a, b] = (p, np.zeros(len(p), int)); quais[a], quais[b] = qa, qb
     XY.update(quais)                                               # l'arrêt d'un bateau est son ponton
-    pts, GG, at = graphe([(r["p"], r["sens"], PDS[r["imp"]] * (1.15 if r["cl"] == 4 else 1), (r["w"], r["sens"], r["pos"], r["cl"])) for r in rues(14000) if r["cl"] < 5]); KD = cKDTree(pts[:, :2]); dep = collections.defaultdict(list); ua = {s: KD.query(XY[s]) for p in paires["b"] for s in p}
+    pts, GG, at, ua = reseau_bus({s: XY[s] for p in paires["b"] for s in p}); dep = collections.defaultdict(list)
     for a, b in sorted(paires["b"]): dep[ua[a][1]].append((a, b))
     src = list(dep)
     for o in range(0, len(src), 100):
@@ -633,7 +646,7 @@ def horaires():
                     k = e
                     while k != s and k >= 0: ch.append(k); k = pre[l, k]
                     ch.append(s); ch = ch[::-1]
-                if ch and not trop(pts[ch], math.dist(XY[a], XY[b])): trace("b", a, b, pts[ch], [at[i, j] for i, j in zip(ch, ch[1:])])
+                if ch and not trop(pts[ch], math.dist(XY[a], XY[b])): Q["b", a, b] = trace(TB, "b", pts[ch], [at[i, j] for i, j in zip(ch, ch[1:])])
                 else: droit("b", a, b)
     print("  paires d'arrêts : tram", len(paires["t"]), "· bus", len(paires["b"]), "· en ligne droite, faute de chemin :", len(droits), droits[:8], flush=True)
     print("  points de bus ramenés sur le tablier :", getattr(TB, "pousses", 0), "· points gardés sur le pont où le sol tombe d'un coup :", getattr(TB, "suivis", 0), "· points de bus passés du pont au sol ou du sol au pont pour effacer une marche :", getattr(TB, "aplanis", 0), "· points de bus tenus au niveau de la rue sous un pont :", getattr(TB, "buttes", 0), flush=True)
@@ -892,7 +905,11 @@ def verifier():
     print("  poids total : %.0f Ko" % (sum(os.path.getsize(T + f) for f in os.listdir(T)) / 1024))
 
 
-ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("sous_ponts", sous_ponts), ("compteurs", compteurs), ("attente", attente), ("verifier", verifier)]
+def bouts():
+    import importlib.util as u; s = u.spec_from_file_location("jumeau_bouts", os.path.join(os.path.dirname(os.path.abspath(__file__)), "jumeau_bouts.py")); m = u.module_from_spec(s); s.loader.exec_module(m); m.bouts(sys.modules[__name__])
+
+
+ETAPES = [("trafics", trafics), ("velo", velo), ("reseau", reseau), ("marche", marche), ("horaires", horaires), ("sous_ponts", sous_ponts), ("bouts", bouts), ("compteurs", compteurs), ("attente", attente), ("verifier", verifier)]
 if __name__ == "__main__":
     for n, f in ETAPES:
         if n in sys.argv[1:] or len(sys.argv) == 1: print(n, flush=True); f()

@@ -419,6 +419,14 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
   - **Circulation :** `app/scripts/jumeau_circulation.py sous_ponts` corrige les tracés de toute la ville sans refaire le réseau, dont la simulation des bouchons suit l'ordre. Une rue qui quitte un pont garde sa hauteur jusqu'au premier point au sol. Le sol sous un pont n'est plus relevé à la hauteur d'une fausse butte, sauf pour les bus. À la Rotonde, les passants restent sur les deux trottoirs et l'escalier, et ne traversent plus la chaussée en plein pont ; les chemins de la bretelle et de la chaussée sont fermés.
   - **Reste :** à d'autres ponts, 121 rues et 23 trajets de bus ou de tram gardent une marche de plus de 80 cm, contre 194 et 44 avant. La liste est dans [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md). La nuit, la chaussée des ponts reste sombre : la lumière des lampadaires n'est calculée que pour le sol.
   - **Refaire :** `ponts.py Rotonde`, `blender_ponts.py` (tous les ponts), `sous_ponts.py`, `jumeau_mobilier.py v43`, `jumeau_objets.py clos_ponts`, `jumeau_eclairage.py deplace`, l'étape `sous_ponts` de la circulation ; puis `ponts.glb.bin` et `ile.json` (`reste()` et `marche()` dans `assembler_ile.py`).
+- **Bouts des ponts (31 décembre 2026) :** sur les ponts dessinés, plus aucune voiture, aucun bus, aucun tram ne saute de plus d'un mètre en 5 m. `cartes/jumeau/controle_ponts.py` le mesure : il suit chaque trajet, virages compris, comme la page le ferait rouler (`ville` pour toute la métropole, `compare` pour deux mesures). À moins de 30 m d'un pont, il restait 86 trajets de voiture et 9 de bus qui sautaient ; il reste 4 trajets de voiture, à plus de 20 m du pont du boulevard de Vendée, dans le relief. Aucun saut nouveau dans la ville. Le prix : 9 trajets de voiture, 1 de bus et 2 de tram ne tombent plus, mais roulent de 0,7 à 3 m en l'air ou sous le sol, là où le pont dessiné est trop court ou trop étroit (P1).
+  - **Altitudes :** un trajet garde la hauteur du tablier jusqu'au premier endroit sain du sol, à 40 m au plus, avec 15 % de pente au plus. Une exception : au bout ouest du pont de l'autoroute A11, la recherche va jusqu'à 125 m, car le relief y est grossier. C'est l'étape `bouts` de `jumeau_circulation.py` (`jumeau_bouts.py`, environ 4 minutes), à lancer après `sous_ponts`. L'ordre des rues ne change pas.
+  - **Fausses buttes :** `couloirs.py` cherche les rues et les chemins qui passent sous un pont et écrit `couloirs.json` : 102 passages, sous 26 ponts. `sous_ponts.py` creuse le sol à leur niveau. Il ne touche pas la chaussée du dessus. Si le sol d'un carré est refait, effacer `couloirs.json` puis relancer les deux, dans cet ordre. Ne pas relancer `couloirs.py` seul sur un sol déjà creusé : il n'y retrouve plus les buttes, et la liste perd ses passages.
+  - **Bouts qui plongent :** les grands ponts de la métropole finissent jusqu'à 4 m sous la route. Là, on roule sur le sol (`appui()` dans `circulation.js`).
+  - **Bus :** cinq trajets passaient par une voie rapide en l'air, au-dessus de leur arrêt (Koenig, Jonelière). Ils passent par la rue du bas.
+  - **À pied :** sur les ponts à bus, les passants marchent sur les trottoirs. 66 chemins (4,4 km) sont fermés : 54 n'ont pas de place sur le pont, 12 longent un passage creusé. 62 raccourcis raides entre le haut et le bas d'un pont sont ôtés.
+  - **Supposé, pas mesuré :** sous un pont, une rue va droit d'un bord à l'autre, et le talus à côté monte d'un mètre par mètre. Dix chemins de vélo (1,1 km) qui tombaient de haut, ou passaient en l'air, sont pris pour des escaliers ou des talus : aucun vélo n'y roule plus.
+  - **Reste :** la liste est dans [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md), lots P1, P2 et P6.
 - **Navibus et trains (v81, 28 décembre 2026) :** ils suivent leur horaire du jour et leurs retards, dans « Circulation ». Dessin dans `circulation.js` (bateaux) et `fer.js` (trains).
   - **Navibus :** lignes N1, N2 et N3, trajets d'OpenStreetMap, virages arrondis au rayon supposé du bateau, vérifiés sans aucun mètre carré hors de l'eau. Les bateaux flottent au niveau du moment pour la Loire, au niveau relevé pour l'Erdre. Longueur du N1 et du N2 vue par le LiDAR ; taille du N3 supposée.
   - **Trains :** 1 421 trains différents, 481 un mardi ordinaire et 249 un samedi, TGV, OUIGO, Intercités, TER et tram-trains. Chacun suit les voies d'OpenStreetMap, avec leurs vitesses limites, et s'arrête aux gares de la carte. Seuls les trains qui desservent Nantes y sont, sans le fret.
@@ -691,7 +699,7 @@ Dans Couches, thème « Bien vivre à Nantes ». L'eau brute de la rivière aux 
 - **L'eau de la maquette garde sa couleur.** Une analyse vaut pour un point et une heure. Teinter la rivière dessinerait une étendue, donc une position que personne n'a mesurée.
 - **Quand les analyses de 2026 paraîtront :** les télécharger, puis `jumeau_bouchon.py juger`, une seule fois, et corriger les phrases qui disent « pas encore publiées ».
 
-## L'air et la chaleur en ce moment, et le rempart du château (30 décembre 2026, pas encore en ligne)
+## L'air et la chaleur en ce moment, et le rempart du château (30 décembre 2026, version 101)
 
 Demande : voir la pollution et la chaleur en direct, comme le niveau de la Loire. C'est possible pour l'air. Pour la chaleur, ce n'est possible qu'en partie.
 
@@ -705,7 +713,7 @@ Demande : voir la pollution et la chaleur en direct, comme le niveau de la Loire
 - **Le rempart.** Le mur sud du château des ducs rejoint maintenant la tour du Port, d'après le LiDAR. D'autres jours entre les murs et les tours sont fermés. Le pied du Fer à cheval, côté est et côté nord, est supposé. Il reste dix petits vides de 0,5 à 2,1 m² dans les toits, dont deux près de la tour des Jacobins, visibles seulement du ciel. Code : `cartes/jumeau/blender_chateau.py`. Le film déjà monté montre encore l'ancien trou.
 - **Non essayé :** un vrai téléphone, Safari, Firefox, un vrai matin d'été.
 
-## Les travaux faciles (30 décembre 2026, pas encore en ligne)
+## Les travaux faciles (30 décembre 2026, version 101)
 
 Onze des quatorze travaux faciles de [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md) sont faits, dont le premier dans la v100. Relus par deux contrôleurs, puis corrigés.
 
