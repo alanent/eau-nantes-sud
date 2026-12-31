@@ -639,6 +639,23 @@ Elle range les gros fichiers changés, puis écrit les empreintes (`versions.js`
 - Les fichiers rangés ajoutent environ 148 Mo au site. Firebase garde les anciennes versions et a déjà refusé un dépôt en décembre pour cette raison : effacer d'abord de vieilles versions s'il le faut.
 - Pas essayé : Firebase lui-même, un vrai téléphone, Safari, Firefox, et la fabrication d'un film avec la page allégée.
 
+## La fiche des bâtiments dans les 24 communes (31 décembre 2026, version 102)
+
+Hors des 9 km du centre, un clic sur un bâtiment ouvre la même fiche qu'au centre : usage, année, murs et toit, logements, ventes de 2021 à 2025, énergie, argiles, identifiant national. Mêmes sources (BDNB, DVF, BD TOPO), mêmes règles, mise en page par la même fonction (`ficheBatiment`, `fiches.js`).
+
+- **Refaire :** `.venv/bin/python -I app/scripts/jumeau_foncier_communes.py`, puis `verifier`. À relancer après `metropole.py bati`, dont il suit l'ordre, et après `jumeau_foncier.py`. Aucun téléchargement, moins d'une minute. Mémoire : 1,4 Go pour le programme, 1,8 Go en comptant le fichier de la BD TOPO qu'il lit sur le disque. À passer par `garde.py`.
+- **Fichiers :** `couches/fiches/<i>_<j>.bin`, un par pavé de 2 250 m : 116 fichiers, 2,5 Mo en tout, 14 Ko en médiane, 77 Ko au plus. Aucun n'est demandé avant un clic, puis un seul par pavé. `fiches_loin.js` les lit ; il n'est chargé qu'au premier clic. La première visite prend 2,2 Ko de plus (mesuré, sur 23,0 Mo), pour le code et la table des adresses.
+- **Rattachement :** 98,3 % des bâtiments de 30 m² et plus (de 97,0 % à Mauves-sur-Loire à 99,2 % à Saint-Sébastien-sur-Loire). Un bâtiment est relié à la BDNB par deux chemins ; s'ils se contredisent (0,5 %), rien n'est montré. Sous 30 m², comme au centre, pas de donnée de la BDNB.
+- **Vie privée :** les règles du centre, et une de plus. Les ventes ne sont pas montrées, ni écrites dans le fichier, s'il y a moins de 20 groupes de logements à 200 m, ou moins de 5 ventes d'autres bâtiments à 300 m. Au centre, 99 % des habitations dépassent ce premier seuil. Hors du centre, 8,4 % des habitations sont masquées, et 17,3 % de tous les bâtiments rattachés. La fiche dit « non montrées » quel que soit l'usage du bâtiment, qu'il y ait une vente ou non. Une vente partagée avec un bâtiment masqué masque aussi l'autre. Les habitants estimés d'un bâtiment isolé ne sont pas donnés.
+  - Ces seuils cachent les endroits isolés. Ils ne rendent pas une vente anonyme : 85 % des groupes de bâtiments qui montrent une vente n'en montrent qu'une, avec son prix à l'euro, son mois et l'adresse la plus proche. C'est la règle du centre, gardée telle quelle par choix le 31 décembre 2026.
+  - Au bord du centre, un bâtiment à cheval est masqué dans ces nouveaux fichiers. Ses ventes restent dans ceux du centre, publiés avant et inchangés.
+- **« Aucune vente trouvée »** porte sur cinq ans et sur la parcelle : la fiche ajoute que cela ne veut pas dire « jamais vendu ».
+- **Ce qui manque est dit.** Bâtiment sans donnée : « Année, énergie, ventes : pas de donnée trouvée pour ce bâtiment ». Connexion lente : « en cours de chargement… » après 0,4 s. Panne : « données non reçues, cliquez à nouveau ».
+- **D'où viennent ces données.** Le bas de la fiche le dit, ligne par ligne : déclaré aux impôts (année, murs, toit), registres nationaux (copropriété, logements sociaux), selon le diagnostic (énergie, chauffage), calculé (logements et habitants du bâtiment). La fiche du centre n'a pas encore cette partie : elle ne devait pas changer.
+- **Contrôle :** vingt bâtiments de vingt communes, tirés au hasard, relus dans les fichiers d'origine par un autre programme : 200 valeurs, aucune fausse. Six des vingt sont en secteur masqué, un seul montre une vente ; d'où un second contrôle, 1 200 groupes tirés au hasard, dont 600 avec ventes : tous justes. Au centre, 240 clics à huit endroits, sur le site d'avant et sur le nouveau : aucune différence visible. `verifier` refait aussi les tables du centre et retrouve `foncier.bin` et `ventes.bin` à l'identique.
+- **Défaut connu :** une cinquantaine de bâtiments sur 115 000 (0,04 %) n'ont pas leur propre contour dans `bati.bin`. Ils prennent l'usage, les logements et les habitants du bâtiment collé au leur, dans le même groupe.
+- **Limites :** pas de plan de prévention des inondations dans nos fichiers hors du centre et de ses abords : la fiche dit « non renseigné ici » et renvoie à georisques.gouv.fr. Pas d'écart à la Loire pour les bâtiments en version légère : loin de Nantes, son niveau n'est pas suivi. Ni services, ni monuments historiques. Les couches de couleur (prix, énergie…) restent celles du centre. Pas essayé sur un vrai téléphone, ni dans Safari ou Firefox.
+
 ## Les alertes officielles (30 décembre 2026)
 
 Un bandeau et une fiche relaient les vigilances de Météo-France, de Vigicrues, d'Air Pays de la Loire et de VigiEau. La page n'en fabrique aucune ; une source muette ou trop ancienne donne « on ne sait pas », jamais « pas de risque ». Nantes est dans le tronçon Vigicrues « Loire estuaire ». Sources, délais, limites et essais : [JUMEAU_ALERTES.md](JUMEAU_ALERTES.md).
@@ -969,7 +986,7 @@ Premier lot du [top 500](TOP_500_INTERIEURS.md). Les photos de repère ([liste](
   - Vie privée : le mois et non le jour, ni nom, ni numéro de lot ; les noms de copropriétés, parfois des patronymes, ne sont pas repris.
 - **Aussi dans la fiche :** murs et toit, copropriété, logements sociaux, consommation et étiquette climat du diagnostic, plan de prévention des inondations, retrait des argiles, identifiant national du bâtiment (RNB, 97 %).
 - **Deux couches de plus** dans « Bâtiments » : « Prix au m² des ventes » et « Logements sociaux, copropriétés ».
-- **Limites :** l'emprise des couches (9 km de côté). Au-delà, pas de fiche foncière. L'indicateur de surchauffe des bâtiments (ISB) n'est pas dans la base ouverte du département. Pas d'évolution des prix dans le temps : cinq ans de ventes seulement.
+- **Limites :** l'emprise des couches (9 km de côté). Au-delà, voir « La fiche des bâtiments dans les 24 communes ». L'indicateur de surchauffe des bâtiments (ISB) n'est pas dans la base ouverte du département. Pas d'évolution des prix dans le temps : cinq ans de ventes seulement.
 - **Poids :** `foncier.bin` 411 Ko, `ventes.bin` 303 Ko, `rnb/` 98 Ko par tranche de 8 192 bâtiments, chargés au premier clic sur un bâtiment.
 
 ## v85 : le Sillon de Bretagne et un menu plus direct (28 décembre 2026)

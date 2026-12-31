@@ -6,9 +6,9 @@ Plan établi le 30 décembre 2026, version 99 du jumeau. Chaque ligne a été re
 
 ## En bref
 
-**50 travaux ouverts** : 4 faciles, 20 moyens, 9 longs, et 17 qui attendent quelqu'un ou une date.
+**49 travaux ouverts** : 4 faciles, 19 moyens, 9 longs, et 17 qui attendent quelqu'un ou une date.
 
-**15 travaux faits** : F1 et M1, dans la version 100 ; F2, F3, F5 à F11, F13, F14 et M2, déposés avec la version 101 le 30 décembre 2026 ; M3, avec des restes (P1, P2, P6), pour la version 102. Le contenu en ligne reste à vérifier au retour du site. Deux petits travaux ont été trouvés en route et ajoutés : F15 et F16.
+**16 travaux faits** : F1 et M1, dans la version 100 ; F2, F3, F5 à F11, F13, F14 et M2, déposés avec la version 101 le 30 décembre 2026 ; M9, et M3 avec des restes (P1, P2, P6), pour la version 102. Le contenu en ligne reste à vérifier au retour du site. Deux petits travaux ont été trouvés en route et ajoutés : F15 et F16.
 
 **L'ordre proposé**
 
@@ -96,7 +96,7 @@ Fichiers : données des adresses et des œuvres, documentation, réglage de la m
 | M6 | Les grandes places du centre, par lots de dix | Royale, Graslin, Commerce, Bouffay, cours Cambronne et Saint-Pierre se reconnaissent d'un coup d'œil | Le sol est déjà redessiné, et plusieurs statues, la fontaine de la place Royale et le miroir d'eau sont faits. Restent les autres fontaines, les grilles, les motifs au sol | Regarder d'abord chaque place dans la page : certaines sont peut-être déjà bonnes | Chaque place est comparée à une photo, vue à pied |
 | M7 | Trois entrées à dessiner dehors : le Cinématographe, la serre des Canaries et la porte vitrée de Pôle Sud | On entre dans un bâtiment qui existe dans la rue | Les visites existent. Dehors, le premier manque et la seconde est absente de la carte de l'IGN. À Pôle Sud, la porte s'ouvre dans un mur à fenêtres | Des photos de rue à consulter ; Blender | On voit le bâtiment avant d'y entrer |
 | M8 | Rejouer n'importe quel jour | Revoir le jour de son choix : sa météo, la Loire, la lumière | Huit journées et treize crues passées sont déjà choisies pour lui. La météo passée est gratuite, heure par heure ; le débit de la Loire est connu depuis 1900 | Un choix de date. Écrire à l'écran ce qui est mesuré et ce qui est estimé | Trois dates connues donnent la météo publiée ce jour-là |
-| M9 | La fiche des bâtiments dans les 24 communes | Prix, énergie et matériaux aussi hors de Nantes | Fait sur les 9 km du centre. Les ventes des 24 communes et la base des bâtiments sont déjà sur le Mac | Rien à télécharger. Garder les règles de vie privée | Vingt bâtiments de communes différentes comparés à la source |
+| M9 | La fiche des bâtiments dans les 24 communes | Prix, énergie et matériaux aussi hors de Nantes | **Fait le 31 décembre 2026,** pour la version 102. Les ventes sont masquées là où peu de monde habite. Voir `JUMEAU.md` | Essayer sur un vrai téléphone. Ajouter au centre la partie « D'où viennent ces données », si on la veut partout | Vingt bâtiments de vingt communes comparés à la source : tous justes |
 | M10 | Le prix des logements, année par année | On voit s'il monte ou s'il baisse dans un quartier | Prix actuels faits. Les données ouvertes utilisées vont de 2021 à 2025 : cinq ans, jamais cinquante | Corriger le programme de mise à jour, puis prendre les ventes du premier semestre 2026 | Une courbe par quartier, muette quand il y a trop peu de ventes |
 | M11 | Les couches de la rue, pour les équipes techniques | Nature des sols, pentes à pied, part de la chaussée et du trottoir | Le sol dessiné contient déjà ces informations ; rien n'est montré | Commencer par la nature des sols et les pentes. Dire que la largeur des trottoirs est calculée | Dix rues comparées à une photo ou au terrain |
 | M12 | Le curseur « avant / après » | On compare deux cartes d'un geste | Prévu depuis le 23 décembre, pas commencé | Le faire d'abord sur la chaleur : notre calcul et le satellite | Marche à la souris, au doigt et au clavier |
