@@ -2,7 +2,7 @@
 
 **Un jumeau numérique est une copie d'une ville sur ordinateur, construite à partir de mesures réelles.** Celui-ci montre Nantes en trois dimensions, du ciel à la rue, et permet de lui poser des questions : jusqu'où monterait l'eau ? Quelles surfaces chauffent en été ? Que se passe-t-il si un pont ferme ?
 
-### ▶ [Essayer dans le navigateur](https://rezeau.web.app/jumeau) · [Voir le film (1 min 41)](docs/video/jumeau_film.mp4) · [L'installer chez soi](#linstaller-en-trois-commandes)
+### ▶ [Essayer dans le navigateur](https://rezeau.web.app/jumeau) · [Voir le film (1 min 46)](docs/video/jumeau_film.mp4) · [L'installer chez soi](#linstaller-en-trois-commandes)
 
 [![Le centre de Nantes à la tombée de la nuit, dans le jumeau numérique](docs/img/jumeau_nuit.jpg)](https://rezeau.web.app/jumeau)
 

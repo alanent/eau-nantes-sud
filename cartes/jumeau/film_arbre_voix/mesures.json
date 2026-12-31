@@ -1,0 +1,529 @@
+{
+ "arbre": {
+  "lecture": "v1_4",
+  "fichier": 4.855,
+  "timbre": 2.4,
+  "texte": "Ce platane mesure vingt-six mètres. Il a été planté en mille neuf cent soixante-cinq.",
+  "syllabes": 21,
+  "duree": 4.78,
+  "parole": 4.36,
+  "debit": 4.39,
+  "debit_parole": 4.82,
+  "pauses": [
+   0.42
+  ],
+  "hauteur": 123.9,
+  "hauteur_10_90": [
+   90.0,
+   153.4
+  ],
+  "crete": 0.545,
+  "efficace_db": -21.5,
+  "fond_db": -106.9,
+  "aigus_db": -21.1,
+  "rupture": 12.1,
+  "entendu": "Ce platane mesure 26 mètres. Il a été planté en 1965.",
+  "entendu_bruit_12dB": "Ce platane mesure 26 mètres. Il a été planté en 1965.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "copie": {
+  "lecture": "v1_4",
+  "fichier": 4.4,
+  "timbre": 2.4,
+  "texte": "Enfin, le vrai. Celui-ci est sa copie, comme toute la ville autour.",
+  "syllabes": 17,
+  "duree": 4.33,
+  "parole": 3.06,
+  "debit": 3.93,
+  "debit_parole": 5.56,
+  "pauses": [
+   0.42,
+   0.42,
+   0.43
+  ],
+  "hauteur": 103.9,
+  "hauteur_10_90": [
+   86.0,
+   137.9
+  ],
+  "crete": 0.607,
+  "efficace_db": -22.7,
+  "fond_db": -107.7,
+  "aigus_db": -19.8,
+  "rupture": 12.4,
+  "entendu": "Enfin, le vrai. Celui-ci est sa copie, comme toute la ville autour.",
+  "entendu_bruit_12dB": "Enfin, le vrai. Celui-ci est sa copie, comme toute la ville autour.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "laser": {
+  "lecture": "v2_1",
+  "fichier": 3.18,
+  "timbre": 2.5,
+  "texte": "Des avions ont mesuré Nantes au laser, point par point.",
+  "syllabes": 14,
+  "duree": 3.1,
+  "parole": 2.86,
+  "debit": 4.52,
+  "debit_parole": 4.9,
+  "pauses": [
+   0.24
+  ],
+  "hauteur": 116.2,
+  "hauteur_10_90": [
+   96.0,
+   149.5
+  ],
+  "crete": 0.542,
+  "efficace_db": -21.4,
+  "fond_db": -105.4,
+  "aigus_db": -24.8,
+  "rupture": 12.1,
+  "entendu": "Des avions ont mesuré Nantes au laser, point par point.",
+  "entendu_bruit_12dB": "Des avions ont mesuré Nantes au laser, point par point.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "donnees": {
+  "lecture": "v2_1",
+  "fichier": 4.5,
+  "timbre": 2.5,
+  "texte": "Les données publiques ont fait le reste : les rues, les arbres, les lampadaires.",
+  "syllabes": 18,
+  "duree": 4.42,
+  "parole": 3.15,
+  "debit": 4.07,
+  "debit_parole": 5.71,
+  "pauses": [
+   0.43,
+   0.42,
+   0.42
+  ],
+  "hauteur": 108.7,
+  "hauteur_10_90": [
+   95.0,
+   141.2
+  ],
+  "crete": 0.595,
+  "efficace_db": -22.4,
+  "fond_db": -107.7,
+  "aigus_db": -25.4,
+  "rupture": 19.6,
+  "entendu": "Les données publiques ont fait le reste. Les rues, les arbres, les lampadaires.",
+  "entendu_bruit_12dB": "Les données publiques ont fait le reste. Les rues, les arbres, les lampadaires.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "vit": {
+  "lecture": "v2_1",
+  "fichier": 2.56,
+  "timbre": 2.7,
+  "texte": "Et la copie vit : les trams suivent leurs horaires.",
+  "syllabes": 12,
+  "duree": 2.48,
+  "parole": 2.05,
+  "debit": 4.84,
+  "debit_parole": 5.85,
+  "pauses": [
+   0.43
+  ],
+  "hauteur": 101.3,
+  "hauteur_10_90": [
+   87.6,
+   126.0
+  ],
+  "crete": 0.788,
+  "efficace_db": -21.8,
+  "fond_db": -107.8,
+  "aigus_db": -21.4,
+  "rupture": 11.7,
+  "entendu": "Et la copie vit. Les trames suivent leurs horaires.",
+  "entendu_bruit_12dB": "Et la copie vit. Les trames suivent leurs horaires.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "interieurs": {
+  "lecture": "v3_2",
+  "fichier": 2.14,
+  "timbre": 3.5,
+  "texte": "On entre aussi dans cent vingt-six lieux.",
+  "syllabes": 9,
+  "duree": 2.05,
+  "parole": 2.05,
+  "debit": 4.39,
+  "debit_parole": 4.39,
+  "pauses": [],
+  "hauteur": 113.7,
+  "hauteur_10_90": [
+   93.6,
+   137.5
+  ],
+  "crete": 0.676,
+  "efficace_db": -20.7,
+  "fond_db": -43.6,
+  "aigus_db": -19.7,
+  "rupture": 14.3,
+  "entendu": "On entre aussi dans 126 lieux.",
+  "entendu_bruit_12dB": "On entre aussi dans 126 lieux.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "communes": {
+  "lecture": "v3_2",
+  "fichier": 2.045,
+  "timbre": 3.6,
+  "texte": "Et la maquette couvre vingt-quatre communes.",
+  "syllabes": 9,
+  "duree": 1.97,
+  "parole": 1.97,
+  "debit": 4.57,
+  "debit_parole": 4.57,
+  "pauses": [],
+  "hauteur": 109.3,
+  "hauteur_10_90": [
+   91.4,
+   119.4
+  ],
+  "crete": 0.77,
+  "efficace_db": -21.5,
+  "fond_db": -61.2,
+  "aigus_db": -28.2,
+  "rupture": 13.3,
+  "entendu": "Et la maquette couvre 24 communes.",
+  "entendu_bruit_12dB": "Et la maquette couvre 24 communes.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "couches": {
+  "lecture": "v4_2",
+  "fichier": 6.275,
+  "timbre": 2.0,
+  "texte": "Elle rassemble quatre-vingt-dix-neuf sources de données : l'âge des bâtiments, le chauffage urbain, les zones inondables.",
+  "syllabes": 26,
+  "duree": 6.2,
+  "parole": 4.92,
+  "debit": 4.19,
+  "debit_parole": 5.28,
+  "pauses": [
+   0.42,
+   0.43,
+   0.43
+  ],
+  "hauteur": 106.3,
+  "hauteur_10_90": [
+   90.8,
+   150.0
+  ],
+  "crete": 0.695,
+  "efficace_db": -21.8,
+  "fond_db": -107.1,
+  "aigus_db": -21.1,
+  "rupture": 19.2,
+  "entendu": "Elle rassemble 99 sources de données. L'âge des bâtiments, le chauffage urbain, les zones inondables.",
+  "entendu_bruit_12dB": "Elle rassemble 99 sources de données, l'âge des bâtiments, le chauffage urbain, les zones inondables.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "ilots": {
+  "lecture": "w1_2",
+  "fichier": 5.735,
+  "timbre": 2.2,
+  "texte": "L'été, les îlots de chaleur sont d'abord les grandes zones d'activités : leurs toits, leurs parkings.",
+  "syllabes": 23,
+  "duree": 5.64,
+  "parole": 4.53,
+  "debit": 4.08,
+  "debit_parole": 5.08,
+  "pauses": [
+   0.27,
+   0.42,
+   0.42
+  ],
+  "hauteur": 112.9,
+  "hauteur_10_90": [
+   95.4,
+   144.8
+  ],
+  "crete": 0.587,
+  "efficace_db": -22.0,
+  "fond_db": -106.4,
+  "aigus_db": -23.3,
+  "rupture": 15.2,
+  "entendu": "L'été, les îlots de chaleur sont d'abord les grandes zones d'activité, leurs toits, leur parking.",
+  "entendu_bruit_12dB": "L'été, les îlots de chaleur sont d'abord les grandes zones d'activité, leurs toits, leur parking.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "essayer": {
+  "lecture": "v5_3",
+  "fichier": 2.43,
+  "timbre": 3.7,
+  "texte": "Et dans une copie, on peut tout essayer.",
+  "syllabes": 12,
+  "duree": 2.34,
+  "parole": 1.92,
+  "debit": 5.13,
+  "debit_parole": 6.25,
+  "pauses": [
+   0.42
+  ],
+  "hauteur": 106.2,
+  "hauteur_10_90": [
+   82.8,
+   134.2
+  ],
+  "crete": 0.558,
+  "efficace_db": -22.2,
+  "fond_db": -106.0,
+  "aigus_db": -22.4,
+  "rupture": 11.9,
+  "entendu": "Et dans une copie, on peut tout essayer.",
+  "entendu_bruit_12dB": "Et dans une copie, on peut tout essayer.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "simulations": {
+  "lecture": "t1_2",
+  "fichier": 5.44,
+  "timbre": 2.0,
+  "texte": "Avant de construire un immeuble, la maquette calcule l'ombre qu'il fera, et le soleil qu'il retire.",
+  "syllabes": 24,
+  "duree": 5.36,
+  "parole": 4.37,
+  "debit": 4.48,
+  "debit_parole": 5.49,
+  "pauses": [
+   0.62,
+   0.37
+  ],
+  "hauteur": 108.4,
+  "hauteur_10_90": [
+   88.0,
+   148.0
+  ],
+  "crete": 0.643,
+  "efficace_db": -21.9,
+  "fond_db": -106.2,
+  "aigus_db": -24.4,
+  "rupture": 12.6,
+  "entendu": "Avant de construire un immeuble, la maquette calcule l'ombre qu'il fera et le soleil qu'il retire.",
+  "entendu_bruit_12dB": "Avant de construire un immeuble, la maquette calcule l'ombre qu'il fera et le soleil qu'il retire.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "platane": {
+  "lecture": "v6_1",
+  "fichier": 1.995,
+  "timbre": 2.6,
+  "texte": "Le platane, lui, n'a rien senti.",
+  "syllabes": 8,
+  "duree": 1.91,
+  "parole": 1.65,
+  "debit": 4.19,
+  "debit_parole": 4.85,
+  "pauses": [
+   0.26
+  ],
+  "hauteur": 123.1,
+  "hauteur_10_90": [
+   102.9,
+   142.0
+  ],
+  "crete": 0.63,
+  "efficace_db": -21.7,
+  "fond_db": -104.4,
+  "aigus_db": -23.7,
+  "rupture": 13.7,
+  "entendu": "Le platane, lui, n'a rien senti.",
+  "entendu_bruit_12dB": "Le platane, lui, n'a rien senti.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "fin": {
+  "lecture": "v6_2",
+  "fichier": 2.61,
+  "timbre": 2.4,
+  "texte": "Le code et la méthode sont ouverts à tous.",
+  "syllabes": 11,
+  "duree": 2.51,
+  "parole": 2.35,
+  "debit": 4.38,
+  "debit_parole": 4.68,
+  "pauses": [
+   0.16
+  ],
+  "hauteur": 117.4,
+  "hauteur_10_90": [
+   101.9,
+   139.5
+  ],
+  "crete": 0.57,
+  "efficace_db": -21.8,
+  "fond_db": -54.0,
+  "aigus_db": -22.6,
+  "rupture": 15.0,
+  "entendu": "Le code et la méthode sont ouverts à tous.",
+  "entendu_bruit_12dB": "Le code et la méthode sont ouverts à tous.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "jouer": {
+  "lecture": "v6_1",
+  "fichier": 0.78,
+  "timbre": 3.7,
+  "texte": "À vous de jouer.",
+  "syllabes": 4,
+  "duree": 0.7,
+  "parole": 0.7,
+  "debit": 5.71,
+  "debit_parole": 5.71,
+  "pauses": [],
+  "hauteur": 100.3,
+  "hauteur_10_90": [
+   85.9,
+   108.0
+  ],
+  "crete": 0.652,
+  "efficace_db": -21.2,
+  "fond_db": -72.0,
+  "aigus_db": -23.0,
+  "rupture": 9.4,
+  "entendu": "A vous de jouer.",
+  "entendu_bruit_12dB": "A vous de jouer.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "risque": {
+  "lecture": "y1_4",
+  "fichier": 8.07,
+  "timbre": 1.9,
+  "texte": "Une inondation, c'est une rencontre : une grande marée, la Loire en crue, de fortes pluies, et le vent, quand il souffle de la mer.",
+  "syllabes": 33,
+  "duree": 7.97,
+  "parole": 5.66,
+  "debit": 4.14,
+  "debit_parole": 5.83,
+  "pauses": [
+   0.19,
+   0.43,
+   0.42,
+   0.42,
+   0.43,
+   0.42
+  ],
+  "hauteur": 104.1,
+  "hauteur_10_90": [
+   86.8,
+   127.7
+  ],
+  "crete": 0.796,
+  "efficace_db": -22.4,
+  "fond_db": -107.3,
+  "aigus_db": -23.7,
+  "rupture": 17.2,
+  "entendu": "Une inondation, c'est une rencontre, une grande marée, la Loire en crue, de fortes pluies, et le vent, quand il souffle de la mer.",
+  "entendu_bruit_12dB": "Une inondation, c'est une rencontre, une grande marée, la Loire en crue, de fortes pluies, et le vent, quand il souffle de la mer.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "bouchon": {
+  "lecture": "y1_4",
+  "fichier": 9.86,
+  "timbre": 2.4,
+  "texte": "À l'inverse, quand la Loire est basse, le bouchon vaseux peut remonter jusqu'à Nantes. La maquette calcule les jours où l'eau risque d'être trouble, devant l'usine d'eau potable.",
+  "syllabes": 40,
+  "duree": 9.79,
+  "parole": 8.28,
+  "debit": 4.09,
+  "debit_parole": 4.83,
+  "pauses": [
+   0.21,
+   0.43,
+   0.42,
+   0.45
+  ],
+  "hauteur": 110.1,
+  "hauteur_10_90": [
+   90.4,
+   130.2
+  ],
+  "crete": 0.693,
+  "efficace_db": -21.9,
+  "fond_db": -106.7,
+  "aigus_db": -22.1,
+  "rupture": 21.4,
+  "entendu": "A l'inverse, quand la Loire est basse, le bouchon vaseux peut remonter jusqu'à Nantes. La maquette calcule les jours où l'eau risque d'être trouble, devant l'usine d'eau potable.",
+  "entendu_bruit_12dB": "A l'inverse, quand la Loire est basse, le bouchon vaseux peut remonter jusqu'à Nantes. La maquette calcule les jours où l'eau risque d'être trouble, devant l'usine d'eau potable.",
+  "juste": [
+   true,
+   true
+  ]
+ },
+ "histoire": {
+  "lecture": "z1_5",
+  "fichier": 9.15,
+  "timbre": 2.3,
+  "texte": "Elle garde aussi la mémoire des mesures : les vélos comptés, heure par heure, depuis deux mille vingt. Bientôt, les voitures, les trains et les avions.",
+  "syllabes": 34,
+  "duree": 9.07,
+  "parole": 6.25,
+  "debit": 3.75,
+  "debit_parole": 5.44,
+  "pauses": [
+   0.43,
+   0.35,
+   0.34,
+   0.44,
+   0.42,
+   0.42,
+   0.42
+  ],
+  "hauteur": 103.2,
+  "hauteur_10_90": [
+   88.6,
+   125.9
+  ],
+  "crete": 0.718,
+  "efficace_db": -22.5,
+  "fond_db": -107.7,
+  "aigus_db": -22.0,
+  "rupture": 13.1,
+  "entendu": "Elle garde aussi la mémoire des mesures, les vélos comptés, heure par heure, depuis deux mille vingt. Bientôt, les voitures, les trains et les avions.",
+  "entendu_bruit_12dB": "Elle garde aussi la mémoire des mesures, les vélos comptés, heure par heure, depuis 2020. Bientôt, les voitures, les trains et les avions.",
+  "juste": [
+   true,
+   true
+  ]
+ }
+}
