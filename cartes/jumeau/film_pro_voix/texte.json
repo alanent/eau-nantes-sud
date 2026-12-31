@@ -1,0 +1,239 @@
+{
+ "lire": "Toutes les phrases d'une seule lecture, dans cet ordre, puis « Et si ? » pour les platines. Un fichier par phrase, dans ce dossier. « place » : secondes disponibles sans allonger le plan. À l'enregistrement, copier ce fichier sous le nom lu.json.",
+ "phrases": [
+  {
+   "nom": "ouverture",
+   "fichier": "ouverture.wav",
+   "texte": "Voici Nantes. En trois dimensions, et en direct.",
+   "sous_titre": "Voici Nantes. En trois dimensions, et en direct.",
+   "place": 4.59,
+   "duree": 3.38,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "points",
+   "fichier": "points.wav",
+   "texte": "Des avions ont mesuré la ville au laser.",
+   "sous_titre": "Des avions ont mesuré la ville au laser.",
+   "place": 2.2,
+   "duree": 1.7,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "rue",
+   "fichier": "rue.wav",
+   "texte": "Rues et arbres viennent de données publiques.",
+   "sous_titre": "Rues et arbres viennent de données publiques.",
+   "place": 2.2,
+   "duree": 1.65,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "fiche",
+   "fichier": "fiche.wav",
+   "texte": "Un clic, et cet arbre dit quand on l'a planté.",
+   "sous_titre": "Un clic, et cet arbre dit quand on l'a planté.",
+   "place": 2.85,
+   "duree": 2.39,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "interieurs",
+   "fichier": "interieurs.wav",
+   "texte": "On entre aussi dans cent vingt-six lieux.",
+   "sous_titre": "On entre aussi dans 126 lieux.",
+   "place": 2.65,
+   "duree": 1.58,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "quotidien",
+   "fichier": "quotidien.wav",
+   "texte": "La Loire, les trams, l'air qu'on respire : la ville, à l'heure qu'il est.",
+   "sous_titre": "La Loire, les trams, l'air qu'on respire : la ville, à l'heure qu'il est.",
+   "place": 5.62,
+   "duree": 4.72,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "alertes",
+   "fichier": "alertes.wav",
+   "texte": "Alertes officielles comprises.",
+   "sous_titre": "Alertes officielles comprises.",
+   "place": 2.05,
+   "duree": 1.43,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "journee",
+   "fichier": "journee.wav",
+   "texte": "On peut revoir un jour passé, comme le premier confinement.",
+   "sous_titre": "On peut revoir un jour passé, comme le premier confinement.",
+   "place": 3.4,
+   "duree": 2.72,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "maree",
+   "fichier": "maree.wav",
+   "texte": "La marée fait monter la Loire : cinq mètres, en quatre heures.",
+   "sous_titre": "La marée fait monter la Loire : 5 mètres, en 4 heures.",
+   "place": 4.55,
+   "duree": 3.03,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "communes",
+   "fichier": "communes.wav",
+   "texte": "Et la maquette couvre vingt-quatre communes.",
+   "sous_titre": "Et la maquette couvre 24 communes.",
+   "place": 2.05,
+   "duree": 1.68,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "questions",
+   "fichier": "questions.wav",
+   "texte": "Et on peut lui poser des questions.",
+   "sous_titre": "Et on peut lui poser des questions.",
+   "place": 2.01,
+   "duree": 1.28,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "epoque",
+   "fichier": "epoque.wav",
+   "texte": "De quand datent ces bâtiments ?",
+   "sous_titre": "De quand datent ces bâtiments ?",
+   "place": 2.0,
+   "duree": 1.06,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "energie",
+   "fichier": "energie.wav",
+   "texte": "Lesquels isoler d'abord ?",
+   "sous_titre": "Lesquels isoler d'abord ?",
+   "place": 2.0,
+   "duree": 1.05,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "chauffage",
+   "fichier": "chauffage.wav",
+   "texte": "Où passe le chauffage urbain ?",
+   "sous_titre": "Où passe le chauffage urbain ?",
+   "place": 2.0,
+   "duree": 1.09,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "sols",
+   "fichier": "sols.wav",
+   "texte": "Où la pluie entre-t-elle dans le sol ?",
+   "sous_titre": "Où la pluie entre-t-elle dans le sol ?",
+   "place": 2.05,
+   "duree": 1.46,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "plu",
+   "fichier": "plu.wav",
+   "texte": "Que peut-on construire ?",
+   "sous_titre": "Que peut-on construire ?",
+   "place": 1.95,
+   "duree": 0.94,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "ppri",
+   "fichier": "ppri.wav",
+   "texte": "Où le fleuve peut-il déborder ?",
+   "sous_titre": "Où le fleuve peut-il déborder ?",
+   "place": 2.0,
+   "duree": 1.36,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "chaleur",
+   "fichier": "chaleur.wav",
+   "texte": "Les surfaces qui chauffent l'été : notre calcul, et le satellite.",
+   "sous_titre": "Les surfaces qui chauffent l'été : notre calcul, et le satellite.",
+   "place": 4.5,
+   "duree": 3.35,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "eau",
+   "fichier": "eau.wav",
+   "texte": "L'eau de la Loire, avant traitement : claire à Mauves, trouble à Nantes.",
+   "sous_titre": "L'eau de la Loire, avant traitement : claire à Mauves, trouble à Nantes.",
+   "place": 4.55,
+   "duree": 3.56,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "air",
+   "fichier": "air.wav",
+   "texte": "Un gaz polluant a baissé de plus de moitié depuis deux mille huit.",
+   "sous_titre": "Un gaz polluant a baissé de plus de moitié depuis 2008.",
+   "place": 3.35,
+   "duree": 2.41,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "moustique",
+   "fichier": "moustique.wav",
+   "texte": "Le moustique tigre est déclaré dans dix-huit communes sur vingt-quatre.",
+   "sous_titre": "Le moustique tigre est déclaré dans 18 communes sur 24.",
+   "place": 3.35,
+   "duree": 2.67,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "cambriolages",
+   "fichier": "cambriolages.wav",
+   "texte": "Les cambriolages enregistrés en un an.",
+   "sous_titre": "Les cambriolages enregistrés en un an.",
+   "place": 2.05,
+   "duree": 1.7,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "simulations",
+   "fichier": "simulations.wav",
+   "texte": "Le jumeau numérique permet de faire plusieurs simulations : des îlots de chaleur à la montée de la Loire, des incendies aux mouvements de foule.",
+   "sous_titre": "Le jumeau numérique permet de faire plusieurs simulations : des îlots de chaleur à la montée de la Loire, des incendies aux mouvements de foule.",
+   "place": 9.13,
+   "duree": 6.32,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "sources",
+   "fichier": "sources.wav",
+   "texte": "Tout annonce la couleur : mesuré, calculé, simulé ou déclaré.",
+   "sous_titre": "Tout annonce la couleur : mesuré, calculé, simulé ou déclaré.",
+   "place": 4.6,
+   "duree": 4.55,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "fin",
+   "fichier": "fin.wav",
+   "texte": "Le code et la méthode sont ouverts à tous.",
+   "sous_titre": "Le code et la méthode sont ouverts à tous.",
+   "place": 2.0,
+   "duree": 1.76,
+   "d_ou": "voix"
+  },
+  {
+   "nom": "jouer",
+   "fichier": "jouer.wav",
+   "texte": "À vous de jouer.",
+   "sous_titre": "À vous de jouer.",
+   "place": 4.08,
+   "duree": 0.72,
+   "d_ou": "voix"
+  }
+ ]
+}

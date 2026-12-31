@@ -2,11 +2,11 @@
 
 **Un jumeau numérique est une copie d'une ville sur ordinateur, construite à partir de mesures réelles.** Celui-ci montre Nantes en trois dimensions, du ciel à la rue, et permet de lui poser des questions : jusqu'où monterait l'eau ? Quelles surfaces chauffent en été ? Que se passe-t-il si un pont ferme ?
 
-### ▶ [Essayer dans le navigateur](https://rezeau.web.app/jumeau) · [Voir le film](docs/video/jumeau_film.mp4) · [L'installer chez soi](#linstaller-en-trois-commandes)
+### ▶ [Essayer dans le navigateur](https://rezeau.web.app/jumeau) · [Voir le film (1 min 41)](docs/video/jumeau_film.mp4) · [L'installer chez soi](#linstaller-en-trois-commandes)
 
 [![Le centre de Nantes à la tombée de la nuit, dans le jumeau numérique](docs/img/jumeau_nuit.jpg)](https://rezeau.web.app/jumeau)
 
-| 24 communes | Plus de 120 000 bâtiments | 38 couches | 93 sources |
+| 24 communes | Plus de 120 000 bâtiments | 38 couches | 99 sources |
 |:---:|:---:|:---:|:---:|
 | toute la métropole, vue du ciel | en détail, à Nantes, Rezé et Saint-Sébastien-sur-Loire | d'information à poser sur la ville | de données, citées dans la page avec leur date |
 
@@ -144,7 +144,7 @@ Refaire la maquette demande plusieurs gigaoctets de données et Blender : [les �
 
 ## Sources et licences
 
-Données ouvertes de l'IGN, de Nantes Métropole, de Naolib, de la SNCF, du CSTB, de l'INSEE, de Hub'Eau et Vigicrues, de Météo-France, d'Open-Meteo, d'Air Pays de la Loire, de Panoramax et d'autres producteurs ; © les contributeurs d'OpenStreetMap (ODbL). [Les 93 sources, une par une](app/scripts/jumeau_sources.json) · [celles des études sur l'eau](docs/SOURCES.md)
+Données ouvertes de l'IGN, de Nantes Métropole, de Naolib, de la SNCF, du CSTB, de l'INSEE, de Hub'Eau et Vigicrues, de Météo-France, d'Open-Meteo, d'Air Pays de la Loire, de Panoramax et d'autres producteurs ; © les contributeurs d'OpenStreetMap (ODbL). [Les 99 sources, une par une](app/scripts/jumeau_sources.json) · [celles des études sur l'eau](docs/SOURCES.md)
 
 - **Code :** [MIT](LICENSE).
 - **Textes, images et films :** CC BY 4.0, sauf la chronologie de Nantes (Wikipédia, CC BY-SA 4.0).
