@@ -706,6 +706,12 @@ Le code est dans `ilots.js` et `ilots.css`, chargés à l'ouverture. Les donnée
 | L'ombre à pied | heures à l'ombre de midi à 18 h, un 5 juillet sans nuages | points de 5 m, à ne pas lire un par un | aucune | `c=ilots-ombre` |
 
 - **« Notre calcul / Le satellite »** change la carte sur place, avec les mêmes bornes. Le grand chiffre reste toujours la mesure.
+- **« Les deux »** (31 décembre 2026) partage l'écran par une ligne : notre calcul à gauche, le satellite à droite. Même vue, même légende, même date, écrite sur les deux étiquettes. Liens : `c=ilots-apres-<date>-deux` et `c=ilots-nuit-deux`.
+  - La ligne se glisse à la souris ou, au doigt, par sa poignée. Au clavier : flèches (2 %), Page haut et Page bas (10 %), Début, Fin, Échap pour revenir à la carte d'avant. Un lecteur d'écran lit la part de chaque carte. La place de la ligne n'est pas gardée dans le lien.
+  - Code : `coupe.js` et `coupe.css`, chargés au premier usage. Les deux cartes sont dans une seule image, l'une au-dessus de l'autre ; la ville n'est rendue qu'une fois. `uCoupe` (`matieres.js`, et les monuments dans `carres.js`) dit où passer de l'une à l'autre. Il est calculé pour chaque image rendue, d'après sa largeur : le reflet dans la Loire est coupé au même endroit.
+  - Un autre couple : une ligne dans `COUPLES` (`ilots.js`), pour deux cartes de cette couche. À garder pour deux cartes de la même chose, au même moment, avec les mêmes bornes. Jamais deux cartes modélisées de l'air d'années différentes.
+  - Mesuré sur le Mac, rendu détaillé, 1440 x 860 : 46 ms par image avec une carte ou avec les deux (rapport médian de dix paires : 0,99) ; rendu normal, 25 ms (1,00) ; téléphone simulé, 14 ms (1,01). Couche fermée : pas de perte.
+  - Hors été, « En ce moment » n'a pas de carte : un bouton mène à la dernière journée comparée. Au téléphone, le panneau se réduit pour laisser voir la carte. Après une simulation ou un jour passé, la couche revient avec « Les deux » et la même date.
 - **Règles à garder.**
   - Ce sont des surfaces, jamais l'air. Rien par rue ni par logement. Aucun classement, aucun quartier montré du doigt.
   - Chaque carte et chaque chiffre porte « Mesuré » ou « Calculé ».
@@ -783,6 +789,28 @@ Onze des quatorze travaux faciles de [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX.md) sont
 - **Visiter et partager.** Deux visites guidées de plus, et un lien qui garde les couches posées par-dessus.
 - **Restent :** cinq arrêts sans personne (F4), les adresses à mettre à jour (F11, ton accord), les œuvres à chercher dans Wikidata, qui a refusé (F12), le retard des marées basses calculées (F15) et les figurants à recalculer (F16). Rien n'a été essayé sur un vrai téléphone, ni dans Safari ou Firefox.
 
+## « Un autre jour » : revoir n'importe quel jour depuis 1940 (travail M8, 31 décembre 2026)
+
+Le bouton au calendrier, à côté du curseur d'heure (« Un autre jour » au téléphone, sous « ⋯ »), ouvre un choix de date. La maquette prend la météo, la lumière et la Loire de ce jour-là. La ville reste celle d'aujourd'hui, et la page le dit en premier. C'est aussi une ligne de « Et si… ? » : « Revoir n'importe quel jour ».
+
+| Ce qu'on voit | D'où ça vient | Ce que ça vaut |
+|---|---|---|
+| Température, vent, rafales, pluie, neige, nuages, heure par heure | Open-Meteo, météo passée depuis 1940 (domaine nouveau pour la page : `archive-api.open-meteo.com` ; gratuit pour un usage non commercial, sans clé, CC BY 4.0) | **recalculée** après coup par des modèles, pas un relevé de station. Sur les huit journées de `journees.json`, face à Météo-France : température à 0,8 °C près une fois sur deux, à 2 °C neuf fois sur dix ; vent à 3 et 7 km/h. La pluie est bien moins sûre (27 mm contre 58 le 19 juin 2024) |
+| Lever, coucher, lumière | `soleil()` de `outils.js`, à l'heure légale de l'époque | à moins d'une minute des formules de la NOAA |
+| Débit de la Loire à Montjean | Hub'Eau, moyenne du jour (`QmnJ`) | montré seulement s'il est publié pour ce jour |
+| Plus haute eau du jour à Nantes | Hub'Eau (`HIXnJ`), depuis le 1er novembre 1999 | idem ; des jours manquent, comme le 26 décembre 1999 |
+| Niveau à l'heure choisie | mesuré sur les trente derniers jours environ ; sinon **calculé** par le modèle de marée de `direct.js` avec le débit du jour | 21 cm d'écart une fois sur deux, 54 cm neuf fois sur dix, 1,2 m au pire (54 jours, du 7 novembre au 30 décembre 2026, Loire sous 800 m³/s). Étiré pour passer par la plus haute eau publiée : 16 et 50 cm. La marée basse est la moins sûre : 35 cm d'écart une fois sur deux, 1 m au pire ; au-dessus de 800 m³/s elle n'a jamais été vérifiée. Au-dessus de 800 m³/s, l'écran dit « non vérifié par forte Loire » et ne cite plus d'erreur chiffrée. Pour Xynthia, « La Loire déborde » donne à midi une marée basse 90 cm plus haute (elle décale toute la journée au lieu d'étirer) : la page montre les deux chiffres, sans dire lequel est juste. Avant novembre 1999, c'est « ce que ferait la Loire d'aujourd'hui » : l'écart avec la vraie hauteur n'est pas connu |
+
+- **Ce qui n'est pas rejoué :** trafic, bus, trams, vélos, parkings, air, alertes, brouillard, débordements. Les panneaux des parkings sont retirés pendant ce temps ; une vraie alerte en cours reste affichée avec « Alerte du moment, pas du jour rejoué ». Voitures, passants, avions et hélicoptères sont imaginés ; trams, bus et trains suivent les horaires actuels, et leurs fiches le disent.
+- **Quand ça manque :** aujourd'hui, l'avenir, avant le 2 janvier 1940 (le 1er n'est pas publié en entier), une date qui n'existe pas, une source en panne ont chacun leur phrase. S'il manque une seule heure de météo, la journée est dite inconnue : jamais un zéro inventé. Une source muette est attendue quinze secondes au plus.
+- **Revenir :** « Revenir au direct », la croix ou Échap. L'heure, le ciel, la Loire et les parkings d'avant reviennent.
+- **Le lien** garde le jour et l'heure : `si=jour.AAAAMMJJ.quart d'heure`, comme `si=jour.20100228.48` pour midi.
+- **Le code :** `simulation/jour.js` (chargé au premier usage) ; dans `scene.js`, `jourPasse()` tient la Loire, l'heure et la fiche de l'eau ; dans `direct.js`, `modele()` et `passee()` réemploient la même formule de marée. Une crue ajoutée à `crues.json` ou une journée ajoutée à `journees.json` se note aussi dans `CRUES` ou `COMPTEES` : l'essai le rappelle.
+- **L'essai :** `node tests/simulation/rejouer.mjs` (34 contrôles, sans connexion) ; `reseau` redemande les trois dates aux services. Critères écrits avant : `tests/simulation/rejouer.json`.
+- **À savoir :** choisir un temps dans la barre quitte le jour passé.
+- **Le mot du ciel** (« bruine », « ciel clair ») est lu à la même heure que la pluie. La source écrit le temps qu'il a fait pendant l'heure écoulée : il faut donc lire l'heure suivante.
+- **L'heure qui passe deux fois**, la nuit du passage à l'heure d'hiver, est suivie de « heure d'été » ou « heure d'hiver ».
+
 ## v96 : « Rejouer une journée », d'après les mesures (29 décembre 2026)
 
 Dans « Et si… ? », huit journées marquantes se rejouent heure par heure, à côté d'un jour ordinaire : le premier confinement (17 mars 2020) et une semaine plus tard, le froid et la neige du 11 février 2021, la pluie record du 2 octobre 2021, la Coupe de France du 7 mai 2022, les 42 °C du 18 juillet 2022, l'orage du 19 juin 2024, la tempête Caetano du 21 novembre 2024.
@@ -836,6 +864,8 @@ Le bouton « Et si… ? » ouvre un menu déroulant. Trois simulations : la Loir
 **Sous chaque simulation, « Sur quoi ça repose »** (`simulation/preuves.js`) : les contrôles réussis, ratés, pas faits, ou « comparés, sans seuil fixé d'avance » ; ce qui est mesuré, calculé, supposé ou choisi ; ce que le modèle rate ; les sources. Un scénario sans ce bloc ne se publie pas. « Réussi » ne s'écrit que si le seuil était enregistré avant le calcul.
 
 **La Loire déborde** (`simulation/crue.js`). Les 19 crues de la couche « Crues et inondations », avec leur déroulé et leurs chiffres. Le calcul n'a pas changé. Le niveau de la Loire à Nantes est une donnée d'entrée : l'accord avec la crue de février 2026 ne teste que la pente du fleuve. La page le dit, comme elle dit que la rocade nord noyée en février 2026 n'est pas retrouvée (le débit du Gesvres manque). Bâtiments et habitants : dans un carré de 9 km autour du centre de Nantes. La ville détaillée le dépasse (sud de Rezé, est de Saint-Sébastien, nord de Nantes) : l'eau n'y est ni dessinée ni comptée. Les rues coupées n'y sont pas : elles ont raté leurs contrôles (voir [JUMEAU_PHASE_B.md](JUMEAU_PHASE_B.md), lot 3).
+
+- **Heures des crues, corrigées le 31 décembre 2026 :** `crues.json` compte en temps universel, mais la page l'affichait comme l'heure de Nantes. « La Loire déborde » montre maintenant l'heure de Nantes : une heure de plus l'hiver, deux l'été. Le fichier et l'eau dessinée n'ont pas changé.
 
 **Un immeuble se construit** (`simulation/immeuble.js`). On touche un endroit, on règle les niveaux, la longueur, la largeur, l'orientation. Trois vues : soleil perdu dans la journée, ombre ajoutée à une heure, chantier mois par mois. La page n'écrit jamais « autorisé » : la hauteur permise par le plan d'urbanisme n'est pas dans nos données.
 
@@ -1070,7 +1100,7 @@ La liste à jour des travaux ouverts est dans [JUMEAU_TRAVAUX.md](JUMEAU_TRAVAUX
 |---|---|---|
 | Le reste de la métropole | 392 carrés d'au moins 100 bâtiments (environ 70 % des bâtiments qui manquent) ; 620 à partir de 50 ; 1 007 à partir de 20 | 26 h, 41 h ou 67 h de calcul ; 1,4, 2,2 ou 3,5 Go à publier |
 | Hélicoptère de secours « Dragon » | en vol simulé depuis la v90, avec les avions | fait |
-| Machine à remonter le temps | en partie : treize crues passées, deux tempêtes et huit journées se rejouent (v94 à v96). Reste à choisir n'importe quel jour : météo heure par heure depuis 1940 (Open-Meteo), débit de chaque jour à Montjean depuis 1900 (Hub'Eau) | 3 à 4 h |
+| Machine à remonter le temps | fait : treize crues passées, deux tempêtes et huit journées (v94 à v96), puis n'importe quel jour depuis 1940 (« Un autre jour ») | fait |
 | Films | l'outil est fait (`filmer.mjs`) et deux films sont montés. Restent ceux des crues et des tempêtes | 1 h 30 à 2 h |
 | Prix de l'immobilier | évolution des prix (les ventes par bâtiment sont faites en v86). Les ventes ouvertes ne couvrent que quelques années (2021 à 2025 dans le projet) ; sur 50 ans, seulement des indices, sans détail par quartier | 2 h |
 | Fiche de chaque bâtiment | faite en v86 sur les 9 km du centre ; à étendre aux communes | 1 à 2 h |

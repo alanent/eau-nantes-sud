@@ -481,8 +481,13 @@ body.dedans #invite { display: none }
 /* « Et si… ? » : le panneau des simulations (etsi.js). Pendant une simulation, les mesures en direct s'effacent : on ne mélange pas le vrai et le simulé. */
 #etsi { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: 20px; width: 372px; max-height: calc(100dvh - var(--barre, 60px) - 56px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 14px; padding: 14px 18px 16px; box-shadow: 0 6px 28px rgba(15, 30, 40, .22) } #etsi[hidden] { display: none }
 #etsi > .fermer { margin: -6px -10px 0 8px }
+@media (min-width: 761px) { #etsi { overflow-x: hidden } #etsi .scenarios { position: sticky; top: 0; z-index: 1 } #etsi .scenarios::before { content: ""; position: absolute; z-index: -1; inset: -14px -52px -7px -18px; background: var(--papier) } }      /* le haut du panneau reste fixe, sur un fond plein : la croix ne coupe plus une ligne */
 body.simule :is(#titre, #recherche, #btNouvelles, #btRadio, #btGalerie, #invite, #cle, #actives, #chaleur, #radio, #galerie, #nouvelles) { visibility: hidden }
 body.dedans #etsi { display: none }
+#btJour { display: inline-flex; align-items: center; justify-content: center; gap: 7px } @media (min-width: 761px) { #barre #btJour { padding: 8px 9px; margin-left: -10px } } @media (min-width: 761px) and (max-width: 1599px) { #btJour span { display: none } }
+@media (min-width: 1331px) and (max-width: 1470px) { #barre { gap: 10px } #barre #btJour { margin-left: -4px } .heure input { width: 112px } }      /* sans cela, « Sources » sort de l'écran */
+@media (min-width: 1331px) and (max-width: 1365px) { .heure input { width: 88px } }
+body.jour-passe #alertesRappel small::before { content: "Alerte du moment, pas du jour rejoué. " }
 @media (max-width: 760px) { #etsi { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52dvh; border-radius: 16px 16px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)) } body.simule :is(#barre, #aide, #marche) { visibility: hidden } body.simule #fiche { z-index: 6; top: max(8px, env(safe-area-inset-top)) !important; bottom: auto !important; max-height: 40dvh } }      /* la fiche d'un bâtiment touché se pose au-dessus du panneau, qui tient le bas de l'écran */
 /* Entre 1101 et 1179 px, la recherche est à droite : la fiche se pose dessous, sinon son titre et sa croix seraient couverts. */
 @media (min-width: 1101px) and (max-width: 1179px) { #fiche { top: calc(max(20px, env(safe-area-inset-top)) + 54px); max-height: calc(100dvh - 110px - var(--bas)) } }

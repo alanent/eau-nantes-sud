@@ -1,0 +1,58 @@
+{
+ "quoi": "M8, « Rejouer n'importe quel jour » : critères écrits le 31 décembre 2026, avant le premier essai",
+ "dates": {
+  "1976-06-28": "l'été de la grande sécheresse, premier été à l'heure d'été",
+  "1999-12-26": "la tempête Lothar",
+  "2010-02-28": "la tempête Xynthia"
+ },
+ "heures": [
+  6,
+  12,
+  18
+ ],
+ "meteo": "à ces trois heures de Nantes, la page donne la température, la pluie de l'heure et le vent publiés par la source, à l'arrondi de l'affichage près",
+ "soleil": {
+  "jours": [
+   "1955-07-14",
+   "1976-06-28",
+   "1999-12-26",
+   "2010-02-28",
+   "2010-03-28"
+  ],
+  "ecart_max_minutes": 3,
+  "comment": "lever et coucher de la page, comparés à un calcul séparé (formules de la NOAA) ; en 1955, pas d'heure d'été ; le 28 mars 2010 n'a que 23 heures"
+ },
+ "loire": "débit et plus haute eau montrés seulement s'ils sont publiés pour ce jour ; toute marée tirée de notre modèle porte le mot « calculée » et son erreur",
+ "refus": [
+  "aujourd'hui et l'avenir",
+  "avant le 1er janvier 1940",
+  "panne de la météo",
+  "panne de Hub'Eau"
+ ],
+ "retour": "en un geste, l'heure, le jour, le ciel, la Loire et les couches d'avant reviennent",
+ "lien": "le lien garde le jour et l'heure",
+ "resultats": {
+  "meteo": "réussi : neuf valeurs sur neuf pour la température, le vent et la pluie, identiques à la réponse de la source",
+  "soleil": "réussi : 0,1 minute d'écart au pire sur dix levers et couchers ; dans la maquette, le soleil est à moins de 0,1 degré du calcul séparé pour quatre instants",
+  "loire": "réussi : en 1976 et le 26 décembre 1999 la plus haute eau n'est pas publiée, et la page le dit ; en 2010 elle l'est (4,67 m)",
+  "refus": "réussi",
+  "retour": "réussi : croix, Échap et « Revenir au direct »",
+  "lien": "réussi",
+  "compare_sans_seuil": {
+   "meteo_contre_Meteo_France": "huit journées de 2020 à 2024, 192 heures : température 0,8 °C (médiane), 2,0 °C (90 %) ; vent 2,8 et 7,3 km/h ; pluie du jour de 27 mm contre 58 le 19 juin 2024, 67 contre 36,5 le 2 octobre 2021",
+   "maree": "54 jours, 7 novembre au 30 décembre 2026 : 21 cm (médiane), 54 (90 %), 120 (pire) ; étirée jusqu'à la plus haute eau : 16, 50, 120 ; marées basses : 35, 86, 100 ; plus haute eau de 7 342 jours depuis 1999 : 17, 41, 108"
+  },
+  "non_verifie": [
+   "marée basse au-dessus de 800 m³/s",
+   "hauteur avant novembre 1999",
+   "vrai téléphone, Safari, Firefox"
+  ],
+  "apres_relecture": {
+   "quand": "31 décembre 2026, sur la version 103 corrigée",
+   "premier_jour": "le 1er janvier 1940 n'est pas publié en entier (pluie et ciel absents jusqu'à 6 h) : le premier jour proposé est le 2 janvier 1940",
+   "meteo": "douze lectures sur douze dans la page, quatre jours à 6 h, 12 h et 18 h",
+   "mot_du_ciel": "lu à la même heure que la pluie : aucune contradiction sur 213 heures (24 avant)",
+   "forte_loire": "au-dessus de 800 m³/s, le niveau est dit « non vérifié »"
+  }
+ }
+}
