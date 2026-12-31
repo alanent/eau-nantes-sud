@@ -7,8 +7,12 @@ export function creux(x, z) {
   const e = x - O[0], y = -z - O[1], u = e * C + y * S, v = y * C - e * S; if (u < COUR[0] || u > COUR[1] || v < COUR[2] || v > COUR[3]) return null;
   return Math.max(BAS, HAUT - Math.floor((v - COUR[2]) / .27 + 1) * (HAUT - BAS) / 25, HAUT - .72 + v); }
 const dans = ([a, b, c, d]) => `mq.x > ${n(a)} && mq.x < ${n(b)} && mq.y > ${n(c)} && mq.y < ${n(d)}`;
+/** L'ouverture carrée de la place Aristide-Briand, au-dessus de la cour du parking souterrain : centre (x, y nord), cap du grand côté, demi-côtés. Contour d'OpenStreetMap recalé sur le LiDAR. Le sol ne s'ouvre (uPuits) qu'une fois ses murs dessinés (ajouts/places_est.js). */
+export const PUITS_BRIAND = [375.9, 1286.1, -55.3, 3.62, 3.55];
+const [PX, PY, PC, PL, PP] = PUITS_BRIAND, pc = Math.cos(PC * Math.PI / 180), ps = Math.sin(PC * Math.PI / 180);
 /** À poser dans le nuanceur du sol, une fois sa couleur connue. Nombre et place des plaques : types, au pas vu sur les photos. */
-export const NUANCE = `{ vec2 mq = vec2(vMonde.x - ${n(O[0])}, -vMonde.z - ${n(O[1])}); mq = vec2(dot(mq, vec2(${n(C)}, ${n(S)})), dot(mq, vec2(${n(-S)}, ${n(C)})));
+export const NUANCE = `if (uPuits > .5) { vec2 pq = vec2(vMonde.x - ${n(PX)}, -vMonde.z - ${n(PY)}); if (abs(dot(pq, vec2(${n(pc)}, ${n(ps)}))) < ${n(PL)} && abs(dot(pq, vec2(${n(-ps)}, ${n(pc)}))) < ${n(PP)}) discard; }
+{ vec2 mq = vec2(vMonde.x - ${n(O[0])}, -vMonde.z - ${n(O[1])}); mq = vec2(dot(mq, vec2(${n(C)}, ${n(S)})), dot(mq, vec2(${n(-S)}, ${n(C)})));
   if (abs(mq.x - 42.) < 108. && abs(mq.y + 4.) < 13.) {
     if (${dans([70, 84.4, COUR[2], COUR[3]])} || ${dans(PUITS)}) discard;
     float es = vMonde.y < 6.5 ? 0. : mq.x < -33. ? step(-66., mq.x) * step(-7.6, mq.y) * step(mq.y, 6.) : mq.x < 92.6 ? step(mq.y, .8) : step(mq.x, 148.) * step(-.4, mq.y) * step(mq.y, 8.);

@@ -759,13 +759,14 @@ def colore(s, c, uni):
 TRENTEMOULT = (353050, 6687080, 353560, 6687480); PECHEURS = [(172, 194, 208), (182, 122, 90), (216, 176, 108), (218, 176, 160), (92, 122, 160), (162, 84, 70), (150, 174, 146), (228, 212, 174), (112, 164, 172), (226, 224, 216), (204, 150, 96), (124, 114, 98)]
 
 
-RUE_AUSSI = {"v32", "v33"}                                         # l'île Feydeau et Commerce : des parcelles en lanière, dont la façade sur rue, étroite, passait pour un pignon aveugle
+RUE_AUSSI = {"v32", "v33", "c22", "v23", "v24", "v34", "v43"}                                         # l'île Feydeau et Commerce : des parcelles en lanière, dont la façade sur rue, étroite, passait pour un pignon aveugle
 
 
 def cote_rue(F, B, O_):
     """Les murs de maison qui donnent sur une rue ou un quai : une rue à moins de 20 m droit devant, ou la Loire à moins de 35 m, sans bâtiment entre les deux. role_de leur met des fenêtres même quand la maison présente son petit côté.
     Réservé à Rezé, aux carrés faits après et à ceux de RUE_AUSSI ; les autres carrés de l'île et du centre, relus et livrés avant, gardent leurs façades."""
     from shapely.strtree import STRtree
+    import facades_ile as di
     c = CADRES[nom]; Z = shapely.box(*c).buffer(120); G = []
     for q, g in autour(c, 130):
         p = shapely.Polygon(np.array(g[0])[:, :2])
@@ -776,7 +777,9 @@ def cote_rue(F, B, O_):
     TE = STRtree(E)
     for j, f in enumerate(F):
         st = O_.get(f["bat"])
-        if not st or st["genre"] not in ("maison", "ancien", "residence", "hlm") or f["libre"] < .4 or f["z0"] > f["sol"] + 2.5: continue
+        if not st or st["genre"] not in ("maison", "ancien", "residence", "hlm") or f["libre"] < .4 and not di.a_fenetres(nom, f): continue
+        if di.a_fenetres(nom, f): o.add((*f["a"], *f["b"], f["z0"])); continue
+        if f["z0"] > f["sol"] + 2.5 and (nom not in RUE_AUSSI or base(f)[3] < 6.5 or f["z1"] - f["z0"] < 4.5 or f["libre"] < .6): continue      # une façade dont le bas est un auvent, une terrasse fermée ou une arcade : son mur commence plus haut
         a, e = np.array(f["a"]) + O[:2], np.array(f["b"]) + O[:2]; L = np.hypot(*(e - a))
         if L < 3 or f["z1"] - f["z0"] < 2.2: continue
         u = (e - a) / L; n = np.array([u[1], -u[0]])
@@ -804,12 +807,12 @@ def styles(F, B):
         zs, zh = ht[i]; h = max(2.2, zh - zs); a = an[i]
         if not a and x["id"][8:].isdigit() and int(x["id"][8:]) > 304e6: a = 2010
         if not a: v = [an[k] for k in range(len(B)) if an[k] and np.hypot(*(ce[k] - ce[i])) < 70 and abs(np.log(max(ht[k][1] - ht[k][0], 1) / h)) < .35]; a = int(np.median(v)) if len(v) >= 2 else 0
-        plat = incl[i] < .45; s = di.style(dict(x, usage=x["usage"] or "", etages=x["etages"] or 0), h, float(emp[i]), a, plat, zs, zh, None, mat.get(x["id"], ""))
+        plat = incl[i] < .45; s = di.style(dict(x, usage=x["usage"] or "", etages=x["etages"] or 0), h, float(emp[i]), a, plat, zs, zh, di.STYLES.get(nom, {}).get("genres", {}).get(x["id"]), mat.get(x["id"], ""))
         x_, y_ = ce[i] + O
         if s["genre"] in ("maison", "ancien") and s["peau"] == "enduit" and TRENTEMOULT[0] < x_ < TRENTEMOULT[2] and TRENTEMOULT[1] < y_ < TRENTEMOULT[3] and s["i"] % 10 < 7: s["mur"] = PECHEURS[s["i"] // 10 % len(PECHEURS)]
         O_[i] = dict(s, emprise=float(emp[i]), centre=ce[i])
     if nom[0] in "rnsm" or nom in RUE_AUSSI:
-        o = cote_rue(F, B, O_)
+        o = cote_rue(F, B, O_); g = {nom: di.STYLES.get(nom, {}).get("rue", [])}; o = set(o) | {(*f["a"], *f["b"], f["z0"]) for f in F if g[nom] and di.note_de(g, nom, f) is not None}      # et les murs qui avaient déjà des fenêtres : une façade retrouvée à côté ne les leur ôte pas
         for v in O_.values(): v["cote_rue"] = o
     return O_
 
@@ -879,7 +882,7 @@ def dessinee(a):
 
 
 def habille_ile():
-    os.makedirs(TRAV + "h", exist_ok=True); F = json.load(open(S + "facades.json")); B = json.load(open(S + "batiments.json")); R = json.load(open(TRAV + "fusion.json")); V = visibles(F); X = expositions(R) if any(R.values()) else {}; tour = mp.get_context("fork").Pool
+    os.makedirs(TRAV + "h", exist_ok=True); F = json.load(open(S + "facades.json")); B = json.load(open(S + "batiments.json")); R = json.load(open(TRAV + "fusion.json")); import facades_ile as di; V = [j for j in visibles(F) if not di.prete(nom, F[j])]; X = expositions(R) if any(R.values()) else {}; tour = mp.get_context("fork").Pool
     with tour(PROCS) as pool: E = dict(pool.imap_unordered(examen, [(j, F[int(j)]) for j, r in R.items() if r], chunksize=4))
     json.dump(E, open(TRAV + "examen.json", "w")); ok = {int(j): r for j, r in R.items() if juste(r, E.get(j), F[int(j)])}
     import facades_ile as di
@@ -901,9 +904,9 @@ def habille_ile():
         if c: voisin[i] = min(c, key=lambda d: usage_.get(d, 0)); usage_[voisin[i]] = usage_.get(voisin[i], 0) + 1
     T, D_, comme, genre = [], [], {}, {}; vus = {}
     for j in sorted((j for j in V if j not in part), key=lambda j: -F[j]["aire"]):
-        f = F[j]; L = base(f)[3]; h = f["z1"] - f["z0"]; s, vue = teint(j); haut = f["z0"] > f["sol"] + 2.5; petit = h < 2.6 or L < 1.4 or haut and h < 3.4; pro = [d for d in don if F[d]["bat"] == f["bat"]]; o = sorted(pro, key=lambda d: abs(np.log(H(F[d]) / max(H(f), 2.5))) + .3 * abs(np.log(base(F[d])[3] / L)))[:2] or ([voisin[f["bat"]]] if f["bat"] in voisin else [])
-        g = "nu" if petit else "photo" if o and role[j] == "rue" and L > 4 and h > 6 and pr[j] is None else s["genre"]
-        cle = (f["bat"], vue, g, role[j], round(L / (.5 if g != "nu" else 1.5)), round(h / (.3 if g != "nu" else .8)), round((f["z0"] - f["sol"]) / .5)) if g != "photo" and pr[j] is None else j      # murs jumeaux d'un bâtiment : une seule image
+        f = F[j]; L = base(f)[3]; h = f["z1"] - f["z0"]; s, vue = teint(j); s, seul = di.habit(nom, f, B[f["bat"]]["id"], s); role[j] = "rue" if seul else role[j]; haut = f["z0"] > f["sol"] + 2.5; petit = h < 2.6 or L < 1.4 or haut and h < 3.4; pro = [d for d in don if F[d]["bat"] == f["bat"]]; o = sorted(pro, key=lambda d: abs(np.log(H(F[d]) / max(H(f), 2.5))) + .3 * abs(np.log(base(F[d])[3] / L)))[:2] or ([voisin[f["bat"]]] if f["bat"] in voisin else [])
+        g = "nu" if petit or di.aveugle(nom, f) else "photo" if o and role[j] == "rue" and L > 4 and h > 6 and pr[j] is None else s["genre"]
+        cle = (f["bat"], vue, g, role[j], round(L / (.5 if g != "nu" else 1.5)), round(h / (.3 if g != "nu" else .8)), round((f["z0"] - f["sol"]) / .5)) if g != "photo" and pr[j] is None and not seul else j      # murs jumeaux d'un bâtiment : une seule image
         genre[j] = g
         if cle in vus: comme[j] = vus[cle]; continue
         vus[cle] = j

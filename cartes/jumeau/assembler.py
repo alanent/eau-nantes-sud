@@ -10,6 +10,7 @@ sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D, LEGERS, relief
 import fichiers
 from fichiers import lisse, masques
+from facades_ile import aveugle, modele_fixe
 MODELES = masques(D)
 Image.MAX_IMAGE_PIXELS = None
 def relu(c):                                                       # jamais de photo de façade non relue (visages, plaques) dans le site
@@ -65,10 +66,12 @@ tri, kind, bat, fac = ouvre(tri, kind, bat, fac)
 def emprunte(F, A):                                                 # un mur mal vu de la rue mais visible du ciel reprend la façade d'un autre mur du même bâtiment : {mur: (modèle, nombre de répétitions)}
     L = lambda f: float(np.hypot(f["b"][0] - f["a"][0], f["b"][1] - f["a"][1])); H = lambda f: max(.1, f["z1"] - f["z0"]); par, E = {}, {}      # H : un pan aberrant peut avoir une hauteur nulle, ou négative
     for k, (f, a) in enumerate(zip(F, A)):
-        if a and f["aire"] > 40 and L(f) > 5: par.setdefault(f["bat"], []).append(k)
+        if a and f["aire"] > 40 and L(f) > 5 and not aveugle(nom, f): par.setdefault(f["bat"], []).append(k)
     for k, (f, a) in enumerate(zip(F, A)):
-        if a or f["aire"] < 8 or f["bat"] not in par: continue
+        if a or f["aire"] < 8 or f["bat"] not in par or aveugle(nom, f): continue
         l, h = L(f), H(f); note = lambda q: 2 * abs(np.log(H(F[q]) / h)) + abs(np.log(L(F[q]) / l)) * (.5 if L(F[q]) < l else 1); q = min(par[f["bat"]], key=note); E[k] = (q, max(1, round(l / L(F[q]))))
+        m = modele_fixe(nom, f); d = m and next((d for d in range(len(F)) if A[d] and F[d]["bat"] == f["bat"] and modele_fixe(nom, F[d], m)), None)
+        if d is not None: E[k] = (d, max(1, round(l / L(F[d]))))
     return E
 E = emprunte(F, A)
 def coupe(tri, kind, bat, fac):                                     # coupe les murs qui répètent leur modèle, pour que chaque morceau ait ses propres coordonnées de texture

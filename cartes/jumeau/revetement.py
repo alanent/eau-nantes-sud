@@ -15,10 +15,14 @@ from scipy import ndimage as ndi
 from PIL import Image, ImageDraw
 sys.dont_write_bytecode = True; sys.path.insert(0, "cartes/jumeau")
 from preparer import CADRES, D
-import fichiers, cadastre, sous_ponts
+import fichiers, cadastre, sous_ponts, places_sol, places_sol_ouest
 _s = iu.spec_from_file_location("jm", "app/scripts/jumeau_mobilier.py"); JM = iu.module_from_spec(_s); _s.loader.exec_module(JM)
 TROTTOIR, DALLES, PAVES, BETON, HERBE, TRAM, SABLE = range(7); N = 2048
 NATURE = {"paving_stones": DALLES, "tiles": DALLES, "sett": PAVES, "cobblestone": PAVES, "unhewn_cobblestone": PAVES, "concrete": BETON, "sand": SABLE, "compacted": SABLE, "fine_gravel": SABLE, "gravel": SABLE, "dirt": SABLE, "grass": HERBE}
+
+
+# trous de place qui ne sont pas plantés : fontaines Royale et Graslin, pavillon et bassins de Commerce, socle de la statue du Bouffay. Sans cette liste, tout trou de moins de 400 m² devenait une pelouse
+PAS_PLANTES = {583383812, 332001108, 1073106510, 1172832933, 1172832934, 1172832935, 1172832936, 1172832937, 1172832938, 1172832939, 1172832940, 1446032013, 658549840}
 
 
 def poly(g): return [p for p in shapely.get_parts(shapely.make_valid(g)) if p.geom_type == "Polygon" and p.area > 0] if not g.is_empty else []
@@ -34,7 +38,7 @@ def releve(Z):                                                     # OpenStreetM
             if e["type"] == "relation":
                 a = [shapely.LineString(xy(m["geometry"])) for m in e.get("members", []) if m.get("role") != "inner" and len(m.get("geometry") or []) > 1]; b = [xy(m["geometry"]) for m in e.get("members", []) if m.get("role") == "inner" and m.get("geometry")]; g = shapely.union_all(list(shapely.get_parts(shapely.polygonize([shapely.unary_union(a)])))) if a else shapely.Polygon()
                 if g.is_empty or not g.intersects(Z) or t.get("highway") not in ("pedestrian", "footway", "living_street"): continue
-                trous = shapely.union_all([shapely.make_valid(shapely.Polygon(q)) for q in b if clos(q)]); places.append((g.difference(trous), NATURE.get(t.get("surface"), DALLES))); vert += [p for p in poly(trous) if p.area < 400]; continue
+                trous = shapely.union_all([shapely.make_valid(shapely.Polygon(q)) for q in b if clos(q)]); plante = shapely.union_all([shapely.make_valid(shapely.Polygon(xy(m["geometry"]))) for m in e.get("members", []) if m.get("role") == "inner" and m.get("geometry") and m.get("ref") not in PAS_PLANTES and clos(xy(m["geometry"]))]); places.append((g.difference(plante), NATURE.get(t.get("surface"), DALLES))); vert += [p for p in poly(plante) if p.area < 400]; continue
             g = e.get("geometry")
             if e["type"] != "way" or not g or len(g) < 2: continue
             q = xy(g); l = shapely.LineString(q)
@@ -145,7 +149,7 @@ def carte(nom, G):                                                 # la carte de
             elif t in ("asphalt", "unpaved"): n[masque(q.buffer(1.7, cap_style="flat"))] = TROTTOIR if t == "asphalt" else SABLE
     n[n == HERBE] = SABLE; champ = ndi.gaussian_filter((masque(shapely.union(G["vert"], lit)) | masque(JM.herbe(nom, o))).astype("f4"), 11); vert = champ > .5; V = np.maximum(V, (couvre(G["pie"].difference(G["pont"])) * np.clip((champ - .5) * 8, 0, 1)).astype("u1"))      # derrière la limite des parcelles, seule l'herbe reste dessinée
         # la nature du sol est connue au mètre : bord arrondi, sans festons
-    ecrit(nom, np.stack([R, V, vert * np.uint8(128) + n * 16 + a], -1))
+    A = np.stack([R, V, vert * np.uint8(128) + n * 16 + a], -1); ecrit(nom, places_sol_ouest.retouche(nom, places_sol.retouche(nom, A)))      # les places du centre, repeintes à la main
     return os.path.getsize(f"app/site/jumeau/tuiles/{nom}/revet.webp") // 1024, round(float((R > 127).mean()) * 100), round(float((V > 127).mean()) * 100)
 
 

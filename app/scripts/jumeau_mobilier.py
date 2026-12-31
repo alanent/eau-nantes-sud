@@ -19,9 +19,11 @@ sys.dont_write_bytecode = True; ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, "cartes/jumeau"); from preparer import CADRES, autour
 import cadastre
 D, B, S = "data/jumeau/ile/", "data/jumeau/brut/mobilier/", "app/site/jumeau/mobilier/"; O = np.array((354500, 6688350)); V = Transformer.from_crs(4326, 2154, always_xy=True).transform
-TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine", "terrasse", "quai", "manege", "kiosque"]; HB = .14
+TYPES = ["banc", "corbeille", "potelet", "arceau", "abri", "abri_velos", "toilettes", "fontaine", "boite", "feu", "arret", "conteneur", "colonne", "table", "voiture", "station_velo", "borne_fontaine", "terrasse", "quai", "manege", "kiosque", "wallace"]; HB = .14
 NAT = {"amenity=bench": 0, "amenity=waste_basket": 1, "barrier=bollard": 2, "amenity=shelter": 4, "highway=bus_stop": 10, "amenity=drinking_water": 16, "amenity=fountain": 7, "leisure=picnic_table": 13, "highway=traffic_signals": 9, "amenity=post_box": 8, "amenity=recycling": 11, "amenity=bicycle_rental": 15, "advertising=column": 12}
 
+# dessinés à part, à leur vraie forme, par les chantiers places_ouest et places_est (app/scripts/ajouts/) : fontaine de la place Graslin, fontaine de la place de l'Écluse, bornes basses de la place Saint-Pierre
+AILLEURS = {332001108, 2207057194, 1227598899}
 
 def voies_tram(b):
     """Les voies de tramway au sol d'OpenStreetMap dans la boîte b : [(ligne, revêtement déclaré ou None)]."""
@@ -52,6 +54,8 @@ def commun():                                                      # ce que tous
         for e in json.load(open(B + "osm.json"))["elements"]:
             t = e.get("tags", {}); k = next((NAT[a + "=" + t[a]] for a in ("amenity", "barrier", "highway", "leisure", "advertising") if a + "=" + t.get(a, "") in NAT), None)
             if k == 7 and t.get("name") in ("La Loire et ses Affluents", "Miroir d'eau"): continue      # ces deux fontaines ont leur dessin à elles, dans objets.js
+            if e["id"] in AILLEURS: continue
+            if k == 7 and (t.get("fountain") == "wallace" or t.get("name") == "Fontaine Wallace"): k = 21      # la petite fontaine de fonte verte, pas une vasque
             if k is None or t.get("indoor") == "yes" or t.get("location") == "indoor": continue
             if e["type"] == "node": p, an = V(e["lon"], e["lat"]), None
             elif e.get("geometry"): q = xy([(c["lon"], c["lat"]) for c in e["geometry"]]); p = q.mean(0); d = max(zip(q, q[1:]), key=lambda s: math.dist(*s)); an = math.atan2(d[1][1] - d[0][1], d[1][0] - d[0][0])

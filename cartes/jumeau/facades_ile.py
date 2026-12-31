@@ -132,8 +132,12 @@ def travees(T, w, pas, bord=.75):                                  # centres des
 
 def niveaux(T, st, f):                                             # (y du plancher, hauteur, numéro) de chaque étage présent sur ce mur ; le niveau 0 est le rez-de-chaussée
     o = []; z = st["zs"]
+    if st.get("niv"):                                              # hauteurs lues sur une photo de rue (murs_styles.json) ; le rez-de-chaussée part du sol devant ce mur
+        n = [min(f["sol"] - z, st["niv"][0] - 2.4), *st["niv"]]; return [(f["z1"] - z - v, (n[k + 1] if k + 1 < len(n) else v + 3.2) - v, k) for k, v in enumerate(n) if 1.5 <= f["z1"] - z - v <= T.H + (.6 if k else 1.2)]
+    he = st["he"]
+    if st.get("cale"): z = f["sol"]; q = max(1, f["z1"] - z - st["hr"]); he = q / max(1, round(q / min(he, 3.4)))      # immeuble sur une pente : les étages de ce mur partent du trottoir devant lui (supposé, sauf photo)
     for k in range(40):
-        h = st["hr"] if k == 0 else st["he"]; y = f["z1"] - z
+        h = st["hr"] if k == 0 else he; y = f["z1"] - z
         if y < 1.5: break
         if y <= T.H + .6: o.append((y, h, k))
         z += h
@@ -163,22 +167,37 @@ def maison(T, st, f, role):
     pied(T, .4 if f["z0"] < st["zs"] + 1 else 0, c * .72 if st0 % 2 else (128, 126, 122)); corniche(T, enc, .24)
 
 
+def arcade(T, x, w, y0, y1, c, men):                                # baie en plein cintre : claveaux, porte vitrée, imposte
+    r = w / 2; t = T.z(x - r - .25, y0 - .25, x + r + .25, y1); n, m = T.a[t].shape[:2]
+    if n < 4 or m < 4: return
+    Y, X = np.mgrid[:n, :m]; X = X * P + max(0, x - r - .25) - x; Y = Y * P + max(0, y0 - .25) - (y0 + r); d = np.where(Y < 0, np.hypot(X, Y), np.abs(X)); a = T.a[t]; a[d < r + .2] = c * 1.1; a[(d >= r + .2) & (d < r + .24)] = c * .82; a[d < r] = np.array(men) * .55; v = (d < r - .1) & (np.abs(X) > .04) & (np.abs(Y - .05) > .05)
+    g = np.clip((Y + r) / max(y1 - y0, .1), 0, 1)[..., None]; a[v] = ((1 - g) * np.array([92, 104, 114.]) + g * np.array([42, 45, 47.]))[v]; a[(d < r) & (d > r - .3) & (Y < 0)] *= .72
+    if T.rg.random() < .75: T.v[t][v] = T.rg.uniform(130, 240)
+
+
 def ancien(T, st, f, role):
     c = np.array(st["mur"]); T.bruit((.4, .6), .014); T.bruit((4, 1.2), .02); st0 = st["i"]
     if role == "pignon": T.a *= .95; T.bruit((5, .35), .012); T.bruit((3, 6), .012); pied(T, 0, c); corniche(T, c * .9, .15); return
     q = T.a; q *= (1 - .06 * ((np.arange(T.h) * P) % .33 < .036))[:, None, None]
-    for y, h, k in niveaux(T, st, f):
-        X = travees(T, st["fw"], st["pas"]); T.rect(0, y - .1 + (0 if k else 99), T.L, y + .1, c * 1.09); T.ombre(0, y + .1, T.L, y + .2, .8)
-        if k == 0 and st["boutique"] and role == "rue" and T.L > 4:
-            m = max(1, round(T.L / 7)); L = T.L / m; [vitrine(T, .25 + i * L, (i + 1) * L - (.25 if i < m - 1 else 1.7), y - h + .35, y, st["devantures"][i % 3]) for i in range(m)]; porte(T, T.L - 1.35, y, 1., 2.6, st["porte"]); continue
+    filant = st.get("filant", ()); N_ = niveaux(T, st, f)
+    for y, h, k in N_:
+        X = travees(T, st["fw"], st["pas"], st.get("bord", .75)); T.rect(0, y - .1 + (0 if k else 99), T.L, y + .1, c * 1.09); T.ombre(0, y + .1, T.L, y + .2, .8)
+        if k == 0 and (st.get("arcades") or st.get("refends")):
+            for a in np.arange(y - h + .5, T.H, .42): T.rect(0, a, T.L, a + .05, c * .8)      # refends de la pierre
+        if k == 0 and st.get("arcades"):
+            e = min(st.get("baie", 2.1), T.L - .8); X = travees(T, e, st["pas"], .5); [arcade(T, x, e, y - min(h - .55, 5.6), T.H, c, (74, 70, 64)) for x in X]; continue
+        if k == 0 and st["boutique"] and role == "rue" and T.L > (1.4 if "niv" in st else 4):
+            m = max(1, round(T.L / 7)); L = T.L / m; [vitrine(T, .25 + i * L, (i + 1) * L - (.25 if i < m - 1 or T.L < 3 else 1.7), y - min(h - .35, st.get("hb", 99)), y, st["devantures"][i % 3]) for i in range(m)]; T.L >= 3 and porte(T, T.L - 1.35, y, 1., 2.6, st["porte"]); continue
         for i, x in enumerate(X):
             a, e = x - st["fw"] / 2, x + st["fw"] / 2; fh = min(st["fh"], h - .75) * (.86 if k > 3 else 1); y1 = y - (.28 if k else .95); y0 = y1 - fh
             if k == 0 and i == st0 % max(1, len(X)) and role == "rue": porte(T, x - .55, y, 1.1, 2.7, st["porte"]); continue
             if not T.libre(a, y0, e, .35): continue
             T.rect(a - .16, y0 - .22, e + .16, y1, c * 1.1); T.rect(a - .2, y0 - .3, e + .2, y0 - .2, c * 1.14); T.ombre(a - .2, y0 - .2, e + .2, y0 - .1, .85)
-            if fenetre(T, a, y0, e, y1, st["men"], 2, 3, 0, c * 1.08) and k: garde(T, a - .05, y1 - .9, e + .05, y1, "barreaux", (44, 44, 46))
+            if fenetre(T, a, y0, e, y1, st["men"], 2, 3, 0, c * 1.08) and k and k not in filant and st.get("garde"): garde(T, a - .05, y1 - .9, e + .05, y1, "barreaux", (44, 44, 46))
             if st["battants"] and st["pas"] > 2.2: volets_battants(T, a, y0, e, y1, st["volet"])
-    pied(T, .7 if f["z0"] < st["zs"] + 1 else 0, (134, 131, 126)); corniche(T, c * 1.05, .45)
+    for y, h, k in N_:
+        if k in filant and T.libre(.2, y - 1.1, T.L - .2, 0): T.rect(0, y + .2, T.L, y + .5, c * 1.08); balcon(T, 0, T.L, y, "barreaux", (44, 48, 46), c * 1.05, .8)      # balcon filant sur sa corniche
+    pied(T, 0 if st.get("arcades") else .7 if f["z0"] < st["zs"] + 1 else 0, (134, 131, 126)); corniche(T, c * 1.05, .45)
 
 
 def hlm(T, st, f, role):                                           # barres des années 60-70 : panneaux de béton, bandes de fenêtres, piles de loggias
@@ -519,12 +538,34 @@ TEXTES = {
     "v43": [(-208.6, 48.7, 18.0, 3.86), (188.9, -221.4, 24.3, 4.48), (153.4, 187.3, 29.3, 5.14), (-43.0, -142.5, 20.7, 4.71), (91.4, -169.0, 25.2, 4.83)],
 }
 
+AVEUGLES = json.load(open("cartes/jumeau/murs_aveugles.json")) if os.path.exists("cartes/jumeau/murs_aveugles.json") else {}      # {carré: [[x et y du milieu du pied, altitude du haut], …]} : jamais de fenêtre dessinée ici, quoi qu'en dise cote_rue
+A_FENETRES = json.load(open("cartes/jumeau/murs_a_fenetres.json")) if os.path.exists("cartes/jumeau/murs_a_fenetres.json") else {}      # même clé : des fenêtres se voient sur une photo de rue, alors que la mesure en ferait un pignon
+
+
+STYLES = json.load(open("cartes/jumeau/murs_styles.json")) if os.path.exists("cartes/jumeau/murs_styles.json") else {}      # {carré: {batiments: {cleabs: habit}, genres: {cleabs: genre gardé d'une version à l'autre}, prete: [clé, …], rue: [clé d'un mur qui garde ses fenêtres, …], modeles: [[clé, clé du mur imité], …], murs: [[même clé, habit], …]}} : étages (m au-dessus du sol de l'immeuble), travées, arcades, balcons filants, volets et boutiques, relevés à l'oeil sur les photos de rue redressées
+
+
 if os.path.exists("cartes/jumeau/facades_relues.json"):            # relecture des quartiers ajoutés ensuite (relecture.py)
     for T_, c_ in ((REFUS, "refus"), (TEXTES, "textes")):
         for k_, v_ in json.load(open("cartes/jumeau/facades_relues.json"))[c_].items(): T_[k_] = T_.get(k_, []) + v_
 
 
 def note_de(T, nom, f): return next((k for k in T.get(nom, []) if abs((f["a"][0] + f["b"][0]) / 2 - k[0]) < .6 and abs((f["a"][1] + f["b"][1]) / 2 - k[1]) < .6 and abs(f["z1"] - k[2]) < .6), None)
+def aveugle(nom, f): return note_de(AVEUGLES, nom, f) is not None      # mur vraiment sans fenêtre, vu sur une photo de rue
+def a_fenetres(nom, f): return note_de(A_FENETRES, nom, f) is not None
+def habit(nom, f, id, st):                                          # le style d'un mur, corrigé d'après photo ; et vrai si ce mur a un habit à lui
+    S_ = STYLES.get(nom)
+    if not S_: return st, False
+    m = note_de({nom: S_["murs"]}, nom, f); o = {**S_["batiments"].get(id, {}), **(m[3] if m else {})}
+    if not o: return st, False
+    s = {**st, **o}; s["garde"] = o.get("garde", st["garde"])
+    if np.hypot(f["b"][0] - f["a"][0], f["b"][1] - f["a"][1]) < 2.7: s["bord"] = .2      # un pan d'une façade courbe
+    if s["boutique"] and "devantures" not in s: s["devantures"] = [(58, 62, 66), (74, 92, 80), (112, 58, 50)]
+    return s, m is not None
+def prete(nom, f): return nom in STYLES and note_de({nom: STYLES[nom].get("prete", [])}, nom, f) is not None      # mur mal vu de la rue, qui portait déjà la vraie photo d'un autre mur du même immeuble : assembler.py la lui laisse
+def modele_fixe(nom, f, cle=None):                                 # le mur dont un petit pan emprunte la façade, quand le plus ressemblant serait un pignon nu ; avec cle : ce mur est-il ce modèle ?
+    if cle: return note_de({nom: [cle]}, nom, f) is not None
+    m = note_de({nom: STYLES.get(nom, {}).get("modeles", [])}, nom, f); return m and m[3]
 def refuse(nom, f): return note_de(REFUS, nom, f) is not None
 def texte(nom, f): k = note_de(TEXTES, nom, f); return None if k is None else k[3]        # None : pas de texte ; sinon la hauteur à redessiner, 0 pour ne rien couper
 

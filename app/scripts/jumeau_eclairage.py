@@ -2,6 +2,7 @@
     .venv/bin/python -I app/scripts/jumeau_eclairage.py             tout ; puis cartes/jumeau/assembler_ile.py
     .venv/bin/python -I app/scripts/jumeau_eclairage.py verifier
     .venv/bin/python -I app/scripts/jumeau_eclairage.py deplace     quelques mâts mal posés par le relevé (DEPLACES), sans rien refaire d'autre
+    .venv/bin/python -I app/scripts/jumeau_eclairage.py ailleurs    ôte les mâts dessinés par un chantier (AILLEURS), sans toucher à leur lumière ; après « deplace »
 Source : « Luminaires de l'éclairage public », Nantes Métropole, Licence Ouverte (data/jumeau/brut/eclairage/luminaires.geojson, 97 473 luminaires).
 Un mât par support ; deux supports à moins de 40 cm n'en font qu'un. Les mâts déjà rangés dans luminaires.json (cartes/jumeau/ponts.py : centre, île, anneau) gardent leur place et leur sens.
 Hauteur : celle de l'inventaire ; quand elle manque, la médiane des mâts de la même rue, à défaut de la commune, et la fiche dit « supposée ». La crosse est en travers de la rue la plus proche : l'inventaire ne donne pas son sens.
@@ -134,21 +135,35 @@ def verifier():
 
 # Mâts mal posés par le relevé autour du pont de la Rotonde. (x, y du relevé) : (x, y, altitude du pied).
 # Les trois premiers étaient au pied du mur de la rampe : les photos de rue de 2026 les montrent en haut, sur le trottoir est. Le quatrième sortait de la file des voitures de la bretelle : deux photos de 2025 le placent au bord ouest du pont, à 50 cm près. Le dernier perçait l'escalier : écarté de 1,2 m, place supposée.
-DEPLACES = {(1605.93, 1009.89): (1604.82, 1009.45, 12.88), (1617.65, 986.01): (1616.54, 985.53, 10.9), (1628.62, 963.55): (1627.54, 963.04, 9.15), (1568.20, 1038.10): (1575.99, 1035.61, 14.05), (1609.20, 1030.22): (1608.75, 1031.28, 8.12)}
+DEPLACES = {(1605.93, 1009.89): (1604.82, 1009.45, 12.88), (1617.65, 986.01): (1616.54, 985.53, 10.9), (1628.62, 963.55): (1627.54, 963.04, 9.15), (1568.20, 1038.10): (1575.99, 1035.61, 14.05), (1609.20, 1030.22): (1608.75, 1031.28, 8.12),
+    # place Graslin : l'inventaire se trompe de 1 à 4 m ; places du LiDAR, où l'on voit le bouquet de lampes (le cinquième y était pris pour un arbre)
+    (365.01, 841.26): (365.8, 840.5, 20.82), (366.27, 823.63): (364.5, 822.8, 20.46), (372.49, 808.75): (373.5, 809.1, 20.08), (378.48, 844.92): (379.5, 847.7, 20.78), (379.93, 797.88): (383.6, 796.2, 19.77), (393.08, 797.68): (394.4, 794.9, 19.59), (407.34, 842.83): (406.8, 845.6, 20.61), (407.55, 807.25): (405.9, 806.3, 19.58), (415.38, 821.03): (417.4, 819.2, 19.63), (416.97, 838.08): (419.1, 837.5, 20.20)}
+# Mâts dessinés à leur vraie forme par un chantier : ils quittent eclairage.bin, mais leur lumière reste. Les dix lampadaires-bouquets de la place Graslin (ajouts/places_ouest.js), à leur nouvelle place.
+AILLEURS = [(365.8, 840.5), (364.5, 822.8), (373.5, 809.1), (379.5, 847.7), (383.6, 796.2), (394.4, 794.9), (406.8, 845.6), (405.9, 806.3), (417.4, 819.2), (419.1, 837.5)]
 
 
 def deplace():
-    """Met ces mâts à leur place dans luminaires.json, eclairage.bin et lampes.bin, sans rien refaire d'autre. Relancer ne change plus rien."""
-    f = D + "ile/luminaires.json"; L = json.load(open(f)); b = bytearray(gzip.decompress(open(SORTIE, "rb").read())); n = struct.unpack("<I", b[:4])[0]; J = json.loads(b[4:4 + n]); m = sum(c[3] for c in J["cel"]); o = 4 + n; C = np.repeat([c[:2] for c in J["cel"]], [c[3] for c in J["cel"]], 0) * 500; X, Y, Z = (np.frombuffer(b, t, m, o + 2 * m * k) for k, t in enumerate(("<u2", "<u2", "<i2"))); P = np.c_[X, Y] / 100 + C; g = T + "ile/lampes.bin"; H = np.frombuffer(bytearray(gzip.decompress(open(g, "rb").read())), "<i2").reshape(-1, 3); faits = 0
+    """Met ces mâts à leur place dans luminaires.json, luminaires_metropole.json, eclairage.bin et lampes.bin, sans rien refaire d'autre. Relancer ne change plus rien."""
+    f, f2 = D + "ile/luminaires.json", D + "ile/luminaires_metropole.json"; L, L2 = json.load(open(f)), json.load(open(f2)); b = bytearray(gzip.decompress(open(SORTIE, "rb").read())); n = struct.unpack("<I", b[:4])[0]; J = json.loads(b[4:4 + n]); m = sum(c[3] for c in J["cel"]); o = 4 + n; C = np.repeat([c[:2] for c in J["cel"]], [c[3] for c in J["cel"]], 0) * 500; X, Y, Z = (np.frombuffer(b, t, m, o + 2 * m * k) for k, t in enumerate(("<u2", "<u2", "<i2"))); P = np.c_[X, Y] / 100 + C; g = T + "ile/lampes.bin"; H = np.frombuffer(bytearray(gzip.decompress(open(g, "rb").read())), "<i2").reshape(-1, 3); faits = 0
     for (x, y), (x1, y1, z1) in DEPLACES.items():
-        for l in L:
+        for l in L + L2:
             if math.dist((l["x"], l["y"]), (x, y)) < .3: h = l["z"] + l["h"]; k = (np.abs(H[:, :2] / 2 - (x, y)).max(1) < .4) & (np.abs(H[:, 2] / 20 - h) < .4); H[k] = np.round([x1 * 2, y1 * 2, (z1 + l["h"]) * 20]); l.update(x=x1, y=y1, z=z1); faits += int(k.sum())
         i = np.flatnonzero(np.hypot(*(P - (x, y)).T) < .3)
         for k in i: X[k], Y[k], Z[k] = np.round([(x1 - C[k, 0]) * 100, (y1 - C[k, 1]) * 100, z1 * 100]); faits += 1
-    print("  ", faits, "changements"); json.dump(L, open(f, "w"), ensure_ascii=False, separators=(",", ":")); open(SORTIE, "wb").write(gzip.compress(bytes(b), 9, mtime=0)); open(g, "wb").write(gzip.compress(H.tobytes(), 9))
+    print("  ", faits, "changements"); [json.dump(l, open(k, "w"), ensure_ascii=False, separators=(",", ":")) for k, l in ((f, L), (f2, L2))]; open(SORTIE, "wb").write(gzip.compress(bytes(b), 9, mtime=0)); open(g, "wb").write(gzip.compress(H.tobytes(), 9))
+
+
+def ailleurs():
+    """Ôte d'eclairage.bin les mâts de AILLEURS (après « deplace »). Leur lumière au sol et leur point lumineux ne changent pas. Relancer ne change plus rien."""
+    b = gzip.decompress(open(SORTIE, "rb").read()); n = struct.unpack("<I", b[:4])[0]; J = json.loads(b[4:4 + n]); m = sum(c[3] for c in J["cel"]); o = 4 + n; T_ = ["<u2", "<u2", "<i2", "<u2", "u1", "u1"]; K = []
+    for t in T_: K.append(np.frombuffer(b, t, m, o)); o += m * np.dtype(t).itemsize
+    ci = np.repeat(np.arange(len(J["cel"])), [c[3] for c in J["cel"]]); P = np.c_[K[0], K[1]] / 100 + np.array([c[:2] for c in J["cel"]])[ci] * 500; ok = np.min([np.hypot(*(P - q).T) for q in AILLEURS], 0) > .3; a = 0
+    for i, c in enumerate(J["cel"]): c[3] = int((ok & (ci == i)).sum()); c[2] = a; a += c[3]
+    e = json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode(); e += b" " * (-(4 + len(e)) % 4); print("  ", int((~ok).sum()), "mâts ôtés sur", m); open(SORTIE, "wb").write(gzip.compress(struct.pack("<I", len(e)) + e + b"".join(k[ok].tobytes() for k in K), 9, mtime=0))
 
 
 if __name__ == "__main__":
     if "verifier" in sys.argv: verifier()
     elif "deplace" in sys.argv: deplace()
+    elif "ailleurs" in sys.argv: ailleurs()
     else: L = releve(); ecrit(L); lumiere(L); verifier()

@@ -448,8 +448,10 @@ def retrace(g, v, e, p):
     r = e["type"] == "node" and any(l.distance(shapely.Point(*p)) < 1. for l in _tr[v])
     if r: ECART[g]["point posé sur le tracé du même objet : dessiné une seule fois"] += 1
     return r
+CAMBRONNE = {577577216, 3542815438, 3542815447, 1219168026, 3542815415, 3542815417}      # portails des deux entrées du cours Cambronne : dessinés avec leurs grilles par places_ouest.py
 for e in tous(AJ, barrier="gate"):                        # portails : [.., largeur, source, accès (0 non précisé, 1 privé ou fermé, 2 ouvert au public, 3 réservé), hauteur d'OpenStreetMap (0 : supposée, 1,5 m)]
     t = e["tags"]; p = place(e)
+    if e["id"] in CAMBRONNE: continue
     if refus("portail", e, p): continue
     if "entrance" in t and dans_bati(*p, .5): ECART["portail"]["porte d'un bâtiment"] += 1; continue
     if t.get("amenity") == "ticket_validator": ECART["portail"]["portillons de validation de la gare : pas un portail"] += 1; continue

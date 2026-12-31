@@ -13,6 +13,8 @@ from skimage.segmentation import watershed
 from preparer import CADRES, D, releve
 
 P = .5; M = 15; O = [354500, 6688350]                              # maille, marge autour du cadre, origine du repère local (le milieu du cadre)
+TERRASSES = [(1089., 976., 1100.5, 986.), (709., 839.5, 718., 845.), (400.5, 791.5, 402.5, 795.8)]      # tables et chaises que le LiDAR fait prendre pour des buissons (places du Bouffay, du Commerce et Graslin) : x0, y0, x1, y1 dans le repère de la page
+PAS_ARBRES = [(383.6, 796.2), (399.4, 792.5)]                      # place Graslin : un lampadaire-bouquet et un arbuste en bac, dessinés par ajouts/places_ouest.js
 TYPES = ["rond", "haut", "platane", "bouleau", "peuplier", "pin", "conifere", "jeune", "buisson", "haie", "palmier", "saule"]
 GENRES = {"Platanus": "platane", **{g: "palmier" for g in ("Trachycarpus", "Cordyline", "Chamaerops", "Phoenix", "Washingtonia")}, "Salix": "saule", "Betula": "bouleau", "Pinus": "pin", **{g: "conifere" for g in "Abies Picea Cedrus Sequoia Sequoiadendron Metasequoia Taxodium Cupressus Cupressocyparis Chamaecyparis Calocedrus Thuja Cryptomeria Pseudotsuga Larix Tsuga Araucaria Taxus Juniperus Cunninghamia".split()}, "Metasequoïa": "conifere"}
 
@@ -135,6 +137,8 @@ def main(nom, controle=None):
             BAS[k] = max(.1 * h1, BAS[k] - (z1 - a[2])); a[0], a[1], a[2], a[3] = float(q[0]), float(q[1]), z1, h1; a[4] = min(a[4], .62 * h1 + .6); rives += 1
         rejets["dans l'eau"] += int((~garde).sum()); nb0 = nb; nb = int(garde[:nb].sum()); FEU = [f for f, g_ in zip(FEU, garde[:nb0]) if g_]; A = [a for a, g_ in zip(A, garde) if g_]; BAS = [q for q, g_ in zip(BAS, garde) if g_]
     cu = np.array([(.93983 * x + .34166 * y, .93983 * y - .34166 * x) for x, y in ((a[0] - 354617.8, a[1] - 6688760.) for a in A)]).reshape(-1, 2); garde = [not (a[5] in ("buisson", "haie") and (69 < u < 86 and -14.5 < v < 1.5 or -22 < u < -15.5 and -6 < v < 1.5)) for a, (u, v) in zip(A, cu)]      # la cour et le puits du mémorial, modelés à part
+    garde = [g_ and not (a[5] in ("buisson", "haie") and any(x0 < a[0] - 354500 < x1 and y0 < a[1] - 6688350 < y1 for x0, y0, x1, y1 in TERRASSES)) for a, g_ in zip(A, garde)]
+    garde = [g_ and not any(np.hypot(a[0] - 354500 - x, a[1] - 6688350 - y) < .6 for x, y in PAS_ARBRES) for a, g_ in zip(A, garde)]
     nb = sum(garde[:nb]); FEU = [f for f, g_ in zip(FEU, garde) if g_]; BAS = [q for q, g_ in zip(BAS, garde) if g_]; A = [a for a, g_ in zip(A, garde) if g_]
     # 4. dans le cadre seulement, en repère local
     out, bs = [], []; dans = [b[0] <= a[0] < b[2] and b[1] <= a[1] < b[3] for a in A]

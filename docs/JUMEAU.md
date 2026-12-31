@@ -486,7 +486,7 @@ Le relief de la maquette ne garde que le sol, les bâtiments, les arbres et les 
 
 - Fait le 23 décembre 2026 pour `v32` et `v33` : 1 900 → 2 166 et 3 882 → 4 528 murs habillés.
 - Aucune nouvelle photo n'entre : les murs dégagés sont dessinés, ou composés à partir de photos du même bâtiment déjà relues. La part de vraies photos de ces deux carrés baisse donc un peu (1,7 % → 1,4 % pour `v33`), parce que la surface habillée augmente.
-- Les autres carrés du centre ont sans doute le même défaut par endroits : ils n'ont pas été refaits.
+- Les autres carrés du centre ont sans doute le même défaut par endroits : `v23`, `c22` et `v24` ont été refaits en version 103, les autres non.
 
 ## Soleil et sols
 
@@ -638,6 +638,30 @@ Elle range les gros fichiers changés, puis écrit les empreintes (`versions.js`
 - Les fichiers rangés ne sont pas dans git (environ 148 Mo) : la commande ci-dessus les refait, et sans eux la page prend les originaux.
 - Les fichiers rangés ajoutent environ 148 Mo au site. Firebase garde les anciennes versions et a déjà refusé un dépôt en décembre pour cette raison : effacer d'abord de vieilles versions s'il le faut.
 - Pas essayé : Firebase lui-même, un vrai téléphone, Safari, Firefox, et la fabrication d'un film avec la page allégée.
+
+## Dix places et des façades du centre (31 décembre 2026, version 103)
+
+**Dix places redessinées**, chacune comparée à des photos de rue et à la photo aérienne : Royale, Graslin, cours Cambronne, Commerce, Bourse (`places_ouest`), Bouffay, Saint-Pierre, Maréchal-Foch, Écluse et Aristide-Briand (`places_est`).
+
+- **Les objets :** `app/scripts/ajouts/places_{ouest,est}.py`, 461 objets avec leur fiche. Chaque fiche dit ce qui est mesuré, dessiné d'après photo ou supposé. Le dessin se charge près du lieu seulement (`PRES` dans `ajouts/liste.js`), un maillage par place.
+- **Les sols :** `cartes/jumeau/places_sol.py` et `places_sol_ouest.py`, appelés par `revetement.py`. Un trou de place qui n'est pas planté (fontaine, pavillon) ne devient plus une pelouse.
+- **Retiré, car dessiné à part ou faux :** des vasques types (dont celles à la place des fontaines Wallace), 46 et 36 tronçons de clôture, 18 mâts de drapeau non permanents, des tables de terrasse que le LiDAR faisait prendre pour des buissons.
+- **Supposé :** le nombre de jets, de parasols, de tables et de chaises, et le geste exact des statues.
+
+**Des fenêtres sur les murs nus**, dans trois carrés : `v23` (Royale, Graslin), `c22` et `v24`. 414 murs sur rue en ont retrouvé (environ 63 000 m²) ; 4 les ont perdues.
+
+- C'est un dessin plausible, dans le style de l'immeuble. Pour les immeubles de `cartes/jumeau/murs_styles.json`, la hauteur des étages et l'écart des fenêtres sont lus sur une photo de rue redressée.
+- `murs_aveugles.json` liste les murs où l'on ne dessine jamais de fenêtre ; `murs_a_fenetres.json`, ceux qui la perdaient à tort. Dans les rues en pente, les étages se comptent depuis le trottoir.
+- 528 murs hauts sur rue restent nus dans ces trois carrés. Une partie l'est à raison : murs mitoyens et pignons aveugles.
+- Première visite : environ 165 Ko de plus.
+
+**Reste à faire :**
+
+- Les façades du Bouffay, de Foch, de l'Écluse et de la Bourse ne ressemblent pas encore aux photos, et le cinéma de Commerce garde un grand mur blanc. Les carrés `v33`, `v34` (rue Paul-Bellamy), `v43`, `v42`, `v44`, `v25` et `v35` ne sont pas refaits.
+- La relecture par d'autres yeux, prévue pour ce lot, n'a pas eu lieu avant la mise en ligne.
+- Au pied de la fontaine de la place Royale, les pavés ondulent un peu. Les arbres taillés en rideaux (Cambronne, Bourse, Briand) restent des arbres libres. Un passant peut traverser une grille ou un massif.
+- La fiche de la colonne de Foch affiche 28 m (OpenStreetMap), le dessin suit le LiDAR : 26,6 m.
+- Ne pas relancer `drapeaux.py` sans contrôle : il donnerait 320 mâts au lieu de 156.
 
 ## La fiche des bâtiments dans les 24 communes (31 décembre 2026, version 102)
 

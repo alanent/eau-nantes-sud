@@ -48,6 +48,10 @@ const FAIT = {
   abri_velos: () => modele([[B(5, .08, 2.2), gris, 0, 2.2, 0, .06], [B(4.9, 1.7, .03), verre, 0, 1.2, 1], ...[[-2.4, 1], [2.4, 1], [-2.4, -1], [2.4, -1]].map(([x, z]) => [B(.08, 2.2, .08), gris, x, 1.1, z]), ...[-1.6, -.8, 0, .8, 1.6].map(x => [ARC(.33, .027), clair, x, .55, 0, 0, Math.PI / 2])]),
   toilettes: () => modele([[B(3.2, 2.5, 2), gris, 0, 1.25], [B(3.4, .14, 2.2), noir, 0, 2.57], [B(.95, 2, .04), clair, -.6, 1.02, -1.01]]),
   fontaine: () => modele([[Y(2.2, .55, 20), pierre, 0, .27], [Y(1.95, .06, 20), [.06, .13, .16], 0, .54], [Y(.35, 1.5, 10, .22), pierre, 0, .95], [Y(.3, .18, 14, .8), pierre, 0, 1.7]]),
+  /** La fontaine Wallace, grand modèle de fonte (2,7 m) : soubassement à pans, quatre cariatides, dôme à écailles et pointe. */
+  wallace: () => { const f = [.012, .036, .027], c = [.02, .052, .039]; return modele([[Y(.52, .12, 8), pierre, 0, .06], [Y(.42, .16, 8), f, 0, .2], [Y(.33, .78, 8, .29), f, 0, .67], [Y(.30, .12, 8, .40), c, 0, 1.12], [Y(.40, .05, 12), c, 0, 1.2],
+    ...[0, 1, 2, 3].flatMap(i => { const a = (i + .5) * Math.PI / 2, x = .25 * Math.cos(a), z = .25 * Math.sin(a); return [[Y(.085, .42, 6, .055), c, x, 1.43, z], [Y(.055, .2, 6, .07), c, x, 1.73, z], [new THREE.SphereGeometry(.05, 6, 5), c, x, 1.88, z]]; }),
+    [Y(.42, .07, 12), f, 0, 1.97], [Y(.44, .05, 12), c, 0, 2.03], [Y(.35, .16, 10, .31), f, 0, 2.13], [Y(.31, .17, 10, .12), c, 0, 2.29], [Y(.11, .1, 8, .08), f, 0, 2.42], [Y(.05, .24, 6, .005), c, 0, 2.58]]); },
   borne_fontaine: () => modele([[B(.24, .95, .24), vert, 0, .48], [B(.14, .05, .14), clair, .16, .7]]),
   boite: () => modele([[B(.4, .75, .5), jaune, 0, 1.05], [B(.12, .7, .12), gris, 0, .35]]),
   feu: () => modele([[Y(.055, 3.2, 7), gris, 0, 1.6], [B(.2, .85, .26), noir, .05, 2.85], ...[[3.12, [.6, .04, .02]], [2.86, [.25, .14, .01]], [2.6, [.02, .22, .10]]].map(([y, c]) => [Y(.085, .03, 8), c, .16, y, 0, 0, 0, Math.PI / 2])]),
@@ -62,10 +66,10 @@ const FAIT = {
   kiosque: () => modele([[B(2.2, 2.4, 2.2), vert, 0, 1.2], [B(2.9, .14, 2.9), noir, 0, 2.5], [B(1.6, .9, .05), verre, 0, 1.5, 1.11], [B(2.3, .5, .06), [.75, .73, .66], 0, 2.15, 1.12]]),
   station_velo: () => modele([[B(7, .06, .4), gris, 0, .03], ...[-3, -2, -1, 0, 1, 2, 3].map(x => [B(.12, .75, .2), clair, x, .4]), [B(.35, 1.9, .3), bleu, 3.9, .95]])
 };
-const PORTEE = {potelet: 90, corbeille: 110, arceau: 110, banc: 130, boite: 130, borne_fontaine: 110, table: 130, feu: 200, arret: 170, conteneur: 170, station_velo: 200, fontaine: 260, colonne: 260, abri: 280, abri_velos: 280, toilettes: 280, voiture: 210, terrasse: 230, quai: 300, manege: 380, kiosque: 280}, CAP = {voiture: 1000, arceau: 900, potelet: 400}, SOMBRE = new Set(["potelet", "arceau", "corbeille", "borne_fontaine"]);
+const PORTEE = {potelet: 90, corbeille: 110, arceau: 110, banc: 130, boite: 130, borne_fontaine: 110, table: 130, feu: 200, arret: 170, conteneur: 170, station_velo: 200, fontaine: 260, wallace: 200, colonne: 260, abri: 280, abri_velos: 280, toilettes: 280, voiture: 210, terrasse: 230, quai: 300, manege: 380, kiosque: 280}, CAP = {voiture: 1000, arceau: 900, potelet: 400}, SOMBRE = new Set(["potelet", "arceau", "corbeille", "borne_fontaine"]);
 const TEINTES = [[.62, .62, .61], [.62, .62, .61], [.03, .03, .035], [.03, .03, .035], [.16, .17, .18], [.16, .17, .18], [.33, .34, .35], [.02, .06, .16], [.28, .03, .03], [.07, .10, .09], [.36, .31, .24]];
 
-const NM = "Nantes Métropole", OSM = "© les contributeurs d'OpenStreetMap (ODbL)", NOMS = {banc: "Banc", corbeille: "Corbeille", potelet: "Potelet", arceau: "Arceau à vélos", abri: "Abri", abri_velos: "Abri à vélos", toilettes: "Toilettes publiques", fontaine: "Fontaine", boite: "Boîte aux lettres", feu: "Feux tricolores", arret: "Arrêt de transport", conteneur: "Conteneur de tri", colonne: "Colonne d'affichage", table: "Table de pique-nique", voiture: "Voiture garée", station_velo: "Station de vélos", borne_fontaine: "Eau potable", terrasse: "Terrasse de café", quai: "Quai de tram", manege: "Manège", kiosque: "Kiosque"};
+const NM = "Nantes Métropole", OSM = "© les contributeurs d'OpenStreetMap (ODbL)", NOMS = {banc: "Banc", corbeille: "Corbeille", potelet: "Potelet", arceau: "Arceau à vélos", abri: "Abri", abri_velos: "Abri à vélos", toilettes: "Toilettes publiques", fontaine: "Fontaine", wallace: "Fontaine Wallace", boite: "Boîte aux lettres", feu: "Feux tricolores", arret: "Arrêt de transport", conteneur: "Conteneur de tri", colonne: "Colonne d'affichage", table: "Table de pique-nique", voiture: "Voiture garée", station_velo: "Station de vélos", borne_fontaine: "Eau potable", terrasse: "Terrasse de café", quai: "Quai de tram", manege: "Manège", kiosque: "Kiosque"};
 
 // ------------------------------------------------------------------ dans la scène
 /** Branche le mobilier : à ajouter à etat.ajouts. */
@@ -93,6 +97,7 @@ export function mobilier({etat, demande, ombre, fiche, lignes}) {
     if (k === "voiture") fiche("Voiture garée", lignes([["Place", "position réelle, relevée par Nantes Métropole"], ["Voiture", "illustration"]]), "La place existe. La voiture est tirée au sort : aucune donnée ne dit si la place est occupée.");
     else if (k === "terrasse") fiche(NOMS[k], lignes([["Relevé", OSM]]), "L'établissement déclare une terrasse. Quand le relevé n'en donne pas le contour, elle est posée devant sa façade : son emplacement exact, sa taille et ses parasols sont supposés.");
     else if (k === "quai") fiche(NOMS[k], lignes([["Position", OSM]]), "Le quai est à sa place. Sa largeur et son abri sont des modèles types.");
+    else if (k === "wallace") fiche(NOMS[k], lignes([["Position", OSM], ["Hauteur", "2,7 m, celle du grand modèle"]]), "La fontaine est à sa place. Son dessin reprend le grand modèle de fonte verte, simplifié : la hauteur n'est pas mesurée sur place.");
     else fiche(NOMS[k], lignes([["Position", m?.b ? OSM : NM]]), "L'objet est à sa place. Son dessin est un modèle type, pas une copie."); return true; }
   return {nom: "mobilier", faits, IM, clic,
     get visible() { return voir; },

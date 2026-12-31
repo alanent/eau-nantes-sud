@@ -12,6 +12,7 @@
     .venv/bin/python -I app/scripts/jumeau_objets.py pontons      pontons et passerelles d'OpenStreetMap que « bateaux » a écartés parce qu'ils sont minces ou collés à la rive
     .venv/bin/python -I app/scripts/jumeau_objets.py clos         app/site/jumeau/couches/clos.bin : murs, grilles, clôtures et haies d'OpenStreetMap (data/jumeau/brut/mobilier/osm_clos.json), à la hauteur du LiDAR quand il les voit
     .venv/bin/python -I app/scripts/jumeau_objets.py clos_ponts   à la suite : ôte de clos.bin ce qui ressort d'un pont
+    .venv/bin/python -I app/scripts/jumeau_objets.py clos_places  ôte de clos.bin les clôtures que les chantiers des places dessinent eux-mêmes (« clos » les écarte aussi)
     .venv/bin/python -I app/scripts/jumeau_objets.py jeux         jeux d'enfants : ce que le LiDAR voit dépasser du sol dans les aires de jeux d'OpenStreetMap
     .venv/bin/python -I app/scripts/jumeau_objets.py ecrit        app/site/jumeau/couches/objets.json, lu par objets.js
 Repère des sorties : celui de la page, x vers l'est, y vers le nord, en mètres depuis le centre du cadre ; altitudes en mètres NGF.
@@ -613,6 +614,13 @@ def pontons():
 
 
 # ------------------------------------------------------------------ les murs, les grilles, les clôtures, les haies
+# bassins dessinés ailleurs (ajouts/places_ouest.js) : la fontaine de la place Royale et les huit miroirs d'eau de la place du Commerce
+BASSINS_AILLEURS = {32463882, *range(1172832933, 1172832941)}
+# clôtures dessinées ailleurs : Foch (grille de la colonne) et Briand (garde-corps de l'ouverture) dans ajouts/places_est.js ; et celles du tour des pelouses de Briand, que les photos de rue de 2025 ne montrent plus
+# cours Cambronne (grilles, murets et massifs des deux entrées) et péristyle de la Bourse : ajouts/places_ouest.js
+CLOS_AILLEURS = {348049765, 348049759, 348049763, 348049758, 348049761, 348049744, 348049752, 348049764, 348049756, 348049757, 1108351486, 364264254, 98602355, 540788215, 540788217, 540788219, 540788221, 540788223, 540788225, 540788228, 540788229}
+
+
 def clos():
     """clos.bin : chaque mur, clôture ou haie d'OpenStreetMap en tronçons de 12 m au plus, posés sur le sol du LiDAR.
     Hauteur : celle qui est écrite dans OpenStreetMap (source 2), sinon celle du LiDAR (source 1 : points hors sol à moins de 45 cm du tracé pour un mur ou une clôture, MNS − MNT pour une haie), sinon une hauteur type (source 0 : mur 1,8 m, clôture 1,4 m, haie 1,3 m).
@@ -623,6 +631,7 @@ def clos():
     tr = Transformer.from_crs(4326, 2154, always_xy=True); mnt = rasterio.open(D + "MNT_metropole.vrt"); mns = rasterio.open(D + "MNS_metropole.vrt"); t0 = time.time(); GENRE = {"wall": 0, "fence": 1, "hedge": 2, "city_wall": 3}; TYPE_ = (1.8, 1.4, 1.3, 5.); S = []; bilan = {"bâti": 0, "hors maquette": 0}
     for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
         t = e.get("tags", {}); g = GENRE.get(t.get("barrier"), 3 if t.get("historic") == "citywalls" else None)
+        if e["id"] in CLOS_AILLEURS: continue
         if e["id"] == 157853594: continue                              # le contour du verre du mémorial de l'abolition de l'esclavage, modelé dans blender_ville.py
         if g is None or e["type"] != "way" or not e.get("geometry") or t.get("location") in ("underground", "indoor") or t.get("indoor") == "yes" or str(t.get("layer", "0")).startswith("-"): continue
         try: hh = float(str(t.get("height", "")).replace(",", ".").replace("m", "").strip())
@@ -657,6 +666,24 @@ def clos():
     open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x324F4C43, len(R)) + b"".join(c.tobytes() for c in cols), 9, mtime=0)); L = np.hypot(R[:, 2] - R[:, 0], R[:, 3] - R[:, 1]); g = R[:, 7].astype(int) & 15; s = R[:, 7].astype(int) >> 4
     print("  clos.bin %d Ko · %d tronçons, %.1f km : murs %.1f km, clôtures %.1f km, haies %.1f km, remparts %.2f km · hauteur écrite %.0f %%, mesurée %.0f %%, type %.0f %% (en longueur) · écartés %s · %.0f s" % (os.path.getsize(C + "clos.bin") / 1024, len(R), L.sum() / 1000, *(L[g == k].sum() / 1000 for k in range(4)), *(100 * L[s == k].sum() / L.sum() for k in (2, 1, 0)), bilan, time.time() - t0))
 
+
+
+def clos_places():
+    """clos.bin : ôte les clôtures que les chantiers des places dessinent eux-mêmes (CLOS_AILLEURS), sans refaire les autres. « clos » les écarte aussi ; relancer ne change plus rien."""
+    import gzip, struct
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 2154, always_xy=True); H = set()
+    for e in json.load(open("data/jumeau/brut/mobilier/osm_clos.json"))["elements"]:
+        if e["id"] not in CLOS_AILLEURS: continue
+        P = np.array([tr.transform(q["lon"], q["lat"]) for q in e["geometry"]]) - O
+        for a, b in zip(P[:-1], P[1:]):
+            m = max(1, int(np.ceil(float(np.hypot(*(b - a))) / 12.)))
+            for k in range(m): H.add(tuple(np.round(np.r_[a + (b - a) * k / m, a + (b - a) * (k + 1) / m] * 5).astype(int).tolist()))
+    b = gzip.open(C + "clos.bin").read(); n = struct.unpack("<2I", b[:8])[1]; T = [("<i4", 4)] * 4 + [("<i2", 2)] * 2 + [("u1", 1)] * 2; o = 8; cols = []
+    for t, l in T: cols.append(np.frombuffer(b, t, n, o)); o += l * n
+    ok = np.array([tuple(q) not in H for q in np.stack(cols[:4], 1).tolist()])
+    if not ok.all(): open(C + "clos.bin", "wb").write(gzip.compress(struct.pack("<2I", 0x324F4C43, int(ok.sum())) + b"".join(c[ok].tobytes() for c in cols), 9, mtime=0))
+    print(f"  clos.bin : {int((~ok).sum())} tronçons ôtés sur {n}, {len(H)} attendus")
 
 
 def clos_ponts():
@@ -771,6 +798,7 @@ def parcs():
         if not g or e["type"] != "way": continue
         P = np.array([tr.transform(q["lon"], q["lat"]) for q in g]) - O
         if t.get("natural") == "water" and len(P) >= 4 and g[0] == g[-1]:
+            if e["id"] in BASSINS_AILLEURS: note("bassins : dessinés par un chantier des places"); continue
             if t.get("water") in ("river", "canal", "lock", "stream") or t.get("tunnel") or t.get("covered") == "yes": note("bassins : rivières, canaux, couverts"); continue
             pol = shapely.Polygon(P).buffer(0)
             if pol.geom_type != "Polygon" or not 6 < pol.area < 30000: note("bassins : trop petits ou trop grands"); continue
@@ -818,6 +846,6 @@ def ecrit():
     json.dump(out, open(C + "objets.json", "w"), ensure_ascii=False, separators=(",", ":")); print("  objets.json %d Ko · %d bateaux, %d pontons, %d trains, %d poteaux, %d portiques, %d œuvres (dont %d à la hauteur mesurée), %d constructions absentes de la carte" % (os.path.getsize(C + "objets.json") / 1024, sum(1 for b in bat if not b[0]), sum(b[0] for b in bat), len(T["trains"]), len(T["poteaux"]), len(T["portiques"]), len(oe), sum(1 for q in oe if q.get("h")), len(out["abris"])))
 
 
-ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "repose": repose, "pontons": pontons, "clos": clos, "clos_ponts": clos_ponts, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
+ETAPES = {"extrait": extrait, "bateaux": bateaux, "trains": trains, "oeuvres": oeuvres, "abris": abris, "tri": tri, "cimetieres": cimetieres, "tombes": tombes, "terrains": terrains, "repose": repose, "pontons": pontons, "clos": clos, "clos_ponts": clos_ponts, "clos_places": clos_places, "jeux": jeux, "hauts": hauts, "parcs": parcs, "ecrit": ecrit}
 if __name__ == "__main__":
     for e in sys.argv[1:] or ["extrait"]: print(e, flush=True); ETAPES[e]()
